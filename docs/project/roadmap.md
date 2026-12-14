@@ -20,7 +20,7 @@ Two tracks that run side by side.
 - [x] Fix the three failing tests
 - [x] GitHub Actions: build and test every pull request
 - [x] Default configuration for every service, and `analytics-service` in Docker Compose
-- [ ] Upgrade Spring Boot from 3.4, which no longer gets security updates, to 4.1
+- [x] Upgrade Spring Boot from 3.4, which no longer gets security updates, to 4.1
 
 **AWS Emulator trial**
 - [ ] Run the S3, SQS and EventBridge calls TrackIt needs, including EventBridge delivering to SQS
@@ -38,6 +38,7 @@ Two tracks that run side by side.
 **Banking**
 - [x] Fix date filtering and paging (D1, D6)
 - [ ] Owner checks on sync history and categories (S2, S3)
+- [ ] Answer bad requests and unknown addresses with 400 and 404 instead of 500 (D11)
 - [ ] Seed the system categories
 
 **Analytics**

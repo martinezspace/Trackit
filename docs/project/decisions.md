@@ -103,7 +103,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Budget | About $15-40 a month, more if it's worth it | Decided, see [AWS](../architecture/aws.md#cost) |
 | Shared Java code | Root `pom.xml` (done) and a `libs/` folder | Proposed |
 | Tests | Postgres through Testcontainers instead of H2 | Done |
-| Spring Boot | Move from 3.4 to 4.1, because 3.4 stopped getting free security updates in December 2025. 4.1 is supported until July 2027. | Proposed |
+| Spring Boot | Move from 3.4 to 4.1, because 3.4 stopped getting free security updates in December 2025. 4.1 is supported until July 2027. | Done |
 
 **Vite instead of Next.js.** Next.js mostly helps pages that search engines can read. TrackIt is behind a login and profiles are private, so that advantage doesn't apply. If search traffic matters later, add a separate landing site on the same domain.
 

@@ -17,9 +17,9 @@ TrackIt is a personal finance tracker: bank accounts (synced through Tink Open B
 
 | Module | What it is | Port |
 |---|---|---|
-| `investment-service` | Spring Boot 3.4, Postgres, S3 | 8080 |
-| `bank-account-service` | Spring Boot 3.4, Postgres, Tink API | 8081 |
-| `analytics-service` | Spring Boot 3.4, Postgres, aggregates the other two over HTTP | 8082 |
+| `investment-service` | Spring Boot 4.1, Postgres, S3 | 8080 |
+| `bank-account-service` | Spring Boot 4.1, Postgres, Tink API | 8081 |
+| `analytics-service` | Spring Boot 4.1, Postgres, aggregates the other two over HTTP | 8082 |
 | `price-worker` | Plain Java AWS Lambda (SAM), no Spring | n/a |
 
 ## Commands
@@ -49,6 +49,7 @@ There is no linter. Swagger UI is at `/swagger-ui.html` on each running service.
 
 - `application.yml` is shared by every environment and has no defaults for credentials or addresses, so a service without a profile fails at startup unless environment variables supply them.
 - `application-local.yml` holds the defaults for your own machine, matching `docker-compose.yml`.
+- The Spring services use Jackson 3: import `tools.jackson.databind`, but annotations such as `@JsonProperty` still come from `com.fasterxml.jackson.annotation`. `price-worker` is still on Jackson 2.
 - `src/test/resources/config/application.yml` is added on top of the main file in tests. Keep it in `config/`: directly under `resources/` it would replace the main file instead.
 - The root `Dockerfile` builds any Spring service, chosen with the `SERVICE` build argument. A new module's `pom.xml` must be added there too.
 

@@ -13,6 +13,11 @@ spring:
     hibernate:
       ddl-auto: update
 
+  # A null for a yes/no or number field in a request means "use the default", not an error
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+
 server:
   port: 8081
 

@@ -1,6 +1,6 @@
 package com.trackit.bankaccountservice.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
@@ -11,7 +11,7 @@ import com.trackit.bankaccountservice.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -101,6 +101,21 @@ public class TransactionControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amount").value("99.99"))
                 .andExpect(jsonPath("$.direction").value("OUTBOUND"));
+    }
+
+    @Test
+    public void createTransaction_returns201_whenManualIsNull() throws Exception {
+        when(transactionService.createTransaction(eq(userId), any(TransactionCreateDTO.class)))
+                .thenReturn(testResponseDTO);
+
+        mockMvc.perform(post("/api/transactions")
+                        .header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"accountId": "%s", "amount": 10, "direction": "OUTBOUND",
+                                 "currency": "PLN", "bookingDate": "2026-01-15", "manual": null}
+                                """.formatted(UUID.randomUUID())))
+                .andExpect(status().isCreated());
     }
 
     @Test

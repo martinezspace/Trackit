@@ -13,6 +13,7 @@ The findings below describe the code as it was reviewed. These are done:
 
 - **D1 and D6**: date filtering and paging of bank transactions
 - **The three failing tests**
+- **Spring Boot**: now 4.1
 - **Structure**: parent build, Postgres in tests, and default configuration for every service. `analytics-service` now starts and is in Docker Compose.
 
 ## Verdict
@@ -61,6 +62,7 @@ Most of the code stays. The database schema and the money logic get redesigned.
 | D8 | **Duplicates are counted as imported**, so the import result is misleading. | `ImportProcessingService.java:99` | Read |
 | D9 | **A restart during an import leaves it stuck** in `PROCESSING`, which blocks that account until the batch is cancelled. | `ImportService.java:40` | Read |
 | D10 | **Backfilling old prices overwrites the current one.** Saving any price updates holdings, whatever its date. | `PriceHistoryService.java:77` | Read |
+| D11 | **Mistakes in a request look like server failures.** `bank-account-service` answers 500 to an invalid value, such as an unknown `direction`, and to an address that doesn't exist. Its catch-all error handler hides the real 400 and 404. | `GlobalExceptionHandler.java` | Reproduced |
 
 ## Broken: security
 

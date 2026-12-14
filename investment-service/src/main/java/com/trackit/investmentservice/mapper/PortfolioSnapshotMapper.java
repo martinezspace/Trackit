@@ -4,7 +4,6 @@ import com.trackit.investmentservice.dto.PortfolioSnapshotCreateDTO;
 import com.trackit.investmentservice.dto.PortfolioSnapshotResponseDTO;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.PortfolioSnapshot;
-import org.hibernate.boot.model.internal.CreateKeySecondPass;
 import org.springframework.stereotype.Component;
 
 @Component

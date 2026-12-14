@@ -8,7 +8,7 @@ import com.trackit.bankaccountservice.dto.tink.TinkConnectResponseDTO;
 import com.trackit.bankaccountservice.dto.tink.TinkGrantResponseDTO;
 import com.trackit.bankaccountservice.dto.tink.TinkProviderDTO;
 import com.trackit.bankaccountservice.dto.tink.TinkWebhookEventDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.trackit.bankaccountservice.model.BankConnection;
 import com.trackit.bankaccountservice.model.ConnectionStatus;
 import com.trackit.bankaccountservice.model.SyncTrigger;
