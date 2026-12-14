@@ -38,6 +38,7 @@ public class Lot {
     @Column(name = "opened_on", nullable = false)
     private LocalDate openedOn;
 
+    //In today's shares, so later splits are included
     @Column(name = "quantity", nullable = false, precision = 24, scale = 10)
     private BigDecimal quantity;
 

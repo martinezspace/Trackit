@@ -43,6 +43,7 @@ public class LotSale {
     @Column(name = "sold_on", nullable = false)
     private LocalDate soldOn;
 
+    //In the shares of that day, before any later split
     @Column(name = "quantity", nullable = false, precision = 24, scale = 10)
     private BigDecimal quantity;
 

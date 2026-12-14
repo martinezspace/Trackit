@@ -40,6 +40,15 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
             """)
     Optional<LocalDate> findFirstTradeDate(UUID accountId);
 
+    //Accounts to recalculate when something about the instrument changes
+    @Query("""
+            SELECT DISTINCT t.account.id FROM InvestmentTransaction t
+            WHERE t.instrument.id = :instrumentId AND t.cancelledAt IS NULL
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
+            ORDER BY t.account.id
+            """)
+    List<UUID> findAccountsTrading(UUID instrumentId);
+
     //Trades without any lots, e.g. after an update that cleared the calculated tables
     @Query("""
             SELECT DISTINCT t.account.id FROM InvestmentTransaction t

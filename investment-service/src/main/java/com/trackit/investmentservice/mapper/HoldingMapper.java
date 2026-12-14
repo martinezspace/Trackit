@@ -42,7 +42,7 @@ public class HoldingMapper {
 
         PriceHistory price = holding.latestPrice();
         if (price != null) {
-            response.setCurrentPrice(quantity(price.getClosePrice()));
+            response.setCurrentPrice(quantity(holding.price()));
             response.setPriceCurrency(price.getCurrency());
             response.setPriceDate(price.getPriceDate().toString());
         }

@@ -7,12 +7,14 @@ import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
+import com.trackit.investmentservice.model.StockSplit;
 import com.trackit.investmentservice.model.TransactionType;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
@@ -29,6 +31,7 @@ class LotCalculatorTest {
             LocalDate.of(2026, 12, 31));
 
     private final Instrument instrument = new Instrument();
+    private final List<StockSplit> splits = new ArrayList<>();
 
     @Test
     void calculate_usesOldestLotFirst_whenSelling() {
@@ -141,10 +144,92 @@ class LotCalculatorTest {
         assertThat(result.sales().get(0).getProfitPln()).isNull();
     }
 
+    @Test
+    void calculate_multipliesSharesButNotCost_whenSplit() {
+        split(5, "1", "10");
+
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "10", "1000", "EUR"),
+                trade(SELL, 3, "2", "300", "EUR"),
+                trade(SELL, 6, "40", "800", "EUR"));
+
+        //8 old shares became 80, and half of them were sold
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("40");
+        assertThat(amounts(result.lots(), Lot::getRemainingCost)).containsExactly("400");
+        assertThat(amounts(result.sales(), LotSale::getQuantity)).containsExactly("2", "40");
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("100", "400");
+    }
+
+    @Test
+    void calculate_appliesSplit_whenNothingWasTradedAfterwards() {
+        split(5, "1", "10");
+
+        assertThat(amounts(calculate("EUR", trade(BUY, 1, "10", "1000", "EUR")).lots(), Lot::getRemaining))
+                .containsExactly("100");
+    }
+
+    @Test
+    void calculate_countsTradesOnTheSplitDay_inNewShares() {
+        split(5, "1", "10");
+
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 4, "1", "100", "EUR"),
+                trade(BUY, 5, "1", "10", "EUR"));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("10", "1");
+    }
+
+    @Test
+    void calculate_appliesEverySplitInOrder_whenThereAreSeveral() {
+        split(9, "3", "1");
+        split(5, "2", "3");
+
+        //10 -> 15 -> 5
+        assertThat(amounts(calculate("EUR", trade(BUY, 1, "10", "1000", "EUR")).lots(), Lot::getRemaining))
+                .containsExactly("5");
+    }
+
+    @Test
+    void calculate_leavesNothingBehind_whenTheBrokerRoundedDifferently() {
+        split(5, "3", "1");
+
+        //Two thirds of a share, which brokers round up or down
+        for (String sold : List.of("0.66666667", "0.6666")) {
+            LotCalculator.Result result = calculate("EUR",
+                    trade(BUY, 1, "1", "100", "EUR"),
+                    trade(BUY, 2, "1", "100", "EUR"),
+                    trade(SELL, 6, sold, "250", "EUR"));
+
+            assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("0", "0");
+            assertThat(result.sales()).hasSize(2).allMatch(sale -> sale.getLot() != null);
+            assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("25", "25");
+        }
+    }
+
+    @Test
+    void calculate_stillReportsMissingPurchases_whenThereWasASplit() {
+        split(5, "1", "10");
+
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "1", "100", "EUR"),
+                trade(SELL, 6, "12", "240", "EUR"));
+
+        assertThat(amounts(result.sales(), LotSale::getQuantity)).containsExactly("10", "2");
+        assertThat(result.sales().get(1).getLot()).isNull();
+    }
+
+    private void split(int day, String before, String after) {
+        StockSplit split = new StockSplit();
+        split.setSplitDate(LocalDate.of(2026, 1, day));
+        split.setSharesBefore(new BigDecimal(before));
+        split.setSharesAfter(new BigDecimal(after));
+        splits.add(split);
+    }
+
     private LotCalculator.Result calculate(String accountCurrency, InvestmentTransaction... trades) {
         InvestmentAccount account = new InvestmentAccount();
         account.setCurrency(accountCurrency);
-        return LotCalculator.calculate(account, List.of(trades), RATES);
+        return LotCalculator.calculate(account, List.of(trades), splits, RATES);
     }
 
     private InvestmentTransaction trade(TransactionType type, int day, String quantity, String amount, String currency) {

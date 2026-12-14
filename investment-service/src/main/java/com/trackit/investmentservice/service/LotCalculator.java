@@ -5,20 +5,28 @@ import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
+import com.trackit.investmentservice.model.StockSplit;
 import com.trackit.investmentservice.model.TransactionType;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
+import java.util.stream.Collectors;
 
 //First in, first out: every purchase opens a lot, every sale uses up the oldest lots first
 //Works on the trades of one instrument in one account
 class LotCalculator {
 
     private static final int AMOUNT_SCALE = 4;
+
+    //Brokers round the new quantity after a split in their own way
+    private static final BigDecimal SPLIT_ROUNDING = new BigDecimal("0.0001");
 
     //Without a time, purchases count from the start of the day and sales from the end,
     //so that a sale can use what was bought the same day
@@ -31,26 +39,46 @@ class LotCalculator {
 
     private final InvestmentAccount account;
     private final FxRates rates;
+    private final Deque<StockSplit> upcomingSplits;
     private final List<Lot> lots = new ArrayList<>();
     private final List<LotSale> sales = new ArrayList<>();
+    private boolean hadSplit;
 
-    private LotCalculator(InvestmentAccount account, FxRates rates) {
+    private LotCalculator(InvestmentAccount account, List<StockSplit> splits, FxRates rates) {
         this.account = account;
         this.rates = rates;
+        this.upcomingSplits = splits.stream()
+                .sorted(Comparator.comparing(StockSplit::getSplitDate))
+                .collect(Collectors.toCollection(ArrayDeque::new));
     }
 
     record Result(List<Lot> lots, List<LotSale> sales) {}
 
-    static Result calculate(InvestmentAccount account, List<InvestmentTransaction> trades, FxRates rates) {
-        LotCalculator calculator = new LotCalculator(account, rates);
+    static Result calculate(InvestmentAccount account, List<InvestmentTransaction> trades, List<StockSplit> splits,
+                            FxRates rates) {
+        LotCalculator calculator = new LotCalculator(account, splits, rates);
         trades.stream().sorted(TRADE_ORDER).forEach(trade -> {
+            calculator.applySplitsUntil(trade.getTransactionDate());
             if (trade.getTransactionType() == TransactionType.BUY) {
                 calculator.buy(trade);
             } else {
                 calculator.sell(trade);
             }
         });
+        calculator.applySplitsUntil(LocalDate.MAX);
         return new Result(calculator.lots, calculator.sales);
+    }
+
+    //Trades on the day of the split are already in new shares. What was paid for a lot stays the same.
+    private void applySplitsUntil(LocalDate date) {
+        while (!upcomingSplits.isEmpty() && !upcomingSplits.peek().getSplitDate().isAfter(date)) {
+            StockSplit split = upcomingSplits.poll();
+            for (Lot lot : lots) {
+                lot.setQuantity(split.toNewQuantity(lot.getQuantity()));
+                lot.setRemaining(split.toNewQuantity(lot.getRemaining()));
+            }
+            hadSplit = true;
+        }
     }
 
     private void buy(InvestmentTransaction trade) {
@@ -70,7 +98,7 @@ class LotCalculator {
     }
 
     private void sell(InvestmentTransaction trade) {
-        BigDecimal toSell = trade.getQuantity();
+        BigDecimal toSell = withoutSplitRounding(trade.getQuantity());
         BigDecimal proceeds = amountIn(account.getCurrency(), trade);
         BigDecimal proceedsPln = amountIn(FxRates.PLN, trade);
 
@@ -107,6 +135,15 @@ class LotCalculator {
             sale.setProceedsPln(proceedsPln);
             sales.add(sale);
         }
+    }
+
+    //Selling everything after a split should leave neither a crumb nor a missing purchase
+    private BigDecimal withoutSplitRounding(BigDecimal quantity) {
+        if (!hadSplit) return quantity;
+        BigDecimal held = lots.stream().map(Lot::getRemaining).reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean sellsEverything = held.signum() > 0
+                && held.subtract(quantity).abs().compareTo(SPLIT_ROUNDING) <= 0;
+        return sellsEverything ? held : quantity;
     }
 
     private LotSale newSale(InvestmentTransaction trade, BigDecimal quantity) {

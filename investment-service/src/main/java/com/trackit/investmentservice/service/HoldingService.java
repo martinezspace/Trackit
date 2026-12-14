@@ -12,12 +12,14 @@ import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.PriceHistory;
+import com.trackit.investmentservice.model.StockSplit;
 import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.LotRepository;
 import com.trackit.investmentservice.repository.LotSaleRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
+import com.trackit.investmentservice.repository.StockSplitRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,7 @@ public class HoldingService {
     private final LotRepository lotRepository;
     private final LotSaleRepository lotSaleRepository;
     private final PriceHistoryRepository priceHistoryRepository;
+    private final StockSplitRepository stockSplitRepository;
     private final FxRateService fxRateService;
     private final HoldingMapper holdingMapper;
 
@@ -87,14 +90,15 @@ public class HoldingService {
 
         lotSaleRepository.deleteForAccount(accountId);
         lotRepository.deleteForAccount(accountId);
-        trades.stream()
-                .collect(Collectors.groupingBy(InvestmentTransaction::getInstrument))
-                .values()
-                .forEach(instrumentTrades -> {
-                    LotCalculator.Result result = LotCalculator.calculate(account, instrumentTrades, rates);
-                    lotRepository.saveAll(result.lots());
-                    lotSaleRepository.saveAll(result.sales());
-                });
+        Map<Instrument, List<InvestmentTransaction>> tradesByInstrument =
+                byInstrument(trades, InvestmentTransaction::getInstrument);
+        Map<Instrument, List<StockSplit>> splits = findSplits(tradesByInstrument.keySet());
+        tradesByInstrument.forEach((instrument, instrumentTrades) -> {
+            LotCalculator.Result result = LotCalculator.calculate(
+                    account, instrumentTrades, splits.getOrDefault(instrument, List.of()), rates);
+            lotRepository.saveAll(result.lots());
+            lotSaleRepository.saveAll(result.sales());
+        });
     }
 
     //Helpers
@@ -113,6 +117,7 @@ public class HoldingService {
                 .findLatestForInstruments(instruments.stream().map(Instrument::getId).toList())
                 .stream()
                 .collect(Collectors.toMap(price -> price.getListing().getInstrument().getId(), Function.identity()));
+        Map<Instrument, List<StockSplit>> splits = findSplits(instruments);
         FxRates rates = loadRates(account, prices.values().stream().map(PriceHistory::getCurrency));
 
         return instruments.stream()
@@ -120,27 +125,45 @@ public class HoldingService {
                 .map(instrument -> toHolding(account, instrument,
                         lots.getOrDefault(instrument, List.of()),
                         sales.getOrDefault(instrument, List.of()),
-                        prices.get(instrument.getId()), rates))
+                        prices.get(instrument.getId()), splits.getOrDefault(instrument, List.of()), rates))
                 .toList();
     }
 
     private Holding toHolding(InvestmentAccount account, Instrument instrument, List<Lot> lots, List<LotSale> sales,
-                              PriceHistory price, FxRates rates) {
+                              PriceHistory latestPrice, List<StockSplit> splits, FxRates rates) {
+        BigDecimal price = latestPrice == null ? null : inTodaysShares(latestPrice, splits);
+        String priceCurrency = latestPrice == null ? null : latestPrice.getCurrency();
         BigDecimal quantity = sum(lots, Lot::getRemaining);
         List<LotSale> knownSales = sales.stream().filter(sale -> sale.getLot() != null).toList();
         List<LotSale> unknownSales = sales.stream().filter(sale -> sale.getLot() == null).toList();
 
-        return new Holding(account.getId(), instrument, quantity, sum(unknownSales, LotSale::getQuantity), price,
+        return new Holding(account.getId(), instrument, quantity, sum(unknownSales, LotSale::getQuantity),
+                latestPrice, price,
                 new Holding.Amounts(account.getCurrency(), sum(lots, Lot::getRemainingCost),
-                        valueIn(account.getCurrency(), quantity, price, rates), sum(knownSales, LotSale::getProfit)),
+                        valueIn(account.getCurrency(), quantity, price, priceCurrency, rates), sum(knownSales, LotSale::getProfit)),
                 new Holding.Amounts(FxRates.PLN, sum(lots, Lot::getRemainingCostPln),
-                        valueIn(FxRates.PLN, quantity, price, rates), sum(knownSales, LotSale::getProfitPln)));
+                        valueIn(FxRates.PLN, quantity, price, priceCurrency, rates), sum(knownSales, LotSale::getProfitPln)));
     }
 
-    private BigDecimal valueIn(String currency, BigDecimal quantity, PriceHistory price, FxRates rates) {
+    //Otherwise a price from before a 10-for-1 split would make the holding look ten times as valuable
+    private BigDecimal inTodaysShares(PriceHistory latestPrice, List<StockSplit> splits) {
+        BigDecimal price = latestPrice.getClosePrice();
+        for (StockSplit split : splits) {
+            if (split.getSplitDate().isAfter(latestPrice.getPriceDate())) price = split.toNewPrice(price);
+        }
+        return price;
+    }
+
+    private Map<Instrument, List<StockSplit>> findSplits(Collection<Instrument> instruments) {
+        return byInstrument(stockSplitRepository.findByInstrument_IdInOrderBySplitDateAsc(
+                instruments.stream().map(Instrument::getId).toList()), StockSplit::getInstrument);
+    }
+
+    private BigDecimal valueIn(String currency, BigDecimal quantity, BigDecimal price, String priceCurrency,
+                               FxRates rates) {
         if (quantity.signum() == 0) return BigDecimal.ZERO;
         if (price == null) return null;
-        return rates.convertNow(quantity.multiply(price.getClosePrice()), price.getCurrency(), currency)
+        return rates.convertNow(quantity.multiply(price), priceCurrency, currency)
                 .map(value -> value.setScale(4, RoundingMode.HALF_UP))
                 .orElse(null);
     }

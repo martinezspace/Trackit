@@ -13,6 +13,8 @@ public record Holding(
         //Sold without a known purchase, so the import doesn't reach back far enough
         BigDecimal missingQuantity,
         PriceHistory latestPrice,
+        //In today's shares, also when the share was split after latestPrice. Null without a price.
+        BigDecimal price,
         Amounts inAccountCurrency,
         Amounts inPln) {
 
