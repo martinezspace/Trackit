@@ -131,18 +131,21 @@ public class InstrumentControllerTest {
     }
 
     @Test
-    void createInstrument_returns400_whenIsinMissing() throws Exception {
+    void createInstrument_returns201_whenIsinMissing() throws Exception {
         InstrumentCreateDTO createDTO = new InstrumentCreateDTO();
-        // isin intentionally missing — should fail @NotBlank validation
+        // isin intentionally missing — PPK funds do not have one
         createDTO.setName("CD Projekt SA");
         createDTO.setInstrumentType(InstrumentType.STOCK);
         createDTO.setCurrency("PLN");
+
+        when(instrumentService.createInstrument(any(InstrumentCreateDTO.class)))
+                .thenReturn(testResponseDTO);
 
         mockMvc.perform(post("/api/instruments")
                         .header("X-Internal-Key", "internal-service-key")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated());
     }
 
     @Test

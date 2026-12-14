@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
 
   # ── Databases ────────────────────────────────────────────────────────────────
@@ -34,6 +32,23 @@ services:
       - bank_account_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U trackit -d bankaccountdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  analytics-postgres:
+    image: postgres:16-alpine
+    container_name: trackit-analytics-postgres
+    environment:
+      POSTGRES_DB: analyticsdb
+      POSTGRES_USER: trackit
+      POSTGRES_PASSWORD: trackit_local
+    ports:
+      - "5434:5432"
+    volumes:
+      - analytics_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trackit -d analyticsdb"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -92,8 +107,9 @@ services:
 
   investment-service:
     build:
-      context: ./investment-service
-      dockerfile: Dockerfile
+      context: .
+      args:
+        SERVICE: investment-service
     container_name: trackit-investment-service
     environment:
       SPRING_PROFILES_ACTIVE: local
@@ -117,8 +133,9 @@ services:
 
   bank-account-service:
     build:
-      context: ./bank-account-service
-      dockerfile: Dockerfile
+      context: .
+      args:
+        SERVICE: bank-account-service
     container_name: trackit-bank-account-service
     environment:
       SPRING_PROFILES_ACTIVE: local
@@ -137,8 +154,30 @@ services:
       bank-account-postgres:
         condition: service_healthy
 
+  analytics-service:
+    build:
+      context: .
+      args:
+        SERVICE: analytics-service
+    container_name: trackit-analytics-service
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: analytics-postgres
+      DB_PORT: 5432
+      DB_NAME: analyticsdb
+      DB_USERNAME: trackit
+      DB_PASSWORD: trackit_local
+      INVESTMENT_SERVICE_URL: http://investment-service:8080
+      BANK_ACCOUNT_SERVICE_URL: http://bank-account-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      analytics-postgres:
+        condition: service_healthy
+
 volumes:
   investment_postgres_data:
   bank_account_postgres_data:
+  analytics_postgres_data:
   keycloak_postgres_data:
   localstack_data:

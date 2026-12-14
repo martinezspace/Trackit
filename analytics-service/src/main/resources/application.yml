@@ -1,0 +1,29 @@
+# Shared by every environment. Anything without a default here must be supplied:
+# by the `local` profile on your machine, or by environment variables when deployed.
+spring:
+  application:
+    name: analytics-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: 8082
+
+services:
+  investment:
+    base-url: ${INVESTMENT_SERVICE_URL}
+  bank-account:
+    base-url: ${BANK_ACCOUNT_SERVICE_URL}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

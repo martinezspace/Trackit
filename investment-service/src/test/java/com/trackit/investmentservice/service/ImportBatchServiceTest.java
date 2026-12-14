@@ -31,6 +31,12 @@ class ImportBatchServiceTest {
     private InvestmentAccountRepository investmentAccountRepository;
 
     @Mock
+    private InvestmentTransactionService transactionService;
+
+    @Mock
+    private HoldingService holdingService;
+
+    @Mock
     private ImportBatchMapper importBatchMapper;
 
     @InjectMocks
@@ -208,6 +214,8 @@ class ImportBatchServiceTest {
         assertThat(testBatch.getStatus()).isEqualTo(ImportStatus.CANCELLED);
         assertThat(result.getStatus()).isEqualTo("CANCELLED");
         verify(importBatchRepository, times(1)).save(testBatch);
+        verify(transactionService).cancelAllTransactionsForBatch(batchId);
+        verify(holdingService).recalculateHoldings(accountId);
     }
 
     @Test

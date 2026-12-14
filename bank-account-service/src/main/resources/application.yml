@@ -1,0 +1,32 @@
+# Shared by every environment. Anything without a default here must be supplied:
+# by the `local` profile on your machine, or by environment variables when deployed.
+spring:
+  application:
+    name: bank-account-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: 8081
+
+# Tink Open Banking, to be replaced by Enable Banking
+tink:
+  base-url: https://api.tink.com
+  client-id: ${TINK_CLIENT_ID}
+  client-secret: ${TINK_CLIENT_SECRET}
+  redirect-uri: ${TINK_REDIRECT_URI}
+  webhook-secret: ${TINK_WEBHOOK_SECRET}
+  sync-interval-hours: 6
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

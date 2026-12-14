@@ -1,0 +1,17 @@
+# Defaults for running on your own machine against docker-compose.yml
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:analyticsdb}
+    username: ${DB_USERNAME:trackit}
+    password: ${DB_PASSWORD:trackit_local}
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+services:
+  investment:
+    base-url: ${INVESTMENT_SERVICE_URL:http://localhost:8080}
+  bank-account:
+    base-url: ${BANK_ACCOUNT_SERVICE_URL:http://localhost:8081}

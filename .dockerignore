@@ -1,0 +1,5 @@
+# Only what the Java image build needs
+*
+!pom.xml
+!*/pom.xml
+!*/src
