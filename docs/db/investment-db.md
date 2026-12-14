@@ -1,0 +1,161 @@
+# investment-db
+
+Target schema for [investment-service](../architecture/investment-service.md). It replaces `InvestmentService.pdf`.
+
+**Conventions for all four databases**
+
+- IDs are UUIDs. Every table has `created_at`, and tables that change also have `updated_at`.
+- Moments are stored in UTC as `timestamptz`. Trading and booking days are `date`.
+- Amounts are `numeric(20,4)`, quantities `numeric(24,10)`, prices and rates `numeric(20,8)`. Never floating point.
+- Every amount has a currency column next to it.
+- IDs from another service are plain UUIDs without a foreign key.
+- Flyway creates everything, and Hibernate only checks that it matches (`ddl-auto: validate`).
+- Every database also has `outbox_events` and `processed_events`. See [events](../architecture/events.md).
+
+The blocks below are shortened. Column types follow the conventions unless stated.
+
+```mermaid
+erDiagram
+    accounts ||--o{ transactions : has
+    accounts ||--o{ import_batches : has
+    import_batches ||--o{ transactions : created
+    instruments ||--o{ listings : "traded as"
+    instruments ||--o{ instrument_aliases : "known as"
+    instruments ||--o{ transactions : in
+    listings ||--o{ prices : has
+    transactions ||--o{ lots : opens
+    lots ||--o{ lot_sales : "used by"
+    accounts ||--o{ daily_positions : has
+    accounts ||--o{ daily_account_values : has
+    manual_assets ||--o{ manual_asset_values : has
+```
+
+## Original records
+
+Never changed to correct a total.
+
+```
+accounts
+  user_id, name, broker, type, currency
+  type             BROKERAGE | IKE | IKZE | PPK | OTHER
+  is_private       hidden from partner
+  closed_at
+
+transactions
+  account_id, batch_id?, instrument_id?
+  type             BUY | SELL | DIVIDEND | INTEREST | DEPOSIT | WITHDRAWAL
+                   | FEE | TAX | TRANSFER_IN | TRANSFER_OUT
+  trade_date, executed_at?
+  quantity?, price?, price_currency?
+  amount, currency          what actually moved on the account, always positive
+  fee, tax
+  external_id               broker's ID, or one built from the row
+  source                    API | FILE | MANUAL
+  cancelled_at?
+  unique (account_id, external_id) where cancelled_at is null
+```
+
+- `price_currency` and `currency` are separate, because a US share bought from a EUR account has both (N1, N3).
+- The unique rule ignores cancelled rows, so a cancelled import can be repeated (D3).
+- `instrument_id` is empty for deposits, fees and similar.
+
+## Imports
+
+```
+import_batches
+  account_id, format, mapping_id?, filename, s3_key, file_hash
+  status           PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
+  new_count, duplicate_count, skipped_count, failed_count
+  last_progress_at          finds stuck imports (D9)
+
+import_issues
+  batch_id, row_number, kind (SKIPPED | FAILED), reason
+
+import_mappings
+  user_id, name, header_fingerprint
+  mapping          jsonb: columns, trade type words, date and number format
+
+broker_connections
+  account_id, broker, encrypted_key, last_synced_at, status
+```
+
+`import_issues` stores the reason and the row number, not the row's contents, because files are deleted after 30 days.
+
+## Instruments and prices
+
+```
+instruments
+  name, type, isin?, country?, is_confirmed
+  type             STOCK | ETF | BOND | TREASURY_BOND | FUND | OTHER
+
+listings                    one per exchange and currency
+  instrument_id, ticker?, exchange?, currency, is_primary
+
+instrument_aliases          what each broker calls it
+  source, raw_ticker?, raw_name?, instrument_id
+
+provider_symbols            what each price provider calls it
+  listing_id, provider, symbol
+
+prices
+  listing_id, date, close, currency
+  source           PROVIDER | FILE | MANUAL
+  key (listing_id, date)
+
+fx_rates
+  currency, date, pln_rate
+  key (currency, date)
+
+corporate_actions
+  instrument_id, date, type (SPLIT), ratio
+
+treasury_bond_terms
+  instrument_id, series, months, first_rate, margin, indexed_to, is_capitalised
+```
+
+- PPK funds get a listing without a ticker, with prices from files or typed in (N7).
+- **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history.
+
+## Manual assets
+
+```
+manual_assets
+  user_id, name, currency, is_debt, is_private
+  kind             PROPERTY | VEHICLE | LOAN | MORTGAGE | OTHER
+
+manual_asset_values
+  asset_id, date, value
+  key (asset_id, date)
+```
+
+## Calculated
+
+Safe to delete and rebuild at any time.
+
+```
+lots                        one per purchase
+  account_id, instrument_id, transaction_id, opened_on
+  quantity, remaining
+  cost, currency, cost_pln, rate_date
+
+lot_sales                   which lots a sale used up
+  lot_id, sale_transaction_id, quantity
+  proceeds, cost, profit, currency, profit_pln
+
+daily_positions
+  account_id, instrument_id, date
+  quantity, price, price_date, value, currency
+  key (account_id, instrument_id, date)
+
+daily_account_values
+  account_id, date, securities, cash, net_deposits, currency
+  key (account_id, date)
+```
+
+- `price_date` shows when a price is older than the day it's used for.
+- `net_deposits` is needed to tell growth from return.
+- Current holdings are the newest `daily_positions` plus the open `lots`, so there is no separate `holdings` table to keep in step.
+
+## Size check
+
+100 users with 30 instruments and 5 years of history make about 5 million rows in `daily_positions`. Postgres handles that with the key above. Saving only days the market was open reduces it by about a third.

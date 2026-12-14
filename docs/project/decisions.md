@@ -1,0 +1,144 @@
+# Decisions
+
+Decisions made after the [project intent](project-intent.md) was written. Where the two differ, **this page wins**.
+
+- **Decided**: Marcin chose this.
+- **Proposed**: suggested while writing these docs and not yet confirmed. Change it freely.
+
+Prices and provider terms were checked in December 2026. Check them again before paying for anything.
+
+## Product
+
+| Topic | Decision | Status |
+|---|---|---|
+| First launch | Invite-only first, public later | Decided |
+| What 1.0 contains | Everything up to and including social. Earlier milestones are checked locally and on a private deployment. | Decided |
+| Languages | Polish and English from the start | Decided |
+| Themes | Light and dark from the start | Decided |
+| Read-only | TrackIt never moves money or places orders | Decided |
+| Making money | Maybe later. Build nothing for it, but don't block it. | Decided |
+| Main currency | A user setting, PLN by default | Decided, default proposed |
+| Order of work | Design and backend fixes in parallel, then the web app | Decided |
+
+## Social
+
+| Topic | Decision | Status |
+|---|---|---|
+| Connections | One-way follows that the other person must approve. Mutual follows are shown as friends. | Decided |
+| Trade posts | Instrument, buy or sell, and share of portfolio. Never amounts or share counts. | Decided |
+| Post prompt | One window after an import, listing trades from about the last 14 days. Pick any or dismiss all. | Decided |
+| Partner | One at a time, both confirm, either can end it instantly. Single accounts or transactions can stay private, and the partner isn't told that something is hidden. | Decided |
+| Trip groups | Temporary groups that split costs and settle with as few payments as possible. Guests don't need an account. Built after social. | Decided |
+| Trip expenses | Typed in, or picked from your own bank transactions. Only the picked item is visible to the group. | Decided |
+
+## Data
+
+| Topic | Decision | Status |
+|---|---|---|
+| Existing data | None kept. New schema from scratch, with Flyway. | Decided |
+| Cost basis | FIFO lots for realised profit, average cost as a display figure | Decided |
+| History | Rebuilt from the first trade | Decided |
+| Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
+| Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
+| mBank and BOSSA | Presets when a sample export is available, "Other" until then | Proposed |
+| Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Proposed |
+
+**Why FIFO.** Polish capital gains tax uses first in, first out. Confirm the exact rules (per account, and which day's NBP rate applies) with an official source before showing any number as a tax figure.
+
+**Broker APIs today.** Trading 212 has a beta API with order, dividend and cash history for Invest and Stocks ISA accounts. XTB shut its API down on 14 March 2025, so XTB stays file-based. Before using the Trading 212 API, check whether its terms allow apps like this and whether a key can be limited to reading.
+
+## Providers
+
+### Banking: Enable Banking
+
+**Decided**, replacing Tink.
+
+- **Your own accounts are free.** Restricted mode returns real data, but only for accounts you link yourself, and not for commercial use.
+- **Polish banks:** PKO, Pekao, Santander, mBank, ING, Millennium and Alior are listed as supported.
+- **Consent usually lasts 180 days**, then the user has to approve again.
+- **Other users need a contract**, a company check (KYB) and a monthly minimum fee that isn't published.
+- **Everyone else imports statement files.** This stays a full feature, not a stopgap, so TrackIt works even if the contract never happens.
+
+Is a contract realistic for a solo developer? Unknown. It requires a company, and whether a sole proprietorship (JDG) counts isn't published. **Ask them before milestone 4**: JDG or sp. z o.o., the monthly minimum, and whether you can operate under their licence.
+
+### Prices: test first
+
+**Decided**: put providers behind an interface, test them against real holdings, then choose.
+
+| Provider | Free plan | Known problem |
+|---|---|---|
+| EODHD | 20 calls a day, 1 year of history | Bulk download is paid only. $19.99 a month for personal use. |
+| Twelve Data | 800 calls a day | Free plan covers 3 markets. Warsaw unconfirmed. |
+| Finnhub | Not checked | Check Warsaw and EU coverage |
+
+Score each on coverage of your actual holdings, length of history, splits and dividends, and calls per day.
+
+**None of these plans allow showing prices to the public.** EODHD's $499 a month plan is internal use only, and Twelve Data requires a business plan. A public launch needs a separate quote.
+
+**PPK funds aren't covered by these providers.** Until a source is found, use the latest unit price from the imported file and let the user enter one.
+
+### Login: Amazon Cognito
+
+**Decided**, with Google and email plus password. Free for up to 10,000 monthly users, with no end date. Apple sign-in waits for the iOS app, because it needs the $99 a year Apple Developer Program.
+
+### Local AWS: AWS Emulator, on trial
+
+**Decided**: try it, and fall back to another free emulator such as Floci or MiniStack.
+
+It was released in November 2026, keeps everything in memory, and returns an error for anything it doesn't support yet. Published scores put S3, SQS and EventBridge at very roughly 60-90% depending on the version, with Cognito lower and links between services the weakest part. For login, use a free Cognito development pool instead of emulating it (proposed).
+
+LocalStack is being replaced because its free plan no longer allows commercial use.
+
+## Technology
+
+| Topic | Decision | Status |
+|---|---|---|
+| Services | Investments, Banking, Analytics and Social, plus the price Lambda. Built so more can be split off. | Decided |
+| Messaging | EventBridge with an SQS queue per service | Decided |
+| Web app | Vite, React and TypeScript, in this repo | Decided, see below |
+| Infrastructure as code | Terraform | Decided |
+| Runtime | One server running Docker Compose | Decided |
+| Database | One small RDS Postgres with a separate database per service | Decided |
+| Staging | Created on demand, then removed | Decided |
+| Budget | About $15-40 a month, more if it's worth it | Decided, see [AWS](../architecture/aws.md#cost) |
+| Shared Java code | Root `pom.xml` (done) and a `libs/` folder | Proposed |
+| Tests | Postgres through Testcontainers instead of H2 | Done |
+| Spring Boot | Move from 3.4 to 4.1, because 3.4 stopped getting free security updates in December 2025. 4.1 is supported until July 2027. | Proposed |
+
+**Vite instead of Next.js.** Next.js mostly helps pages that search engines can read. TrackIt is behind a login and profiles are private, so that advantage doesn't apply. If search traffic matters later, add a separate landing site on the same domain.
+
+## Privacy
+
+| Topic | Decision | Status |
+|---|---|---|
+| Uploaded files | Encrypted, deleted after 30 days | Decided |
+| GDPR basics | Account deletion, data export, privacy policy, encryption and an access log from the first release | Decided |
+| AI import | Later. Sends headers and a few masked rows, with consent, and the user confirms the result. | Decided |
+
+## Before a public launch
+
+None of this blocks 1.0, which is invite-only. All of it blocks opening to everyone:
+
+- [ ] Company registered, if the contracts need one
+- [ ] Enable Banking contract, or banking limited to file import
+- [ ] Price licence that allows public display
+- [ ] Legal check of GDPR documents and terms of service
+- [ ] Legal check that trade posts don't count as investment recommendations
+- [ ] AWS account on the paid plan. AWS says free plan accounts shouldn't process sensitive data, so this is needed as soon as real users' data is stored.
+
+## Still open
+
+- **Product name.** TrackIt for now. It's easy to change until the domain is bought and people can log in, so check that the name is free before milestone 3.
+- **Cash and property values:** should a manually valued asset keep a history of values, or only the latest? (Proposed: keep the history.)
+- **Blocking and reporting** in social: needed before inviting people you don't know.
+- **Notifications:** in-app only, or also email? (Proposed: in-app for 1.0, email only for login and expiring bank consent.)
+
+## Sources
+
+- Enable Banking: [FAQ](https://enablebanking.com/docs/faq), [terms](https://enablebanking.com/terms), [Polish banks](https://enablebanking.com/docs/markets/pl/)
+- Prices: [EODHD limits](https://eodhd.com/financial-apis/api-limits), [EODHD commercial](https://eodhd.com/commercial-pricing), [Twelve Data](https://twelvedata.com/pricing)
+- Brokers: [Trading 212 API](https://docs.trading212.com/api), [XTB API closure](https://www.xtb.com/int/help-center/our-platforms-1/do-you-offer-api-1)
+- AWS: [Cognito pricing](https://aws.amazon.com/cognito/pricing/), [free tier terms](https://aws.amazon.com/free/terms/), [AWS Emulator](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-emulator-now-available/), [emulator fidelity](https://docs.aws.amazon.com/emulator/latest/userguide/fidelity.html)
+- LocalStack: [pricing changes](https://blog.localstack.cloud/2026-upcoming-pricing-changes/)
+- Spring Boot: [support dates](https://endoflife.date/spring-boot)
+- Exchange rates: [NBP API](https://api.nbp.pl/en.html)

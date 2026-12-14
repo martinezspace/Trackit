@@ -1,55 +1,56 @@
 # Claude guide
 
-Working guide for Claude Code, imported by the root `CLAUDE.md`. Describes the code as it is today; the goals are in [[project-intent]].
+Working guide for Claude Code, imported by the root `CLAUDE.md`. **This page describes the code as it is today.** The target design is in the docs below and is mostly not built yet, so don't assume something exists because they mention it.
 
-TrackIt is a personal finance tracker: bank accounts (synced through Tink Open Banking), investments (imported from broker files) and analytics built from both. It is a set of independent Maven projects with **no parent/aggregator POM**, so run every build command per module.
+| Before you... | Read |
+|---|---|
+| plan or choose anything | `docs/project/decisions.md`. It overrides `docs/project/project-intent.md`, which is Marcin's own text. |
+| pick up work | `docs/project/roadmap.md` |
+| fix or rely on existing behaviour | `docs/project/review.md`, the known bugs (codes N1, D1, S1 and so on) |
+| change a service | its page in `docs/architecture/`, starting from `overview.md` |
+| change a table | its page in `docs/db/` |
+| work on the UI | `docs/design/` |
 
-| Module | What it is | Port (`local` profile) |
+Items marked "Proposed" aren't confirmed: ask Marcin before building on them. Update these docs in the same change as the code, and tick off finished tasks in the roadmap.
+
+TrackIt is a personal finance tracker: bank accounts (synced through Tink Open Banking), investments (imported from broker files) and analytics built from both. The root `pom.xml` builds every module and holds shared versions. `price-worker` is built with the rest but deliberately doesn't inherit from it, because it's a plain Lambda.
+
+| Module | What it is | Port |
 |---|---|---|
 | `investment-service` | Spring Boot 3.4, Postgres, S3 | 8080 |
 | `bank-account-service` | Spring Boot 3.4, Postgres, Tink API | 8081 |
-| `analytics-service` | Spring Boot 3.4, aggregates the other two over HTTP | not configured yet |
+| `analytics-service` | Spring Boot 3.4, Postgres, aggregates the other two over HTTP | 8082 |
 | `price-worker` | Plain Java AWS Lambda (SAM), no Spring | n/a |
 
 ## Commands
 
-Requires a **JDK 21** (not just a JRE). On JDK 23+ the build fails with "cannot find symbol" on getters/setters, because Lombok's annotation processor no longer runs implicitly.
+Run everything from the repo root. Requires a **JDK 21** (not just a JRE) and a running **Docker**, because tests start Postgres through Testcontainers. On JDK 23+ the build fails with "cannot find symbol" on getters/setters, because Lombok's annotation processor no longer runs implicitly.
 
 ```bash
-# From a module directory (investment-service, bank-account-service, price-worker)
-./mvnw test
-./mvnw test -Dtest=HoldingServiceTest
-./mvnw test -Dtest=HoldingServiceTest#methodName
-./mvnw clean package
+./mvnw verify                                   # everything, same as CI
+./mvnw -pl investment-service test              # one module
+./mvnw -pl investment-service test -Dtest=HoldingServiceTest
+./mvnw -pl investment-service test -Dtest=HoldingServiceTest#methodName
 
-# analytics-service has no Maven wrapper; borrow one from the repo root
-./investment-service/mvnw -f analytics-service/pom.xml test
-
-# No JDK 21 installed: use the same image as the Dockerfiles
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/investment-service":/app:Z -w /app \
-  maven:3.9.6-eclipse-temurin-21 mvn -Dmaven.repo.local=/tmp/.m2 test
-
-# Infrastructure, then a service against it
-docker compose up -d investment-postgres bank-account-postgres localstack
-SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+# Databases and local AWS, then one service from source
+docker compose up -d investment-postgres bank-account-postgres analytics-postgres localstack
+SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service spring-boot:run
 
 # Full stack (needs TINK_CLIENT_ID, TINK_CLIENT_SECRET, TINK_REDIRECT_URI, TINK_WEBHOOK_SECRET in .env)
 docker compose up --build
 
-# price-worker, after packaging it; env.json is gitignored and supplies the Alpha Vantage key
+# price-worker, from its folder after packaging; env.json is gitignored and supplies the Alpha Vantage key
 sam local invoke PriceWorkerFunction --event events/scheduled.json --env-vars env.json
 ```
 
-There is no linter. Tests need no running infrastructure (repository tests use in-memory H2). Swagger UI is at `/swagger-ui.html` on each running service.
+There is no linter. Swagger UI is at `/swagger-ui.html` on each running service. CI (`.github/workflows/ci.yml`) runs `./mvnw verify` on every pull request and on `main`.
 
-Run `investment-service` with the `local` profile: the default profile lacks the `cloud.aws.*` and `app.s3.bucket` properties and fails to start.
+### Configuration
 
-### Known failing tests
-
-These fail in `investment-service` on a clean checkout, so they are not regressions:
-- `InvestmentServiceApplicationTests.contextLoads`: missing `cloud.aws.region.static` in the default profile
-- `ImportBatchServiceTest.cancelBatch_setsCancelledStatus_whenBatchIsPending`: `InvestmentTransactionService` is not mocked
-- `InstrumentControllerTest.createInstrument_returns400_whenIsinMissing`: ISIN is no longer required
+- `application.yml` is shared by every environment and has no defaults for credentials or addresses, so a service without a profile fails at startup unless environment variables supply them.
+- `application-local.yml` holds the defaults for your own machine, matching `docker-compose.yml`.
+- `src/test/resources/config/application.yml` is added on top of the main file in tests. Keep it in `config/`: directly under `resources/` it would replace the main file instead.
+- The root `Dockerfile` builds any Spring service, chosen with the `SERVICE` build argument. A new module's `pom.xml` must be added there too.
 
 ## Architecture
 
@@ -80,19 +81,18 @@ Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`)
 
 ### Analytics
 
-Each metric is a vertical slice: entity → repository → response DTO → mapper → `*SyncService` → controller under `/api/analytics/...`. `sync` pulls from the other services through `client/*ServiceClient` and stores a precomputed summary; GET endpoints only read those summaries. Syncs currently run only through the `POST .../sync` endpoints, with no scheduled jobs yet. Re-syncing overwrites the same period, except asset allocation, which deletes and replaces all the user's rows.
+Each metric is a vertical slice: entity → repository → response DTO → mapper → `*SyncService` → controller under `/api/analytics/...`. `sync` pulls from the other services through `client/*ServiceClient` and stores a precomputed summary; GET endpoints only read those summaries. Syncs currently run only through the `POST .../sync` endpoints, with no scheduled jobs yet. Re-syncing overwrites the same period, but category spending keeps rows for categories that no longer have transactions (N10). Asset allocation deletes and replaces all the user's rows.
 
 `dto/client/**` mirrors the response DTOs of the other services by hand, so update it when those change.
 
 Current gaps:
-- The service has no `application.yml`. It needs a datasource plus `services.investment.base-url` and `services.bank-account.base-url` to start, and it is not in `docker-compose.yml`.
 - Nothing creates portfolio snapshots (`price-worker` doesn't, despite comments saying so). `NetWorthSyncService` gets a 404 for accounts without one and records the whole investment total as 0.
 - There is no currency conversion; amounts are summed as they are.
 - `EventInbox` is an unused placeholder for future event-driven ingestion.
 
 ### Planned vs. built
 
-`docs/architecture/SystemDesign.png` shows the target design. The API gateway, AuthService, web app, SQS queues and SyncWorker don't exist in this repo, and it names GoCardless where the code uses Tink. `docs/db/*.pdf` holds the schema diagrams. There are no migrations; the `local` profile uses Hibernate `ddl-auto: update`.
+The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. There are no migrations; the `local` profile uses Hibernate `ddl-auto: update`.
 
 ## Conventions
 

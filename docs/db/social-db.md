@@ -1,0 +1,93 @@
+# social-db
+
+Schema for the new [social-service](../architecture/social-service.md). It replaces `AuthService.pdf`, because Cognito now handles logins and passwords. The [shared conventions](investment-db.md) apply.
+
+**No money in this database**, apart from the trip groups planned for later.
+
+```mermaid
+erDiagram
+    profiles ||--|| settings : has
+    profiles ||--o{ follows : "follows / followed by"
+    profiles ||--o{ partnerships : in
+    profiles ||--o{ posts : writes
+    posts ||--o{ comments : has
+    profiles ||--o{ notifications : receives
+```
+
+## Version 1.0
+
+```
+profiles
+  user_id                   the Cognito ID, also the key
+  handle (unique), display_name, bio?, avatar_key?
+  deletion_requested_at?
+
+settings
+  user_id, display_currency, language, theme
+  share_portfolio_split     off by default
+  share_posts               on by default, posts are always opt-in
+
+follows
+  follower_id, followee_id
+  status           REQUESTED | ACCEPTED
+  key (follower_id, followee_id)
+
+blocks
+  blocker_id, blocked_id
+  key (blocker_id, blocked_id)
+
+partnerships
+  inviter_id, invitee_id
+  status           INVITED | ACTIVE | ENDED
+  accepted_at?, ended_at?, ended_by?
+  at most one ACTIVE per person
+
+posts
+  author_id, trade_id, side (BUY | SELL), traded_on
+  instrument_name, ticker?
+  weight_percent            share of the portfolio when posted
+  body                      Markdown
+  published_at, edited_at?
+  unique (author_id, trade_id)
+
+dismissed_trades            so a trade isn't offered twice
+  user_id, trade_id
+
+comments
+  post_id, author_id, body, edited_at?, deleted_at?, deleted_by?
+
+notifications
+  user_id, type, actor_id?, subject_id?, read_at?
+
+access_log
+  viewer_id, owner_id, what, at
+
+deletion_progress           GDPR deletion across services
+  user_id, service, completed_at?
+```
+
+- **One active partner** needs care: a person can be either the inviter or the invitee, so a simple unique index isn't enough. Store one row per person in a helper table, with the person as the key.
+- **`weight_percent` can still hint at amounts** if someone knows how many shares a person bought. Round it to one decimal place.
+
+## After 1.0: trip groups
+
+```
+groups
+  name, currency, created_by, settled_at?
+
+group_members
+  group_id, user_id?, guest_name?      exactly one of the two
+
+expenses
+  group_id, paid_by, name, spent_on
+  amount, currency, rate               rate to the group's currency
+  bank_transaction_id?                 visible only to the person who added it
+
+expense_shares
+  expense_id, member_id, amount
+
+settlements
+  group_id, from_member, to_member, amount, paid_at?
+```
+
+Shares must add up to the exact total. When splitting leaves a remainder, such as 10.00 between three people, the extra cent goes to a set person instead of vanishing.

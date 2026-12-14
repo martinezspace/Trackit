@@ -1,0 +1,128 @@
+# Roadmap
+
+The order of work from today's code to 1.0. Codes such as N1 or D1 refer to the [review](review.md). Reasons for the choices are in [decisions](decisions.md).
+
+**Rules for every task**
+
+- A bug gets a failing test first, then the fix.
+- A task is done when its tests pass in CI and the docs still match the code.
+- Keep the commit style: one small commit per layer, for example `fix (investment-service): sort trades before recalculating holdings`.
+
+## Milestone 1: foundation and design
+
+Two tracks that run side by side.
+
+### 1A. Backend foundation
+
+**Build and test setup**
+- [x] Root `pom.xml` that builds all modules, and one Maven wrapper at the root
+- [x] Testcontainers with Postgres instead of H2 (exposes D1)
+- [x] Fix the three failing tests
+- [x] GitHub Actions: build and test every pull request
+- [x] Default configuration for every service, and `analytics-service` in Docker Compose
+- [ ] Upgrade Spring Boot from 3.4, which no longer gets security updates, to 4.1
+
+**AWS Emulator trial**
+- [ ] Run the S3, SQS and EventBridge calls TrackIt needs, including EventBridge delivering to SQS
+- [ ] Choose the emulator, then remove LocalStack and Keycloak from Docker Compose
+
+**Investments**
+- [ ] New schema with Flyway ([investment-db](../db/investment-db.md))
+- [ ] Parsers: correct currency, stable IDs, deposits and fees, a visible list of skipped rows (N1, N4, D2, D7, D8)
+- [ ] FIFO lots and holdings, with trades in date order (N2, D4)
+- [ ] NBP exchange rates and currency-correct profit (N3)
+- [ ] Share splits, which the code ignores today
+- [ ] Re-import after cancelling, and recovery of stuck imports (D3, D9)
+- [ ] Daily position history, rebuilt from the first trade (N5, D10)
+
+**Banking**
+- [x] Fix date filtering and paging (D1, D6)
+- [ ] Owner checks on sync history and categories (S2, S3)
+- [ ] Seed the system categories
+
+**Analytics**
+- [ ] New schema built on daily values ([analytics-db](../db/analytics-db.md)), without storing failures as 0 (N6, N8, N10)
+
+**Login and routes**
+- [ ] Cognito development pool with Google and email
+- [ ] Every service validates the JWT, and `X-User-Id` is gone (S1)
+- [ ] Route prefix per service, plus a local gateway
+- [ ] No secrets or financial data in logs (S4, S5)
+
+### 1B. Design in Figma
+
+- [ ] 2-3 visual directions for the same dashboard screen
+- [ ] **You pick one**
+- [ ] Design tokens and components, light and dark
+- [ ] All web screens in the [screen list](../design/screens.md)
+- [ ] Phone previews of the main screens
+
+**Done when:** importing your real files gives numbers that match what the brokers show, and the main screens are approved.
+
+## Milestone 2: investments web app
+
+- [ ] `web/` project: routing, login, Polish and English, both themes, API client generated from OpenAPI
+- [ ] Accounts and file import, with progress and skipped rows
+- [ ] "Other" import with column mapping, preview and saved mappings
+- [ ] Holdings, single instrument view, transactions, realised and unrealised profit
+- [ ] Manual assets: cash, treasury bonds, property and debts
+- [ ] Dashboard: net worth over time, allocation, per account or merged
+- [ ] Price providers tested against your holdings, then one chosen and connected
+- [ ] Trading 212 API sync, if its terms allow it
+
+**Done when:** you can run TrackIt locally and use it instead of your spreadsheet or current app.
+
+## Milestone 3: private deployment
+
+- [ ] AWS account, budget alerts and domain
+- [ ] Terraform: network, server, database, storage, login, CDN
+- [ ] Deployment from GitHub Actions, without stored AWS keys
+- [ ] Staging that can be created and removed with one command
+- [ ] Backups, plus one real restore test
+- [ ] Basic monitoring and alerts
+- [ ] Account deletion and data export
+
+**Done when:** merging to `main` and tagging a version updates the live site, and only you can log in.
+
+## Milestone 4: banking
+
+- [ ] Ask Enable Banking about contracts for a solo developer (do this early)
+- [ ] Replace Tink with Enable Banking for your own accounts
+- [ ] Consent renewal reminders
+- [ ] Statement file import, reusing the "Other" mapping
+- [ ] Transactions, categories and rules screens
+- [ ] Recognise transfers between your own accounts (N9)
+- [ ] Cashflow, category spending and savings rate
+
+**Done when:** your net worth and monthly spending are correct without manual fixes.
+
+## Milestone 5: social, then 1.0
+
+- [ ] `social-service`: profiles and settings
+- [ ] Follow requests, approval, removal and blocking
+- [ ] Privacy settings and public portfolio in percentages
+- [ ] Trade prompt after import, posts with formatting, editing and comments
+- [ ] Partner linking, private items, separate and merged views
+- [ ] In-app notifications
+- [ ] Security review focused on who can see what
+- [ ] Privacy policy and terms, then invite the first people
+
+**Done when:** invited people use it and nobody can see anything they shouldn't. This is **1.0**.
+
+## After 1.0
+
+- **Trip groups**: guests, several currencies, expenses picked from the bank, settling up with the fewest payments
+- **AI-assisted import** with masked samples and confirmation
+- **More brokers**, starting with those your users ask for
+- **Mobile apps** with React Native, reusing the API client, logic and design tokens
+- **Public launch**, once the [checklist](decisions.md#before-a-public-launch) is complete
+
+## Needed from you
+
+| What | When |
+|---|---|
+| JDK 21 and Node installed | Start of milestone 1 |
+| Real export files from XTB, Trading212 and PPK, kept outside git | Milestone 1 |
+| Google developer account for Google login | Milestone 1 |
+| AWS account, Terraform and a domain | Milestone 3 |
+| Email to Enable Banking | Any time before milestone 4 |

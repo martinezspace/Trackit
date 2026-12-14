@@ -1,0 +1,94 @@
+# investment-service
+
+Everything about what the user owns outside their bank: broker and pension accounts, trades, instruments, prices and manual assets. Schema: [investment-db](../db/investment-db.md).
+
+## Getting trades in
+
+Four ways in, all ending in the same step:
+
+```mermaid
+flowchart LR
+    a[Broker API] --> n[Common trade format]
+    b[Preset file<br/>XTB, Trading212, PPK] --> n
+    c["'Other' file +<br/>column mapping"] --> n
+    d[Typed in by hand] --> n
+    n --> v{Valid?}
+    v -->|no| s[Skipped, with a reason]
+    v -->|duplicate| x[Counted, ignored]
+    v -->|yes| t[Saved trade]
+    t --> r[Rebuild lots, holdings<br/>and history]
+```
+
+**Rules**
+
+- **Nothing disappears silently.** The result shows new, duplicate, skipped and failed rows, with the reason for each skipped or failed one.
+- **IDs must be stable.** Use the broker's own ID when there is one. Otherwise build one from every identifying column, plus a counter for identical rows within the same file. This fixes the PPK problem (D2).
+- **Cancelled trades don't count as duplicates**, so a cancelled import can be repeated (D3).
+- **Columns are found by header name**, not position, because brokers change their exports (N1).
+- **An import that stops making progress** is marked as failed after a timeout and can be restarted (D9).
+
+### "Other" import
+
+1. The user uploads a CSV or Excel file. TrackIt shows the first rows.
+2. They match columns to fields: date, type, instrument, quantity, price, amount, currency and, optionally, fee and ID.
+3. They match the file's words to trade types, such as `Kupno` to buy, and confirm the date and number formats.
+4. TrackIt shows a preview of the result. Nothing is saved until they confirm.
+5. The mapping is saved and suggested next time a file has the same headers.
+
+Banking uses the same mapping code for statements. Later, AI only fills in steps 2 and 3, and the preview still has to be confirmed.
+
+## Recognising instruments
+
+The same share has different names at each broker (`AAPL`, `AAPL.US`, "Apple"). Each broker's name is saved as an alias of one instrument. Matching goes in this order: ISIN, known alias, then ticker plus exchange.
+
+If nothing matches with certainty, the trade is saved against a new, unconfirmed instrument and the user is asked to confirm it. A wrong automatic match is worse than a question.
+
+An instrument's currency comes from its exchange listing, never from the trade (N4).
+
+## Profit
+
+- **Lots.** Each purchase opens a lot. A sale uses up the oldest lots first (FIFO), in trade date order.
+- **Realised profit** comes from the sold lots, in the account's currency and in PLN at NBP rates.
+- **Unrealised profit** compares today's value with the cost of open lots, both in the same currency.
+- **Average cost** is calculated from open lots, for display only.
+- **Splits** adjust the lots, otherwise a 10-for-1 split looks like a 90% loss.
+
+## History
+
+For each account and day: what was held, its price, its value and the cash balance. After an import, history is rebuilt from the earliest changed trade to today. Days without a price, such as weekends, use the last known one.
+
+Missing prices for old dates leave a visible gap rather than a wrong value.
+
+## Prices
+
+```mermaid
+sequenceDiagram
+    participant I as investment-service
+    participant Q as SQS
+    participant L as price-worker
+    participant P as Price provider
+    I->>Q: instruments that need prices
+    Q->>L: starts the Lambda
+    L->>P: fetch, within the rate limit
+    L->>Q: prices, and which ones failed
+    Q->>I: save and update values
+```
+
+Today the Lambda calls the service over HTTP. Using queues means the server needs no opening for it, and a failed run is retried *(proposed)*.
+
+Providers sit behind a `MarketDataProvider` interface. The order for a price is: provider, then the latest price in an imported file, then one the user typed in. Each price records where it came from.
+
+**Exchange rates** come from NBP table A once a day and are published so Analytics can keep its own copy. There are no rates on weekends and holidays, so the last earlier rate applies.
+
+## Manual assets
+
+| Asset | How it's valued |
+|---|---|
+| Cash at a broker | Calculated from deposits, withdrawals, trades, dividends and fees |
+| Treasury bonds (EDO, COI and others) | From the bond's own interest rules. Inflation-linked ones also need inflation figures from GUS, the statistics office. |
+| Property | Values the user enters, each with a date |
+| Debts | Balance the user enters, counted as negative |
+
+## Publishes
+
+`investments.history-changed`, `investments.account-changed`, `investments.fx-rates-updated`. See [events](events.md).

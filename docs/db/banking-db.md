@@ -1,0 +1,90 @@
+# banking-db
+
+Target schema for [bank-account-service](../architecture/bank-account-service.md). It replaces `BankAccountService.pdf`. The [shared conventions](investment-db.md) apply.
+
+```mermaid
+erDiagram
+    connections |o--o{ accounts : provides
+    connections ||--o{ sync_logs : has
+    accounts ||--o{ transactions : has
+    accounts ||--o{ daily_balances : has
+    import_batches |o--o{ transactions : created
+    categories |o--o{ transactions : groups
+    categories ||--o{ rules : "assigned by"
+    transfers ||--|{ transactions : pairs
+```
+
+## Tables
+
+```
+connections
+  user_id, provider, institution_id, institution_name
+  encrypted_session?
+  status           PENDING | ACTIVE | EXPIRED | ERROR | REVOKED
+  consent_expires_at?, last_synced_at?
+
+auth_states                 one-time values for connecting a bank
+  state, user_id, connection_id, expires_at, used_at?
+
+accounts
+  connection_id?            empty when filled from files
+  user_id, external_id?, iban?, name, display_name?, currency
+  type             CURRENT | SAVINGS | CREDIT | OTHER
+  is_private, closed_at?
+
+transactions
+  account_id, user_id, batch_id?, external_id?
+  booked_on, value_date?
+  amount, currency, direction (INBOUND | OUTBOUND)
+  original_amount?, original_currency?     for card payments abroad
+  description?, counterparty?, note?
+  category_id?, categorised_by?            USER | RULE
+  transfer_id?, is_private
+  source           SYNC | FILE | MANUAL
+  unique (account_id, external_id)
+
+transfers
+  user_id
+  kind             OWN_ACCOUNTS | TO_BROKER | FROM_BROKER
+  status           SUGGESTED | CONFIRMED
+
+daily_balances
+  account_id, date, balance, currency
+  source           BANK | CALCULATED
+  key (account_id, date)
+
+categories
+  user_id?                  empty for system categories
+  parent_id?, name_key?, name?, icon, colour
+  type             DEBIT | CREDIT | BOTH
+  sort_order
+
+rules
+  user_id, name, match_field, match_text, amount_min?, amount_max?
+  category_id, priority, is_active
+
+sync_logs
+  connection_id, trigger, status, fetched, new_count
+  error_code?, started_at, completed_at?
+
+import_batches, import_issues, import_mappings
+  same as in investment-db
+```
+
+## Notes
+
+- **System categories** use `name_key` and are translated in the web app. User categories use `name`.
+- **Balances for past days** are worked out backwards from the latest known balance and the transactions. A statement file without a balance needs one value from the user.
+- **Paging** sorts by `booked_on`, then `id`, so rows can't move between pages (D6).
+- **Filters** are added to the query only when used, instead of `:from IS NULL OR ...`, which Postgres rejects (D1).
+- **Foreign categories** are blocked by checking that a category is either a system one or the user's own (S3).
+
+## Changed from today
+
+| Today | New |
+|---|---|
+| `tink_tokens`, `tink_user_id`, `credentials_id` | Removed, replaced by `encrypted_session` |
+| Accounts always need a connection | Optional, for file imports |
+| `current_balance` on the account | Newest row in `daily_balances` |
+| `INVESTMENT` account type | Removed, those belong to Investments |
+| `is_manual` | `source` |
