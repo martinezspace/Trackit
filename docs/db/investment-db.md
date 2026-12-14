@@ -2,9 +2,9 @@
 
 Target schema for [investment-service](../architecture/investment-service.md). It replaces `InvestmentService.pdf`.
 
-**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots and lot sales. Other tables and columns arrive in their own migration, with the feature that uses them. The old `portfolio_snapshots` table stays until daily history replaces it.
+**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales and share splits. Other tables and columns arrive in their own migration, with the feature that uses them. The old `portfolio_snapshots` table stays until daily history replaces it.
 
-Change the schema by adding a file with the next number, such as `V4__...sql`. Never edit a migration that has already run anywhere.
+Change the schema by adding a file with the next number, such as `V5__...sql`. Never edit a migration that has already run anywhere.
 
 **Conventions for all four databases**
 
@@ -111,8 +111,9 @@ fx_rates
   currency, date, pln_rate
   key (currency, date)
 
-corporate_actions
-  instrument_id, date, type (SPLIT), ratio
+stock_splits                the same for everyone who holds the share
+  instrument_id, split_date, shares_before, shares_after
+  unique (instrument_id, split_date)
 
 treasury_bond_terms
   instrument_id, series, months, first_rate, margin, indexed_to, is_capitalised
@@ -160,6 +161,8 @@ daily_account_values
   key (account_id, date)
 ```
 
+- `lots` count in today's shares, with later splits included. `lot_sales` keep the number of shares sold on that day.
+- A split is two numbers, not a ratio, because 1 for 3 has no exact decimal. 10-for-1 is `shares_before` 1 and `shares_after` 10.
 - An empty amount means unknown, because an exchange rate is missing. It's never stored as 0.
 - An empty `lot_id` means more was sold than TrackIt knows was bought.
 - `price_date` shows when a price is older than the day it's used for.

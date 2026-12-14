@@ -31,7 +31,7 @@ Two tracks that run side by side.
 - [x] Parsers: correct currency, stable IDs, deposits and fees, a visible list of skipped rows (N1, N4, D2, D7, D8)
 - [x] FIFO lots and holdings, with trades in date order (N2, D4)
 - [x] NBP exchange rates and currency-correct profit (N3)
-- [ ] Share splits, which the code ignores today
+- [x] Share splits, entered by hand until the price provider supplies them
 - [x] Re-import after cancelling (D3)
 - [x] Cancel finished imports, and recover stuck ones (D9)
 - [ ] Confirm new instruments, and merge the same share from two brokers

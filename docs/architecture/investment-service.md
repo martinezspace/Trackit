@@ -57,7 +57,12 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) is two instruments u
 - **Unrealised profit** compares today's value with the cost of open lots, both in the same currency.
 - **Average cost** is calculated from open lots, for display only.
 - **Selling more than TrackIt knows was bought** leaves that part's profit unknown and shows the missing quantity, instead of a wrong profit.
-- **Splits** adjust the lots, otherwise a 10-for-1 split looks like a 90% loss.
+- **Splits** adjust the lots, otherwise a 10-for-1 split looks like a 90% loss. The number of shares changes, what was paid doesn't.
+  - Trades on the split date count as new shares, and prices from before it are converted.
+  - After a split, a sale within 0.0001 of everything held counts as selling everything, because brokers round differently.
+  - Splits are entered with `POST /api/instruments/{id}/splits` (internal key), because Trading 212 reportedly leaves them out of its files. The new price provider should fill them in later.
+  - This assumes files keep old trades as they were made. Check that with real files, above all for XTB.
+  - Not handled: cash paid for part of a share, and splits that give the share a new ISIN.
 
 ## History
 

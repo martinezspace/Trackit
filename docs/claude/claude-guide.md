@@ -59,7 +59,7 @@ There is no linter. Swagger UI is at `/swagger-ui.html` on each running service.
 
 No service authenticates users. Each takes the user from an `X-User-Id` UUID header, which the planned API gateway is meant to supply. Keycloak is in `docker-compose.yml` but nothing uses it yet. Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
 
-Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, creating instruments, price history and portfolio snapshots) instead check `X-Internal-Key` against `internal.key` inside the controller method.
+Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, creating instruments, changing splits, price history and portfolio snapshots) instead check `X-Internal-Key` against `internal.key` inside the controller method.
 
 `user_id` and other cross-service IDs are plain UUID columns with no foreign keys; each service has its own database.
 
@@ -72,6 +72,7 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
    - Ticker and currency live on `Listing`. `Instrument.getTicker()` and `getCurrency()` read the primary one, and currency can be null.
 3. `HoldingService.recalculateHoldings` rebuilds an account's lots and sales from its non-cancelled trades, using `LotCalculator` (FIFO, pure Java). Lots are derived data: after changing transactions, recalculate instead of editing them. Holdings aren't stored at all. They are worked out on request from open lots, the newest price and the newest exchange rate.
    - A null amount means unknown (no price or no rate). Never replace it with 0.
+   - Transactions and prices are stored as they were on their day. Splits (`stock_splits`, shared by all users) are applied when calculating, so never rewrite old quantities or prices.
    - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`.
