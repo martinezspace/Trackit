@@ -34,7 +34,10 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 //A whole import against a real database: file in, transactions and holdings out
-@SpringBootTest
+//These tests really save, unlike the ones that roll back, so they get a database of their own.
+//Sharing one made other tests fail or pass depending on which ran first.
+@SpringBootTest(properties = "spring.datasource.url="
+        + "jdbc:tc:postgresql:16-alpine:///importflow?TC_TMPFS=/var/lib/postgresql/data:rw&logServerErrorDetail=false")
 class ImportFlowTest {
 
     private static final String HEADER = "Action,Time,ISIN,Ticker,Name,Notes,ID,No. of shares,Price / share,"
@@ -74,7 +77,7 @@ class ImportFlowTest {
 
     @BeforeEach
     void setUp() {
-        //These tests really save, and exchange rates are shared by everyone
+        //Exchange rates are the one thing these tests share with each other
         jdbcTemplate.update("DELETE FROM fx_rates");
         InvestmentAccount account = new InvestmentAccount();
         account.setUserId(userId);

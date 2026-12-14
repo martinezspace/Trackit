@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -27,16 +26,11 @@ class FxRateServiceTest {
     @Autowired
     private FxRateRepository repository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
     private FakeNbp nbp;
     private FxRateService service;
 
     @BeforeEach
     void setUp() {
-        //Other tests share this database. Rolled back afterwards, like everything in here.
-        jdbcTemplate.update("DELETE FROM fx_rates");
         nbp = new FakeNbp();
         service = serviceOn(TODAY);
     }
