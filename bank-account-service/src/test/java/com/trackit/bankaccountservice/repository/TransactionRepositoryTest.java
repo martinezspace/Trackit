@@ -10,6 +10,8 @@ import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +26,9 @@ public class TransactionRepositoryTest {
 
     @Autowired
     private BankAccountRepository bankAccountRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
 
     @Autowired
     private BankConnectionRepository bankConnectionRepository;
@@ -248,6 +253,59 @@ public class TransactionRepositoryTest {
         for (int i = 0; i < dates.size() - 1; i++) {
             assertThat(dates.get(i)).isAfterOrEqualTo(dates.get(i + 1));
         }
+    }
+
+    @Test
+    public void findFiltered_allFiltersTogether_returnsOnlyFullMatch() {
+        Category groceries = new Category();
+        groceries.setUserId(userId);
+        groceries.setName("Groceries");
+        groceries.setType(CategoryType.DEBIT);
+        categoryRepository.save(groceries);
+        outboundSmall.setCategory(groceries);
+        transactionRepository.save(outboundSmall);
+
+        Page<Transaction> result = transactionRepository.findFiltered(
+                userId, account.getId(), groceries.getId(), TransactionDirection.OUTBOUND,
+                LocalDate.now().minusDays(7), LocalDate.now(),
+                new BigDecimal("10.00"), new BigDecimal("50.00"), PageRequest.of(0, 10));
+
+        assertThat(result.getContent()).extracting(Transaction::getId)
+                .containsExactly(outboundSmall.getId());
+    }
+
+    @Test
+    public void findFiltered_byAccount_returnsEmpty_whenAccountBelongsToOtherUser() {
+        Page<Transaction> result = transactionRepository.findFiltered(
+                otherUserId, account.getId(), null, null, null, null, null, null,
+                PageRequest.of(0, 10));
+
+        assertThat(result.getContent()).isEmpty();
+    }
+
+    @Test
+    public void findFiltered_keepsStableOrderAcrossPages_whenBookedOnSameDay() {
+        LocalDate sameDay = LocalDate.now().minusDays(30);
+        for (int i = 0; i < 7; i++) {
+            Transaction transaction = new Transaction();
+            transaction.setAccount(account);
+            transaction.setUserId(userId);
+            transaction.setAmount(new BigDecimal("10.00"));
+            transaction.setDirection(TransactionDirection.OUTBOUND);
+            transaction.setCurrency("PLN");
+            transaction.setBookingDate(sameDay);
+            transactionRepository.save(transaction);
+        }
+
+        List<String> ids = new ArrayList<>();
+        for (int page = 0; page < 4; page++) {
+            transactionRepository.findFiltered(userId, null, null, null, sameDay, sameDay, null, null,
+                            PageRequest.of(page, 2))
+                    .forEach(t -> ids.add(t.getId().toString()));
+        }
+
+        assertThat(ids).hasSize(7).doesNotHaveDuplicates()
+                .isSortedAccordingTo(Comparator.reverseOrder());
     }
 
     // findByUserIdAndCategorizationStatus
