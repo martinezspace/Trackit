@@ -65,10 +65,9 @@ class HoldingServiceTest {
 
         testInstrument = new Instrument();
         testInstrument.setIsin("IE00B5BMR087");
-        testInstrument.setTicker("CSPX");
         testInstrument.setName("iShares Core S&P 500");
         testInstrument.setInstrumentType(InstrumentType.ETF);
-        testInstrument.setCurrency("USD");
+        testInstrument.addListing("CSPX", null, "USD");
 
         testHolding = new Holding();
         testHolding.setAccount(testAccount);
@@ -159,7 +158,7 @@ class HoldingServiceTest {
 
         when(investmentAccountRepository.findById(accountId))
                 .thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccount_IdAndCancelledFalse(accountId))
+        when(transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId))
                 .thenReturn(List.of(buyTx));
         when(holdingRepository.findByAccount_IdAndInstrument_Id(any(), any()))
                 .thenReturn(Optional.empty());
@@ -184,7 +183,7 @@ class HoldingServiceTest {
 
         when(investmentAccountRepository.findById(accountId))
                 .thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccount_IdAndCancelledFalse(accountId))
+        when(transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId))
                 .thenReturn(List.of(buyTx, sellTx));
         when(holdingRepository.findByAccount_IdAndInstrument_Id(any(), any()))
                 .thenReturn(Optional.empty());
@@ -207,7 +206,7 @@ class HoldingServiceTest {
         // No active transactions
         when(investmentAccountRepository.findById(accountId))
                 .thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccount_IdAndCancelledFalse(accountId))
+        when(transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId))
                 .thenReturn(List.of());
 
         // But holding still exists from previous import
@@ -244,7 +243,6 @@ class HoldingServiceTest {
         tx.setAmount(amount);
         tx.setCurrency("PLN");
         tx.setTransactionDate(LocalDate.of(2024, 1, 30));
-        tx.setCancelled(false);
         return tx;
     }
 }

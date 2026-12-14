@@ -52,9 +52,12 @@ public class HoldingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Account Not Found: " + accountId));
 
         List<InvestmentTransaction> transactions = transactionRepository
-                .findByAccount_IdAndCancelledFalse(accountId);
+                .findByAccount_IdAndCancelledAtIsNull(accountId);
 
+        //Only trades change what is held - dividends, deposits and fees do not
         Map<Instrument, List<InvestmentTransaction>> byInstrument = transactions.stream()
+                .filter(tx -> tx.getTransactionType() == TransactionType.BUY
+                        || tx.getTransactionType() == TransactionType.SELL)
                 .collect(Collectors.groupingBy(InvestmentTransaction::getInstrument));
 
         byInstrument.forEach((instrument, txList) ->
@@ -93,7 +96,6 @@ public class HoldingService {
                     totalInvested = totalInvested.subtract(totalInvested.multiply(sellRatio));
                 }
             }
-            //DIVIDEND does not affect quantity or cost basis
         }
 
         BigDecimal avgPurchasePrice = quantity.compareTo(BigDecimal.ZERO) > 0

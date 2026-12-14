@@ -34,7 +34,6 @@ class ImportBatchRepositoryTest {
         account.setAccountType(AccountType.BROKERAGE);
         account.setBrokerName("Trading212_STANDARD");
         account.setCurrency("PLN");
-        account.setActive(true);
         investmentAccountRepository.save(account);
 
         otherAccount = new InvestmentAccount();
@@ -42,7 +41,6 @@ class ImportBatchRepositoryTest {
         otherAccount.setAccountType(AccountType.BROKERAGE);
         otherAccount.setBrokerName("XTB_STANDARD");
         otherAccount.setCurrency("PLN");
-        otherAccount.setActive(true);
         investmentAccountRepository.save(otherAccount);
 
         // Pending batch for account
@@ -88,7 +86,6 @@ class ImportBatchRepositoryTest {
         emptyAccount.setAccountType(AccountType.IKE);
         emptyAccount.setBrokerName("mBank");
         emptyAccount.setCurrency("PLN");
-        emptyAccount.setActive(true);
         investmentAccountRepository.save(emptyAccount);
 
         List<ImportBatch> result = importBatchRepository

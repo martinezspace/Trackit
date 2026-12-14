@@ -10,6 +10,7 @@ import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -26,7 +27,7 @@ public class InvestmentTransactionService {
     //All active transactions for an account - transaction history view
     public List<InvestmentTransactionResponseDTO> getAllTransactionsForAccount(UUID accountId, UUID userId) {
         verifyAccountOwnership(accountId, userId);
-        return transactionRepository.findByAccount_IdAndCancelledFalse(accountId)
+        return transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId)
                 .stream()
                 .map(transactionMapper::toResponseDTO)
                 .collect(Collectors.toList());
@@ -37,7 +38,7 @@ public class InvestmentTransactionService {
             UUID accountId, UUID instrumentId, UUID userId
     ) {
         verifyAccountOwnership(accountId, userId);
-        return transactionRepository.findByAccount_IdAndInstrument_IdAndCancelledFalse(accountId, instrumentId)
+        return transactionRepository.findByAccount_IdAndInstrument_IdAndCancelledAtIsNull(accountId, instrumentId)
                 .stream()
                 .map(transactionMapper::toResponseDTO)
                 .collect(Collectors.toList());
@@ -62,7 +63,7 @@ public class InvestmentTransactionService {
             throw new IllegalStateException("Transaction is already cancelled");
         }
 
-        transaction.setCancelled(true);
+        transaction.setCancelledAt(Instant.now());
         return transactionMapper.toResponseDTO(transactionRepository.save(transaction));
     }
 
@@ -75,7 +76,8 @@ public class InvestmentTransactionService {
             return;
         }
 
-        transactions.forEach(t -> t.setCancelled(true));
+        Instant now = Instant.now();
+        transactions.forEach(t -> t.setCancelledAt(now));
         transactionRepository.saveAll(transactions);
     }
 

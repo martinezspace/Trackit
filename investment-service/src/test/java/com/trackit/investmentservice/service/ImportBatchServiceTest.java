@@ -1,11 +1,13 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.dto.ImportIssueResponseDTO;
 import com.trackit.investmentservice.dto.ImportBatchCreateDTO;
 import com.trackit.investmentservice.dto.ImportBatchResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.ImportBatchMapper;
 import com.trackit.investmentservice.model.*;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
+import com.trackit.investmentservice.repository.ImportIssueRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,9 @@ class ImportBatchServiceTest {
 
     @Mock
     private ImportBatchRepository importBatchRepository;
+
+    @Mock
+    private ImportIssueRepository importIssueRepository;
 
     @Mock
     private InvestmentAccountRepository investmentAccountRepository;
@@ -246,5 +251,33 @@ class ImportBatchServiceTest {
         assertThatThrownBy(() -> importBatchService.cancelBatch(batchId, accountId, userId))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Cannot cancel a batch with status");
+    }
+
+    // getIssues
+
+    @Test
+    void getIssues_returnsList_whenBatchExists() {
+        ImportIssue issue = new ImportIssue();
+        ImportIssueResponseDTO issueDTO = new ImportIssueResponseDTO();
+        issueDTO.setReason("The trade has no ISIN");
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
+                .thenReturn(Optional.of(testAccount));
+        when(importBatchRepository.findByIdAndAccount_Id(batchId, accountId))
+                .thenReturn(Optional.of(testBatch));
+        when(importIssueRepository.findByBatch_IdOrderByRowNumberAsc(batchId))
+                .thenReturn(List.of(issue));
+        when(importBatchMapper.toIssueDTO(issue)).thenReturn(issueDTO);
+
+        assertThat(importBatchService.getIssues(batchId, accountId, userId)).containsExactly(issueDTO);
+    }
+
+    @Test
+    void getIssues_throwsException_whenAccountBelongsToSomeoneElse() {
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> importBatchService.getIssues(batchId, accountId, userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(importIssueRepository, never()).findByBatch_IdOrderByRowNumberAsc(any());
     }
 }

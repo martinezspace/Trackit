@@ -38,7 +38,6 @@ public class InvestmentAccountMapper {
         account.setAccountNumber(request.getAccountNumber());
         account.setCurrency(request.getCurrency() != null ? request.getCurrency() : "PLN");
         account.setNotes(request.getNotes());
-        account.setActive(true);
         return account;
     }
 

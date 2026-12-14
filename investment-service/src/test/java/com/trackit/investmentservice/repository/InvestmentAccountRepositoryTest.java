@@ -38,7 +38,6 @@ public class InvestmentAccountRepositoryTest {
         activeAccount.setAccountType(AccountType.IKE);
         activeAccount.setBrokerName("XTB");
         activeAccount.setCurrency("PLN");
-        activeAccount.setActive(true);
         investmentAccountRepository.save(activeAccount);
 
         inactiveAccount = new InvestmentAccount();
@@ -46,7 +45,7 @@ public class InvestmentAccountRepositoryTest {
         inactiveAccount.setAccountType(AccountType.BROKERAGE);
         inactiveAccount.setBrokerName("mBank");
         inactiveAccount.setCurrency("PLN");
-        inactiveAccount.setActive(false);
+        inactiveAccount.setClosedAt(java.time.Instant.now());
         investmentAccountRepository.save(inactiveAccount);
 
         InvestmentAccount otherUserAccount = new InvestmentAccount();
@@ -54,7 +53,6 @@ public class InvestmentAccountRepositoryTest {
         otherUserAccount.setAccountType(AccountType.PPK);
         otherUserAccount.setBrokerName("NN TFI");
         otherUserAccount.setCurrency("PLN");
-        otherUserAccount.setActive(true);
         investmentAccountRepository.save(otherUserAccount);
     }
 
@@ -75,11 +73,11 @@ public class InvestmentAccountRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-    //findByUserIdAndActiveTrue
+    //findByUserIdAndClosedAtIsNull
 
     @Test
-    void findByUserIdAndActiveTrue_returnsOnlyActiveAccounts() {
-        List<InvestmentAccount> result = investmentAccountRepository.findByUserIdAndActiveTrue(userId);
+    void findByUserIdAndClosedAtIsNull_returnsOnlyActiveAccounts() {
+        List<InvestmentAccount> result = investmentAccountRepository.findByUserIdAndClosedAtIsNull(userId);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getBrokerName()).isEqualTo("XTB");

@@ -1,8 +1,10 @@
 package com.trackit.investmentservice.csv;
 
 import java.io.InputStream;
-import java.util.List;
 
+//One implementation per broker format - also covers Excel files
 public interface CsvParser {
-    List<ParsedTransaction> parse(InputStream csvStream);
+
+    //Throws FileFormatException when the file as a whole can't be used
+    ParsedFile parse(InputStream fileStream);
 }

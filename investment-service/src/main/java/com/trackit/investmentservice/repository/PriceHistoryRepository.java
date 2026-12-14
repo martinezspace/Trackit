@@ -2,6 +2,7 @@ package com.trackit.investmentservice.repository;
 
 import com.trackit.investmentservice.model.PriceHistory;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -9,20 +10,33 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+//Prices belong to a listing. These all use the instrument's primary one.
 @Repository
 public interface PriceHistoryRepository extends JpaRepository<PriceHistory, UUID> {
 
-    //Latest price for an instrument - used after fetching from Alpha Vantage
-    //to update holdings current_price
-    Optional<PriceHistory> findTopByInstrument_IdOrderByPriceDateDesc(UUID instrumentId);
+    @Query("""
+            SELECT p FROM PriceHistory p
+            WHERE p.listing.instrument.id = :instrumentId AND p.listing.primary = true
+            ORDER BY p.priceDate DESC
+            LIMIT 1
+            """)
+    Optional<PriceHistory> findLatest(UUID instrumentId);
 
     //Price history for a date range - used for portfolio charts
     // e.g. last 30 days, last 90, last year
-    List<PriceHistory> findByInstrument_IdAndPriceDateBetweenOrderByPriceDateAsc(
-            UUID instrumentId, LocalDate from, LocalDate to
-    );
+    @Query("""
+            SELECT p FROM PriceHistory p
+            WHERE p.listing.instrument.id = :instrumentId AND p.listing.primary = true
+              AND p.priceDate BETWEEN :from AND :to
+            ORDER BY p.priceDate
+            """)
+    List<PriceHistory> findBetween(UUID instrumentId, LocalDate from, LocalDate to);
 
-    //Check if price already exists for this instrument on this date
     //Prevents duplicate inserts if PriceWorker runs twice
-    boolean existsByInstrument_IdAndPriceDate(UUID instrumentId, LocalDate priceDate);
+    @Query("""
+            SELECT COUNT(p) > 0 FROM PriceHistory p
+            WHERE p.listing.instrument.id = :instrumentId AND p.listing.primary = true
+              AND p.priceDate = :priceDate
+            """)
+    boolean existsForDate(UUID instrumentId, LocalDate priceDate);
 }

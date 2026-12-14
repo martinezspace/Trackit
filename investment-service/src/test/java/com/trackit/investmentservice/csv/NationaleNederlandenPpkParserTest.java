@@ -4,6 +4,8 @@ import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import com.trackit.investmentservice.model.IssueKind;
+import com.trackit.investmentservice.model.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -92,11 +94,11 @@ class NationaleNederlandenPpkParserTest {
                 "188.24", "", FUND_NAME, "16.34", "11.5202"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xls);
+        List<ParsedTransaction> result = parser.parse(xls).getTransactions();
 
         assertThat(result).hasSize(1);
         ParsedTransaction t = result.get(0);
-        assertThat(t.getTransactionType()).isEqualTo("BUY");
+        assertThat(t.getTransactionType()).isEqualTo(TransactionType.BUY);
         assertThat(t.getInstrumentName()).isEqualTo(FUND_NAME);
         assertThat(t.getIsin()).isNull();
         assertThat(t.getTicker()).isNull();
@@ -114,10 +116,10 @@ class NationaleNederlandenPpkParserTest {
                 "141.18", "", FUND_NAME, "16.34", "8.6401"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xls);
+        List<ParsedTransaction> result = parser.parse(xls).getTransactions();
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getTransactionType()).isEqualTo("BUY");
+        assertThat(result.get(0).getTransactionType()).isEqualTo(TransactionType.BUY);
     }
 
     @Test
@@ -128,10 +130,10 @@ class NationaleNederlandenPpkParserTest {
                 "240.00", "", FUND_NAME, "16.07", "14.9347"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xls);
+        List<ParsedTransaction> result = parser.parse(xls).getTransactions();
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getTransactionType()).isEqualTo("BUY");
+        assertThat(result.get(0).getTransactionType()).isEqualTo(TransactionType.BUY);
         assertThat(result.get(0).getAmount()).isEqualByComparingTo(new BigDecimal("240.00"));
     }
 
@@ -145,7 +147,7 @@ class NationaleNederlandenPpkParserTest {
                         "141.18", "", FUND_NAME, "16.34", "8.6401"}
         });
 
-        List<ParsedTransaction> result = parser.parse(xls);
+        List<ParsedTransaction> result = parser.parse(xls).getTransactions();
 
         assertThat(result).hasSize(2);
         assertThat(result.get(0).getExternalId())
@@ -160,8 +162,8 @@ class NationaleNederlandenPpkParserTest {
                 "188.24", "", FUND_NAME, "16.34", "11.5202"
         }};
 
-        List<ParsedTransaction> result1 = parser.parse(buildXls(rows));
-        List<ParsedTransaction> result2 = parser.parse(buildXls(rows));
+        List<ParsedTransaction> result1 = parser.parse(buildXls(rows)).getTransactions();
+        List<ParsedTransaction> result2 = parser.parse(buildXls(rows)).getTransactions();
 
         assertThat(result1.get(0).getExternalId())
                 .isEqualTo(result2.get(0).getExternalId());
@@ -171,7 +173,7 @@ class NationaleNederlandenPpkParserTest {
     @Test
     void parse_returnsEmptyList_whenNoDataRows() throws Exception {
         InputStream xls = buildXls(new String[0][]);
-        List<ParsedTransaction> result = parser.parse(xls);
+        List<ParsedTransaction> result = parser.parse(xls).getTransactions();
         assertThat(result).isEmpty();
     }
 
@@ -187,11 +189,44 @@ class NationaleNederlandenPpkParserTest {
                         "240.00", "", FUND_NAME, "16.07", "14.9347"}
         });
 
-        List<ParsedTransaction> result = parser.parse(xls);
+        List<ParsedTransaction> result = parser.parse(xls).getTransactions();
 
         assertThat(result).hasSize(3);
-        assertThat(result).allMatch(t -> t.getTransactionType().equals("BUY"));
+        assertThat(result).allMatch(t -> t.getTransactionType() == TransactionType.BUY);
         assertThat(result).allMatch(t -> t.getIsin() == null);
         assertThat(result).allMatch(t -> t.getCurrency().equals("PLN"));
+    }
+
+    @Test
+    void parse_generatesDifferentExternalIds_whenOnlyFundOrPayerDiffers() throws Exception {
+        //Same day and amount: employee, employer, a second fund, and two identical payments
+        InputStream xls = buildXls(new String[][] {
+                {"2026-03-27", "2026-03-31", "Wpłata podstawowa pracownika", "03-2026",
+                        "100.00", "", FUND_NAME, "16.00", "6.25"},
+                {"2026-03-27", "2026-03-31", "Wpłata podstawowa pracodawcy", "03-2026",
+                        "100.00", "", FUND_NAME, "16.00", "6.25"},
+                {"2026-03-27", "2026-03-31", "Wpłata podstawowa pracownika", "03-2026",
+                        "100.00", "", "Nasze Jutro 2060", "16.00", "6.25"},
+                {"2026-03-27", "2026-03-31", "Wpłata podstawowa pracownika", "03-2026",
+                        "100.00", "", FUND_NAME, "16.00", "6.25"}
+        });
+
+        assertThat(parser.parse(xls).getTransactions())
+                .extracting(ParsedTransaction::getExternalId)
+                .hasSize(4)
+                .doesNotHaveDuplicates();
+    }
+
+    @Test
+    void parse_reportsUnknownTypes() throws Exception {
+        InputStream xls = buildXls(new String[][] {{
+                "2026-03-27", "2026-03-31", "Konwersja", "", "100.00", "", FUND_NAME, "16.00", "6.25"
+        }});
+
+        ParsedFile file = parser.parse(xls);
+
+        assertThat(file.getTransactions()).isEmpty();
+        assertThat(file.getIssues()).containsExactly(
+                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "'Konwersja' isn't supported yet"));
     }
 }

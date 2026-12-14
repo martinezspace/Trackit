@@ -16,8 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -34,7 +34,7 @@ public class PriceHistoryService {
     //Queries
     //Latest price for an instrument - used by frontend for current price display
     public PriceHistoryResponseDTO getLatestPrice(UUID instrumentId) {
-        return priceHistoryRepository.findTopByInstrument_IdOrderByPriceDateDesc(instrumentId)
+        return priceHistoryRepository.findLatest(instrumentId)
                 .map(priceHistoryMapper::toResponseDTO)
                 .orElseThrow(() -> new ResourceNotFoundException("No Price History Found For Instrument: " + instrumentId));
     }
@@ -42,7 +42,7 @@ public class PriceHistoryService {
     //Price history for a date range - used for portfolio charts
     public List<PriceHistoryResponseDTO> getPriceHistory(UUID instrumentId, LocalDate from, LocalDate to) {
         return priceHistoryRepository
-                .findByInstrument_IdAndPriceDateBetweenOrderByPriceDateAsc(instrumentId, from, to)
+                .findBetween(instrumentId, from, to)
                 .stream()
                 .map(priceHistoryMapper::toResponseDTO)
                 .collect(Collectors.toList());
@@ -57,16 +57,19 @@ public class PriceHistoryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Instrument Not Found: " + request.getInstrumentId()));
 
         //Skip if price already exists for this date
-        if (priceHistoryRepository.existsByInstrument_IdAndPriceDate(
+        if (priceHistoryRepository.existsForDate(
                 request.getInstrumentId(), request.getPriceDate())) {
             return priceHistoryRepository
-                    .findTopByInstrument_IdOrderByPriceDateDesc(request.getInstrumentId())
+                    .findLatest(request.getInstrumentId())
                     .map(priceHistoryMapper::toResponseDTO)
                     .orElseThrow();
         }
 
         //Use currency from request if provided, otherwise fall back to instrument currency
         if (request.getCurrency() == null || request.getCurrency().isEmpty()) {
+            if (instrument.getCurrency() == null) {
+                throw new IllegalArgumentException("Currency is required, because this instrument's isn't known");
+            }
             request.setCurrency(instrument.getCurrency());
         }
 
@@ -103,7 +106,7 @@ public class PriceHistoryService {
                 holding.setUnrealizedPnLPct(unrealizedPnLPct);
             }
 
-            holding.setLastPriceUpdate(LocalDateTime.now());
+            holding.setLastPriceUpdate(Instant.now());
         });
 
         holdingRepository.saveAll(holdings);

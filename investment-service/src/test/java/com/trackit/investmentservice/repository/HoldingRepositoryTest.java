@@ -38,7 +38,6 @@ class HoldingRepositoryTest {
         account.setAccountType(AccountType.BROKERAGE);
         account.setBrokerName("Trading212");
         account.setCurrency("PLN");
-        account.setActive(true);
         investmentAccountRepository.save(account);
 
         otherAccount = new InvestmentAccount();
@@ -46,23 +45,20 @@ class HoldingRepositoryTest {
         otherAccount.setAccountType(AccountType.BROKERAGE);
         otherAccount.setBrokerName("XTB");
         otherAccount.setCurrency("PLN");
-        otherAccount.setActive(true);
         investmentAccountRepository.save(otherAccount);
 
         cspx = new Instrument();
         cspx.setIsin("IE00B5BMR087");
-        cspx.setTicker("CSPX");
         cspx.setName("iShares Core S&P 500");
         cspx.setInstrumentType(InstrumentType.ETF);
-        cspx.setCurrency("USD");
+        cspx.addListing("CSPX", null, "USD");
         instrumentRepository.save(cspx);
 
         sxrv = new Instrument();
         sxrv.setIsin("IE00B53SZB19");
-        sxrv.setTicker("SXRV");
         sxrv.setName("iShares NASDAQ 100");
         sxrv.setInstrumentType(InstrumentType.ETF);
-        sxrv.setCurrency("USD");
+        sxrv.addListing("SXRV", null, "USD");
         instrumentRepository.save(sxrv);
 
         // CSPX holding for account
@@ -112,7 +108,6 @@ class HoldingRepositoryTest {
         emptyAccount.setAccountType(AccountType.IKE);
         emptyAccount.setBrokerName("mBank");
         emptyAccount.setCurrency("PLN");
-        emptyAccount.setActive(true);
         investmentAccountRepository.save(emptyAccount);
 
         List<Holding> result = holdingRepository.findByAccount_Id(emptyAccount.getId());
@@ -143,10 +138,9 @@ class HoldingRepositoryTest {
     void findByAccount_IdAndInstrument_Id_returnsEmpty_whenInstrumentNotHeld() {
         Instrument notHeld = new Instrument();
         notHeld.setIsin("PL0009999944");
-        notHeld.setTicker("CDR");
         notHeld.setName("CD Projekt SA");
         notHeld.setInstrumentType(InstrumentType.STOCK);
-        notHeld.setCurrency("PLN");
+        notHeld.addListing("CDR", null, "PLN");
         instrumentRepository.save(notHeld);
 
         Optional<Holding> result = holdingRepository
@@ -169,10 +163,9 @@ class HoldingRepositoryTest {
     void findByInstrument_Id_returnsEmpty_whenNobodyHoldsInstrument() {
         Instrument notHeld = new Instrument();
         notHeld.setIsin("PL0009999944");
-        notHeld.setTicker("CDR");
         notHeld.setName("CD Projekt SA");
         notHeld.setInstrumentType(InstrumentType.STOCK);
-        notHeld.setCurrency("PLN");
+        notHeld.addListing("CDR", null, "PLN");
         instrumentRepository.save(notHeld);
 
         List<Holding> result = holdingRepository.findByInstrument_Id(notHeld.getId());

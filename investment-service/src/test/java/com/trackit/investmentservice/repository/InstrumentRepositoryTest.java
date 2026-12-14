@@ -27,22 +27,18 @@ public class InstrumentRepositoryTest {
     void setUp() {
         stock = new Instrument();
         stock.setIsin("PL0009999944");
-        stock.setTicker("CDR");
         stock.setName("CD Projekt SA");
         stock.setInstrumentType(InstrumentType.STOCK);
-        stock.setCurrency("PLN");
-        stock.setExchange("WSE");
         stock.setCountry("PL");
+        stock.addListing("CDR", "WSE", "PLN");
         instrumentRepository.save(stock);
 
         etf = new Instrument();
         etf.setIsin("IE00B4L5Y983");
-        etf.setTicker("IWDA");
         etf.setName("iShares Core MSCI World ETF");
         etf.setInstrumentType(InstrumentType.ETF);
-        etf.setCurrency("USD");
-        etf.setExchange("XETRA");
         etf.setCountry("IE");
+        etf.addListing("IWDA", "XETRA", "USD");
         instrumentRepository.save(etf);
 
         //ppk fund - no ticker
@@ -50,8 +46,8 @@ public class InstrumentRepositoryTest {
         fund.setIsin("PL0009876543");
         fund.setName("NN PPK 2050");
         fund.setInstrumentType(InstrumentType.FUND);
-        fund.setCurrency("PLN");
         fund.setCountry("PL");
+        fund.addListing(null, null, "PLN");
         instrumentRepository.save(fund);
     }
 
@@ -68,23 +64,6 @@ public class InstrumentRepositoryTest {
     @Test
     void findByIsin_returnEmpty_whenNotFound() {
         Optional<Instrument> result = instrumentRepository.findByIsin("XX0000000000");
-
-        assertThat(result).isEmpty();
-    }
-
-    //findByTicker
-    @Test
-    void findByTicker_ReturnsInstrument_whenExists() {
-        Optional<Instrument> result = instrumentRepository.findByTicker("CDR");
-
-        assertThat(result).isPresent();
-        assertThat(result.get().getIsin()).isEqualTo("PL0009999944");
-    }
-
-    @Test
-    void findByTicker_returnsEmpty_whenTickerIsNull() {
-        //Fund has no ticker - should return empty
-        Optional<Instrument> result = instrumentRepository.findByTicker("NONEXISTENT");
 
         assertThat(result).isEmpty();
     }

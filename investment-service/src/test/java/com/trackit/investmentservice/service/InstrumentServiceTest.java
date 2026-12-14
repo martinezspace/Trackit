@@ -44,12 +44,10 @@ public class InstrumentServiceTest {
 
         testInstrument = new Instrument();
         testInstrument.setIsin("PL0009999944");
-        testInstrument.setTicker("CDR");
         testInstrument.setName("CD Projekt SA");
         testInstrument.setInstrumentType(InstrumentType.STOCK);
-        testInstrument.setCurrency("PLN");
-        testInstrument.setExchange("WSE");
         testInstrument.setCountry("PL");
+        testInstrument.addListing("CDR", "WSE", "PLN");
 
         testResponseDTO = new InstrumentResponseDTO();
         testResponseDTO.setId(instrumentId.toString());
@@ -168,48 +166,5 @@ public class InstrumentServiceTest {
                 .hasMessageContaining("Instrument already exists with ISIN");
 
         verify(instrumentRepository, never()).save(any());
-    }
-
-    //findOrCreate
-    @Test
-    void findOrCreate_returnsExisting_whenIsinAlreadyExists() {
-        InstrumentCreateDTO createDTO = new InstrumentCreateDTO();
-        createDTO.setIsin("PL0009999944");
-
-        when(instrumentRepository.findByIsin("PL0009999944"))
-                .thenReturn(Optional.of(testInstrument));
-        when(instrumentMapper.toResponseDTO(testInstrument))
-                .thenReturn(testResponseDTO);
-
-        InstrumentResponseDTO result = instrumentService.findOrCreate(createDTO);
-
-        assertThat(result.getIsin()).isEqualTo("PL0009999944");
-        //verify save was never called - existing instrument was returned
-        verify(instrumentRepository, never()).save(any());
-    }
-
-    @Test
-    void findOrCreate_createsNew_whenIsinDoesNotExist() {
-        InstrumentCreateDTO createDTO = new InstrumentCreateDTO();
-        createDTO.setIsin("PL0009999944");
-        createDTO.setName("CD Projekt SA");
-        createDTO.setInstrumentType(InstrumentType.STOCK);
-        createDTO.setCurrency("PLN");
-
-        when(instrumentRepository.findByIsin("PL0009999944"))
-                .thenReturn(Optional.empty());
-        when(instrumentRepository.existsByIsin("PL0009999944"))
-                .thenReturn(false);
-        when(instrumentMapper.toEntity(createDTO))
-                .thenReturn(testInstrument);
-        when(instrumentRepository.save(testInstrument))
-                .thenReturn(testInstrument);
-        when(instrumentMapper.toResponseDTO(testInstrument))
-                .thenReturn(testResponseDTO);
-
-        InstrumentResponseDTO result = instrumentService.findOrCreate(createDTO);
-
-        assertThat(result.getIsin()).isEqualTo("PL0009999944");
-        verify(instrumentRepository, times(1)).save(testInstrument);
     }
 }

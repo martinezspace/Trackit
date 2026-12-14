@@ -14,12 +14,8 @@ import java.util.UUID;
 public interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
 
     //Lookup by ISIN - priary way to find an instrument
-    //Used during CSV import to check if instrument already exists
+    //Files without one go through InstrumentAliasRepository instead
     Optional<Instrument> findByIsin(String isin);
-    //Lookup by name - used for PPK funds and instruments without ISIN
-    Optional<Instrument> findByName(String name);
-    //Lookup by ticker - secondary, nullable so Optional
-    Optional<Instrument> findByTicker(String ticker);
 
     //Filter by type
     List<Instrument> findByInstrumentType(InstrumentType instrumentType);
@@ -30,9 +26,13 @@ public interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
 
     //Only tickers with active holdings (quantity > 0)
     //Used by PriceWorker - no point fetching prices for instruments nobody holds anymore
-    @Query("SELECT DISTINCT i FROM Instrument i " +
-            "JOIN Holding h ON h.instrument.id = i.id " +
-            "WHERE i.ticker IS NOT NULL " +
-            "AND h.quantity > 0")
+    @Query("""
+            SELECT DISTINCT i FROM Instrument i
+            JOIN i.listings l
+            JOIN Holding h ON h.instrument = i
+            WHERE l.primary = true
+              AND l.ticker IS NOT NULL
+              AND h.quantity > 0
+            """)
     List<Instrument> findInstrumentsWithActiveHoldings();
 }

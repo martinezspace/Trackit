@@ -2,6 +2,7 @@ package com.trackit.investmentservice.controller;
 
 import com.trackit.investmentservice.dto.ImportBatchCreateDTO;
 import com.trackit.investmentservice.dto.ImportBatchResponseDTO;
+import com.trackit.investmentservice.dto.ImportIssueResponseDTO;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
 import com.trackit.investmentservice.service.ImportBatchService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,6 +46,16 @@ public class ImportBatchController {
     }
 
     //POST /api/import-batches
+    @Operation(summary = "Get rows that weren't imported", description = "Skipped and failed rows with their reasons")
+    @GetMapping("/{id}/issues")
+    public ResponseEntity<List<ImportIssueResponseDTO>> getIssues(
+            @PathVariable UUID id,
+            @RequestParam UUID accountId,
+            @RequestHeader("X-User-Id") UUID userId
+    ) {
+        return ResponseEntity.ok(importBatchService.getIssues(id, accountId, userId));
+    }
+
     @Operation(summary = "Create import batch", description = "Registers a new CSV import - actual file upload handled separately")
     @PostMapping
     public ResponseEntity<ImportBatchResponseDTO> createBatch(

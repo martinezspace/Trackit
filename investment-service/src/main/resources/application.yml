@@ -5,13 +5,15 @@ spring:
     name: investment-service
 
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    # Without the parameter, database errors write the failing row into the logs
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?logServerErrorDetail=false
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # Flyway creates the tables (db/migration), Hibernate only checks that the entities match
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
 
   mvc:
     problemdetails:

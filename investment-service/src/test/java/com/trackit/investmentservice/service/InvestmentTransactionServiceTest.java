@@ -62,10 +62,9 @@ class InvestmentTransactionServiceTest {
 
         Instrument testInstrument = new Instrument();
         testInstrument.setIsin("IE00B5BMR087");
-        testInstrument.setTicker("CSPX");
         testInstrument.setName("iShares Core S&P 500");
         testInstrument.setInstrumentType(InstrumentType.ETF);
-        testInstrument.setCurrency("USD");
+        testInstrument.addListing("CSPX", null, "USD");
 
         testTransaction = new InvestmentTransaction();
         testTransaction.setAccount(testAccount);
@@ -77,7 +76,6 @@ class InvestmentTransactionServiceTest {
         testTransaction.setAmount(new BigDecimal("2399.99"));
         testTransaction.setCurrency("PLN");
         testTransaction.setTransactionDate(LocalDate.of(2024, 1, 30));
-        testTransaction.setCancelled(false);
 
         testResponseDTO = new InvestmentTransactionResponseDTO();
         testResponseDTO.setId(transactionId.toString());
@@ -95,7 +93,7 @@ class InvestmentTransactionServiceTest {
     void getAllTransactionsForAccount_returnsList_whenAccountExists() {
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccount_IdAndCancelledFalse(accountId))
+        when(transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId))
                 .thenReturn(List.of(testTransaction));
         when(transactionMapper.toResponseDTO(testTransaction))
                 .thenReturn(testResponseDTO);
@@ -123,7 +121,7 @@ class InvestmentTransactionServiceTest {
     void getTransactionsByInstrument_returnsList_whenExists() {
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccount_IdAndInstrument_IdAndCancelledFalse(accountId, instrumentId))
+        when(transactionRepository.findByAccount_IdAndInstrument_IdAndCancelledAtIsNull(accountId, instrumentId))
                 .thenReturn(List.of(testTransaction));
         when(transactionMapper.toResponseDTO(testTransaction))
                 .thenReturn(testResponseDTO);
@@ -139,7 +137,7 @@ class InvestmentTransactionServiceTest {
     void getTransactionsByInstrument_returnsEmpty_whenNoneExist() {
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccount_IdAndInstrument_IdAndCancelledFalse(accountId, instrumentId))
+        when(transactionRepository.findByAccount_IdAndInstrument_IdAndCancelledAtIsNull(accountId, instrumentId))
                 .thenReturn(List.of());
 
         List<InvestmentTransactionResponseDTO> result =
@@ -202,7 +200,7 @@ class InvestmentTransactionServiceTest {
 
     @Test
     void cancelTransaction_throwsException_whenAlreadyCancelled() {
-        testTransaction.setCancelled(true);
+        testTransaction.setCancelledAt(java.time.Instant.now());
 
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
@@ -222,8 +220,6 @@ class InvestmentTransactionServiceTest {
         UUID batchId = UUID.randomUUID();
         InvestmentTransaction tx1 = new InvestmentTransaction();
         InvestmentTransaction tx2 = new InvestmentTransaction();
-        tx1.setCancelled(false);
-        tx2.setCancelled(false);
 
         when(transactionRepository.findByBatch_Id(batchId))
                 .thenReturn(List.of(tx1, tx2));

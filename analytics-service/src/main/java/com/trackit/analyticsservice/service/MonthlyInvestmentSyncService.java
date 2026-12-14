@@ -80,7 +80,7 @@ public class MonthlyInvestmentSyncService {
             summary.setContributionsTotal(contributions);
             summary.setWithdrawalsTotal(withdrawals);
             summary.setDividendsTotal(dividends);
-            // FEE and TAX not yet in TransactionType — stored as zero until enum is extended
+            // Not summed yet: fees and taxes now arrive both as FEE/TAX transactions and as fields on trades
             summary.setFeesTotal(BigDecimal.ZERO);
             summary.setTaxesTotal(BigDecimal.ZERO);
             summary.setCurrency(account.getCurrency() != null ? account.getCurrency() : "EUR");

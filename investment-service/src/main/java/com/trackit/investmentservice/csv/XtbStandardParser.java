@@ -1,210 +1,119 @@
 package com.trackit.investmentservice.csv;
 
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.trackit.investmentservice.model.TransactionType;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Component
 public class XtbStandardParser implements CsvParser {
 
-    private static final Logger log = LoggerFactory.getLogger(XtbStandardParser.class);
-
     private static final String CASH_OPERATION_SHEET = "Cash Operations";
-    private static final int DATA_START_ROW = 5;
-
-    private static final int COL_TYPE = 0;
-    private static final int COL_TICKER = 1;
-    private static final int COL_INSTRUMENT = 2;
-    private static final int COL_TIME = 3;
-    private static final int COL_AMOUNT = 4;
-    private static final int COL_ID = 5;
-    private static final int COL_COMMENT = 6;
 
     //Matches "OPEN BUY 0.284 @ 457.45" or "OPEN BUY 14/14.3522 @ 457.45"
-    //Group 1: quantity (before slash if present, or full quantity)
-    //Group 2: total quantity after slash (optional)
-    //Group 3: price after @
+    //The number before the slash is this row's part of the order
     private static final Pattern COMMENT_PATTERN = Pattern.compile(
-            "(?:OPEN|CLOSE)\\s+(?:BUY|SELL)\\s+([\\d.]+)(?:/([\\d.]+))?\\s+@\\s+([\\d.]+)"
-    );
+            "(?:OPEN|CLOSE)\\s+(?:BUY|SELL)\\s+([\\d.]+)(?:/[\\d.]+)?\\s+@\\s+([\\d.]+)");
 
     @Override
-    public List<ParsedTransaction> parse(InputStream xlsxStream) {
-        List<ParsedTransaction> transactions = new ArrayList<>();
-
-        try (Workbook workbook = new XSSFWorkbook(xlsxStream)) {
+    public ParsedFile parse(InputStream fileStream) {
+        try (Workbook workbook = WorkbookFactory.create(fileStream)) {
             Sheet sheet = workbook.getSheet(CASH_OPERATION_SHEET);
             if (sheet == null) {
-                throw new RuntimeException("Sheet 'Cash Operations' not found in XTB file");
+                throw new FileFormatException("This file has no 'Cash Operations' sheet");
             }
-
-            for (int i = DATA_START_ROW; i <= sheet.getLastRowNum(); i++) {
-                Row row = sheet.getRow(i);
-                if (row == null || isEmptyRow(row)) continue;
-
-                try {
-                    ParsedTransaction transaction = parseRow(row);
-                    if(transaction != null) {
-                        transactions.add(transaction);
-                    }
-                } catch (Exception e) {
-                    log.warn("Skipping invalid XTB row {} - reason {}", i, e.getMessage());
-                }
-            }
+            ParsedFile file = new ParsedFile();
+            ExcelTable.find(sheet, "Type", "Ticker", "Instrument", "Time", "Amount", "ID", "Comment")
+                    .forEachRow(row -> file.addRow(row.number(), () -> parseRow(row, file)));
+            return file;
+        } catch (FileFormatException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to parse XTB XLSX file", e);
+            throw new FileFormatException("This file isn't a valid Excel file", e);
         }
-        log.info("XTB standard parser - parsed {} valid transactions", transactions.size());
-        return transactions;
     }
 
-    private ParsedTransaction parseRow(Row row) {
-        String type = getCellString(row, COL_TYPE);
-        String transactionType = mapTransactionType(type);
-        if (transactionType == null) return null;
+    private ParsedTransaction parseRow(ExcelTable.TableRow row, ParsedFile file) {
+        TransactionType type = toType(row.text("Type"));
+        LocalDateTime time = row.dateTime("Time");
+        BigDecimal amount = row.requiredDecimal("Amount");
+        String ticker = emptyToNull(row.text("Ticker"));
+        String instrumentName = emptyToNull(row.text("Instrument"));
 
-        String ticker = getCellString(row, COL_TICKER).trim();
-        String instrumentName = getCellString(row, COL_INSTRUMENT).trim();
-        String comment = getCellString(row, COL_COMMENT).trim();
-        String externalId = getCellString(row, COL_ID).trim();
-
-        if (ticker.isEmpty() || instrumentName.isEmpty()) return null;
-
-        //Parse date from datetime cell
-        LocalDate transactionDate = getCellDate(row, COL_TIME);
-        if (transactionDate == null) return null;
-
-        //Amount is always present - negative for buys, positive for sells
-        BigDecimal amount = getCellDecimal(row, COL_AMOUNT);
-        if (amount == null) return null;
-        amount = amount.abs();
-
-        //For dividends - no comment to parse, derive quantity from amount/price
-        if (transactionType.equals("DIVIDEND")) {
-            return ParsedTransaction.builder()
-                    .externalId(externalId)
-                    .isin(null)
-                    .ticker(ticker)
-                    .instrumentName(instrumentName)
-                    .quantity(BigDecimal.ONE) //dividend quantity not meaningful
-                    .price(amount)
-                    .amount(amount)
-                    .currency("EUR") // XTB EUR account
-                    .transactionDate(transactionDate)
-                    .transactionType(transactionType)
-                    .build();
+        //XTB signs every amount, so the opposite sign means money taken back
+        boolean outgoing = switch (type) {
+            case BUY, WITHDRAWAL, FEE, TAX -> true;
+            default -> false;
+        };
+        if (amount.signum() != 0 && (amount.signum() < 0) != outgoing) {
+            throw RowException.skipped("Corrections aren't supported yet");
         }
 
-        //Parse quantity and price from comment
-        QuantityPrice qp = parseComment(comment);
-        if (qp == null) {
-            log.warn("Could not parse comment: {}", comment);
-            return null;
+        String externalId = row.text("ID");
+        if (externalId.isEmpty()) {
+            externalId = file.buildId(row.text("Type"), time, ticker, ExcelTable.plain(amount), row.text("Comment"));
         }
 
-        return ParsedTransaction.builder()
+        //Amounts are in the account's currency, which the file doesn't name
+        ParsedTransaction.ParsedTransactionBuilder transaction = ParsedTransaction.builder()
                 .externalId(externalId)
-                .isin(null) //XTB doesnt provide ISIN, enriched later by PriceWorker
+                .transactionType(type)
+                .transactionDate(time.toLocalDate())
+                .transactionTime(time.toLocalTime())
                 .ticker(ticker)
-                .instrumentName(instrumentName)
-                .quantity(qp.quantity)
-                .price(qp.price)
-                .amount(amount)
-                .currency("EUR") //XTB EUR account
-                .transactionDate(transactionDate)
-                .transactionType(transactionType)
-                .build();
+                .instrumentName(instrumentName != null ? instrumentName : ticker)
+                .amount(amount.abs());
+
+        if (type == TransactionType.BUY || type == TransactionType.SELL) {
+            if (ticker == null) throw RowException.failed("The trade has no ticker");
+            //Quantity and price are only in the comment
+            Matcher comment = COMMENT_PATTERN.matcher(row.text("Comment"));
+            if (!comment.find()) throw RowException.failed("The comment has no quantity and price");
+            transaction.quantity(new BigDecimal(comment.group(1)))
+                    .price(new BigDecimal(comment.group(2)))
+                    .priceCurrency(currencyOf(ticker));
+        }
+        return transaction.build();
     }
 
-    //Parse quantity and price from XTB comment field
-    //Uses total quantity (after slash) when partial fills are present
-    private QuantityPrice parseComment(String comment) {
-        if (comment == null || comment.isEmpty()) return null;
-
-        Matcher matcher = COMMENT_PATTERN.matcher(comment);
-        if (!matcher.find()) return null;
-
-        String qtyStr = matcher.group(1);
-        String priceStr = matcher.group(3);
-
-        BigDecimal quantity = new BigDecimal(qtyStr);
-        BigDecimal price = new BigDecimal(priceStr);
-
-        return new QuantityPrice(quantity, price);
-    }
-
-    private String mapTransactionType(String type) {
-        if (type == null) return null;
-        return switch (type.trim()) {
-            case "Stock purchase" -> "BUY";
-            case "Stock sell" -> "SELL";
-            case "Dividend" -> "DIVIDEND";
-            default -> null; //skip deposits, withdrawals, taxes etc.
+    private TransactionType toType(String type) {
+        return switch (type.toLowerCase()) {
+            case "stock purchase" -> TransactionType.BUY;
+            case "stock sell" -> TransactionType.SELL;
+            case "dividend" -> TransactionType.DIVIDEND;
+            case "deposit" -> TransactionType.DEPOSIT;
+            case "withdrawal" -> TransactionType.WITHDRAWAL;
+            case "withholding tax", "free-funds interest tax" -> TransactionType.TAX;
+            case "free-funds interest" -> TransactionType.INTEREST;
+            case "stamp duty", "sec fee", "commission" -> TransactionType.FEE;
+            default -> throw RowException.skipped("'" + type + "' isn't supported yet");
         };
     }
 
-    private boolean isEmptyRow(Row row) {
-        for (int i = 0; i < row.getLastCellNum(); i++) {
-            Cell cell = row.getCell(i);
-            if (cell != null && cell.getCellType() != CellType.BLANK) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private String getCellString(Row row, int col) {
-        Cell cell = row.getCell(col);
-        if (cell == null) return "";
-        return switch (cell.getCellType()) {
-            case STRING -> cell.getStringCellValue().trim();
-            case NUMERIC -> DateUtil.isCellDateFormatted(cell)
-                    ? cell.getLocalDateTimeCellValue().toLocalDate().toString()
-                    : String.valueOf(cell.getNumericCellValue());
-            default -> "";
+    //The file doesn't name the price's currency, but the market in the ticker usually gives it away
+    //London (.UK) is left unknown, because shares there trade in pence, pounds, dollars and euros
+    private String currencyOf(String ticker) {
+        return switch (ticker.substring(ticker.lastIndexOf('.') + 1)) {
+            case "US" -> "USD";
+            case "PL" -> "PLN";
+            case "DE", "FR", "NL", "ES", "IT", "PT", "BE", "FI" -> "EUR";
+            case "CH" -> "CHF";
+            case "CZ" -> "CZK";
+            case "DK" -> "DKK";
+            case "SE" -> "SEK";
+            case "NO" -> "NOK";
+            default -> null;
         };
     }
 
-    private LocalDate getCellDate(Row row, int col) {
-        Cell cell = row.getCell(col);
-        if (cell == null) return null;
-        try {
-            if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-                return cell.getLocalDateTimeCellValue().toLocalDate();
-            }
-            return null;
-        } catch (Exception e) {
-            return null;
-        }
+    private String emptyToNull(String text) {
+        return text.isEmpty() ? null : text;
     }
-
-    private BigDecimal getCellDecimal(Row row, int col) {
-        Cell cell = row.getCell(col);
-        if (cell == null) return null;
-        try {
-            return switch (cell.getCellType()) {
-                case NUMERIC -> BigDecimal.valueOf(cell.getNumericCellValue())
-                        .setScale(6, RoundingMode.HALF_UP);
-                case STRING -> new BigDecimal(cell.getStringCellValue()
-                        .trim().replace(",", "."));
-                default -> null;
-            };
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    //Simple value object for parsed quantity + price from comment
-    private record QuantityPrice(BigDecimal quantity, BigDecimal price) {}
 }

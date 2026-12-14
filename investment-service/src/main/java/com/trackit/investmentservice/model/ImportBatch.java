@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -44,7 +44,7 @@ public class ImportBatch {
     //Which broker format was detected, decideds which parser runs
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "broker_format", nullable = false, length = 50)
+    @Column(name = "format", nullable = false, length = 50)
     private BrokerFormat brokerFormat;
 
     //Lifecycle status of the import
@@ -53,26 +53,29 @@ public class ImportBatch {
     @Column(name = "status", nullable = false, length = 20)
     private ImportStatus status = ImportStatus.PENDING;
 
-    //Counts - nullable until processing starts
-    @Column(name = "row_count")
-    private Integer rowCount;
+    //Counts - null until the import finishes
+    @Column(name = "new_count")
+    private Integer newCount;
 
-    @Column(name = "imported_count")
-    private Integer importedCount;
+    @Column(name = "duplicate_count")
+    private Integer duplicateCount;
 
-    @Column(name = "error_count")
-    private Integer errorCount;
+    @Column(name = "skipped_count")
+    private Integer skippedCount;
 
-    //JSONB in PostgreSQL, TEXT in H2 for local dev
-    //JSONB for quering, fileting and indexing individual fields inside
-    @Column(name = "error_details", columnDefinition = "TEXT")
-    private String errorDetails;
+    @Column(name = "failed_count")
+    private Integer failedCount;
 
-    //When the import finished - null until COMPLETED or FAILED
-    @Column(name = "imported_at")
-    private LocalDateTime importedAt;
+    //Why the whole file failed - single rows are in ImportIssue
+    @Size(max = 255)
+    @Column(name = "failure_reason", length = 255)
+    private String failureReason;
+
+    //null until COMPLETED or FAILED
+    @Column(name = "finished_at")
+    private Instant finishedAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

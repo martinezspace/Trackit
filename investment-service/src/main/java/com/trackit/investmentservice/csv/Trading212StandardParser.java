@@ -1,209 +1,202 @@
 package com.trackit.investmentservice.csv;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.trackit.investmentservice.model.TransactionType;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoField;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class Trading212StandardParser implements CsvParser {
 
-    private static final Logger log = LoggerFactory.getLogger(Trading212StandardParser.class);
+    //Some exports have milliseconds
+    private static final DateTimeFormatter DATE_TIME_FORMAT = new DateTimeFormatterBuilder()
+            .appendPattern("yyyy-MM-dd HH:mm:ss")
+            .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
+            .toFormatter();
 
-    private static final DateTimeFormatter DATE_TIME_FORMAT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-    // Column indices based on Trading212 CSV structure
-    private static final int COL_ACTION = 0;
-    private static final int COL_TIME = 1;
-    private static final int COL_ISIN = 2;
-    private static final int COL_TICKER = 3;
-    private static final int COL_NAME = 4;
-    private static final int COL_ID = 6;
-    private static final int COL_SHARES = 7;
-    private static final int COL_PRICE = 8;
-    // Total column varies by CSV version — handled dynamically below
+    private static final List<String> FEE_COLUMNS = List.of(
+            "Currency conversion fee", "Transaction fee", "Finra fee",
+            "Stamp duty", "Stamp duty reserve tax", "French transaction tax");
 
     @Override
-    public List<ParsedTransaction> parse(InputStream csvStream) {
-        List<ParsedTransaction> transactions = new ArrayList<>();
+    public ParsedFile parse(InputStream csvStream) {
+        CSVFormat format = CSVFormat.DEFAULT.builder()
+                .setHeader()
+                .setSkipHeaderRecord(true)
+                .setIgnoreEmptyLines(true)
+                .setTrim(true)
+                .get();
 
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(csvStream, StandardCharsets.UTF_8))) {
-
-            log.info("Starting to parse CSV stream");
-
-            String line;
-            boolean firstLine = true;
-            int lineCount = 0;
-
-            while ((line = reader.readLine()) != null) {
-                lineCount++;
-                log.info("Reading line {}: {}", lineCount,
-                        line.substring(0, Math.min(50, line.length())));
-
-                if (firstLine) {
-                    firstLine = false;
-                    continue;
-                }
-
-                if (line.trim().isEmpty()) {
-                    continue;
-                }
-
-                try {
-                    ParsedTransaction transaction = parseLine(line);
-                    if (transaction != null) {
-                        transactions.add(transaction);
-                    }
-                } catch (Exception e) {
-                    log.warn("Skipping invalid row: {} — reason: {}",
-                            line.substring(0, Math.min(50, line.length())),
-                            e.getMessage(), e);
-                }
+        try (CSVParser csv = CSVParser.parse(withoutByteOrderMark(csvStream), format)) {
+            if (!csv.getHeaderNames().containsAll(List.of("Action", "Time"))) {
+                throw new FileFormatException("This doesn't look like a Trading 212 export: "
+                        + "it has no 'Action' and 'Time' columns");
             }
-
-            log.info("Total lines read: {}", lineCount);
-
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to parse Trading212 CSV", e);
+            ParsedFile file = new ParsedFile();
+            for (CSVRecord row : csv) {
+                //The header is row 1
+                file.addRow((int) row.getRecordNumber() + 1, () -> parseRow(row, file));
+            }
+            return file;
+        } catch (IOException | UncheckedIOException | IllegalArgumentException e) {
+            throw new FileFormatException("This file isn't a valid CSV", e);
         }
-
-        log.info("Trading212 parser — parsed {} valid transactions", transactions.size());
-        return transactions;
     }
 
-    private ParsedTransaction parseLine(String line) {
-        String[] columns = parseCsvLine(line);
+    private ParsedTransaction parseRow(CSVRecord row, ParsedFile file) {
+        TransactionType type = toType(text(row, "Action"));
+        boolean trade = type == TransactionType.BUY || type == TransactionType.SELL;
+        LocalDateTime time = dateTime(row);
+        Money total = money(row, "Total");
+        Money price = inMainUnit(money(row, "Price / share"));
+        BigDecimal quantity = decimal(row, "No. of shares");
 
-        String action = getColumn(columns, COL_ACTION).trim();
-        String cleaned = action.replaceAll("[^\\x20-\\x7E]", "").trim();
+        if (trade) {
+            if (text(row, "ISIN").isEmpty()) throw RowException.failed("The trade has no ISIN");
+            if (quantity == null || price == null) throw RowException.failed("The trade has no quantity or price");
+            if (price.currency() == null) throw RowException.failed("The trade has no price currency");
+            //Exports can leave the total out. Only correct when nothing was converted, so it stays in the price currency.
+            if (total == null) {
+                total = new Money(quantity.multiply(price.amount()).setScale(2, RoundingMode.HALF_UP), price.currency());
+            }
+        }
+        if (total == null) throw RowException.failed("The row has no total");
 
-        String transactionType = mapActionToType(cleaned);
-        if (transactionType == null) {
-            return null;
+        //Trades and withdrawals can have a minus. Anywhere else it means money taken back.
+        if (!trade && type != TransactionType.WITHDRAWAL && total.amount().signum() < 0) {
+            throw RowException.skipped("Corrections aren't supported yet");
         }
 
-        String isin = getColumn(columns, COL_ISIN).trim();
-        if (isin.isEmpty()) {
-            return null;
+        String externalId = text(row, "ID");
+        if (externalId.isEmpty()) {
+            externalId = file.buildId(text(row, "Action"), text(row, "Time"), text(row, "ISIN"),
+                    text(row, "Ticker"), ExcelTable.plain(total.amount()), total.currency());
         }
 
-        String timeStr = getColumn(columns, COL_TIME).trim();
-        LocalDate transactionDate = LocalDateTime
-                .parse(timeStr, DATE_TIME_FORMAT)
-                .toLocalDate();
-
-        String sharesStr = getColumn(columns, COL_SHARES).trim();
-        String priceStr = getColumn(columns, COL_PRICE).trim();
-
-        if (sharesStr.isEmpty() || priceStr.isEmpty()) {
-            return null;
-        }
-
-        BigDecimal quantity = new BigDecimal(sharesStr);
-        BigDecimal price = new BigDecimal(priceStr);
-
-        // Find Total column dynamically — look for first non-empty numeric value after price
-        // Trading212 CSV has different column counts depending on export version
-        BigDecimal amount = findAmount(columns, quantity, price);
-
-        // Find currency — look for 3-letter uppercase value after amount
-        String currency = findCurrency(columns);
-        if (currency.isEmpty()) {
-            currency = "EUR"; // fallback
-        }
+        Money tax = money(row, "Withholding tax");
+        boolean taxed = tax != null && tax.amount().signum() != 0;
 
         return ParsedTransaction.builder()
-                .externalId(getColumn(columns, COL_ID).trim())
-                .isin(isin)
-                .ticker(getColumn(columns, COL_TICKER).trim())
-                .instrumentName(getColumn(columns, COL_NAME).trim())
+                .externalId(externalId)
+                .transactionType(type)
+                .transactionDate(time.toLocalDate())
+                .transactionTime(time.toLocalTime())
+                .isin(emptyToNull(text(row, "ISIN")))
+                .ticker(emptyToNull(text(row, "Ticker")))
+                .instrumentName(emptyToNull(text(row, "Name")))
                 .quantity(quantity)
-                .price(price)
-                .amount(amount)
-                .currency(currency)
-                .transactionDate(transactionDate)
-                .transactionType(transactionType)
+                .price(price == null ? null : price.amount())
+                .priceCurrency(price == null ? null : price.currency())
+                .amount(total.amount().abs())
+                .currency(total.currency())
+                .fee(fees(row, total.currency()))
+                .tax(taxed ? tax.amount().abs() : null)
+                .taxCurrency(taxed ? tax.currency() : null)
                 .build();
     }
 
-    // Find amount — try known column indices first, fall back to quantity × price
-    private BigDecimal findAmount(String[] columns, BigDecimal quantity, BigDecimal price) {
-        // Try common Total column positions
-        int[] totalCandidates = {13, 11, 12, 14};
-        for (int idx : totalCandidates) {
-            String val = getColumn(columns, idx).trim().replace("\"", "");
-            if (!val.isEmpty()) {
-                try {
-                    BigDecimal amount = new BigDecimal(val);
-                    if (amount.compareTo(BigDecimal.ZERO) != 0) {
-                        return amount.abs();
-                    }
-                } catch (NumberFormatException ignored) {
-                    // not a number, try next
-                }
-            }
-        }
-        // Fall back to quantity × price
-        log.debug("Total column not found — calculating from quantity × price");
-        return quantity.multiply(price).setScale(2, RoundingMode.HALF_UP);
-    }
-
-    // Find currency — look for 3-letter uppercase ISO code in columns
-    private String findCurrency(String[] columns) {
-        for (String col : columns) {
-            String val = col.trim().replace("\"", "");
-            if (val.matches("[A-Z]{3}")) {
-                return val;
-            }
-        }
-        return "";
-    }
-
-    private String mapActionToType(String action) {
-        return switch (action) {
-            case "Market buy", "Limit buy" -> "BUY";
-            case "Market sell", "Limit sell" -> "SELL";
-            case "Dividend (Ordinary)" -> "DIVIDEND";
-            default -> null;
+    private TransactionType toType(String action) {
+        String name = action.toLowerCase();
+        //Market, limit, stop and stop limit orders
+        if (name.endsWith(" buy")) return TransactionType.BUY;
+        if (name.endsWith(" sell")) return TransactionType.SELL;
+        //"Dividend (Ordinary)", "Dividend (Bonus)" and others
+        if (name.startsWith("dividend")) return TransactionType.DIVIDEND;
+        return switch (name) {
+            case "deposit" -> TransactionType.DEPOSIT;
+            case "withdrawal" -> TransactionType.WITHDRAWAL;
+            case "interest on cash", "lending interest" -> TransactionType.INTEREST;
+            default -> throw RowException.skipped("'" + action + "' isn't supported yet");
         };
     }
 
-    private String[] parseCsvLine(String line) {
-        List<String> fields = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        boolean inQuotes = false;
+    private record Money(BigDecimal amount, String currency) {}
 
-        for (char c : line.toCharArray()) {
-            if (c == '"') {
-                inQuotes = !inQuotes;
-            } else if (c == ',' && !inQuotes) {
-                fields.add(current.toString());
-                current = new StringBuilder();
-            } else {
-                current.append(c);
+    //The currency is in its own column, or in the header of older exports: "Total (EUR)"
+    private Money money(CSVRecord row, String column) {
+        if (row.isMapped(column)) {
+            BigDecimal amount = decimal(row, column);
+            return amount == null ? null : new Money(amount, emptyToNull(text(row, "Currency (" + column + ")")));
+        }
+        Pattern withCurrency = Pattern.compile(Pattern.quote(column) + " \\(([A-Z]{3})\\)");
+        for (String header : row.getParser().getHeaderNames()) {
+            Matcher matcher = withCurrency.matcher(header);
+            if (matcher.matches()) {
+                BigDecimal amount = decimal(row, header);
+                return amount == null ? null : new Money(amount, matcher.group(1));
             }
         }
-        fields.add(current.toString());
-        return fields.toArray(new String[0]);
+        return null;
     }
 
-    private String getColumn(String[] columns, int index) {
-        if (index >= columns.length) {
-            return "";
+    //London prices are in pence, shown as GBX
+    private Money inMainUnit(Money price) {
+        if (price == null || !"GBX".equals(price.currency())) return price;
+        return new Money(price.amount().movePointLeft(2), "GBP");
+    }
+
+    //Only informational, because the total already includes them
+    //Fees in another currency than the total are left out, since they can't be added up
+    private BigDecimal fees(CSVRecord row, String currency) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (String column : FEE_COLUMNS) {
+            Money fee = money(row, column);
+            if (fee != null && currency != null && currency.equals(fee.currency())) {
+                sum = sum.add(fee.amount().abs());
+            }
         }
-        return columns[index];
+        return sum.signum() == 0 ? null : sum;
+    }
+
+    private LocalDateTime dateTime(CSVRecord row) {
+        try {
+            return LocalDateTime.parse(text(row, "Time"), DATE_TIME_FORMAT);
+        } catch (DateTimeParseException e) {
+            throw RowException.failed("'Time' isn't a date");
+        }
+    }
+
+    private BigDecimal decimal(CSVRecord row, String column) {
+        String text = text(row, column);
+        if (text.isEmpty()) return null;
+        try {
+            return new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            throw RowException.failed("'" + column + "' isn't a number");
+        }
+    }
+
+    //Empty when the column or the value is missing
+    private String text(CSVRecord row, String column) {
+        return row.isSet(column) ? row.get(column) : "";
+    }
+
+    private String emptyToNull(String text) {
+        return text.isEmpty() ? null : text;
+    }
+
+    private BufferedReader withoutByteOrderMark(InputStream stream) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        reader.mark(1);
+        if (reader.read() != '﻿') reader.reset();
+        return reader;
     }
 }

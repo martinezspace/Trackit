@@ -10,22 +10,14 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(
-        name = "portfolio_snapshots",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uq_account_snapshot_date",
-                        columnNames = {"account_id", "snapshot_date"}
-                )
-        }
-)
+@Table(name = "portfolio_snapshots")
 public class PortfolioSnapshot {
 
     @Id
@@ -45,22 +37,22 @@ public class PortfolioSnapshot {
 
     //Sum of all holding current_value for this account
     @NotNull
-    @Column(name = "total_value", nullable = false, precision = 15, scale = 2)
+    @Column(name = "total_value", nullable = false, precision = 20, scale = 4)
     private BigDecimal totalValue;
 
     //Sum of all holding total_invested for this account
     @NotNull
-    @Column(name = "total_invested", nullable = false, precision = 15, scale = 2)
+    @Column(name = "total_invested", nullable = false, precision = 20, scale = 4)
     private BigDecimal totalInvested;
 
     //total_value - total_invested
     @NotNull
-    @Column(name = "total_gain_loss", nullable = false, precision = 15, scale = 2)
+    @Column(name = "total_gain_loss", nullable = false, precision = 20, scale = 4)
     private BigDecimal totalGainLoss;
 
     //total_gain_loss / total_invested x 100
     @NotNull
-    @Column(name = "gain_loss_pct", nullable = false, precision = 8, scale = 4)
+    @Column(name = "gain_loss_pct", nullable = false, precision = 12, scale = 4)
     private BigDecimal gainLossPct;
 
     @NotNull
@@ -70,5 +62,5 @@ public class PortfolioSnapshot {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

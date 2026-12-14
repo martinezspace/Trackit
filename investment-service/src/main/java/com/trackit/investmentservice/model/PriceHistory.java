@@ -10,22 +10,14 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(
-        name = "price_history",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uq_instrument_price_date",
-                        columnNames = {"instrument_id", "price_date"}
-                )
-        }
-)
+@Table(name = "prices")
 public class PriceHistory {
 
     @Id
@@ -35,16 +27,16 @@ public class PriceHistory {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "instrument_id", nullable = false)
-    private Instrument instrument;
+    @JoinColumn(name = "listing_id", nullable = false)
+    private Listing listing;
 
-    //One price per instrument per day - enforced by unique constraint
+    //One price per listing per day - enforced by unique constraint
     @NotNull
     @Column(name = "price_date", nullable = false)
     private LocalDate priceDate;
 
     @NotNull
-    @Column(name = "close_price", nullable = false, precision = 15, scale = 4)
+    @Column(name = "close_price", nullable = false, precision = 20, scale = 8)
     private BigDecimal closePrice;
 
     @NotNull
@@ -59,5 +51,5 @@ public class PriceHistory {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

@@ -55,13 +55,12 @@ class PriceHistoryServiceTest {
 
         testInstrument = new Instrument();
         testInstrument.setIsin("IE00B5BMR087");
-        testInstrument.setTicker("CSPX");
         testInstrument.setName("iShares Core S&P 500");
         testInstrument.setInstrumentType(InstrumentType.ETF);
-        testInstrument.setCurrency("USD");
+        testInstrument.addListing("CSPX", null, "USD");
 
         testPriceHistory = new PriceHistory();
-        testPriceHistory.setInstrument(testInstrument);
+        testPriceHistory.setListing(testInstrument.getPrimaryListing());
         testPriceHistory.setPriceDate(LocalDate.of(2024, 3, 15));
         testPriceHistory.setClosePrice(new BigDecimal("520.7500"));
         testPriceHistory.setCurrency("USD");
@@ -79,7 +78,7 @@ class PriceHistoryServiceTest {
     // getLatestPrice
     @Test
     void getLatestPrice_returnsDTO_whenPriceExists() {
-        when(priceHistoryRepository.findTopByInstrument_IdOrderByPriceDateDesc(instrumentId))
+        when(priceHistoryRepository.findLatest(instrumentId))
                 .thenReturn(Optional.of(testPriceHistory));
         when(priceHistoryMapper.toResponseDTO(testPriceHistory))
                 .thenReturn(testResponseDTO);
@@ -92,7 +91,7 @@ class PriceHistoryServiceTest {
 
     @Test
     void getLatestPrice_throwsException_whenNoPriceExists() {
-        when(priceHistoryRepository.findTopByInstrument_IdOrderByPriceDateDesc(instrumentId))
+        when(priceHistoryRepository.findLatest(instrumentId))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> priceHistoryService.getLatestPrice(instrumentId))
@@ -106,7 +105,7 @@ class PriceHistoryServiceTest {
         LocalDate from = LocalDate.of(2024, 1, 1);
         LocalDate to = LocalDate.of(2024, 3, 31);
 
-        when(priceHistoryRepository.findByInstrument_IdAndPriceDateBetweenOrderByPriceDateAsc(
+        when(priceHistoryRepository.findBetween(
                 instrumentId, from, to))
                 .thenReturn(List.of(testPriceHistory));
         when(priceHistoryMapper.toResponseDTO(testPriceHistory))
@@ -123,7 +122,7 @@ class PriceHistoryServiceTest {
         LocalDate from = LocalDate.of(2020, 1, 1);
         LocalDate to = LocalDate.of(2020, 12, 31);
 
-        when(priceHistoryRepository.findByInstrument_IdAndPriceDateBetweenOrderByPriceDateAsc(
+        when(priceHistoryRepository.findBetween(
                 instrumentId, from, to))
                 .thenReturn(List.of());
 
@@ -154,7 +153,7 @@ class PriceHistoryServiceTest {
 
         when(instrumentRepository.findById(instrumentId))
                 .thenReturn(Optional.of(testInstrument));
-        when(priceHistoryRepository.existsByInstrument_IdAndPriceDate(
+        when(priceHistoryRepository.existsForDate(
                 instrumentId, createDTO.getPriceDate()))
                 .thenReturn(false);
         when(priceHistoryMapper.toEntity(createDTO, testInstrument))
@@ -185,10 +184,10 @@ class PriceHistoryServiceTest {
 
         when(instrumentRepository.findById(instrumentId))
                 .thenReturn(Optional.of(testInstrument));
-        when(priceHistoryRepository.existsByInstrument_IdAndPriceDate(
+        when(priceHistoryRepository.existsForDate(
                 instrumentId, createDTO.getPriceDate()))
                 .thenReturn(true);
-        when(priceHistoryRepository.findTopByInstrument_IdOrderByPriceDateDesc(instrumentId))
+        when(priceHistoryRepository.findLatest(instrumentId))
                 .thenReturn(Optional.of(testPriceHistory));
         when(priceHistoryMapper.toResponseDTO(testPriceHistory))
                 .thenReturn(testResponseDTO);

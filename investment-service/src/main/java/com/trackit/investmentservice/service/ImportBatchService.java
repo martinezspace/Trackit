@@ -2,12 +2,14 @@ package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.dto.ImportBatchCreateDTO;
 import com.trackit.investmentservice.dto.ImportBatchResponseDTO;
+import com.trackit.investmentservice.dto.ImportIssueResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.ImportBatchMapper;
 import com.trackit.investmentservice.model.ImportBatch;
 import com.trackit.investmentservice.model.ImportStatus;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
+import com.trackit.investmentservice.repository.ImportIssueRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
 public class ImportBatchService {
 
     private final ImportBatchRepository importBatchRepository;
+    private final ImportIssueRepository importIssueRepository;
     private final InvestmentAccountRepository investmentAccountRepository;
     private final InvestmentTransactionService transactionService;
     private final HoldingService holdingService;
@@ -45,6 +48,17 @@ public class ImportBatchService {
         ImportBatch batch = importBatchRepository.findByIdAndAccount_Id(batchId, accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Import Batch Not Found: " + batchId));
         return importBatchMapper.toResponseDTO(batch);
+    }
+
+    //Rows that were skipped or failed, so nothing disappears without a reason
+    public List<ImportIssueResponseDTO> getIssues(UUID batchId, UUID accountId, UUID userId) {
+        verifyAccountOwnership(accountId, userId);
+        importBatchRepository.findByIdAndAccount_Id(batchId, accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Import Batch Not Found: " + batchId));
+        return importIssueRepository.findByBatch_IdOrderByRowNumberAsc(batchId)
+                .stream()
+                .map(importBatchMapper::toIssueDTO)
+                .toList();
     }
 
     //Commands

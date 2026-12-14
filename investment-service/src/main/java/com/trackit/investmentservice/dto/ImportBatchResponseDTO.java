@@ -13,16 +13,16 @@ public class ImportBatchResponseDTO {
     private String filename;
     private String status;
 
-    //Nullable until processing starts
-    private Integer rowCount;
-    private Integer importedCount;
-    private Integer errorCount;
+    //Nullable until the import finishes
+    private Integer newCount;
+    private Integer duplicateCount;
+    private Integer skippedCount;
+    private Integer failedCount;
 
-    //Nullable - populated when rows fail
-    private String errorDetails;
+    //Nullable - populated when the whole file fails
+    private String failureReason;
 
     //Nullable - populated when import finishes
-    private String importedAt;
-
+    private String finishedAt;
     private String createdAt;
 }

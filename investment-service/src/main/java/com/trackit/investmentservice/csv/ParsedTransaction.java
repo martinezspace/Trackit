@@ -1,26 +1,40 @@
 package com.trackit.investmentservice.csv;
 
+import com.trackit.investmentservice.model.TransactionType;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 //Raw data parsed from a CSV row
-//Not JPA entity just a data carrier between parser and ImportService
-//ImportService takes this and creates real InvestmentTransaction entities
+//Not JPA entity just a data carrier between parser and ImportProcessingService
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class ParsedTransaction {
-
+    private final int rowNumber;
     private final String externalId;
+    private final TransactionType transactionType;
+    private final LocalDate transactionDate;
+    //Nullable - not every file has a time
+    private final LocalTime transactionTime;
+
+    //All nullable - deposits and similar have no instrument
     private final String isin;
     private final String ticker;
     private final String instrumentName;
+
     private final BigDecimal quantity;
     private final BigDecimal price;
+    //Nullable - null means the file doesn't say
+    private final String priceCurrency;
+
     private final BigDecimal amount;
+    //Nullable - null means the account's own currency
     private final String currency;
-    private final LocalDate transactionDate;
-    private final String transactionType;
+
+    private final BigDecimal fee;
+    private final BigDecimal tax;
+    private final String taxCurrency;
 }

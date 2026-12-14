@@ -10,14 +10,14 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @NoArgsConstructor
 @Getter
 @Setter
 @Entity
-@Table(name = "investment_accounts")
+@Table(name = "accounts")
 public class InvestmentAccount {
 
     @Id
@@ -32,17 +32,17 @@ public class InvestmentAccount {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "account_type", nullable = false, length = 20)
+    @Column(name = "type", nullable = false, length = 20)
     private AccountType accountType;
 
     @NotBlank
     @Size(max = 100)
-    @Column(name = "broker_name", nullable = false, length = 100)
+    @Column(name = "broker", nullable = false, length = 100)
     private String brokerName;
 
     //Nullable - user-defined label, most users won't set this initially
     @Size(max = 100)
-    @Column(name = "display_name", length = 100)
+    @Column(name = "name", length = 100)
     private String displayName;
 
     //Nullable - not all brokers provide one, user may not have it to hand
@@ -55,8 +55,9 @@ public class InvestmentAccount {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency = "PLN";
 
-    @Column(name = "is_active", nullable = false)
-    private boolean active = true;
+    //Set when the user closes the account - null while it is in use
+    @Column(name = "closed_at")
+    private Instant closedAt;
 
     //Nullable - free text field, user fills in optionally
     @Column(name = "notes", columnDefinition = "TEXT")
@@ -64,9 +65,13 @@ public class InvestmentAccount {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
+
+    public boolean isActive() {
+        return closedAt == null;
+    }
 }

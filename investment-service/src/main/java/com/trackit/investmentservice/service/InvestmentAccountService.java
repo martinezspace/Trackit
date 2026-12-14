@@ -10,6 +10,7 @@ import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -50,7 +51,7 @@ public class InvestmentAccountService {
     public void deactiveAccount(UUID id, UUID userId) {
         InvestmentAccount existing = investmentAccountRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found " + id));
-        existing.setActive(false);
+        existing.setClosedAt(Instant.now());
         investmentAccountRepository.save(existing);
     }
 }

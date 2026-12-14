@@ -9,7 +9,7 @@ public class InvestmentTransactionDTO {
 
     private String id;
     private String accountId;
-    private String transactionType;  // BUY, SELL, DIVIDEND
+    private String transactionType;  // BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL, FEE, TAX
     private String amount;
     private String currency;
     private String transactionDate;

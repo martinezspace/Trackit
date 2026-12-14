@@ -1,0 +1,89 @@
+package com.trackit.investmentservice.service;
+
+import com.trackit.investmentservice.csv.ParsedTransaction;
+import com.trackit.investmentservice.model.BrokerFormat;
+import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.InstrumentType;
+import com.trackit.investmentservice.model.Listing;
+import com.trackit.investmentservice.model.TransactionType;
+import com.trackit.investmentservice.repository.InstrumentRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+@DataJpaTest
+@Import(InstrumentMatcher.class)
+class InstrumentMatcherTest {
+
+    private static final BrokerFormat T212 = BrokerFormat.TRADING212_STANDARD;
+    private static final BrokerFormat XTB = BrokerFormat.XTB_STANDARD;
+    private static final BrokerFormat PPK = BrokerFormat.NATIONALE_NEDERLANDEN_PPK;
+
+    @Autowired
+    private InstrumentMatcher matcher;
+
+    @Autowired
+    private InstrumentRepository instrumentRepository;
+
+    @Test
+    void findOrCreate_returnsNull_whenRowHasNoInstrument() {
+        assertThat(matcher.findOrCreate(row(TransactionType.DEPOSIT, null, null, null, null), T212)).isNull();
+    }
+
+    @Test
+    void findOrCreate_addsListing_whenSameIsinTradesInAnotherCurrency() {
+        Instrument first = matcher.findOrCreate(row(TransactionType.BUY, "IE00B5BMR087", "SXR8", "S&P 500", "EUR"), T212);
+        Instrument second = matcher.findOrCreate(row(TransactionType.BUY, "IE00B5BMR087", "CSPX", "S&P 500", "USD"), T212);
+        matcher.findOrCreate(row(TransactionType.SELL, "IE00B5BMR087", "CSPX", "S&P 500", "USD"), T212);
+        instrumentRepository.flush();
+
+        assertThat(second).isSameAs(first);
+        assertThat(first.isConfirmed()).isTrue();
+        assertThat(first.getListings())
+                .extracting(Listing::getTicker, Listing::getCurrency, Listing::isPrimary)
+                .containsExactly(tuple("SXR8", "EUR", true), tuple("CSPX", "USD", false));
+    }
+
+    @Test
+    void findOrCreate_takesCurrencyFromTrade_notFromDividend() {
+        Instrument instrument = matcher.findOrCreate(row(TransactionType.DIVIDEND, "IE00B3RBWM25", "VGWL", "FTSE", "USD"), T212);
+        assertThat(instrument.getCurrency()).isNull();
+
+        matcher.findOrCreate(row(TransactionType.BUY, "IE00B3RBWM25", "VGWL", "FTSE", "EUR"), T212);
+
+        assertThat(instrument.getCurrency()).isEqualTo("EUR");
+        assertThat(instrument.getListings()).hasSize(1);
+    }
+
+    @Test
+    void findOrCreate_matchesByAlias_onlyWithinTheSameBroker() {
+        Instrument xtb = matcher.findOrCreate(row(TransactionType.BUY, null, "CDR.PL", "CD Projekt", "PLN"), XTB);
+        Instrument renamed = matcher.findOrCreate(row(TransactionType.BUY, null, "CDR.PL", "CD PROJEKT SA", "PLN"), XTB);
+        Instrument otherBroker = matcher.findOrCreate(row(TransactionType.BUY, "US0000000001", "CDR.PL", "Cedar", "USD"), T212);
+
+        assertThat(renamed).isSameAs(xtb);
+        assertThat(xtb.isConfirmed()).isFalse();
+        assertThat(otherBroker).isNotSameAs(xtb);
+    }
+
+    @Test
+    void findOrCreate_matchesFundsByName() {
+        Instrument first = matcher.findOrCreate(row(TransactionType.BUY, null, null, "Nasze Jutro 2065", "PLN"), PPK);
+        Instrument same = matcher.findOrCreate(row(TransactionType.BUY, null, null, "Nasze Jutro 2065", "PLN"), PPK);
+        Instrument other = matcher.findOrCreate(row(TransactionType.BUY, null, null, "Nasze Jutro 2060", "PLN"), PPK);
+
+        assertThat(first.getInstrumentType()).isEqualTo(InstrumentType.FUND);
+        assertThat(same).isSameAs(first);
+        assertThat(other).isNotSameAs(first);
+    }
+
+    private ParsedTransaction row(TransactionType type, String isin, String ticker, String name, String priceCurrency) {
+        return ParsedTransaction.builder()
+                .transactionType(type).isin(isin).ticker(ticker).instrumentName(name).priceCurrency(priceCurrency)
+                .build();
+    }
+}

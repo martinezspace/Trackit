@@ -69,30 +69,4 @@ public class InstrumentService {
         Instrument instrument = instrumentMapper.toEntity(request);
         return instrumentMapper.toResponseDTO(instrumentRepository.save(instrument));
     }
-
-    //Used during CSV import - find existing or create new instrument
-    public InstrumentResponseDTO findOrCreate(InstrumentCreateDTO request) {
-        //Try ISIN first
-        if (request.getIsin() != null && !request.getIsin().isEmpty()) {
-            return instrumentRepository.findByIsin(request.getIsin())
-                    .map(instrumentMapper::toResponseDTO)
-                    .orElseGet(() -> createInstrument(request));
-        }
-
-        //Fallback to name lookup for PPK funds
-        return instrumentRepository.findByName(request.getName())
-                .map(instrumentMapper::toResponseDTO)
-                .orElseGet(() -> createInstrument(request));
-    }
-
-    //Called by PriceWorker after fetching
-    // if ISIN is returned, and we don't have it yet, we enrich the instrument record
-    public void enrichIsin(String ticker, String isin) {
-        instrumentRepository.findByTicker(ticker).ifPresent(instrument -> {
-            if (instrument.getIsin() == null && isin != null) {
-                instrument.setIsin(isin);
-                instrumentRepository.save(instrument);
-            }
-        });
-    }
 }

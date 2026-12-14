@@ -35,7 +35,6 @@ class PortfolioSnapshotRepositoryTest {
         account.setAccountType(AccountType.BROKERAGE);
         account.setBrokerName("Trading212");
         account.setCurrency("PLN");
-        account.setActive(true);
         investmentAccountRepository.save(account);
 
         otherAccount = new InvestmentAccount();
@@ -43,7 +42,6 @@ class PortfolioSnapshotRepositoryTest {
         otherAccount.setAccountType(AccountType.BROKERAGE);
         otherAccount.setBrokerName("XTB");
         otherAccount.setCurrency("PLN");
-        otherAccount.setActive(true);
         investmentAccountRepository.save(otherAccount);
 
         // Three snapshots for account
@@ -124,7 +122,6 @@ class PortfolioSnapshotRepositoryTest {
         emptyAccount.setAccountType(AccountType.IKE);
         emptyAccount.setBrokerName("mBank");
         emptyAccount.setCurrency("PLN");
-        emptyAccount.setActive(true);
         investmentAccountRepository.save(emptyAccount);
 
         Optional<PortfolioSnapshot> result = snapshotRepository

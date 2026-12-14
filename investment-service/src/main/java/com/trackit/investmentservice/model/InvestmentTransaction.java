@@ -8,26 +8,18 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.springframework.cglib.core.Local;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(
-        name = "investment_transactions",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uq_account_external_id",
-                        columnNames = {"account_id", "external_id"}
-                )
-        }
-)
+@Table(name = "transactions")
 public class InvestmentTransaction {
 
     @Id
@@ -40,17 +32,17 @@ public class InvestmentTransaction {
     @JoinColumn(name = "account_id", nullable = false)
     private InvestmentAccount account;
 
-    // Nullable - will be populated for CSV imports, null until import_batches is built
+    //Nullable - only set for imported transactions
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_id")
     private ImportBatch batch;
 
-    @NotNull
+    //Nullable - deposits, interest and account fees have no instrument
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "instrument_id", nullable = false)
+    @JoinColumn(name = "instrument_id")
     private Instrument instrument;
 
-    //Brokers own trans ID - used for deduplication during CSV import
+    //Brokers own trans ID, or one built from the row - used for deduplication during import
     //Nullable - manual entries won't have external id
     @Size(max = 255)
     @Column(name = "external_id", length = 255)
@@ -58,22 +50,25 @@ public class InvestmentTransaction {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "transaction_type", nullable = false, length = 20)
+    @Column(name = "type", nullable = false, length = 20)
     private TransactionType transactionType;
 
-    //6 decimal places
-    @NotNull
-    @Column(name = "quantity", nullable = false, precision = 15, scale = 6)
+    //Nullable - only trades always have one
+    @Column(name = "quantity", precision = 24, scale = 10)
     private BigDecimal quantity;
 
-    //Price per unit at time of transaction
-    @NotNull
-    @Column(name = "price", nullable = false, precision = 15, scale = 4)
+    //Price per unit, in priceCurrency
+    @Column(name = "price", precision = 20, scale = 8)
     private BigDecimal price;
 
-    //Total transaction value
+    //Nullable - not every broker says. Can differ from currency, e.g. a US share bought from a EUR account
+    @Size(min = 3, max = 3)
+    @Column(name = "price_currency", length = 3)
+    private String priceCurrency;
+
+    //What moved on the account, after fees and taxes. Always positive.
     @NotNull
-    @Column(name = "amount", nullable = false, precision = 15, scale = 2)
+    @Column(name = "amount", nullable = false, precision = 20, scale = 4)
     private BigDecimal amount;
 
     @NotNull
@@ -81,19 +76,39 @@ public class InvestmentTransaction {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
+    //Already included in amount, in the same currency
+    @Column(name = "fee", precision = 20, scale = 4)
+    private BigDecimal fee;
+
+    //Already included in amount, but often withheld in the instrument's currency
+    @Column(name = "tax", precision = 20, scale = 4)
+    private BigDecimal tax;
+
+    @Size(min = 3, max = 3)
+    @Column(name = "tax_currency", length = 3)
+    private String taxCurrency;
+
     @NotNull
-    @Column(name = "transaction_date", nullable = false)
+    @Column(name = "trade_date", nullable = false)
     private LocalDate transactionDate;
 
+    //As printed by the broker, so only good for ordering trades within a day
+    @Column(name = "trade_time")
+    private LocalTime transactionTime;
+
     //Soft cancel - never delete transactions
-    @Column(name = "is_cancelled", nullable = false)
-    private boolean cancelled = false;
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
+
+    public boolean isCancelled() {
+        return cancelledAt != null;
+    }
 }

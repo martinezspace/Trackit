@@ -2,6 +2,8 @@ package com.trackit.investmentservice.csv;
 
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import com.trackit.investmentservice.model.IssueKind;
+import com.trackit.investmentservice.model.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -89,18 +91,20 @@ class XtbStandardParserTest {
                 "OPEN BUY 43 @ 177.45"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
 
         assertThat(result).hasSize(1);
         ParsedTransaction t = result.get(0);
-        assertThat(t.getTransactionType()).isEqualTo("BUY");
+        assertThat(t.getTransactionType()).isEqualTo(TransactionType.BUY);
         assertThat(t.getTicker()).isEqualTo("AAPL.US");
         assertThat(t.getInstrumentName()).isEqualTo("Apple");
         assertThat(t.getIsin()).isNull();
         assertThat(t.getQuantity()).isEqualByComparingTo(new BigDecimal("43"));
         assertThat(t.getPrice()).isEqualByComparingTo(new BigDecimal("177.45"));
         assertThat(t.getAmount()).isEqualByComparingTo(new BigDecimal("7043.75"));
-        assertThat(t.getCurrency()).isEqualTo("EUR");
+        assertThat(t.getPriceCurrency()).isEqualTo("USD");
+        // The file does not name the account's currency
+        assertThat(t.getCurrency()).isNull();
         assertThat(t.getExternalId()).isEqualTo("ID123");
     }
 
@@ -112,7 +116,7 @@ class XtbStandardParserTest {
                 "OPEN BUY 0.284/14.3522 @ 457.45"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
 
         assertThat(result).hasSize(1);
         // Should use first number 0.284, not total 14.3522
@@ -129,11 +133,11 @@ class XtbStandardParserTest {
                 "CLOSE BUY 207 @ 32.330"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
 
         assertThat(result).hasSize(1);
         ParsedTransaction t = result.get(0);
-        assertThat(t.getTransactionType()).isEqualTo("SELL");
+        assertThat(t.getTransactionType()).isEqualTo(TransactionType.SELL);
         assertThat(t.getQuantity()).isEqualByComparingTo(new BigDecimal("207"));
         assertThat(t.getPrice()).isEqualByComparingTo(new BigDecimal("32.330"));
         assertThat(t.getAmount()).isEqualByComparingTo(new BigDecimal("6692.31"));
@@ -147,7 +151,7 @@ class XtbStandardParserTest {
                 "CLOSE BUY 43/43.3639 @ 174.14"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
 
         assertThat(result).hasSize(1);
         // Should use first number 43, not total 43.3639
@@ -164,49 +168,57 @@ class XtbStandardParserTest {
                 "FB2A.DE USD 0.5250/ SHR"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getTransactionType()).isEqualTo("DIVIDEND");
+        assertThat(result.get(0).getTransactionType()).isEqualTo(TransactionType.DIVIDEND);
         assertThat(result.get(0).getAmount()).isEqualByComparingTo(new BigDecimal("6.51"));
     }
 
     // Skipped rows
     @Test
-    void parse_skipsDeposit() throws Exception {
-        InputStream xlsx = buildXlsx(new Object[][] {{
-                "Deposit", "", "", "2024-01-01T10:00:00", 1000.0, "DEP001", ""
-        }});
+    void parse_returnsDepositWithdrawalAndTax() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Deposit", "", "", "2024-01-01T10:00:00", 1000.0, "DEP001", ""},
+                {"Withdrawal", "", "", "2024-01-02T10:00:00", -500.0, "WIT001", ""},
+                {"Withholding tax", "FB2A.DE", "Meta", "2026-03-26T10:57:01", -0.98, "TAX001", "FB2A.DE USD WHT 15%"}
+        });
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
-        assertThat(result).isEmpty();
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
+
+        assertThat(result).extracting(ParsedTransaction::getTransactionType)
+                .containsExactly(TransactionType.DEPOSIT, TransactionType.WITHDRAWAL, TransactionType.TAX);
+        assertThat(result.get(0).getInstrumentName()).isNull();
+        assertThat(result.get(1).getAmount()).isEqualByComparingTo("500");
+        assertThat(result.get(2).getTicker()).isEqualTo("FB2A.DE");
     }
 
     @Test
-    void parse_skipsWithdrawal() throws Exception {
-        InputStream xlsx = buildXlsx(new Object[][] {{
-                "Withdrawal", "", "", "2024-01-01T10:00:00", -500.0, "WIT001", ""
-        }});
+    void parse_reportsRowsItCannotImport() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Swap", "", "", "2024-01-01T10:00:00", -1.0, "S1", ""},
+                {"Stock purchase", "AAPL.US", "Apple", "2024-01-01T10:00:00", -100.0, "B1", "no details"},
+                {"Dividend", "AAPL.US", "Apple", "2024-01-01T10:00:00", -2.0, "D1", "correction"}
+        });
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
-        assertThat(result).isEmpty();
+        assertThat(parser.parse(xlsx).getIssues()).containsExactly(
+                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "'Swap' isn't supported yet"),
+                new ParsedFile.RowIssue(7, IssueKind.FAILED, "The comment has no quantity and price"),
+                new ParsedFile.RowIssue(8, IssueKind.SKIPPED, "Corrections aren't supported yet"));
     }
 
     @Test
-    void parse_skipsWithholdingTax() throws Exception {
+    void parse_leavesPriceCurrencyUnknown_forLondon() throws Exception {
         InputStream xlsx = buildXlsx(new Object[][] {{
-                "Withholding tax", "FB2A.DE", "Meta",
-                "2026-03-26T10:57:01", -0.98, "TAX001",
-                "FB2A.DE USD WHT 15%"
+                "Stock purchase", "VOD.UK", "Vodafone", "2024-01-01T10:00:00", -100.0, "B1", "OPEN BUY 100 @ 70.5"
         }});
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
-        assertThat(result).isEmpty();
+        assertThat(parser.parse(xlsx).getTransactions().get(0).getPriceCurrency()).isNull();
     }
 
     // Multiple rows mixed
     @Test
-    void parse_returnsOnlyValidTransactions_fromMixedRows() throws Exception {
+    void parse_returnsEveryTransaction_fromMixedRows() throws Exception {
         InputStream xlsx = buildXlsx(new Object[][] {
                 {"Stock purchase", "AAPL.US", "Apple",
                         "2024-03-18T14:46:46", -7043.75, "ID001",
@@ -220,18 +232,17 @@ class XtbStandardParserTest {
                         "FB2A.DE USD WHT 15%"}
         });
 
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
 
-        assertThat(result).hasSize(2);
-        assertThat(result.get(0).getTransactionType()).isEqualTo("BUY");
-        assertThat(result.get(1).getTransactionType()).isEqualTo("SELL");
+        assertThat(result).extracting(ParsedTransaction::getTransactionType).containsExactly(
+                TransactionType.BUY, TransactionType.DEPOSIT, TransactionType.SELL, TransactionType.TAX);
     }
 
     // Empty file
     @Test
     void parse_returnsEmptyList_whenNoDataRows() throws Exception {
         InputStream xlsx = buildXlsx(new Object[0][]);
-        List<ParsedTransaction> result = parser.parse(xlsx);
+        List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
         assertThat(result).isEmpty();
     }
 }

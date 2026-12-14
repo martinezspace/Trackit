@@ -3,6 +3,7 @@ package com.trackit.investmentservice.mapper;
 import com.trackit.investmentservice.dto.PriceHistoryCreateDTO;
 import com.trackit.investmentservice.dto.PriceHistoryResponseDTO;
 import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.Listing;
 import com.trackit.investmentservice.model.PriceHistory;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +15,7 @@ public class PriceHistoryMapper {
     //but the entity needs the full Instrument object for the ManyToOne relationship
     public PriceHistory toEntity(PriceHistoryCreateDTO request, Instrument instrument) {
         PriceHistory priceHistory = new PriceHistory();
-        priceHistory.setInstrument(instrument);
+        priceHistory.setListing(instrument.getPrimaryListing());
         priceHistory.setPriceDate(request.getPriceDate());
         priceHistory.setClosePrice(request.getClosePrice());
         priceHistory.setCurrency(request.getCurrency());
@@ -24,11 +25,12 @@ public class PriceHistoryMapper {
 
     //Entity => ResponseDTO
     public PriceHistoryResponseDTO toResponseDTO(PriceHistory priceHistory) {
+        Listing listing = priceHistory.getListing();
         PriceHistoryResponseDTO response = new PriceHistoryResponseDTO();
         response.setId(priceHistory.getId().toString());
-        response.setInstrumentId(priceHistory.getInstrument().getId().toString());
-        response.setInstrumentTicker(priceHistory.getInstrument().getTicker());
-        response.setInstrumentName(priceHistory.getInstrument().getName());
+        response.setInstrumentId(listing.getInstrument().getId().toString());
+        response.setInstrumentTicker(listing.getTicker());
+        response.setInstrumentName(listing.getInstrument().getName());
         response.setPriceDate(priceHistory.getPriceDate().toString());
         response.setClosePrice(priceHistory.getClosePrice().toPlainString());
         response.setCurrency(priceHistory.getCurrency());

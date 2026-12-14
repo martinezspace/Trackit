@@ -52,7 +52,6 @@ public class InvestmentAccountServiceTest {
         testAccount.setBrokerName("XTB");
         testAccount.setDisplayName("Moje IKE");
         testAccount.setCurrency("PLN");
-        testAccount.setActive(true);
 
         //Build reusable test response DTO
         testResponseDTO = new InvestmentAccountResponseDTO();

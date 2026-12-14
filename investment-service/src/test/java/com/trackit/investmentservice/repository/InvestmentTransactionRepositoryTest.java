@@ -43,7 +43,6 @@ class InvestmentTransactionRepositoryTest {
         account.setAccountType(AccountType.BROKERAGE);
         account.setBrokerName("Trading212");
         account.setCurrency("PLN");
-        account.setActive(true);
         investmentAccountRepository.save(account);
 
         otherAccount = new InvestmentAccount();
@@ -51,15 +50,13 @@ class InvestmentTransactionRepositoryTest {
         otherAccount.setAccountType(AccountType.BROKERAGE);
         otherAccount.setBrokerName("XTB");
         otherAccount.setCurrency("PLN");
-        otherAccount.setActive(true);
         investmentAccountRepository.save(otherAccount);
 
         instrument = new Instrument();
         instrument.setIsin("IE00B5BMR087");
-        instrument.setTicker("CSPX");
         instrument.setName("iShares Core S&P 500");
         instrument.setInstrumentType(InstrumentType.ETF);
-        instrument.setCurrency("USD");
+        instrument.addListing("CSPX", null, "USD");
         instrumentRepository.save(instrument);
 
         batch = new ImportBatch();
@@ -81,7 +78,6 @@ class InvestmentTransactionRepositoryTest {
         activeBuyTransaction.setAmount(new BigDecimal("2399.99"));
         activeBuyTransaction.setCurrency("PLN");
         activeBuyTransaction.setTransactionDate(LocalDate.of(2024, 1, 30));
-        activeBuyTransaction.setCancelled(false);
         transactionRepository.save(activeBuyTransaction);
 
         // Active SELL transaction
@@ -96,7 +92,6 @@ class InvestmentTransactionRepositoryTest {
         activeSellTransaction.setAmount(new BigDecimal("2363.08"));
         activeSellTransaction.setCurrency("PLN");
         activeSellTransaction.setTransactionDate(LocalDate.of(2024, 1, 31));
-        activeSellTransaction.setCancelled(false);
         transactionRepository.save(activeSellTransaction);
 
         // Cancelled transaction
@@ -110,33 +105,33 @@ class InvestmentTransactionRepositoryTest {
         cancelledTransaction.setAmount(new BigDecimal("1000.00"));
         cancelledTransaction.setCurrency("PLN");
         cancelledTransaction.setTransactionDate(LocalDate.of(2024, 1, 29));
-        cancelledTransaction.setCancelled(true);
+        cancelledTransaction.setCancelledAt(java.time.Instant.now());
         transactionRepository.save(cancelledTransaction);
     }
 
-    // findByAccount_IdAndCancelledFalse
+    // findByAccount_IdAndCancelledAtIsNull
     @Test
-    void findByAccount_IdAndCancelledFalse_returnsOnlyActiveTransactions() {
+    void findByAccount_IdAndCancelledAtIsNull_returnsOnlyActiveTransactions() {
         List<InvestmentTransaction> result =
-                transactionRepository.findByAccount_IdAndCancelledFalse(account.getId());
+                transactionRepository.findByAccount_IdAndCancelledAtIsNull(account.getId());
 
         assertThat(result).hasSize(2);
         assertThat(result).allMatch(t -> !t.isCancelled());
     }
 
     @Test
-    void findByAccount_IdAndCancelledFalse_excludesCancelledTransactions() {
+    void findByAccount_IdAndCancelledAtIsNull_excludesCancelledTransactions() {
         List<InvestmentTransaction> result =
-                transactionRepository.findByAccount_IdAndCancelledFalse(account.getId());
+                transactionRepository.findByAccount_IdAndCancelledAtIsNull(account.getId());
 
         assertThat(result).noneMatch(t -> t.getExternalId().equals("EOF9604063999"));
     }
 
-    // findByAccount_IdAndInstrument_IdAndCancelledFalse
+    // findByAccount_IdAndInstrument_IdAndCancelledAtIsNull
     @Test
-    void findByAccount_IdAndInstrument_IdAndCancelledFalse_returnsCorrectTransactions() {
+    void findByAccount_IdAndInstrument_IdAndCancelledAtIsNull_returnsCorrectTransactions() {
         List<InvestmentTransaction> result = transactionRepository
-                .findByAccount_IdAndInstrument_IdAndCancelledFalse(account.getId(), instrument.getId());
+                .findByAccount_IdAndInstrument_IdAndCancelledAtIsNull(account.getId(), instrument.getId());
 
         assertThat(result).hasSize(2);
         assertThat(result).allMatch(t -> t.getInstrument().getId().equals(instrument.getId()));
@@ -164,7 +159,7 @@ class InvestmentTransactionRepositoryTest {
     @Test
     void existsByAccount_IdAndExternalId_returnsTrue_whenExists() {
         boolean result = transactionRepository
-                .existsByAccount_IdAndExternalId(account.getId(), "EOF9554472121");
+                .existsByAccount_IdAndExternalIdAndCancelledAtIsNull(account.getId(), "EOF9554472121");
 
         assertThat(result).isTrue();
     }
@@ -172,7 +167,7 @@ class InvestmentTransactionRepositoryTest {
     @Test
     void existsByAccount_IdAndExternalId_returnsFalse_whenNotExists() {
         boolean result = transactionRepository
-                .existsByAccount_IdAndExternalId(account.getId(), "NONEXISTENT");
+                .existsByAccount_IdAndExternalIdAndCancelledAtIsNull(account.getId(), "NONEXISTENT");
 
         assertThat(result).isFalse();
     }
@@ -180,7 +175,7 @@ class InvestmentTransactionRepositoryTest {
     @Test
     void existsByAccount_IdAndExternalId_returnsFalse_whenWrongAccount() {
         boolean result = transactionRepository
-                .existsByAccount_IdAndExternalId(otherAccount.getId(), "EOF9554472121");
+                .existsByAccount_IdAndExternalIdAndCancelledAtIsNull(otherAccount.getId(), "EOF9554472121");
 
         assertThat(result).isFalse();
     }

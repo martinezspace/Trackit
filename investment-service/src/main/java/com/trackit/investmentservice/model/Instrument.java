@@ -9,7 +9,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @NoArgsConstructor
@@ -20,7 +22,7 @@ import java.util.UUID;
 public class Instrument {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(updatable = false, nullable = false)
     private UUID id;
 
@@ -30,11 +32,6 @@ public class Instrument {
     @Column(name = "isin", unique = true, length = 12)
     private String isin;
 
-    //Nullable - some instruments may not have a ticker
-    @Size(max = 20)
-    @Column(name = "ticker", length = 20)
-    private String ticker;
-
     @NotBlank
     @Size(max = 255)
     @Column(name = "name", nullable = false, length = 255)
@@ -42,25 +39,54 @@ public class Instrument {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "instrument_type", nullable = false, length = 20)
+    @Column(name = "type", nullable = false, length = 20)
     private InstrumentType instrumentType;
-
-    @NotBlank
-    @Size(min = 3, max = 3)
-    @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
-
-    //Nullable - PPK funds may not have a listed exchange
-    @Size(max = 50)
-    @Column(name = "exchange", length = 50)
-    private String exchange;
 
     //Nullable e.g. PL, US, DE
     @Size(min = 2, max = 2)
     @Column(name = "country", length = 2)
     private String country;
 
+    //False when it was created from a broker's name alone, until the user confirms what it is
+    @Column(name = "is_confirmed", nullable = false)
+    private boolean confirmed;
+
+    @OneToMany(mappedBy = "instrument", cascade = CascadeType.ALL)
+    private List<Listing> listings = new ArrayList<>();
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
+
+    //The first listing becomes the primary one
+    public Listing addListing(String ticker, String exchange, String currency) {
+        Listing listing = new Listing();
+        listing.setInstrument(this);
+        listing.setTicker(ticker);
+        listing.setExchange(exchange);
+        listing.setCurrency(currency);
+        listing.setPrimary(listings.isEmpty());
+        listings.add(listing);
+        return listing;
+    }
+
+    public Listing getPrimaryListing() {
+        return listings.stream()
+                .filter(Listing::isPrimary)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Instrument has no listing: " + id));
+    }
+
+    //Shown to users and sent to price-worker, always from the primary listing
+    public String getTicker() {
+        return getPrimaryListing().getTicker();
+    }
+
+    public String getExchange() {
+        return getPrimaryListing().getExchange();
+    }
+
+    public String getCurrency() {
+        return getPrimaryListing().getCurrency();
+    }
 }

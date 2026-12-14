@@ -28,12 +28,11 @@ public class InstrumentMapper {
     public Instrument toEntity(InstrumentCreateDTO request) {
         Instrument instrument = new Instrument();
         instrument.setIsin(request.getIsin());
-        instrument.setTicker(request.getTicker());
         instrument.setName(request.getName());
         instrument.setInstrumentType(request.getInstrumentType());
-        instrument.setCurrency(request.getCurrency());
-        instrument.setExchange(request.getExchange());
         instrument.setCountry(request.getCountry());
+        instrument.setConfirmed(true);
+        instrument.addListing(request.getTicker(), request.getExchange(), request.getCurrency());
         return instrument;
     }
 }
