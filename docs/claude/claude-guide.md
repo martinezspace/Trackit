@@ -66,11 +66,14 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
 ### Investment flow
 
 1. `POST /api/import` → `ImportService` uploads the file to S3, saves a `PENDING` `ImportBatch` and returns 202. Clients poll `/api/import-batches/{id}`.
-2. `ImportProcessingService` runs `@Async`. It is a separate bean on purpose, since self-invocation would bypass the async proxy. It picks a `CsvParser` by `BrokerFormat`, skips transactions whose `externalId` already exists for the account, and finds or creates the instrument by ISIN, then ticker, then name.
+2. `ImportProcessingService` runs `@Async`. It is a separate bean on purpose, since self-invocation would bypass the async proxy. It picks a `CsvParser` by `BrokerFormat`, and `TransactionImporter` saves each row in its own database transaction, skipping an `externalId` the account already has (cancelled rows don't count). `InstrumentMatcher` finds the instrument by ISIN, then by that broker's alias.
+   - Parsers never drop a row silently: throw `RowException.skipped` or `.failed` with a reason, which is saved as an `ImportIssue` (`GET /api/import-batches/{id}/issues`). Reasons and logs must not contain the row's values.
+   - `price`/`priceCurrency` is what the share trades in, `amount`/`currency` is what moved on the account. A null `currency` from a parser means the account's own.
+   - Ticker and currency live on `Listing`. `Instrument.getTicker()` and `getCurrency()` read the primary one, and currency can be null.
 3. `HoldingService.recalculateHoldings` rebuilds holdings from all non-cancelled transactions. Holdings are derived data: after changing transactions, recalculate instead of editing holdings directly.
 4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`, which also revalues the affected holdings.
 
-To add a broker: implement `CsvParser` (it also covers XLSX, via Apache POI) and wire it into `ImportProcessingService.selectParser`. `MBANK_STANDARD` and `BOSSA_STANDARD` exist in the enum but have no parser.
+To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows by column name) and wire it into `ImportProcessingService.selectParser`. `MBANK_STANDARD` and `BOSSA_STANDARD` exist in the enum but have no parser.
 
 ### Bank flow
 
@@ -93,7 +96,7 @@ Current gaps:
 
 ### Planned vs. built
 
-The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. There are no migrations; the `local` profile uses Hibernate `ddl-auto: update`.
+The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. `investment-service` has Flyway migrations in `src/main/resources/db/migration`, and Hibernate only validates against them: add a new file, never edit one that has been committed. The other two still use Hibernate `ddl-auto: update`.
 
 ## Conventions
 

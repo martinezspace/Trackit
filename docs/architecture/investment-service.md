@@ -25,6 +25,8 @@ flowchart LR
 - **IDs must be stable.** Use the broker's own ID when there is one. Otherwise build one from every identifying column, plus a counter for identical rows within the same file. This fixes the PPK problem (D2).
 - **Cancelled trades don't count as duplicates**, so a cancelled import can be repeated (D3).
 - **Columns are found by header name**, not position, because brokers change their exports (N1).
+- **Money taken back**, such as a reversed dividend, is reported as skipped for now instead of being counted with the wrong sign.
+- **XTB files don't name the account's currency**, so it comes from the account in TrackIt.
 - **An import that stops making progress** is marked as failed after a timeout and can be restarted (D9).
 
 ### "Other" import
@@ -39,11 +41,13 @@ Banking uses the same mapping code for statements. Later, AI only fills in steps
 
 ## Recognising instruments
 
-The same share has different names at each broker (`AAPL`, `AAPL.US`, "Apple"). Each broker's name is saved as an alias of one instrument. Matching goes in this order: ISIN, known alias, then ticker plus exchange.
+The same share has different names at each broker (`AAPL`, `AAPL.US`, "Apple"). Each broker's name is saved as an alias of one instrument. Matching goes in this order: ISIN, then the alias for that broker. Never the ticker alone, because different companies share tickers.
 
 If nothing matches with certainty, the trade is saved against a new, unconfirmed instrument and the user is asked to confirm it. A wrong automatic match is worse than a question.
 
-An instrument's currency comes from its exchange listing, never from the trade (N4).
+An instrument's currency comes from its listing, which is the currency a trade was **priced** in, never the one it was paid in (N4).
+
+A share bought at both XTB (no ISIN) and Trading 212 (ISIN) is two instruments until the user can confirm and merge them.
 
 ## Profit
 

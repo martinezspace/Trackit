@@ -2,6 +2,10 @@
 
 Target schema for [investment-service](../architecture/investment-service.md). It replaces `InvestmentService.pdf`.
 
+**Built so far** (`V1__create_schema.sql`): accounts, transactions, import batches and issues, instruments, listings, aliases and prices. Other tables and columns arrive in their own migration, with the feature that uses them. Two old tables stay until their replacements exist: `holdings` (by `lots`) and `portfolio_snapshots` (by daily history).
+
+Change the schema by adding a new `V2__...sql` file. Never edit a migration that has already run anywhere.
+
 **Conventions for all four databases**
 
 - IDs are UUIDs. Every table has `created_at`, and tables that change also have `updated_at`.
@@ -36,7 +40,7 @@ Never changed to correct a total.
 
 ```
 accounts
-  user_id, name, broker, type, currency
+  user_id, name?, broker, type, currency, account_number?, notes?
   type             BROKERAGE | IKE | IKZE | PPK | OTHER
   is_private       hidden from partner
   closed_at
@@ -45,12 +49,12 @@ transactions
   account_id, batch_id?, instrument_id?
   type             BUY | SELL | DIVIDEND | INTEREST | DEPOSIT | WITHDRAWAL
                    | FEE | TAX | TRANSFER_IN | TRANSFER_OUT
-  trade_date, executed_at?
+  trade_date, trade_time?   time as the broker printed it, only for order within a day
   quantity?, price?, price_currency?
   amount, currency          what actually moved on the account, always positive
-  fee, tax
-  external_id               broker's ID, or one built from the row
-  source                    API | FILE | MANUAL
+  fee?                      included in amount, same currency
+  tax?, tax_currency?       included in amount, often in the share's currency
+  external_id?              broker's ID, or one built from the row
   cancelled_at?
   unique (account_id, external_id) where cancelled_at is null
 ```
@@ -66,6 +70,7 @@ import_batches
   account_id, format, mapping_id?, filename, s3_key, file_hash
   status           PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
   new_count, duplicate_count, skipped_count, failed_count
+  failure_reason?           when the whole file failed
   last_progress_at          finds stuck imports (D9)
 
 import_issues
@@ -89,10 +94,10 @@ instruments
   type             STOCK | ETF | BOND | TREASURY_BOND | FUND | OTHER
 
 listings                    one per exchange and currency
-  instrument_id, ticker?, exchange?, currency, is_primary
+  instrument_id, ticker?, exchange?, currency?, is_primary
 
 instrument_aliases          what each broker calls it
-  source, raw_ticker?, raw_name?, instrument_id
+  source, raw_ticker?, raw_name, instrument_id
 
 provider_symbols            what each price provider calls it
   listing_id, provider, symbol
@@ -100,7 +105,7 @@ provider_symbols            what each price provider calls it
 prices
   listing_id, date, close, currency
   source           PROVIDER | FILE | MANUAL
-  key (listing_id, date)
+  unique (listing_id, date)
 
 fx_rates
   currency, date, pln_rate
@@ -113,6 +118,7 @@ treasury_bond_terms
   instrument_id, series, months, first_rate, margin, indexed_to, is_capitalised
 ```
 
+- A listing's currency is empty when the broker's file doesn't give it, such as London shares at XTB. It can't be priced until it's known.
 - PPK funds get a listing without a ticker, with prices from files or typed in (N7).
 - **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history.
 

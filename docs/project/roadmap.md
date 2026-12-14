@@ -27,12 +27,14 @@ Two tracks that run side by side.
 - [ ] Choose the emulator, then remove LocalStack and Keycloak from Docker Compose
 
 **Investments**
-- [ ] New schema with Flyway ([investment-db](../db/investment-db.md))
-- [ ] Parsers: correct currency, stable IDs, deposits and fees, a visible list of skipped rows (N1, N4, D2, D7, D8)
+- [x] New schema with Flyway ([investment-db](../db/investment-db.md))
+- [x] Parsers: correct currency, stable IDs, deposits and fees, a visible list of skipped rows (N1, N4, D2, D7, D8)
 - [ ] FIFO lots and holdings, with trades in date order (N2, D4)
 - [ ] NBP exchange rates and currency-correct profit (N3)
 - [ ] Share splits, which the code ignores today
-- [ ] Re-import after cancelling, and recovery of stuck imports (D3, D9)
+- [x] Re-import after cancelling (D3)
+- [ ] Cancel finished imports, and recover stuck ones (D9)
+- [ ] Confirm new instruments, and merge the same share from two brokers
 - [ ] Daily position history, rebuilt from the first trade (N5, D10)
 
 **Banking**

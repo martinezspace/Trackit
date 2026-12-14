@@ -12,6 +12,11 @@ How each finding was checked:
 The findings below describe the code as it was reviewed. These are done:
 
 - **D1 and D6**: date filtering and paging of bank transactions
+- **N1, D2, D7, D8 and S5**: imports. They use the right currencies, keep every payment, and give a reason for each row they leave out. Nothing from the file is logged.
+- **N4**: an instrument's currency comes from the trade's price
+- **D3**: a cancelled import can be repeated
+- **D12**, found while fixing these: Trading 212 rows without an ID were all dropped as duplicates after the first
+- **Migrations** for investments. Banking and analytics still let Hibernate change their tables.
 - **The three failing tests**
 - **Spring Boot**: now 4.1
 - **Structure**: parent build, Postgres in tests, and default configuration for every service. `analytics-service` now starts and is in Docker Compose.
