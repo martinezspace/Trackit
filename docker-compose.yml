@@ -14,7 +14,7 @@ services:
     volumes:
       - investment_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trackit -d investmentdb"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d investmentdb"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,7 +31,7 @@ services:
     volumes:
       - bank_account_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trackit -d bankaccountdb"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d bankaccountdb"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -48,7 +48,7 @@ services:
     volumes:
       - analytics_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trackit -d analyticsdb"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d analyticsdb"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -63,7 +63,7 @@ services:
     volumes:
       - keycloak_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloakdb"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U keycloak -d keycloakdb"]
       interval: 10s
       timeout: 5s
       retries: 5
