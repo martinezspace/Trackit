@@ -27,7 +27,8 @@ flowchart LR
 - **Columns are found by header name**, not position, because brokers change their exports (N1).
 - **Money taken back**, such as a reversed dividend, is reported as skipped for now instead of being counted with the wrong sign.
 - **XTB files don't name the account's currency**, so it comes from the account in TrackIt.
-- **An import that stops making progress** is marked as failed after a timeout and can be restarted (D9).
+- **An import that makes no progress for 10 minutes** is marked as failed. Importing the file again continues where it stopped (D9).
+- **Any import can be undone**, also after it finished.
 
 ### "Other" import
 
@@ -55,6 +56,7 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) is two instruments u
 - **Realised profit** comes from the sold lots, in the account's currency and in PLN at NBP rates.
 - **Unrealised profit** compares today's value with the cost of open lots, both in the same currency.
 - **Average cost** is calculated from open lots, for display only.
+- **Selling more than TrackIt knows was bought** leaves that part's profit unknown and shows the missing quantity, instead of a wrong profit.
 - **Splits** adjust the lots, otherwise a 10-for-1 split looks like a 90% loss.
 
 ## History
@@ -83,6 +85,10 @@ Today the Lambda calls the service over HTTP. Using queues means the server need
 Providers sit behind a `MarketDataProvider` interface. The order for a price is: provider, then the latest price in an imported file, then one the user typed in. Each price records where it came from.
 
 **Exchange rates** come from NBP table A once a day and are published so Analytics can keep its own copy. There are no rates on weekends and holidays, so the last earlier rate applies.
+
+- A trade uses the last rate published **before** the trade date. Today's value uses the newest rate.
+- Two foreign currencies are converted through PLN.
+- If NBP can't be reached, imports still work. The amounts that need a rate stay empty and are filled in automatically later.
 
 ## Manual assets
 

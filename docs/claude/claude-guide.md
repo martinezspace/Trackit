@@ -70,8 +70,11 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
    - Parsers never drop a row silently: throw `RowException.skipped` or `.failed` with a reason, which is saved as an `ImportIssue` (`GET /api/import-batches/{id}/issues`). Reasons and logs must not contain the row's values.
    - `price`/`priceCurrency` is what the share trades in, `amount`/`currency` is what moved on the account. A null `currency` from a parser means the account's own.
    - Ticker and currency live on `Listing`. `Instrument.getTicker()` and `getCurrency()` read the primary one, and currency can be null.
-3. `HoldingService.recalculateHoldings` rebuilds holdings from all non-cancelled transactions. Holdings are derived data: after changing transactions, recalculate instead of editing holdings directly.
-4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`, which also revalues the affected holdings.
+3. `HoldingService.recalculateHoldings` rebuilds an account's lots and sales from its non-cancelled trades, using `LotCalculator` (FIFO, pure Java). Lots are derived data: after changing transactions, recalculate instead of editing them. Holdings aren't stored at all. They are worked out on request from open lots, the newest price and the newest exchange rate.
+   - A null amount means unknown (no price or no rate). Never replace it with 0.
+   - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
+   - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
+4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`.
 
 To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows by column name) and wire it into `ImportProcessingService.selectParser`. `MBANK_STANDARD` and `BOSSA_STANDARD` exist in the enum but have no parser.
 
@@ -91,7 +94,7 @@ Each metric is a vertical slice: entity → repository → response DTO → mapp
 
 Current gaps:
 - Nothing creates portfolio snapshots (`price-worker` doesn't, despite comments saying so). `NetWorthSyncService` gets a 404 for accounts without one and records the whole investment total as 0.
-- There is no currency conversion; amounts are summed as they are.
+- Analytics has no currency conversion; amounts from accounts in different currencies are summed as they are. `investment-service` does convert.
 - `EventInbox` is an unused placeholder for future event-driven ingestion.
 
 ### Planned vs. built

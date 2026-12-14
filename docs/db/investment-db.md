@@ -2,9 +2,9 @@
 
 Target schema for [investment-service](../architecture/investment-service.md). It replaces `InvestmentService.pdf`.
 
-**Built so far** (`V1__create_schema.sql`): accounts, transactions, import batches and issues, instruments, listings, aliases and prices. Other tables and columns arrive in their own migration, with the feature that uses them. Two old tables stay until their replacements exist: `holdings` (by `lots`) and `portfolio_snapshots` (by daily history).
+**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots and lot sales. Other tables and columns arrive in their own migration, with the feature that uses them. The old `portfolio_snapshots` table stays until daily history replaces it.
 
-Change the schema by adding a new `V2__...sql` file. Never edit a migration that has already run anywhere.
+Change the schema by adding a file with the next number, such as `V4__...sql`. Never edit a migration that has already run anywhere.
 
 **Conventions for all four databases**
 
@@ -142,11 +142,13 @@ Safe to delete and rebuild at any time.
 lots                        one per purchase
   account_id, instrument_id, transaction_id, opened_on
   quantity, remaining
-  cost, currency, cost_pln, rate_date
+  cost?, remaining_cost?, currency          in the account's currency
+  cost_pln?, remaining_cost_pln?
 
 lot_sales                   which lots a sale used up
-  lot_id, sale_transaction_id, quantity
-  proceeds, cost, profit, currency, profit_pln
+  account_id, instrument_id, lot_id?, sale_transaction_id, sold_on, quantity
+  proceeds?, cost?, profit?, currency
+  proceeds_pln?, cost_pln?, profit_pln?
 
 daily_positions
   account_id, instrument_id, date
@@ -158,9 +160,11 @@ daily_account_values
   key (account_id, date)
 ```
 
+- An empty amount means unknown, because an exchange rate is missing. It's never stored as 0.
+- An empty `lot_id` means more was sold than TrackIt knows was bought.
 - `price_date` shows when a price is older than the day it's used for.
 - `net_deposits` is needed to tell growth from return.
-- Current holdings are the newest `daily_positions` plus the open `lots`, so there is no separate `holdings` table to keep in step.
+- Current holdings are worked out from the open `lots` and the newest price on every request, so there is no separate `holdings` table to keep in step.
 
 ## Size check
 

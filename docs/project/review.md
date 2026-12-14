@@ -14,7 +14,8 @@ The findings below describe the code as it was reviewed. These are done:
 - **D1 and D6**: date filtering and paging of bank transactions
 - **N1, D2, D7, D8 and S5**: imports. They use the right currencies, keep every payment, and give a reason for each row they leave out. Nothing from the file is logged.
 - **N4**: an instrument's currency comes from the trade's price
-- **D3**: a cancelled import can be repeated
+- **N2, N3, D4 and D10**: holdings. They use FIFO in date order, convert currencies at NBP rates, follow every cancelled trade, and always use the newest price.
+- **D3 and D9**: any import can be undone and repeated, and stuck ones end by themselves
 - **D12**, found while fixing these: Trading 212 rows without an ID were all dropped as duplicates after the first
 - **Migrations** for investments. Banking and analytics still let Hibernate change their tables.
 - **The three failing tests**

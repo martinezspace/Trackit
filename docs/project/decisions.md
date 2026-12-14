@@ -41,7 +41,8 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
 | mBank and BOSSA | Presets when a sample export is available, "Other" until then | Proposed |
-| Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Proposed |
+| Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Done |
+| Rate for a trade | The last one published before the trade date. I believe Polish tax uses the same rule, but that isn't confirmed yet. | Proposed |
 
 **Why FIFO.** Polish capital gains tax uses first in, first out. Confirm the exact rules (per account, and which day's NBP rate applies) with an official source before showing any number as a tax figure.
 
