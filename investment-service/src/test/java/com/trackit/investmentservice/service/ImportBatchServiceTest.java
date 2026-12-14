@@ -63,6 +63,7 @@ class ImportBatchServiceTest {
         batchId = UUID.randomUUID();
 
         testAccount = new InvestmentAccount();
+        testAccount.setId(accountId);
         testAccount.setUserId(userId);
         testAccount.setBrokerName("Trading212");
         testAccount.setAccountType(AccountType.BROKERAGE);
@@ -203,7 +204,7 @@ class ImportBatchServiceTest {
     void cancelBatch_setsCancelledStatus_whenBatchIsPending() {
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
-        when(importBatchRepository.findByIdAndAccount_Id(batchId, accountId))
+        when(importBatchRepository.findAndLockById(batchId))
                 .thenReturn(Optional.of(testBatch));
 
         ImportBatchResponseDTO cancelledResponse = new ImportBatchResponseDTO();
@@ -224,19 +225,33 @@ class ImportBatchServiceTest {
     }
 
     @Test
-    void cancelBatch_throwsException_whenBatchAlreadyCompleted() {
+    void cancelBatch_undoesImport_whenBatchIsCompleted() {
         testBatch.setStatus(ImportStatus.COMPLETED);
-
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
-        when(importBatchRepository.findByIdAndAccount_Id(batchId, accountId))
+        when(importBatchRepository.findAndLockById(batchId))
+                .thenReturn(Optional.of(testBatch));
+
+        importBatchService.cancelBatch(batchId, accountId, userId);
+
+        assertThat(testBatch.getStatus()).isEqualTo(ImportStatus.CANCELLED);
+        verify(transactionService).cancelAllTransactionsForBatch(batchId);
+        verify(holdingService).recalculateHoldings(accountId);
+    }
+
+    @Test
+    void cancelBatch_throwsException_whenBatchIsFromAnotherAccount() {
+        InvestmentAccount other = new InvestmentAccount();
+        other.setId(UUID.randomUUID());
+        testBatch.setAccount(other);
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
+                .thenReturn(Optional.of(testAccount));
+        when(importBatchRepository.findAndLockById(batchId))
                 .thenReturn(Optional.of(testBatch));
 
         assertThatThrownBy(() -> importBatchService.cancelBatch(batchId, accountId, userId))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cancel a batch with status");
-
-        verify(importBatchRepository, never()).save(any());
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(transactionService, never()).cancelAllTransactionsForBatch(any());
     }
 
     @Test
@@ -245,12 +260,12 @@ class ImportBatchServiceTest {
 
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));
-        when(importBatchRepository.findByIdAndAccount_Id(batchId, accountId))
+        when(importBatchRepository.findAndLockById(batchId))
                 .thenReturn(Optional.of(testBatch));
 
         assertThatThrownBy(() -> importBatchService.cancelBatch(batchId, accountId, userId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cancel a batch with status");
+                .hasMessageContaining("already cancelled");
     }
 
     // getIssues

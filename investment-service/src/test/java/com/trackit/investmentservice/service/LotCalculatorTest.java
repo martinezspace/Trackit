@@ -1,0 +1,169 @@
+package com.trackit.investmentservice.service;
+
+import com.trackit.investmentservice.fx.FxRate;
+import com.trackit.investmentservice.fx.FxRates;
+import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.InvestmentAccount;
+import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.Lot;
+import com.trackit.investmentservice.model.LotSale;
+import com.trackit.investmentservice.model.TransactionType;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.function.Function;
+
+import static com.trackit.investmentservice.model.TransactionType.BUY;
+import static com.trackit.investmentservice.model.TransactionType.SELL;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class LotCalculatorTest {
+
+    //EUR is 4.00 PLN before 10 January and 5.00 from then on
+    private static final FxRates RATES = new FxRates(List.of(
+            new FxRate("EUR", LocalDate.of(2025, 12, 31), new BigDecimal("4.00")),
+            new FxRate("EUR", LocalDate.of(2026, 1, 10), new BigDecimal("5.00"))),
+            LocalDate.of(2026, 12, 31));
+
+    private final Instrument instrument = new Instrument();
+
+    @Test
+    void calculate_usesOldestLotFirst_whenSelling() {
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "10", "1000", "EUR"),
+                trade(BUY, 2, "10", "2000", "EUR"),
+                trade(SELL, 3, "15", "3000", "EUR"));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("0", "5");
+        assertThat(amounts(result.lots(), Lot::getRemainingCost)).containsExactly("0", "1000");
+        assertThat(amounts(result.sales(), LotSale::getQuantity)).containsExactly("10", "5");
+        assertThat(amounts(result.sales(), LotSale::getCost)).containsExactly("1000", "1000");
+        assertThat(amounts(result.sales(), LotSale::getProceeds)).containsExactly("2000", "1000");
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("1000", "0");
+    }
+
+    //N2: files list the newest trade first, and that used to change the result
+    @Test
+    void calculate_givesSameResult_whateverTheRowOrder() {
+        InvestmentTransaction buy = trade(BUY, 1, "10", "1000", "EUR");
+        InvestmentTransaction sell = trade(SELL, 2, "5", "600", "EUR");
+
+        LotCalculator.Result oldestFirst = calculate("EUR", buy, sell);
+        LotCalculator.Result newestFirst = calculate("EUR", sell, buy);
+
+        assertThat(amounts(oldestFirst.lots(), Lot::getRemainingCost)).containsExactly("500");
+        assertThat(amounts(newestFirst.lots(), Lot::getRemainingCost)).containsExactly("500");
+        assertThat(amounts(newestFirst.sales(), LotSale::getProfit)).containsExactly("100");
+    }
+
+    @Test
+    void calculate_ordersTradesOfOneDayByTime() {
+        InvestmentTransaction cheap = trade(BUY, 1, "1", "100", "EUR");
+        cheap.setTransactionTime(LocalTime.of(15, 0));
+        InvestmentTransaction expensive = trade(BUY, 1, "1", "200", "EUR");
+        expensive.setTransactionTime(LocalTime.of(9, 0));
+        InvestmentTransaction sell = trade(SELL, 1, "1", "250", "EUR");
+        sell.setTransactionTime(LocalTime.of(12, 0));
+
+        assertThat(amounts(calculate("EUR", cheap, sell, expensive).sales(), LotSale::getProfit)).containsExactly("50");
+    }
+
+    @Test
+    void calculate_sellsWhatWasBoughtTheSameDay_whenTimesAreUnknown() {
+        LotCalculator.Result result = calculate("EUR",
+                trade(SELL, 1, "1", "150", "EUR"),
+                trade(BUY, 1, "1", "100", "EUR"));
+
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("50");
+    }
+
+    @Test
+    void calculate_leavesProfitUnknown_whenMoreWasSoldThanBought() {
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "4", "400", "EUR"),
+                trade(SELL, 2, "10", "2000", "EUR"),
+                trade(BUY, 3, "3", "600", "EUR"));
+
+        assertThat(amounts(result.sales(), LotSale::getQuantity)).containsExactly("4", "6");
+        assertThat(amounts(result.sales(), LotSale::getProceeds)).containsExactly("800", "1200");
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("400", null);
+        assertThat(result.sales().get(1).getLot()).isNull();
+        //A later purchase is still held, it can't pay for an earlier sale
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("0", "3");
+    }
+
+    @Test
+    void calculate_neverLosesAmountsToRounding() {
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "3", "100", "EUR"),
+                trade(SELL, 2, "1", "40", "EUR"),
+                trade(SELL, 3, "1", "40", "EUR"),
+                trade(SELL, 4, "1", "40", "EUR"));
+
+        assertThat(amounts(result.sales(), LotSale::getCost)).containsExactly("33.3333", "33.3334", "33.3333");
+        assertThat(amounts(result.lots(), Lot::getRemainingCost)).containsExactly("0");
+    }
+
+    @Test
+    void calculate_usesTheRateFromBeforeEachTrade_forPln() {
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "1", "100", "EUR"),
+                //The new rate of the 10th only counts from the 11th
+                trade(BUY, 10, "1", "100", "EUR"),
+                trade(SELL, 11, "1", "100", "EUR"));
+
+        assertThat(amounts(result.lots(), Lot::getCostPln)).containsExactly("400", "400");
+        //No profit in EUR, but 100 in PLN because the euro went up
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("0");
+        assertThat(amounts(result.sales(), LotSale::getProfitPln)).containsExactly("100");
+    }
+
+    @Test
+    void calculate_convertsToTheAccountsCurrency_whenPaidInAnother() {
+        LotCalculator.Result result = calculate("PLN", trade(BUY, 1, "1", "100", "EUR"));
+
+        assertThat(result.lots().get(0).getCurrency()).isEqualTo("PLN");
+        assertThat(amounts(result.lots(), Lot::getCost)).containsExactly("400");
+    }
+
+    @Test
+    void calculate_leavesOnlyPlnUnknown_whenRateIsMissing() {
+        LotCalculator.Result result = calculate("USD",
+                trade(BUY, 1, "2", "200", "USD"),
+                trade(SELL, 2, "1", "150", "USD"));
+
+        assertThat(amounts(result.lots(), Lot::getRemainingCost)).containsExactly("100");
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("50");
+        assertThat(result.lots().get(0).getCostPln()).isNull();
+        assertThat(result.sales().get(0).getProfitPln()).isNull();
+    }
+
+    private LotCalculator.Result calculate(String accountCurrency, InvestmentTransaction... trades) {
+        InvestmentAccount account = new InvestmentAccount();
+        account.setCurrency(accountCurrency);
+        return LotCalculator.calculate(account, List.of(trades), RATES);
+    }
+
+    private InvestmentTransaction trade(TransactionType type, int day, String quantity, String amount, String currency) {
+        InvestmentTransaction trade = new InvestmentTransaction();
+        trade.setInstrument(instrument);
+        trade.setTransactionType(type);
+        trade.setTransactionDate(LocalDate.of(2026, 1, day));
+        trade.setQuantity(new BigDecimal(quantity));
+        trade.setAmount(new BigDecimal(amount));
+        trade.setCurrency(currency);
+        return trade;
+    }
+
+    //Plain numbers, so that 500 and 500.0000 are the same
+    private <T> List<String> amounts(List<T> items, Function<T, BigDecimal> amount) {
+        return items.stream()
+                .map(amount)
+                .map(value -> value == null ? null
+                        : value.signum() == 0 ? "0" : value.stripTrailingZeros().toPlainString())
+                .toList();
+    }
+}

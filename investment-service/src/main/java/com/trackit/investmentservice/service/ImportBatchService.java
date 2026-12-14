@@ -83,27 +83,22 @@ public class ImportBatchService {
         return importBatchMapper.toResponseDTO(importBatchRepository.save(batch));
     }
 
+    //Undoes an import, whether it is still running, finished or failed halfway
     @Transactional
     public ImportBatchResponseDTO cancelBatch(UUID batchId, UUID accountId, UUID userId) {
         verifyAccountOwnership(accountId, userId);
+        //Locked, so a running import can't save another row in between
+        ImportBatch batch = importBatchRepository.findAndLockById(batchId)
+                .filter(found -> found.getAccount().getId().equals(accountId))
+                .orElseThrow(() -> new ResourceNotFoundException("Import Batch Not Found: " + batchId));
 
-        ImportBatch batch = importBatchRepository.findByIdAndAccount_Id(batchId, accountId)
-                .orElseThrow(() -> new ResourceNotFoundException("Import Batch Not Found" + batchId));
-
-        //Can only cancel PENDING or PROCESSING batches
-        if (batch.getStatus() == ImportStatus.COMPLETED
-                || batch.getStatus() == ImportStatus.FAILED
-                || batch.getStatus() == ImportStatus.CANCELLED) {
-            throw new IllegalStateException("Cannot cancel a batch with status: " + batch.getStatus());
+        if (batch.getStatus() == ImportStatus.CANCELLED) {
+            throw new IllegalStateException("This import is already cancelled");
         }
 
-        //Cancel all transactions from batch first
         transactionService.cancelAllTransactionsForBatch(batchId);
-
-        //Then cancel the batch itself
         batch.setStatus(ImportStatus.CANCELLED);
         ImportBatch savedBatch = importBatchRepository.save(batch);
-
         holdingService.recalculateHoldings(accountId);
 
         return importBatchMapper.toResponseDTO(savedBatch);

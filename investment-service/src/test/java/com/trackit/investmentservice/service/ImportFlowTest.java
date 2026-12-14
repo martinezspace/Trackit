@@ -1,31 +1,36 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.dto.HoldingResponseDTO;
 import com.trackit.investmentservice.dto.ImportBatchResponseDTO;
 import com.trackit.investmentservice.dto.ImportIssueResponseDTO;
 import com.trackit.investmentservice.dto.InvestmentTransactionResponseDTO;
+import com.trackit.investmentservice.fx.FxRate;
+import com.trackit.investmentservice.fx.NbpClient;
 import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.InvestmentAccount;
-import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 //A whole import against a real database: file in, transactions and holdings out
@@ -48,8 +53,19 @@ class ImportFlowTest {
     @Autowired
     private com.trackit.investmentservice.mapper.InvestmentTransactionMapper transactionMapper;
 
+    @Autowired
+    private HoldingService holdingService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private ImportRecoveryJob importRecoveryJob;
+    @Autowired
+    private FxRateUpdateJob fxRateUpdateJob;
+
     @MockitoBean
     private FileStorageService fileStorageService;
+    @MockitoBean
+    private NbpClient nbpClient;
 
     private final UUID userId = UUID.randomUUID();
     private UUID accountId;
@@ -58,6 +74,8 @@ class ImportFlowTest {
 
     @BeforeEach
     void setUp() {
+        //These tests really save, and exchange rates are shared by everyone
+        jdbcTemplate.update("DELETE FROM fx_rates");
         InvestmentAccount account = new InvestmentAccount();
         account.setUserId(userId);
         account.setAccountType(AccountType.BROKERAGE);
@@ -105,16 +123,52 @@ class ImportFlowTest {
     }
 
     @Test
-    void import_savesRowsAgain_afterTheyWereCancelled() {
-        ImportBatchResponseDTO first = importCsv(buy("B1"));
-        List<InvestmentTransaction> saved = transactionRepository.findByBatch_Id(UUID.fromString(first.getId()));
-        saved.forEach(t -> t.setCancelledAt(Instant.now()));
-        transactionRepository.saveAll(saved);
+    void cancel_undoesAFinishedImport_andItCanBeRepeated() {
+        ImportBatchResponseDTO first = importCsv(buy("B1") + buy("B2"));
+        assertThat(onlyHolding().getQuantity()).isEqualTo("2");
 
-        ImportBatchResponseDTO second = importCsv(buy("B1"));
+        importBatchService.cancelBatch(UUID.fromString(first.getId()), accountId, userId);
+        assertThat(transactions()).isEmpty();
+        assertThat(holdingService.getAllHoldingsForAccount(accountId, userId)).isEmpty();
 
-        assertThat(counts(second)).containsExactly(1, 0, 0, 0);
-        assertThat(transactions()).hasSize(1);
+        ImportBatchResponseDTO second = importCsv(buy("B1") + buy("B2"));
+        assertThat(counts(second)).containsExactly(2, 0, 0, 0);
+        assertThat(onlyHolding().getQuantity()).isEqualTo("2");
+    }
+
+    @Test
+    void cancel_stopsARunningImport() {
+        //Cancelled after it started, but before the first row is saved
+        UUID[] batchId = new UUID[1];
+        String content = HEADER + buy("B1") + buy("B2") + buy("B3");
+        when(fileStorageService.uploadFile(any(), any(), any())).thenReturn("key");
+        when(fileStorageService.downloadFile("key")).thenAnswer(call -> {
+            await().until(() -> batchId[0] != null);
+            importBatchService.cancelBatch(batchId[0], accountId, userId);
+            return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+        });
+
+        batchId[0] = UUID.fromString(importService.initiateImport(userId, accountId, BrokerFormat.TRADING212_STANDARD,
+                new MockMultipartFile("file", "t212.csv", "text/csv", content.getBytes(StandardCharsets.UTF_8))).getId());
+
+        await().during(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(10)).until(() ->
+                importBatchService.getBatchById(batchId[0], accountId, userId).getStatus().equals("CANCELLED"));
+        assertThat(transactions()).isEmpty();
+    }
+
+    @Test
+    void recoveryJob_unblocksTheAccount_whenAnImportWasInterrupted() {
+        ImportBatchResponseDTO batch = importCsv(buy("B1"));
+        //As if the service had restarted halfway
+        jdbcTemplate.update("UPDATE import_batches SET status = 'PROCESSING', last_progress_at = now() - interval '1 hour' "
+                + "WHERE id = ?", UUID.fromString(batch.getId()));
+
+        importRecoveryJob.failStuckImports();
+
+        ImportBatchResponseDTO failed = importBatchService.getBatchById(UUID.fromString(batch.getId()), accountId, userId);
+        assertThat(failed.getStatus()).isEqualTo("FAILED");
+        assertThat(failed.getFailureReason()).contains("interrupted");
+        assertThat(counts(importCsv(buy("B1") + buy("B2")))).containsExactly(1, 1, 0, 0);
     }
 
     @Test
@@ -133,6 +187,41 @@ class ImportFlowTest {
         assertThat(batch.getStatus()).isEqualTo("FAILED");
         assertThat(batch.getFailureReason()).contains("Trading 212");
         assertThat(transactions()).isEmpty();
+    }
+
+    @Test
+    void import_stillWorksWithoutNbp_andFillsInPlnLater() {
+        when(nbpClient.getRates(any(), any())).thenThrow(new IllegalStateException("NBP is down"));
+
+        assertThat(importCsv(buy("B1")).getStatus()).isEqualTo("COMPLETED");
+        HoldingResponseDTO holding = onlyHolding();
+        assertThat(holding.getTotalInvested()).isEqualTo("160.00");
+        assertThat(holding.getTotalInvestedPln()).isNull();
+
+        doAnswer(call -> List.of(
+                new FxRate("EUR", LocalDate.of(2024, 1, 1), new BigDecimal("4.50")),
+                new FxRate("EUR", LocalDate.now(), new BigDecimal("4.40"))))
+                .when(nbpClient).getRates(any(), any());
+        fxRateUpdateJob.update();
+
+        assertThat(onlyHolding().getTotalInvestedPln()).isEqualTo("720.00");
+    }
+
+    @Test
+    void update_rebuildsLots_whenTheyAreMissing() {
+        importCsv(buy("B1"));
+        jdbcTemplate.update("DELETE FROM lots");
+        assertThat(holdingService.getAllHoldingsForAccount(accountId, userId)).isEmpty();
+
+        fxRateUpdateJob.update();
+
+        assertThat(onlyHolding().getTotalInvested()).isEqualTo("160.00");
+    }
+
+    private HoldingResponseDTO onlyHolding() {
+        List<HoldingResponseDTO> holdings = holdingService.getAllHoldingsForAccount(accountId, userId);
+        assertThat(holdings).hasSize(1);
+        return holdings.get(0);
     }
 
     private String buy(String id) {

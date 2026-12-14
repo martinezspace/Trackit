@@ -7,10 +7,9 @@ import lombok.Setter;
 @Setter
 public class HoldingDTO {
 
-    private String id;
     private String accountId;
     private String instrumentId;
     private String instrumentName;
-    private String currentValue;    // null until PriceWorker runs
+    private String currentValue;    // in the account's currency, null when a price or rate is missing
     private String currency;
 }

@@ -75,6 +75,10 @@ public class ImportBatch {
     @Column(name = "finished_at")
     private Instant finishedAt;
 
+    //Updated with every saved row, see ImportRecoveryJob
+    @Column(name = "last_progress_at", nullable = false)
+    private Instant lastProgressAt = Instant.now();
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

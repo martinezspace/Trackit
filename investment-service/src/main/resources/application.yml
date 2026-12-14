@@ -31,6 +31,11 @@ app:
   s3:
     bucket: ${S3_BUCKET}
 
+fx:
+  nbp-url: https://api.nbp.pl/api
+  # NBP publishes around noon on working days
+  update-cron: "0 30 12-20/2 * * MON-FRI"
+
 internal:
   key: ${INTERNAL_KEY}
 

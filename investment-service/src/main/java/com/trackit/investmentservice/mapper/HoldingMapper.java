@@ -2,50 +2,69 @@ package com.trackit.investmentservice.mapper;
 
 import com.trackit.investmentservice.dto.HoldingResponseDTO;
 import com.trackit.investmentservice.model.Holding;
+import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.PriceHistory;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Component
 public class HoldingMapper {
 
     public HoldingResponseDTO toResponseDTO(Holding holding) {
         HoldingResponseDTO response = new HoldingResponseDTO();
+        response.setAccountId(holding.accountId().toString());
 
-        response.setId(holding.getId().toString());
-        response.setAccountId(holding.getAccount().getId().toString());
+        Instrument instrument = holding.instrument();
+        response.setInstrumentId(instrument.getId().toString());
+        response.setInstrumentName(instrument.getName());
+        response.setInstrumentTicker(instrument.getTicker());
+        response.setIsin(instrument.getIsin());
 
-        //Navigate ManyToOne to get instrument details
-        response.setInstrumentId(holding.getInstrument().getId().toString());
-        response.setInstrumentName(holding.getInstrument().getName());
-        response.setInstrumentTicker(holding.getInstrument().getTicker());
-        response.setIsin(holding.getInstrument().getIsin());
+        response.setQuantity(quantity(holding.quantity()));
+        response.setMissingQuantity(quantity(holding.missingQuantity()));
 
-        response.setQuantity(holding.getQuantity().toPlainString());
-        response.setAvgPurchasePrice(holding.getAvgPurchasePrice().toPlainString());
-        response.setTotalInvested(holding.getTotalInvested().toPlainString());
+        Holding.Amounts amounts = holding.inAccountCurrency();
+        response.setCurrency(amounts.currency());
+        response.setAvgPurchasePrice(averagePrice(amounts.invested(), holding.quantity()));
+        response.setTotalInvested(money(amounts.invested()));
+        response.setCurrentValue(money(amounts.value()));
+        response.setUnrealizedPnL(money(amounts.unrealizedProfit()));
+        response.setUnrealizedPnlPct(percent(amounts.unrealizedProfit(), amounts.invested()));
+        response.setRealizedPnL(money(amounts.realizedProfit()));
 
-        //Nullable - only set after PriceWorker runs
-        response.setCurrentPrice(holding.getCurrentPrice() != null
-                ? holding.getCurrentPrice().toPlainString()
-                : null);
-        response.setCurrentValue(holding.getCurrentValue() != null
-                ? holding.getCurrentValue().toPlainString()
-                : null);
-        response.setUnrealizedPnL(holding.getUnrealizedPnL() != null
-                ? holding.getUnrealizedPnL().toPlainString()
-                : null);
-        response.setUnrealizedPnlPct(holding.getUnrealizedPnLPct() != null
-                ? holding.getUnrealizedPnLPct().toPlainString()
-                : null);
+        Holding.Amounts pln = holding.inPln();
+        response.setTotalInvestedPln(money(pln.invested()));
+        response.setCurrentValuePln(money(pln.value()));
+        response.setUnrealizedPnlPln(money(pln.unrealizedProfit()));
+        response.setRealizedPnlPln(money(pln.realizedProfit()));
 
-        response.setCurrency(holding.getCurrency());
-
-        response.setLastPriceUpdate(holding.getLastPriceUpdate() != null
-                ? holding.getLastPriceUpdate().toString()
-                : null);
-        response.setUpdatedAt(holding.getUpdatedAt() != null
-                ? holding.getUpdatedAt().toString()
-                : null);
-
+        PriceHistory price = holding.latestPrice();
+        if (price != null) {
+            response.setCurrentPrice(quantity(price.getClosePrice()));
+            response.setPriceCurrency(price.getCurrency());
+            response.setPriceDate(price.getPriceDate().toString());
+        }
         return response;
+    }
+
+    private String averagePrice(BigDecimal invested, BigDecimal quantity) {
+        if (invested == null || quantity.signum() == 0) return null;
+        return invested.divide(quantity, 4, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private String percent(BigDecimal profit, BigDecimal invested) {
+        if (profit == null || invested.signum() == 0) return null;
+        return profit.multiply(BigDecimal.valueOf(100)).divide(invested, 2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private String money(BigDecimal amount) {
+        return amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    //Without the zeros that only come from the database column
+    private String quantity(BigDecimal value) {
+        return value.signum() == 0 ? "0" : value.stripTrailingZeros().toPlainString();
     }
 }

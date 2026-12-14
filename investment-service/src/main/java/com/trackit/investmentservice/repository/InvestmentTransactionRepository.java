@@ -2,8 +2,10 @@ package com.trackit.investmentservice.repository;
 
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,4 +31,22 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     //All transactions from a specific batch
     //Used when cancelling a batch - mark all its transactions as cancelled
     List<InvestmentTransaction> findByBatch_Id(UUID batchId);
+
+    //The oldest trade decides how far back exchange rates are needed
+    @Query("""
+            SELECT MIN(t.transactionDate) FROM InvestmentTransaction t
+            WHERE t.account.id = :accountId AND t.cancelledAt IS NULL
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
+            """)
+    Optional<LocalDate> findFirstTradeDate(UUID accountId);
+
+    //Trades without any lots, e.g. after an update that cleared the calculated tables
+    @Query("""
+            SELECT DISTINCT t.account.id FROM InvestmentTransaction t
+            WHERE t.cancelledAt IS NULL
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
+              AND NOT EXISTS (SELECT 1 FROM Lot l WHERE l.account = t.account)
+              AND NOT EXISTS (SELECT 1 FROM LotSale s WHERE s.account = t.account)
+            """)
+    List<UUID> findAccountsWithoutLots();
 }

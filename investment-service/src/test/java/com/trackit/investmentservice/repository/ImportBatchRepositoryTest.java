@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -113,22 +114,18 @@ class ImportBatchRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-    // findByStatus
+    // findByStatusInAndLastProgressAtBefore
 
     @Test
-    void findByStatus_returnsOnlyMatchingStatus() {
-        List<ImportBatch> result = importBatchRepository.findByStatus(ImportStatus.PENDING);
+    void findByStatusInAndLastProgressAtBefore_returnsOnlyOldRunningBatches() {
+        List<ImportStatus> running = List.of(ImportStatus.PENDING, ImportStatus.PROCESSING);
 
-        // Two pending batches — one for account, one for otherAccount
-        assertThat(result).hasSize(2);
-        assertThat(result).allMatch(b -> b.getStatus() == ImportStatus.PENDING);
-    }
-
-    @Test
-    void findByStatus_returnsEmpty_whenNoneMatch() {
-        List<ImportBatch> result = importBatchRepository.findByStatus(ImportStatus.FAILED);
-
-        assertThat(result).isEmpty();
+        assertThat(importBatchRepository.findByStatusInAndLastProgressAtBefore(
+                running, Instant.now().minusSeconds(600))).isEmpty();
+        assertThat(importBatchRepository.findByStatusInAndLastProgressAtBefore(
+                running, Instant.now().plusSeconds(600)))
+                .hasSize(2)
+                .allMatch(b -> b.getStatus() == ImportStatus.PENDING);
     }
 
     // existsByAccount_IdAndStatusIn

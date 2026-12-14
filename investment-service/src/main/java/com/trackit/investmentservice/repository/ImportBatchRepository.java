@@ -2,9 +2,13 @@ package com.trackit.investmentservice.repository;
 
 import com.trackit.investmentservice.model.ImportBatch;
 import com.trackit.investmentservice.model.ImportStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,8 +24,12 @@ public interface ImportBatchRepository extends JpaRepository<ImportBatch, UUID> 
     //Used for status polling and cancel requests
     Optional<ImportBatch> findByIdAndAccount_Id(UUID id, UUID accountId);
 
-    //Find by status, useful for reprocessing stuck PENDING or PROCESSING batches - basically for admin side
-    List<ImportBatch> findByStatus(ImportStatus status);
+    //Imports that stopped without finishing
+    List<ImportBatch> findByStatusInAndLastProgressAtBefore(List<ImportStatus> statuses, Instant cutoff);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM ImportBatch b WHERE b.id = :id")
+    Optional<ImportBatch> findAndLockById(UUID id);
 
     //Check if account has any active imports - prevent concurrent imports
     boolean existsByAccount_IdAndStatusIn(UUID accountId, List<ImportStatus> statuses);

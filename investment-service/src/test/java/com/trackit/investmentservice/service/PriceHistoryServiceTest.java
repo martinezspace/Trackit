@@ -5,7 +5,6 @@ import com.trackit.investmentservice.dto.PriceHistoryResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.PriceHistoryMapper;
 import com.trackit.investmentservice.model.*;
-import com.trackit.investmentservice.repository.HoldingRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,9 +31,6 @@ class PriceHistoryServiceTest {
 
     @Mock
     private InstrumentRepository instrumentRepository;
-
-    @Mock
-    private HoldingRepository holdingRepository;
 
     @Mock
     private PriceHistoryMapper priceHistoryMapper;
@@ -133,7 +129,7 @@ class PriceHistoryServiceTest {
 
     // savePrice
     @Test
-    void savePrice_savesAndUpdatesHoldings_whenPriceDoesNotExist() {
+    void savePrice_saves_whenPriceDoesNotExist() {
         PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
         createDTO.setInstrumentId(instrumentId);
         createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
@@ -141,15 +137,6 @@ class PriceHistoryServiceTest {
         createDTO.setCurrency("USD");
         createDTO.setSource("ALPHA_VANTAGE");
 
-        // Build a holding to verify it gets updated
-        InvestmentAccount account = new InvestmentAccount();
-        account.setCurrency("PLN");
-        Holding holding = new Holding();
-        holding.setAccount(account);
-        holding.setInstrument(testInstrument);
-        holding.setQuantity(new BigDecimal("2.000000"));
-        holding.setTotalInvested(new BigDecimal("1000.00"));
-        holding.setCurrency("PLN");
 
         when(instrumentRepository.findById(instrumentId))
                 .thenReturn(Optional.of(testInstrument));
@@ -160,18 +147,13 @@ class PriceHistoryServiceTest {
                 .thenReturn(testPriceHistory);
         when(priceHistoryRepository.save(testPriceHistory))
                 .thenReturn(testPriceHistory);
-        when(holdingRepository.findByInstrument_Id(any()))
-                .thenReturn(List.of(holding));
         when(priceHistoryMapper.toResponseDTO(testPriceHistory))
                 .thenReturn(testResponseDTO);
 
         PriceHistoryResponseDTO result = priceHistoryService.savePrice(createDTO);
 
         assertThat(result.getClosePrice()).isEqualTo("520.7500");
-        // Verify holding was updated with new price
-        assertThat(holding.getCurrentPrice()).isEqualByComparingTo(new BigDecimal("520.7500"));
-        assertThat(holding.getCurrentValue()).isEqualByComparingTo(new BigDecimal("1041.50"));
-        verify(holdingRepository, times(1)).saveAll(List.of(holding));
+        verify(priceHistoryRepository).save(testPriceHistory);
     }
 
     @Test
@@ -196,7 +178,6 @@ class PriceHistoryServiceTest {
 
         // Verify save was never called — duplicate skipped
         verify(priceHistoryRepository, never()).save(any());
-        verify(holdingRepository, never()).saveAll(any());
     }
 
     @Test

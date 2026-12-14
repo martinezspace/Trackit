@@ -34,6 +34,9 @@ class InvestmentTransactionServiceTest {
     @Mock
     private InvestmentTransactionMapper transactionMapper;
 
+    @Mock
+    private HoldingService holdingService;
+
     @InjectMocks
     private InvestmentTransactionService transactionService;
 
@@ -196,6 +199,7 @@ class InvestmentTransactionServiceTest {
         assertThat(testTransaction.isCancelled()).isTrue();
         assertThat(result.isCancelled()).isTrue();
         verify(transactionRepository, times(1)).save(testTransaction);
+        verify(holdingService).recalculateHoldings(accountId);
     }
 
     @Test

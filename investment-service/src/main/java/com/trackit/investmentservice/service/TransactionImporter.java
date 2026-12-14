@@ -17,13 +17,17 @@ public class TransactionImporter {
 
     private final InvestmentTransactionRepository transactionRepository;
     private final InstrumentMatcher instrumentMatcher;
+    private final ImportRun importRun;
 
-    //Returns false when the account already has this transaction
+    public enum Outcome { SAVED, DUPLICATE, IMPORT_STOPPED }
+
     @Transactional
-    public boolean save(ParsedTransaction parsed, ImportBatch batch, InvestmentAccount account) {
+    public Outcome save(ParsedTransaction parsed, ImportBatch batch, InvestmentAccount account) {
+        if (!importRun.progress(batch.getId())) return Outcome.IMPORT_STOPPED;
+
         if (transactionRepository.existsByAccount_IdAndExternalIdAndCancelledAtIsNull(
                 account.getId(), parsed.getExternalId())) {
-            return false;
+            return Outcome.DUPLICATE;
         }
 
         InvestmentTransaction transaction = new InvestmentTransaction();
@@ -43,6 +47,6 @@ public class TransactionImporter {
         transaction.setTax(parsed.getTax());
         transaction.setTaxCurrency(parsed.getTaxCurrency());
         transactionRepository.save(transaction);
-        return true;
+        return Outcome.SAVED;
     }
 }

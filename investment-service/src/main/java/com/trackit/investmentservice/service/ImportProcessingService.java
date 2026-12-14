@@ -26,9 +26,9 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -41,7 +41,9 @@ public class ImportProcessingService {
     private final ImportBatchRepository importBatchRepository;
     private final ImportIssueRepository importIssueRepository;
     private final InvestmentAccountRepository accountRepository;
+    private final ImportRun importRun;
     private final TransactionImporter transactionImporter;
+    private final ImportRates importRates;
     private final HoldingService holdingService;
     private final Trading212StandardParser trading212StandardParser;
     private final NationaleNederlandenPpkParser nationaleNederlandenPpkParser;
@@ -51,34 +53,44 @@ public class ImportProcessingService {
     //@Async works correctly because it's called outside the class
     @Async
     public void processImportAsync(UUID batchId, UUID accountId, BrokerFormat brokerFormat, String s3Key) {
-        ImportBatch batch = importBatchRepository.findById(batchId)
-                .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + batchId));
-
-        batch.setStatus(ImportStatus.PROCESSING);
-        importBatchRepository.save(batch);
+        if (!importRun.start(batchId)) return;
 
         try {
+            ImportBatch batch = importBatchRepository.findById(batchId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + batchId));
             InvestmentAccount account = accountRepository.findById(accountId)
                     .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
 
-            saveRows(readFile(s3Key, brokerFormat), batch, account);
+            Optional<Counts> counts = saveRows(readFile(s3Key, brokerFormat), batch, account);
+            if (counts.isEmpty()) {
+                log.info("Import stopped - batchId: {}", batchId);
+                return;
+            }
 
             //Before marking it completed, so that a client that sees COMPLETED also sees the new holdings
+            //A missing rate only leaves amounts empty until FxRateUpdateJob fills them in
+            importRates.loadFor(accountId);
             holdingService.recalculateHoldings(accountId);
-            batch.setStatus(ImportStatus.COMPLETED);
-            log.info("Import completed - batchId: {}, new: {}, duplicate: {}, skipped: {}, failed: {}", batchId,
-                    batch.getNewCount(), batch.getDuplicateCount(), batch.getSkippedCount(), batch.getFailedCount());
+
+            importRun.finish(batchId, ImportStatus.COMPLETED, counts.get()::applyTo);
+            log.info("Import completed - batchId: {}, {}", batchId, counts.get());
         } catch (FileFormatException e) {
-            batch.setStatus(ImportStatus.FAILED);
-            batch.setFailureReason(e.getMessage());
             log.warn("Import failed - batchId: {}, reason: {}", batchId, e.getMessage());
+            importRun.finish(batchId, ImportStatus.FAILED, batch -> batch.setFailureReason(e.getMessage()));
         } catch (Exception e) {
-            batch.setStatus(ImportStatus.FAILED);
-            batch.setFailureReason("Something went wrong on our side");
             log.error("Import failed - batchId: {}", batchId, e);
+            importRun.finish(batchId, ImportStatus.FAILED,
+                    batch -> batch.setFailureReason("Something went wrong on our side"));
         }
-        batch.setFinishedAt(Instant.now());
-        importBatchRepository.save(batch);
+    }
+
+    private record Counts(int saved, int duplicate, int skipped, int failed) {
+        void applyTo(ImportBatch batch) {
+            batch.setNewCount(saved);
+            batch.setDuplicateCount(duplicate);
+            batch.setSkippedCount(skipped);
+            batch.setFailedCount(failed);
+        }
     }
 
     private ParsedFile readFile(String s3Key, BrokerFormat brokerFormat) throws IOException {
@@ -87,17 +99,20 @@ public class ImportProcessingService {
         }
     }
 
-    private void saveRows(ParsedFile file, ImportBatch batch, InvestmentAccount account) {
+    //Empty when the import was cancelled along the way
+    private Optional<Counts> saveRows(ParsedFile file, ImportBatch batch, InvestmentAccount account) {
         List<RowIssue> issues = new ArrayList<>(file.getIssues());
-        int newCount = 0;
-        int duplicateCount = 0;
+        int saved = 0;
+        int duplicate = 0;
 
         for (ParsedTransaction parsed : file.getTransactions()) {
             try {
-                if (transactionImporter.save(parsed, batch, account)) {
-                    newCount++;
-                } else {
-                    duplicateCount++;
+                switch (transactionImporter.save(parsed, batch, account)) {
+                    case SAVED -> saved++;
+                    case DUPLICATE -> duplicate++;
+                    case IMPORT_STOPPED -> {
+                        return Optional.empty();
+                    }
                 }
             } catch (RuntimeException e) {
                 //Only the type, because database errors repeat the row's values
@@ -109,11 +124,8 @@ public class ImportProcessingService {
 
         importIssueRepository.saveAll(issues.stream().map(issue -> toEntity(issue, batch)).toList());
 
-        int skippedCount = (int) issues.stream().filter(issue -> issue.kind() == IssueKind.SKIPPED).count();
-        batch.setNewCount(newCount);
-        batch.setDuplicateCount(duplicateCount);
-        batch.setSkippedCount(skippedCount);
-        batch.setFailedCount(issues.size() - skippedCount);
+        int skipped = (int) issues.stream().filter(issue -> issue.kind() == IssueKind.SKIPPED).count();
+        return Optional.of(new Counts(saved, duplicate, skipped, issues.size() - skipped));
     }
 
     private ImportIssue toEntity(RowIssue issue, ImportBatch batch) {

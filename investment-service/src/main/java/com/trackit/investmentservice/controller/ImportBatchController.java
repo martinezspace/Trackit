@@ -68,7 +68,7 @@ public class ImportBatchController {
     }
 
     //PATCH /api/import-batches/{id}/cancel?accountId={accountId}
-    @Operation(summary = "Cancel import batch", description = "Cancels a PENDING or PROCESSING import")
+    @Operation(summary = "Cancel import batch", description = "Undoes an import and everything it added, also after it finished")
     @PatchMapping("/{id}/cancel")
     public ResponseEntity<ImportBatchResponseDTO> cancelBatch(
             @PathVariable UUID id,

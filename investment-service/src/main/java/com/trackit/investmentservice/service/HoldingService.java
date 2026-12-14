@@ -2,141 +2,173 @@ package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.dto.HoldingResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.fx.FxRateService;
+import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.mapper.HoldingMapper;
-import com.trackit.investmentservice.model.*;
-import com.trackit.investmentservice.repository.HoldingRepository;
+import com.trackit.investmentservice.model.Holding;
+import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.InvestmentAccount;
+import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.Lot;
+import com.trackit.investmentservice.model.LotSale;
+import com.trackit.investmentservice.model.PriceHistory;
+import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
+import com.trackit.investmentservice.repository.LotRepository;
+import com.trackit.investmentservice.repository.LotSaleRepository;
+import com.trackit.investmentservice.repository.PriceHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 public class HoldingService {
 
-    private final HoldingRepository holdingRepository;
     private final InvestmentAccountRepository investmentAccountRepository;
     private final InvestmentTransactionRepository transactionRepository;
+    private final LotRepository lotRepository;
+    private final LotSaleRepository lotSaleRepository;
+    private final PriceHistoryRepository priceHistoryRepository;
+    private final FxRateService fxRateService;
     private final HoldingMapper holdingMapper;
 
     //Queries
+
+    //Includes instruments that were sold completely, because they still have a realized profit
+    @Transactional(readOnly = true)
     public List<HoldingResponseDTO> getAllHoldingsForAccount(UUID accountId, UUID userId) {
-        verifyAccountOwnership(accountId, userId);
-        return holdingRepository.findByAccount_Id(accountId)
-                .stream()
+        return calculateHoldings(verifyAccountOwnership(accountId, userId)).stream()
                 .map(holdingMapper::toResponseDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     //Get holding for a specific instrument in an account
+    @Transactional(readOnly = true)
     public HoldingResponseDTO getHoldingByInstrument(UUID accountId, UUID instrumentId, UUID userId) {
-        verifyAccountOwnership(accountId, userId);
-        Holding holding = holdingRepository.findByAccount_IdAndInstrument_Id(accountId, instrumentId)
+        return calculateHoldings(verifyAccountOwnership(accountId, userId)).stream()
+                .filter(holding -> holding.instrument().getId().equals(instrumentId))
+                .findFirst()
+                .map(holdingMapper::toResponseDTO)
                 .orElseThrow(() -> new ResourceNotFoundException("Holding Not Found For Instrument: " + instrumentId));
-        return holdingMapper.toResponseDTO(holding);
     }
 
     //Recalculation
 
+    //Rebuilds every lot of the account. Call it after any change to its transactions.
     @Transactional
     public void recalculateHoldings(UUID accountId) {
-        InvestmentAccount account = investmentAccountRepository.findById(accountId)
+        //Locked, so that two recalculations of one account wait for each other
+        InvestmentAccount account = investmentAccountRepository.findAndLockById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account Not Found: " + accountId));
 
-        List<InvestmentTransaction> transactions = transactionRepository
-                .findByAccount_IdAndCancelledAtIsNull(accountId);
-
-        //Only trades change what is held - dividends, deposits and fees do not
-        Map<Instrument, List<InvestmentTransaction>> byInstrument = transactions.stream()
+        List<InvestmentTransaction> trades = transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId)
+                .stream()
                 .filter(tx -> tx.getTransactionType() == TransactionType.BUY
                         || tx.getTransactionType() == TransactionType.SELL)
-                .collect(Collectors.groupingBy(InvestmentTransaction::getInstrument));
+                .toList();
 
-        byInstrument.forEach((instrument, txList) ->
-                recalculateHoldingForInstrument(account, instrument, txList));
+        FxRates rates = loadRates(account, trades.stream().map(InvestmentTransaction::getCurrency));
 
-        //Zero out holdings for instruments no longer held
-        holdingRepository.findByAccount_Id(accountId).forEach(holding -> {
-            boolean stillHeld = byInstrument.containsKey(holding.getInstrument());
-            if (!stillHeld) {
-                holding.setQuantity(BigDecimal.ZERO);
-                holding.setTotalInvested(BigDecimal.ZERO);
-                holding.setAvgPurchasePrice(BigDecimal.ZERO);
-                holdingRepository.save(holding);
-            }
-        });
+        lotSaleRepository.deleteForAccount(accountId);
+        lotRepository.deleteForAccount(accountId);
+        trades.stream()
+                .collect(Collectors.groupingBy(InvestmentTransaction::getInstrument))
+                .values()
+                .forEach(instrumentTrades -> {
+                    LotCalculator.Result result = LotCalculator.calculate(account, instrumentTrades, rates);
+                    lotRepository.saveAll(result.lots());
+                    lotSaleRepository.saveAll(result.sales());
+                });
     }
+
     //Helpers
 
-    private void recalculateHoldingForInstrument(
-            InvestmentAccount account,
-            Instrument instrument,
-            List<InvestmentTransaction> transactions) {
+    private List<Holding> calculateHoldings(InvestmentAccount account) {
+        Map<Instrument, List<Lot>> lots = byInstrument(
+                lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.getId()), Lot::getInstrument);
+        Map<Instrument, List<LotSale>> sales = byInstrument(
+                lotSaleRepository.findByAccount_Id(account.getId()), LotSale::getInstrument);
 
-        BigDecimal quantity = BigDecimal.ZERO;
-        BigDecimal totalInvested = BigDecimal.ZERO;
+        Set<Instrument> instruments = new HashSet<>(lots.keySet());
+        instruments.addAll(sales.keySet());
+        if (instruments.isEmpty()) return List.of();
 
-        for (InvestmentTransaction tx: transactions) {
-            if(tx.getTransactionType() == TransactionType.BUY) {
-                quantity = quantity.add(tx.getQuantity());
-                totalInvested = totalInvested.add(tx.getAmount());
-            } else if (tx.getTransactionType() == TransactionType.SELL) {
-                quantity = quantity.subtract(tx.getQuantity());
-                if (quantity.compareTo(BigDecimal.ZERO) >= 0 && totalInvested.compareTo(BigDecimal.ZERO) > 0) {
-                    BigDecimal sellRatio = tx.getQuantity()
-                            .divide(quantity.add(tx.getQuantity()), 10, RoundingMode.HALF_UP);
-                    totalInvested = totalInvested.subtract(totalInvested.multiply(sellRatio));
-                }
-            }
-        }
+        Map<UUID, PriceHistory> prices = priceHistoryRepository
+                .findLatestForInstruments(instruments.stream().map(Instrument::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(price -> price.getListing().getInstrument().getId(), Function.identity()));
+        FxRates rates = loadRates(account, prices.values().stream().map(PriceHistory::getCurrency));
 
-        BigDecimal avgPurchasePrice = quantity.compareTo(BigDecimal.ZERO) > 0
-                ? totalInvested.divide(quantity, 4, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO;
-
-        Holding holding = holdingRepository
-                .findByAccount_IdAndInstrument_Id(account.getId(), instrument.getId())
-                .orElseGet(() -> {
-                    Holding newHolding = new Holding();
-                    newHolding.setAccount(account);
-                    newHolding.setInstrument(instrument);
-                    newHolding.setCurrency(account.getCurrency());
-                    return newHolding;
-                });
-
-        holding.setQuantity(quantity);
-        holding.setTotalInvested(totalInvested.setScale(2, RoundingMode.HALF_UP));
-        holding.setAvgPurchasePrice(avgPurchasePrice);
-
-        if (holding.getCurrentPrice() != null) {
-            BigDecimal currentValue = quantity.multiply(holding.getCurrentPrice())
-                    .setScale(2, RoundingMode.HALF_UP);
-            holding.setCurrentValue(currentValue);
-
-            BigDecimal unrealizedPnL = currentValue.subtract(totalInvested)
-                    .setScale(2, RoundingMode.HALF_UP);
-            holding.setUnrealizedPnL(unrealizedPnL);
-
-            if (totalInvested.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal unrealizedPnLPct = unrealizedPnL
-                        .divide(totalInvested, 4, RoundingMode.HALF_UP)
-                        .multiply(new BigDecimal("100"));
-                holding.setUnrealizedPnLPct(unrealizedPnLPct);
-            }
-        }
-        holdingRepository.save(holding);
+        return instruments.stream()
+                .sorted(Comparator.comparing(Instrument::getName))
+                .map(instrument -> toHolding(account, instrument,
+                        lots.getOrDefault(instrument, List.of()),
+                        sales.getOrDefault(instrument, List.of()),
+                        prices.get(instrument.getId()), rates))
+                .toList();
     }
 
-    private void verifyAccountOwnership(UUID accountId, UUID userId) {
-        investmentAccountRepository.findByIdAndUserId(accountId, userId)
+    private Holding toHolding(InvestmentAccount account, Instrument instrument, List<Lot> lots, List<LotSale> sales,
+                              PriceHistory price, FxRates rates) {
+        BigDecimal quantity = sum(lots, Lot::getRemaining);
+        List<LotSale> knownSales = sales.stream().filter(sale -> sale.getLot() != null).toList();
+        List<LotSale> unknownSales = sales.stream().filter(sale -> sale.getLot() == null).toList();
+
+        return new Holding(account.getId(), instrument, quantity, sum(unknownSales, LotSale::getQuantity), price,
+                new Holding.Amounts(account.getCurrency(), sum(lots, Lot::getRemainingCost),
+                        valueIn(account.getCurrency(), quantity, price, rates), sum(knownSales, LotSale::getProfit)),
+                new Holding.Amounts(FxRates.PLN, sum(lots, Lot::getRemainingCostPln),
+                        valueIn(FxRates.PLN, quantity, price, rates), sum(knownSales, LotSale::getProfitPln)));
+    }
+
+    private BigDecimal valueIn(String currency, BigDecimal quantity, PriceHistory price, FxRates rates) {
+        if (quantity.signum() == 0) return BigDecimal.ZERO;
+        if (price == null) return null;
+        return rates.convertNow(quantity.multiply(price.getClosePrice()), price.getCurrency(), currency)
+                .map(value -> value.setScale(4, RoundingMode.HALF_UP))
+                .orElse(null);
+    }
+
+    private FxRates loadRates(InvestmentAccount account, Stream<String> currencies) {
+        Set<String> needed = currencies.collect(Collectors.toSet());
+        needed.add(account.getCurrency());
+        needed.remove(FxRates.PLN);
+        return fxRateService.load(needed);
+    }
+
+    private static <T> Map<Instrument, List<T>> byInstrument(Collection<T> items, Function<T, Instrument> instrument) {
+        return items.stream().collect(Collectors.groupingBy(instrument, LinkedHashMap::new, Collectors.toList()));
+    }
+
+    //One unknown amount makes the whole sum unknown
+    private static <T> BigDecimal sum(List<T> items, Function<T, BigDecimal> amount) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (T item : items) {
+            BigDecimal value = amount.apply(item);
+            if (value == null) return null;
+            sum = sum.add(value);
+        }
+        return sum;
+    }
+
+    private InvestmentAccount verifyAccountOwnership(UUID accountId, UUID userId) {
+        return investmentAccountRepository.findByIdAndUserId(accountId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account Not Found: " + accountId));
     }
 }

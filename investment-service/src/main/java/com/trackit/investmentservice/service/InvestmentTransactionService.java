@@ -9,6 +9,7 @@ import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +23,7 @@ public class InvestmentTransactionService {
     private final InvestmentTransactionRepository transactionRepository;
     private final InvestmentAccountRepository investmentAccountRepository;
     private final InvestmentTransactionMapper transactionMapper;
+    private final HoldingService holdingService;
 
     //Queries
     //All active transactions for an account - transaction history view
@@ -54,6 +56,7 @@ public class InvestmentTransactionService {
 
     //Commands
     //Cancel a single transaction - soft delete
+    @Transactional
     public InvestmentTransactionResponseDTO cancelTransaction(UUID id, UUID accountId, UUID userId) {
         verifyAccountOwnership(accountId, userId);
         InvestmentTransaction transaction = transactionRepository.findByIdAndAccount_Id(id, accountId)
@@ -64,7 +67,9 @@ public class InvestmentTransactionService {
         }
 
         transaction.setCancelledAt(Instant.now());
-        return transactionMapper.toResponseDTO(transactionRepository.save(transaction));
+        InvestmentTransaction saved = transactionRepository.save(transaction);
+        holdingService.recalculateHoldings(accountId);
+        return transactionMapper.toResponseDTO(saved);
     }
 
     //Cancel all transactions from a batch - called when batch is cancelled
@@ -76,8 +81,9 @@ public class InvestmentTransactionService {
             return;
         }
 
+        //Rows the user had already cancelled keep their own time
         Instant now = Instant.now();
-        transactions.forEach(t -> t.setCancelledAt(now));
+        transactions.stream().filter(t -> !t.isCancelled()).forEach(t -> t.setCancelledAt(now));
         transactionRepository.saveAll(transactions);
     }
 

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,4 +40,12 @@ public interface PriceHistoryRepository extends JpaRepository<PriceHistory, UUID
               AND p.priceDate = :priceDate
             """)
     boolean existsForDate(UUID instrumentId, LocalDate priceDate);
+
+    //The newest price of each instrument, in one query
+    @Query("""
+            SELECT p FROM PriceHistory p
+            WHERE p.listing.instrument.id IN :instrumentIds AND p.listing.primary = true
+              AND p.priceDate = (SELECT MAX(n.priceDate) FROM PriceHistory n WHERE n.listing = p.listing)
+            """)
+    List<PriceHistory> findLatestForInstruments(Collection<UUID> instrumentIds);
 }
