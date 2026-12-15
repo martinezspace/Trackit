@@ -202,6 +202,19 @@ public class TinkSyncServiceTest {
         assertThat(captor.getValue().getIban()).isNull();
     }
 
+    //This used to save 0, which looks like the money is gone
+    @Test
+    public void syncConnection_keepsLastBalance_whenTheBankSendsNone() {
+        TinkAccountDTO account = buildAccount("acc-1", "CHECKING", "1000", "PLN");
+        account.getBalance().setBookedBalance(null);
+        when(tinkClient.getAccounts("user-token")).thenReturn(List.of(account));
+        when(tinkClient.getAllTransactions(any(), any(), any())).thenReturn(List.of());
+
+        syncService.syncConnection(connectionId, userId, SyncTrigger.MANUAL);
+
+        verify(bankAccountService, never()).updateBalance(any(), any(), any(), any());
+    }
+
     @Test
     public void syncConnection_handlesNullBalance_withoutNPE() {
         TinkAccountDTO account = buildAccount("acc-1", "CHECKING", "0", "PLN");

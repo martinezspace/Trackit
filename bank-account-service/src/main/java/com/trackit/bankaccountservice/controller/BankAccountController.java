@@ -3,6 +3,8 @@ package com.trackit.bankaccountservice.controller;
 import com.trackit.bankaccountservice.dto.BankAccountCreateDTO;
 import com.trackit.bankaccountservice.dto.BankAccountResponseDTO;
 import com.trackit.bankaccountservice.dto.BankAccountUpdateDTO;
+import com.trackit.bankaccountservice.dto.DailyBalanceResponseDTO;
+import com.trackit.bankaccountservice.service.BalanceHistoryService;
 import com.trackit.bankaccountservice.service.BankAccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +25,7 @@ import java.util.UUID;
 public class BankAccountController {
 
     private final BankAccountService service;
+    private final BalanceHistoryService balanceHistoryService;
 
     //GET /api/bank-accounts
     @GetMapping
@@ -39,6 +42,17 @@ public class BankAccountController {
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId) {
         return ResponseEntity.ok(service.getAccountById(id, userId));
+    }
+
+    //GET /api/bank-accounts/{id}/daily-balances
+    @GetMapping("/{id}/daily-balances")
+    @Operation(summary = "Get the balance at the end of every day, oldest first",
+            description = "Worked out backwards from the latest balance, since the first imported transaction. "
+                    + "Empty if the bank never gave a balance.")
+    public ResponseEntity<List<DailyBalanceResponseDTO>> getDailyBalances(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(balanceHistoryService.getDailyBalances(id, userId));
     }
 
     //POST /api/bank-accounts

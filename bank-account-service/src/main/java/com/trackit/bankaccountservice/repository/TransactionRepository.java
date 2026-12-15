@@ -54,6 +54,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
                 Sort.by("bookingDate", "id").descending()));
     }
 
+    // What the bank itself reported, used to work out past balances
+    List<Transaction> findByAccount_IdAndManualFalseAndBookingDateLessThanEqual(UUID accountId, LocalDate date);
+
     // Used by rule re-application - fetch all uncategorized transactions for a user
     Page<Transaction> findByUserIdAndCategorizationStatus(
             UUID userId, CategorizationStatus status, Pageable pageable);

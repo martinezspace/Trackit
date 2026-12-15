@@ -119,12 +119,12 @@ public class TinkSyncService {
     }
 
     private void updateBalances(TinkAccountDTO tink, UUID accountId, UUID userId) {
-        if (tink.getBalance() == null) return;
+        //Without a balance the last known one stays. Saving 0 would look like the money is gone.
+        if (tink.getBalance() == null
+                || tink.getBalance().getBookedBalance() == null
+                || tink.getBalance().getBookedBalance().getAmount() == null) return;
 
-        BigDecimal booked = tink.getBalance().getBookedBalance() != null
-                && tink.getBalance().getBookedBalance().getAmount() != null
-                ? tink.getBalance().getBookedBalance().getAmount().toBigDecimal()
-                : BigDecimal.ZERO;
+        BigDecimal booked = tink.getBalance().getBookedBalance().getAmount().toBigDecimal();
 
         BigDecimal available = tink.getBalance().getAvailableBalance() != null
                 && tink.getBalance().getAvailableBalance().getAmount() != null
