@@ -12,14 +12,20 @@ import com.trackit.investmentservice.repository.InstrumentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 //Finds the instrument a file row is about: by ISIN, then by the name this broker uses for it
 //Never by ticker alone, because different companies share tickers on different exchanges
 @Service
 @RequiredArgsConstructor
 public class InstrumentMatcher {
+
+    private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
+    //Most funds are registered here, whatever they invest in, so these say nothing
+    private static final Set<String> FUND_COUNTRIES = Set.of("IE", "LU");
 
     private final InstrumentRepository instrumentRepository;
     private final InstrumentAliasRepository aliasRepository;
@@ -51,6 +57,7 @@ public class InstrumentMatcher {
         instrument.setIsin(parsed.getIsin());
         instrument.setName(parsed.getInstrumentName() != null ? parsed.getInstrumentName() : parsed.getIsin());
         instrument.setInstrumentType(typeOf(parsed));
+        instrument.setCountry(countryOf(parsed, instrument.getInstrumentType()));
         instrument.setConfirmed(parsed.getIsin() != null);
         instrument.addListing(parsed.getTicker(), null, null);
         instrumentRepository.save(instrument);
@@ -68,8 +75,27 @@ public class InstrumentMatcher {
 
     private InstrumentType typeOf(ParsedTransaction parsed) {
         if (parsed.getInstrumentType() != null) return parsed.getInstrumentType();
-        //Only PPK funds come without a ticker
-        return parsed.getTicker() == null && parsed.getIsin() == null ? InstrumentType.FUND : InstrumentType.STOCK;
+        //Trading 212 doesn't say, so a stock is only a guess until the user confirms it
+        return isPpkFund(parsed) ? InstrumentType.FUND : InstrumentType.STOCK;
+    }
+
+    //Also a guess: where the share is registered, or else where it trades. Null when neither says anything.
+    private String countryOf(ParsedTransaction parsed, InstrumentType type) {
+        if (type != InstrumentType.STOCK) return null;
+        String ticker = parsed.getTicker();
+        String code = null;
+        if (parsed.getIsin() != null) {
+            code = parsed.getIsin().substring(0, 2);
+        } else if (ticker != null && ticker.contains(".")) {
+            code = ticker.substring(ticker.lastIndexOf('.') + 1);
+        }
+        if ("UK".equals(code)) return "GB";
+        return code != null && COUNTRIES.contains(code) && !FUND_COUNTRIES.contains(code) ? code : null;
+    }
+
+    //Only PPK funds come without a ticker
+    private static boolean isPpkFund(ParsedTransaction parsed) {
+        return parsed.getTicker() == null && parsed.getIsin() == null;
     }
 
     private void addListing(Instrument instrument, String ticker, String currency) {
