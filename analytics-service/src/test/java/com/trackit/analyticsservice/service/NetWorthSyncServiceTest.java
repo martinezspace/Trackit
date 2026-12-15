@@ -4,7 +4,7 @@ import com.trackit.analyticsservice.client.BankAccountServiceClient;
 import com.trackit.analyticsservice.client.InvestmentServiceClient;
 import com.trackit.analyticsservice.dto.client.bank.BankAccountDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentAccountDTO;
-import com.trackit.analyticsservice.dto.client.investment.PortfolioSnapshotDTO;
+import com.trackit.analyticsservice.dto.client.investment.DailyValueDTO;
 import com.trackit.analyticsservice.dto.response.NetWorthSnapshotResponseDTO;
 import com.trackit.analyticsservice.mapper.NetWorthSnapshotMapper;
 import com.trackit.analyticsservice.model.NetWorthSnapshot;
@@ -54,11 +54,11 @@ class NetWorthSyncServiceTest {
     void sync_savesSnapshotWithCorrectNetWorth() {
         BankAccountDTO bank = buildBankAccount("500.00", "EUR");
         InvestmentAccountDTO investmentAccount = buildInvestmentAccount(accountId, "EUR");
-        PortfolioSnapshotDTO portfolioSnapshot = buildPortfolioSnapshot("300.00");
+        DailyValueDTO today = buildDailyValue("300.00");
 
         when(bankAccountClient.getBankAccounts(userId)).thenReturn(List.of(bank));
         when(investmentClient.getInvestmentAccounts(userId)).thenReturn(List.of(investmentAccount));
-        when(investmentClient.getLatestPortfolioSnapshot(accountId, userId)).thenReturn(portfolioSnapshot);
+        when(investmentClient.getDailyValues(eq(accountId), eq(userId), any())).thenReturn(List.of(buildDailyValue("250.00"), today));
         when(repository.findByUserIdAndSnapshotDate(eq(userId), any(LocalDate.class)))
                 .thenReturn(Optional.empty());
 
@@ -78,7 +78,7 @@ class NetWorthSyncServiceTest {
     void sync_updatesExistingSnapshot_whenAlreadySyncedToday() {
         BankAccountDTO bank = buildBankAccount("500.00", "EUR");
         InvestmentAccountDTO investmentAccount = buildInvestmentAccount(accountId, "EUR");
-        PortfolioSnapshotDTO portfolioSnapshot = buildPortfolioSnapshot("300.00");
+        DailyValueDTO today = buildDailyValue("300.00");
 
         NetWorthSnapshot existing = new NetWorthSnapshot();
         existing.setUserId(userId);
@@ -86,7 +86,7 @@ class NetWorthSyncServiceTest {
 
         when(bankAccountClient.getBankAccounts(userId)).thenReturn(List.of(bank));
         when(investmentClient.getInvestmentAccounts(userId)).thenReturn(List.of(investmentAccount));
-        when(investmentClient.getLatestPortfolioSnapshot(accountId, userId)).thenReturn(portfolioSnapshot);
+        when(investmentClient.getDailyValues(eq(accountId), eq(userId), any())).thenReturn(List.of(buildDailyValue("250.00"), today));
         when(repository.findByUserIdAndSnapshotDate(eq(userId), any(LocalDate.class)))
                 .thenReturn(Optional.of(existing));
 
@@ -100,11 +100,11 @@ class NetWorthSyncServiceTest {
     @Test
     void sync_defaultsBankTotalToZero_whenBankServiceIsDown() {
         InvestmentAccountDTO investmentAccount = buildInvestmentAccount(accountId, "EUR");
-        PortfolioSnapshotDTO portfolioSnapshot = buildPortfolioSnapshot("300.00");
+        DailyValueDTO today = buildDailyValue("300.00");
 
         when(bankAccountClient.getBankAccounts(userId)).thenThrow(new RuntimeException("service down"));
         when(investmentClient.getInvestmentAccounts(userId)).thenReturn(List.of(investmentAccount));
-        when(investmentClient.getLatestPortfolioSnapshot(accountId, userId)).thenReturn(portfolioSnapshot);
+        when(investmentClient.getDailyValues(eq(accountId), eq(userId), any())).thenReturn(List.of(buildDailyValue("250.00"), today));
         when(repository.findByUserIdAndSnapshotDate(eq(userId), any(LocalDate.class)))
                 .thenReturn(Optional.empty());
 
@@ -130,6 +130,37 @@ class NetWorthSyncServiceTest {
         ArgumentCaptor<NetWorthSnapshot> captor = ArgumentCaptor.forClass(NetWorthSnapshot.class);
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().getInvestmentValueTotal()).isEqualByComparingTo("0");
+        assertThat(captor.getValue().getNetWorth()).isEqualByComparingTo("500.00");
+    }
+
+    //N5: this used to be saved as 0, which looks like everything was lost
+    @Test
+    void sync_leavesNetWorthUnknown_whenAnInvestmentAccountIs() {
+        when(bankAccountClient.getBankAccounts(userId)).thenReturn(List.of(buildBankAccount("500.00", "EUR")));
+        when(investmentClient.getInvestmentAccounts(userId)).thenReturn(List.of(buildInvestmentAccount(accountId, "EUR")));
+        when(investmentClient.getDailyValues(eq(accountId), eq(userId), any())).thenReturn(List.of(buildDailyValue(null)));
+        when(repository.findByUserIdAndSnapshotDate(eq(userId), any(LocalDate.class))).thenReturn(Optional.empty());
+
+        service.sync(userId);
+
+        ArgumentCaptor<NetWorthSnapshot> captor = ArgumentCaptor.forClass(NetWorthSnapshot.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getBankBalanceTotal()).isEqualByComparingTo("500.00");
+        assertThat(captor.getValue().getInvestmentValueTotal()).isNull();
+        assertThat(captor.getValue().getNetWorth()).isNull();
+    }
+
+    @Test
+    void sync_countsAccountWithoutTransactions_asNothing() {
+        when(bankAccountClient.getBankAccounts(userId)).thenReturn(List.of(buildBankAccount("500.00", "EUR")));
+        when(investmentClient.getInvestmentAccounts(userId)).thenReturn(List.of(buildInvestmentAccount(accountId, "EUR")));
+        when(investmentClient.getDailyValues(eq(accountId), eq(userId), any())).thenReturn(List.of());
+        when(repository.findByUserIdAndSnapshotDate(eq(userId), any(LocalDate.class))).thenReturn(Optional.empty());
+
+        service.sync(userId);
+
+        ArgumentCaptor<NetWorthSnapshot> captor = ArgumentCaptor.forClass(NetWorthSnapshot.class);
+        verify(repository).save(captor.capture());
         assertThat(captor.getValue().getNetWorth()).isEqualByComparingTo("500.00");
     }
 
@@ -230,9 +261,9 @@ class NetWorthSyncServiceTest {
         return dto;
     }
 
-    private PortfolioSnapshotDTO buildPortfolioSnapshot(String totalValue) {
-        PortfolioSnapshotDTO dto = new PortfolioSnapshotDTO();
-        dto.setTotalValue(totalValue);
+    private DailyValueDTO buildDailyValue(String total) {
+        DailyValueDTO dto = new DailyValueDTO();
+        dto.setTotal(total);
         return dto;
     }
 }

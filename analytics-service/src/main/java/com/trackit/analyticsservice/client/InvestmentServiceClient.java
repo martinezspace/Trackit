@@ -1,14 +1,15 @@
 package com.trackit.analyticsservice.client;
 
+import com.trackit.analyticsservice.dto.client.investment.DailyValueDTO;
 import com.trackit.analyticsservice.dto.client.investment.HoldingDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentAccountDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentTransactionDTO;
-import com.trackit.analyticsservice.dto.client.investment.PortfolioSnapshotDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,12 +28,13 @@ public class InvestmentServiceClient {
                 .body(new ParameterizedTypeReference<>() {});
     }
 
-    public PortfolioSnapshotDTO getLatestPortfolioSnapshot(UUID accountId, UUID userId) {
+    // Oldest first. Empty for an account without transactions since that day.
+    public List<DailyValueDTO> getDailyValues(UUID accountId, UUID userId, LocalDate from) {
         return investmentRestClient.get()
-                .uri("/api/portfolio-snapshots/latest?accountId={accountId}", accountId)
+                .uri("/api/account-history?accountId={accountId}&from={from}", accountId, from)
                 .header("X-User-Id", userId.toString())
                 .retrieve()
-                .body(PortfolioSnapshotDTO.class);
+                .body(new ParameterizedTypeReference<>() {});
     }
 
     public List<HoldingDTO> getHoldings(UUID accountId, UUID userId) {

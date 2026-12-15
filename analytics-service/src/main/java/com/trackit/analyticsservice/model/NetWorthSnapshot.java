@@ -35,7 +35,7 @@ public class NetWorthSnapshot {
     @Column(name = "bank_balance_total", precision = 15, scale = 2)
     private BigDecimal bankBalanceTotal;
 
-    // Sum of totalValue from latest portfolio snapshot per investment account
+    // Sum of today's value of every investment account. Null when one of them is unknown, and then so is netWorth.
     @Column(name = "investment_value_total", precision = 15, scale = 2)
     private BigDecimal investmentValueTotal;
 

@@ -3,8 +3,8 @@ package com.trackit.analyticsservice.service;
 import com.trackit.analyticsservice.client.BankAccountServiceClient;
 import com.trackit.analyticsservice.client.InvestmentServiceClient;
 import com.trackit.analyticsservice.dto.client.bank.BankAccountDTO;
+import com.trackit.analyticsservice.dto.client.investment.DailyValueDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentAccountDTO;
-import com.trackit.analyticsservice.dto.client.investment.PortfolioSnapshotDTO;
 import com.trackit.analyticsservice.dto.response.NetWorthSnapshotResponseDTO;
 import com.trackit.analyticsservice.mapper.NetWorthSnapshotMapper;
 import com.trackit.analyticsservice.model.NetWorthSnapshot;
@@ -48,7 +48,7 @@ public class NetWorthSyncService {
         snapshot.setSnapshotDate(today);
         snapshot.setBankBalanceTotal(bankTotal);
         snapshot.setInvestmentValueTotal(investmentTotal);
-        snapshot.setNetWorth(bankTotal.add(investmentTotal));
+        snapshot.setNetWorth(investmentTotal == null ? null : bankTotal.add(investmentTotal));
         snapshot.setCurrency(currency);
 
         repository.save(snapshot);
@@ -94,18 +94,25 @@ public class NetWorthSyncService {
         }
     }
 
+    // Null when the value of one of the accounts is unknown, e.g. because a price is missing
     private BigDecimal sumInvestmentValues(UUID userId) {
         try {
             List<InvestmentAccountDTO> accounts = investmentClient.getInvestmentAccounts(userId);
-            return accounts.stream()
-                    .filter(InvestmentAccountDTO::isActive)
-                    .map(account -> {
-                        PortfolioSnapshotDTO snapshot = investmentClient
-                                .getLatestPortfolioSnapshot(UUID.fromString(account.getId()), userId);
-                        if (snapshot == null || snapshot.getTotalValue() == null) return BigDecimal.ZERO;
-                        return new BigDecimal(snapshot.getTotalValue());
-                    })
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal sum = BigDecimal.ZERO;
+            for (InvestmentAccountDTO account : accounts) {
+                if (!account.isActive()) continue;
+                // From yesterday, because it can already be tomorrow here while it isn't there
+                List<DailyValueDTO> days = investmentClient.getDailyValues(
+                        UUID.fromString(account.getId()), userId, LocalDate.now().minusDays(1));
+                if (days.isEmpty()) continue;
+                String total = days.get(days.size() - 1).getTotal();
+                if (total == null) {
+                    log.warn("The value of investment account {} is unknown", account.getId());
+                    return null;
+                }
+                sum = sum.add(new BigDecimal(total));
+            }
+            return sum;
         } catch (Exception e) {
             log.error("Failed to fetch investment values for user {} — defaulting to 0", userId, e);
             return BigDecimal.ZERO;
