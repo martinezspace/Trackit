@@ -150,6 +150,23 @@ class HoldingServiceTest {
     }
 
     @Test
+    void getAllHoldings_usesTheLastTradePrice_untilThereIsANewerMarketPrice() {
+        InvestmentTransaction trade = trade(BUY, 5, "10", "1000");
+        trade.setPrice(new BigDecimal("125"));
+        trade.setPriceCurrency("USD");
+        price(apple, LocalDate.of(2026, 1, 2), "90");
+        holdingService.recalculateHoldings(account.getId());
+
+        assertThat(onlyHolding().getCurrentPrice()).isEqualTo("125");
+        assertThat(onlyHolding().getPriceDate()).isEqualTo("2026-01-05");
+        assertThat(onlyHolding().getPriceSource()).isEqualTo("TRADE");
+
+        price(apple, LocalDate.of(2026, 1, 5), "130");
+        assertThat(onlyHolding().getCurrentPrice()).isEqualTo("130");
+        assertThat(onlyHolding().getPriceSource()).isEqualTo("MARKET");
+    }
+
+    @Test
     void recalculateHoldings_ignoresCancelledTradesAndDividends_whenRepeated() {
         trade(BUY, 1, "10", "1000");
         InvestmentTransaction second = trade(BUY, 2, "5", "600");

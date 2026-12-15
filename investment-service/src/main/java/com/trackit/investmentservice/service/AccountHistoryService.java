@@ -1,0 +1,263 @@
+package com.trackit.investmentservice.service;
+
+import com.trackit.investmentservice.dto.DailyValueResponseDTO;
+import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.fx.FxRateService;
+import com.trackit.investmentservice.fx.FxRates;
+import com.trackit.investmentservice.model.AccountType;
+import com.trackit.investmentservice.model.InstrumentPrice;
+import com.trackit.investmentservice.model.InvestmentAccount;
+import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.Lot;
+import com.trackit.investmentservice.model.LotSale;
+import com.trackit.investmentservice.model.PriceHistory;
+import com.trackit.investmentservice.model.StockSplit;
+import com.trackit.investmentservice.model.TransactionType;
+import com.trackit.investmentservice.repository.InvestmentAccountRepository;
+import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
+import com.trackit.investmentservice.repository.LotRepository;
+import com.trackit.investmentservice.repository.LotSaleRepository;
+import com.trackit.investmentservice.repository.PriceHistoryRepository;
+import com.trackit.investmentservice.repository.StockSplitRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+//What an account was worth on every day since its first transaction
+//Worked out on request like holdings, so imports, splits and late prices never leave old values behind
+@Service
+@RequiredArgsConstructor
+public class AccountHistoryService {
+
+    //Rounding by the broker can take the calculated cash slightly below zero
+    private static final BigDecimal LOWEST_CASH = new BigDecimal("-1");
+
+    //Less than this is left over from rounding after a split
+    private static final BigDecimal NOTHING_HELD = new BigDecimal("0.00000001");
+
+    private final InvestmentAccountRepository accountRepository;
+    private final InvestmentTransactionRepository transactionRepository;
+    private final LotRepository lotRepository;
+    private final LotSaleRepository lotSaleRepository;
+    private final PriceHistoryRepository priceHistoryRepository;
+    private final StockSplitRepository stockSplitRepository;
+    private final FxRateService fxRateService;
+    private final Clock clock;
+
+    //from and to can be null: since the first transaction, and until today
+    @Transactional(readOnly = true)
+    public List<DailyValueResponseDTO> getDailyValues(UUID accountId, UUID userId, LocalDate from, LocalDate to) {
+        InvestmentAccount account = accountRepository.findByIdAndUserId(accountId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account Not Found: " + accountId));
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("'from' must not be after 'to'");
+        }
+
+        return calculate(account).stream()
+                .filter(day -> from == null || !day.date().isBefore(from))
+                .filter(day -> to == null || !day.date().isAfter(to))
+                .map(day -> toResponseDTO(day, account.getCurrency()))
+                .toList();
+    }
+
+    private record Day(LocalDate date, BigDecimal securities, BigDecimal cash, BigDecimal netDeposits,
+                       LocalDate oldestPriceDate) {}
+
+    private record Securities(BigDecimal value, LocalDate oldestPriceDate) {}
+
+    private List<Day> calculate(InvestmentAccount account) {
+        List<InvestmentTransaction> transactions =
+                transactionRepository.findByAccount_IdAndCancelledAtIsNull(account.getId());
+        LocalDate first = transactions.stream().map(InvestmentTransaction::getTransactionDate)
+                .min(Comparator.naturalOrder()).orElse(null);
+        if (first == null) return List.of();
+
+        Map<UUID, List<StockSplit>> splits = new HashMap<>();
+        Map<UUID, PriceTimeline> prices = loadPrices(transactions, splits);
+        Map<LocalDate, Map<UUID, BigDecimal>> quantityChanges = loadQuantityChanges(account, splits);
+        Map<LocalDate, List<InvestmentTransaction>> byDate = transactions.stream()
+                .collect(Collectors.groupingBy(InvestmentTransaction::getTransactionDate));
+        FxRates rates = loadRates(account, transactions, prices);
+
+        List<Day> days = new ArrayList<>();
+        Map<UUID, BigDecimal> held = new HashMap<>();
+        Map<String, BigDecimal> cash = new HashMap<>();
+        BigDecimal netDeposits = BigDecimal.ZERO;
+        boolean cashIsComplete = true;
+
+        LocalDate today = LocalDate.now(clock);
+        for (LocalDate date = first; !date.isAfter(today); date = date.plusDays(1)) {
+            quantityChanges.getOrDefault(date, Map.of())
+                    .forEach((instrument, change) -> held.merge(instrument, change, BigDecimal::add));
+            for (InvestmentTransaction transaction : byDate.getOrDefault(date, List.of())) {
+                cash.merge(transaction.getCurrency(), cashChange(account, transaction), BigDecimal::add);
+                netDeposits = addUnlessUnknown(netDeposits, depositInAccountCurrency(account, transaction, rates));
+            }
+
+            BigDecimal cashValue = cashValue(cash, account.getCurrency(), date, rates);
+            if (cashValue != null && cashValue.compareTo(LOWEST_CASH) < 0) cashIsComplete = false;
+            Securities securities = securitiesValue(held, prices, account.getCurrency(), date, rates);
+            days.add(new Day(date, securities.value(), cashValue, netDeposits, securities.oldestPriceDate()));
+        }
+
+        //A broker account can't go below zero, so older transactions are missing.
+        //The balance is then wrong on every day, not only on the days it shows.
+        if (cashIsComplete) return days;
+        return days.stream()
+                .map(day -> new Day(day.date(), day.securities(), null, null, day.oldestPriceDate()))
+                .toList();
+    }
+
+    //Loading
+
+    private Map<UUID, PriceTimeline> loadPrices(
+            List<InvestmentTransaction> transactions, Map<UUID, List<StockSplit>> splits) {
+        Map<UUID, List<InvestmentTransaction>> trades = transactions.stream()
+                .filter(AccountHistoryService::isTrade)
+                .collect(Collectors.groupingBy(trade -> trade.getInstrument().getId()));
+        if (trades.isEmpty()) return Map.of();
+
+        stockSplitRepository.findByInstrument_IdInOrderBySplitDateAsc(trades.keySet()).forEach(split ->
+                splits.computeIfAbsent(split.getInstrument().getId(), id -> new ArrayList<>()).add(split));
+        Map<UUID, List<PriceHistory>> marketPrices = priceHistoryRepository.findAllForInstruments(trades.keySet())
+                .stream()
+                .collect(Collectors.groupingBy(price -> price.getListing().getInstrument().getId()));
+
+        Map<UUID, PriceTimeline> prices = new HashMap<>();
+        trades.forEach((instrument, instrumentTrades) -> prices.put(instrument, new PriceTimeline(
+                marketPrices.getOrDefault(instrument, List.of()), instrumentTrades,
+                splits.getOrDefault(instrument, List.of()))));
+        return prices;
+    }
+
+    //From lots, so the result always agrees with holdings. Everything is in today's shares.
+    private Map<LocalDate, Map<UUID, BigDecimal>> loadQuantityChanges(
+            InvestmentAccount account, Map<UUID, List<StockSplit>> splits) {
+        Map<LocalDate, Map<UUID, BigDecimal>> changes = new HashMap<>();
+        for (Lot lot : lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.getId())) {
+            addChange(changes, lot.getOpenedOn(), lot.getInstrument().getId(), lot.getQuantity());
+        }
+        for (LotSale sale : lotSaleRepository.findByAccount_Id(account.getId())) {
+            if (sale.getLot() == null) continue;
+            UUID instrument = sale.getInstrument().getId();
+            BigDecimal quantity = sale.getQuantity();
+            for (StockSplit split : splits.getOrDefault(instrument, List.of())) {
+                if (split.getSplitDate().isAfter(sale.getSoldOn())) quantity = split.toNewQuantity(quantity);
+            }
+            addChange(changes, sale.getSoldOn(), instrument, quantity.negate());
+        }
+        return changes;
+    }
+
+    private static void addChange(Map<LocalDate, Map<UUID, BigDecimal>> changes, LocalDate date, UUID instrument,
+                                  BigDecimal quantity) {
+        changes.computeIfAbsent(date, day -> new HashMap<>()).merge(instrument, quantity, BigDecimal::add);
+    }
+
+    private FxRates loadRates(InvestmentAccount account, List<InvestmentTransaction> transactions,
+                              Map<UUID, PriceTimeline> prices) {
+        Set<String> currencies = new HashSet<>();
+        currencies.add(account.getCurrency());
+        transactions.forEach(transaction -> currencies.add(transaction.getCurrency()));
+        prices.values().forEach(timeline -> currencies.addAll(timeline.currencies()));
+        currencies.remove(FxRates.PLN);
+        return fxRateService.load(currencies);
+    }
+
+    //One day
+
+    private Securities securitiesValue(Map<UUID, BigDecimal> held, Map<UUID, PriceTimeline> prices, String currency,
+                                       LocalDate date, FxRates rates) {
+        BigDecimal value = BigDecimal.ZERO;
+        LocalDate oldest = null;
+        for (Map.Entry<UUID, BigDecimal> holding : held.entrySet()) {
+            if (holding.getValue().abs().compareTo(NOTHING_HELD) < 0) continue;
+            InstrumentPrice price = prices.get(holding.getKey()).on(date).orElse(null);
+            if (price == null) return new Securities(null, null);
+
+            value = addUnlessUnknown(value, rates.convertOn(
+                    holding.getValue().multiply(price.amount()), price.currency(), currency, date).orElse(null));
+            if (oldest == null || price.date().isBefore(oldest)) oldest = price.date();
+        }
+        return new Securities(value, oldest);
+    }
+
+    private BigDecimal cashValue(Map<String, BigDecimal> cash, String currency, LocalDate date, FxRates rates) {
+        BigDecimal value = BigDecimal.ZERO;
+        for (Map.Entry<String, BigDecimal> balance : cash.entrySet()) {
+            if (balance.getValue().signum() == 0) continue;
+            value = addUnlessUnknown(value,
+                    rates.convertOn(balance.getValue(), balance.getKey(), currency, date).orElse(null));
+        }
+        return value;
+    }
+
+    private BigDecimal cashChange(InvestmentAccount account, InvestmentTransaction transaction) {
+        if (isPaidDirectly(account, transaction)) return BigDecimal.ZERO;
+        BigDecimal amount = transaction.getAmount();
+        return switch (transaction.getTransactionType()) {
+            case DEPOSIT, SELL, DIVIDEND, INTEREST -> amount;
+            case WITHDRAWAL, BUY, FEE, TAX -> amount.negate();
+        };
+    }
+
+    //Zero for anything that isn't money paid in or taken out, null when the rate is missing
+    private BigDecimal depositInAccountCurrency(
+            InvestmentAccount account, InvestmentTransaction transaction, FxRates rates) {
+        TransactionType type = transaction.getTransactionType();
+        boolean direct = isPaidDirectly(account, transaction);
+        boolean in = type == TransactionType.DEPOSIT || direct && type == TransactionType.BUY;
+        boolean out = type == TransactionType.WITHDRAWAL || direct && type == TransactionType.SELL;
+        if (!in && !out) return BigDecimal.ZERO;
+
+        return rates.convertTrade(transaction.getAmount(), transaction.getCurrency(), account.getCurrency(),
+                        transaction.getTransactionDate())
+                .map(amount -> in ? amount : amount.negate())
+                .orElse(null);
+    }
+
+    //PPK payments go straight into the fund, so the purchase is also the deposit and there is never any cash
+    private static boolean isPaidDirectly(InvestmentAccount account, InvestmentTransaction transaction) {
+        return account.getAccountType() == AccountType.PPK && isTrade(transaction);
+    }
+
+    private static boolean isTrade(InvestmentTransaction transaction) {
+        return transaction.getTransactionType() == TransactionType.BUY
+                || transaction.getTransactionType() == TransactionType.SELL;
+    }
+
+    private static BigDecimal addUnlessUnknown(BigDecimal a, BigDecimal b) {
+        return a == null || b == null ? null : a.add(b);
+    }
+
+    private static DailyValueResponseDTO toResponseDTO(Day day, String currency) {
+        DailyValueResponseDTO response = new DailyValueResponseDTO();
+        response.setDate(day.date().toString());
+        response.setCurrency(currency);
+        response.setSecurities(money(day.securities()));
+        response.setCash(money(day.cash()));
+        response.setTotal(money(addUnlessUnknown(day.securities(), day.cash())));
+        response.setNetDeposits(money(day.netDeposits()));
+        response.setOldestPriceDate(Objects.toString(day.oldestPriceDate(), null));
+        return response;
+    }
+
+    private static String money(BigDecimal amount) {
+        return amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+}

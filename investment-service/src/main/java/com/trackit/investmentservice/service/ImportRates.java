@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-//Loads the exchange rates an account's trades need
+//Loads the exchange rates an account's transactions need
 //Kept apart from HoldingService, so that waiting for NBP never holds a database transaction open
 @Component
 @RequiredArgsConstructor
@@ -17,6 +17,6 @@ public class ImportRates {
     private final FxRateService fxRateService;
 
     public void loadFor(UUID accountId) {
-        transactionRepository.findFirstTradeDate(accountId).ifPresent(fxRateService::ensureSince);
+        transactionRepository.findFirstDate(accountId).ifPresent(fxRateService::ensureSince);
     }
 }

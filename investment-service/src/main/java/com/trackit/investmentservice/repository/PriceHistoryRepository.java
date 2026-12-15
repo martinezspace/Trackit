@@ -41,6 +41,13 @@ public interface PriceHistoryRepository extends JpaRepository<PriceHistory, UUID
             """)
     boolean existsForDate(UUID instrumentId, LocalDate priceDate);
 
+    //Every price of these instruments, for daily values
+    @Query("""
+            SELECT p FROM PriceHistory p JOIN FETCH p.listing
+            WHERE p.listing.instrument.id IN :instrumentIds AND p.listing.primary = true
+            """)
+    List<PriceHistory> findAllForInstruments(Collection<UUID> instrumentIds);
+
     //The newest price of each instrument, in one query
     @Query("""
             SELECT p FROM PriceHistory p

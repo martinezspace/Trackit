@@ -38,4 +38,6 @@ public class HoldingResponseDTO {
     private String currentPrice;
     private String priceCurrency;
     private String priceDate;
+    //MARKET, or TRADE when the newest known price is from your own last trade
+    private String priceSource;
 }

@@ -54,4 +54,13 @@ class FxRatesTest {
         assertThat(rates.convertNow(BigDecimal.TEN, "USD", "PLN")).get()
                 .satisfies(amount -> assertThat(amount).isEqualByComparingTo("41"));
     }
+
+    @Test
+    void convertOn_usesTheRateOfThatDay_orTheLastOneBeforeIt() {
+        assertThat(rates.convertOn(BigDecimal.TEN, "USD", "PLN", MONDAY.minusDays(1))).get()
+                .satisfies(amount -> assertThat(amount).isEqualByComparingTo("40"));
+        assertThat(rates.convertOn(BigDecimal.TEN, "USD", "PLN", MONDAY)).get()
+                .satisfies(amount -> assertThat(amount).isEqualByComparingTo("41"));
+        assertThat(rates.convertOn(BigDecimal.TEN, "USD", "PLN", FRIDAY.minusDays(1))).isEmpty();
+    }
 }

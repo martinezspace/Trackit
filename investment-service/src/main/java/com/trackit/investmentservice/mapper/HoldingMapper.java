@@ -3,7 +3,7 @@ package com.trackit.investmentservice.mapper;
 import com.trackit.investmentservice.dto.HoldingResponseDTO;
 import com.trackit.investmentservice.model.Holding;
 import com.trackit.investmentservice.model.Instrument;
-import com.trackit.investmentservice.model.PriceHistory;
+import com.trackit.investmentservice.model.InstrumentPrice;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -40,11 +40,12 @@ public class HoldingMapper {
         response.setUnrealizedPnlPln(money(pln.unrealizedProfit()));
         response.setRealizedPnlPln(money(pln.realizedProfit()));
 
-        PriceHistory price = holding.latestPrice();
+        InstrumentPrice price = holding.price();
         if (price != null) {
-            response.setCurrentPrice(quantity(holding.price()));
-            response.setPriceCurrency(price.getCurrency());
-            response.setPriceDate(price.getPriceDate().toString());
+            response.setCurrentPrice(quantity(price.amount()));
+            response.setPriceCurrency(price.currency());
+            response.setPriceDate(price.date().toString());
+            response.setPriceSource(price.source().name());
         }
         return response;
     }

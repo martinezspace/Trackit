@@ -32,13 +32,12 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     //Used when cancelling a batch - mark all its transactions as cancelled
     List<InvestmentTransaction> findByBatch_Id(UUID batchId);
 
-    //The oldest trade decides how far back exchange rates are needed
+    //The oldest transaction decides how far back exchange rates are needed
     @Query("""
             SELECT MIN(t.transactionDate) FROM InvestmentTransaction t
             WHERE t.account.id = :accountId AND t.cancelledAt IS NULL
-              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
             """)
-    Optional<LocalDate> findFirstTradeDate(UUID accountId);
+    Optional<LocalDate> findFirstDate(UUID accountId);
 
     //Accounts to recalculate when something about the instrument changes
     @Query("""

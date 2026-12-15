@@ -35,6 +35,12 @@ public class FxRates {
         return convert(amount, lastBefore(from, tradeDate), lastBefore(to, tradeDate));
     }
 
+    //For the value on a past day: the last rate published by the end of it
+    public Optional<BigDecimal> convertOn(BigDecimal amount, String from, String to, LocalDate date) {
+        if (from.equals(to)) return Optional.of(amount);
+        return convert(amount, lastUntil(from, date), lastUntil(to, date));
+    }
+
     //For today's value: the newest rate there is
     public Optional<BigDecimal> convertNow(BigDecimal amount, String from, String to) {
         if (from.equals(to)) return Optional.of(amount);
@@ -52,6 +58,12 @@ public class FxRates {
         if (completeUntil == null || completeUntil.isBefore(date.minusDays(1))) return Optional.empty();
         NavigableMap<LocalDate, BigDecimal> rates = byCurrency.get(currency);
         return rates == null ? Optional.empty() : Optional.ofNullable(rates.lowerEntry(date)).map(Map.Entry::getValue);
+    }
+
+    private Optional<BigDecimal> lastUntil(String currency, LocalDate date) {
+        if (currency.equals(PLN)) return Optional.of(BigDecimal.ONE);
+        NavigableMap<LocalDate, BigDecimal> rates = byCurrency.get(currency);
+        return rates == null ? Optional.empty() : Optional.ofNullable(rates.floorEntry(date)).map(Map.Entry::getValue);
     }
 
     private Optional<BigDecimal> newest(String currency) {
