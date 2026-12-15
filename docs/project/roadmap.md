@@ -36,7 +36,7 @@ Two tracks that run side by side.
 - [x] Cancel finished imports, and recover stuck ones (D9)
 - [x] Try the parsers on real files from XTB, Trading 212 and PPK (15 December 2026)
 - [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
-- [ ] Confirm new instruments with their type and country, and merge the same share from two brokers
+- [x] Confirm new instruments with their type and country, and merge the same share from two brokers
 - [x] Daily value of every account since its first transaction (N5)
 
 **Banking**

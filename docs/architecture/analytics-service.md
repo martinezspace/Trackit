@@ -63,7 +63,7 @@ If the value of one account is unknown, so is the total. Leaving that account ou
 - **Transfers between your own accounts** still count as income and spending (N9), so there is no savings rate yet. It would be wrong.
 - **Fees of trades** are already part of realised profit. Don't subtract them again when adding up the total profit.
 - **Dividends and interest** are before tax, and the tax is shown separately, however the broker reports it.
-- **Allocation by type and country** needs confirmed instruments. Imports don't know the country, and call everything except PPK funds a stock, also ETFs.
+- **Allocation by type and country** uses what the user [confirmed](investment-service.md#confirming-and-merging), and a guess until then. A change shows up after the next sync.
 
 **Growth and return are different.** If you deposit 10,000, net worth grows but your investments didn't earn anything. The app always shows them as separate numbers.
 

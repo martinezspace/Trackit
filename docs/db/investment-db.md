@@ -2,9 +2,9 @@
 
 Target schema for [investment-service](../architecture/investment-service.md). It replaces `InvestmentService.pdf`.
 
-**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales and share splits. Other tables and columns arrive in their own migration, with the feature that uses them.
+**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits and user instruments. Other tables and columns arrive in their own migration, with the feature that uses them.
 
-Change the schema by adding a file with the next number, such as `V7__...sql`. Never edit a migration that has already run anywhere.
+Change the schema by adding a file with the next number, such as `V8__...sql`. Never edit a migration that has already run anywhere.
 
 **Conventions for all four databases**
 
@@ -26,6 +26,7 @@ erDiagram
     instruments ||--o{ listings : "traded as"
     instruments ||--o{ instrument_aliases : "known as"
     instruments ||--o{ transactions : in
+    instruments ||--o{ user_instruments : "described by"
     listings ||--o{ prices : has
     transactions ||--o{ lots : opens
     lots ||--o{ lot_sales : "used by"
@@ -54,6 +55,7 @@ transactions
   tax?, tax_currency?       included in amount, often in the share's currency
   position_id?              broker's ID of the purchase, also on sales from it
   external_id?              broker's ID, or one built from the row
+  original_instrument_id?   what the file said, when a merge moved it to another instrument
   cancelled_at?
   unique (account_id, external_id) where cancelled_at is null
 ```
@@ -98,6 +100,10 @@ listings                    one per exchange and currency
 instrument_aliases          what each broker calls it
   source, raw_ticker?, raw_name, instrument_id
 
+user_instruments            what one user says about it, never changes other users' numbers
+  user_id, instrument_id, type?, country?, merged_into_id?
+  unique (user_id, instrument_id)
+
 provider_symbols            what each price provider calls it
   listing_id, provider, symbol
 
@@ -119,6 +125,7 @@ treasury_bond_terms
 ```
 
 - A listing's currency is empty when the broker's file doesn't give it, such as London shares at XTB. It can't be priced until it's known.
+- `user_instruments.type` is empty until the user confirmed it. The type and country in `instruments` are only a guess.
 - PPK funds get a listing without a ticker, with prices from files or typed in (N7).
 - **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history.
 
