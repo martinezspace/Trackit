@@ -46,6 +46,15 @@ class FxRateServiceTest {
     }
 
     @Test
+    void getSince_startsBeforeTheDate_soThatEveryDayHasARate() {
+        //A Sunday
+        List<FxRate> rates = service.getSince(LocalDate.of(2026, 11, 15));
+
+        assertThat(rates).first().satisfies(rate -> assertThat(rate.date()).isBefore(LocalDate.of(2026, 11, 14)));
+        assertThat(rates).last().satisfies(rate -> assertThat(rate.date()).isEqualTo(TODAY));
+    }
+
+    @Test
     void ensureSince_asksNothing_whenRatesAreAlreadyThere() {
         service.ensureSince(LocalDate.of(2026, 11, 2));
         nbp.requests.clear();

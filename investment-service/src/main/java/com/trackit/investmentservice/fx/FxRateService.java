@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 
 //Keeps an unbroken run of NBP rates, from before the oldest trade until today
 @Service
@@ -34,6 +35,12 @@ public class FxRateService {
         LocalDate last = repository.findLastDate().orElse(null);
         LocalDate completeUntil = last == null || (checkedUntil != null && checkedUntil.isAfter(last)) ? checkedUntil : last;
         return new FxRates(repository.find(currencies), includingWeekend(completeUntil));
+    }
+
+    //Every rate needed to convert amounts since this date, including the last ones before it
+    public List<FxRate> getSince(LocalDate date) {
+        ensureSince(date);
+        return repository.findSince(date.minusDays(MARGIN_DAYS));
     }
 
     //Makes sure there is a rate before this date, and every rate since

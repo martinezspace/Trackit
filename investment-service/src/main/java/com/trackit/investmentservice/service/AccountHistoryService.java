@@ -59,7 +59,7 @@ public class AccountHistoryService {
     private final FxRateService fxRateService;
     private final Clock clock;
 
-    //from and to can be null: since the first transaction, and until today
+    //from and to can be null: since the first transaction, and until today or the day the account was closed
     @Transactional(readOnly = true)
     public List<DailyValueResponseDTO> getDailyValues(UUID accountId, UUID userId, LocalDate from, LocalDate to) {
         InvestmentAccount account = accountRepository.findByIdAndUserId(accountId, userId)
@@ -100,8 +100,8 @@ public class AccountHistoryService {
         BigDecimal netDeposits = BigDecimal.ZERO;
         boolean cashIsComplete = true;
 
-        LocalDate today = LocalDate.now(clock);
-        for (LocalDate date = first; !date.isAfter(today); date = date.plusDays(1)) {
+        LocalDate last = lastDay(account);
+        for (LocalDate date = first; !date.isAfter(last); date = date.plusDays(1)) {
             quantityChanges.getOrDefault(date, Map.of())
                     .forEach((instrument, change) -> held.merge(instrument, change, BigDecimal::add));
             for (InvestmentTransaction transaction : byDate.getOrDefault(date, List.of())) {
@@ -121,6 +121,13 @@ public class AccountHistoryService {
         return days.stream()
                 .map(day -> new Day(day.date(), day.securities(), null, null, day.oldestPriceDate()))
                 .toList();
+    }
+
+    //Today, or the day the account was closed
+    private LocalDate lastDay(InvestmentAccount account) {
+        return account.getClosedAt() == null
+                ? LocalDate.now(clock)
+                : LocalDate.ofInstant(account.getClosedAt(), clock.getZone());
     }
 
     //Loading

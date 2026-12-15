@@ -23,7 +23,7 @@ public class AccountHistoryController {
 
     //GET /api/account-history?accountId={accountId}&from=2026-01-01&to=2026-12-31
     @Operation(summary = "Get daily values", description = "One entry per day, oldest first. "
-            + "Without dates it runs from the first transaction until today.")
+            + "Without dates it runs from the first transaction until today, or until the day the account was closed.")
     @GetMapping
     public ResponseEntity<List<DailyValueResponseDTO>> getDailyValues(
             @RequestParam UUID accountId,

@@ -36,6 +36,13 @@ public class FxRateRepository {
                 .list();
     }
 
+    public List<FxRate> findSince(LocalDate date) {
+        return jdbcClient.sql("SELECT currency, rate_date, pln_rate FROM fx_rates WHERE rate_date >= :date ORDER BY rate_date")
+                .param("date", date)
+                .query((row, i) -> new FxRate(row.getString(1), row.getObject(2, LocalDate.class), row.getBigDecimal(3)))
+                .list();
+    }
+
     public Optional<LocalDate> findFirstDate() {
         return findDate("SELECT min(rate_date) FROM fx_rates");
     }

@@ -311,4 +311,13 @@ class AccountHistoryServiceTest {
         split.setSharesAfter(BigDecimal.TEN);
         stockSplitRepository.save(split);
     }
+
+    @Test
+    void getDailyValues_stopsOnTheDayTheAccountWasClosed() {
+        money(DEPOSIT, 1, "1000");
+        account.setClosedAt(day(4).atTime(12, 0).toInstant(ZoneOffset.UTC));
+
+        assertThat(values(DailyValueResponseDTO::getDate))
+                .containsExactly("2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04");
+    }
 }
