@@ -4,7 +4,6 @@ import com.trackit.investmentservice.dto.DailyValueResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.fx.FxRateService;
 import com.trackit.investmentservice.fx.FxRates;
-import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.InstrumentPrice;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
@@ -12,7 +11,6 @@ import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.PriceHistory;
 import com.trackit.investmentservice.model.StockSplit;
-import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.LotRepository;
@@ -105,7 +103,7 @@ public class AccountHistoryService {
             quantityChanges.getOrDefault(date, Map.of())
                     .forEach((instrument, change) -> held.merge(instrument, change, BigDecimal::add));
             for (InvestmentTransaction transaction : byDate.getOrDefault(date, List.of())) {
-                cash.merge(transaction.getCurrency(), cashChange(account, transaction), BigDecimal::add);
+                cash.merge(transaction.getCurrency(), cashChange(transaction), BigDecimal::add);
                 netDeposits = addUnlessUnknown(netDeposits, depositInAccountCurrency(account, transaction, rates));
             }
 
@@ -135,7 +133,7 @@ public class AccountHistoryService {
     private Map<UUID, PriceTimeline> loadPrices(
             List<InvestmentTransaction> transactions, Map<UUID, List<StockSplit>> splits) {
         Map<UUID, List<InvestmentTransaction>> trades = transactions.stream()
-                .filter(AccountHistoryService::isTrade)
+                .filter(InvestmentTransaction::isTrade)
                 .collect(Collectors.groupingBy(trade -> trade.getInstrument().getId()));
         if (trades.isEmpty()) return Map.of();
 
@@ -214,8 +212,8 @@ public class AccountHistoryService {
         return value;
     }
 
-    private BigDecimal cashChange(InvestmentAccount account, InvestmentTransaction transaction) {
-        if (isPaidDirectly(account, transaction)) return BigDecimal.ZERO;
+    private BigDecimal cashChange(InvestmentTransaction transaction) {
+        if (transaction.isPaidDirectly()) return BigDecimal.ZERO;
         BigDecimal amount = transaction.getAmount();
         return switch (transaction.getTransactionType()) {
             case DEPOSIT, SELL, DIVIDEND, INTEREST -> amount;
@@ -226,26 +224,12 @@ public class AccountHistoryService {
     //Zero for anything that isn't money paid in or taken out, null when the rate is missing
     private BigDecimal depositInAccountCurrency(
             InvestmentAccount account, InvestmentTransaction transaction, FxRates rates) {
-        TransactionType type = transaction.getTransactionType();
-        boolean direct = isPaidDirectly(account, transaction);
-        boolean in = type == TransactionType.DEPOSIT || direct && type == TransactionType.BUY;
-        boolean out = type == TransactionType.WITHDRAWAL || direct && type == TransactionType.SELL;
-        if (!in && !out) return BigDecimal.ZERO;
+        if (!transaction.isDeposit() && !transaction.isWithdrawal()) return BigDecimal.ZERO;
 
         return rates.convertTrade(transaction.getAmount(), transaction.getCurrency(), account.getCurrency(),
                         transaction.getTransactionDate())
-                .map(amount -> in ? amount : amount.negate())
+                .map(amount -> transaction.isDeposit() ? amount : amount.negate())
                 .orElse(null);
-    }
-
-    //PPK payments go straight into the fund, so the purchase is also the deposit and there is never any cash
-    private static boolean isPaidDirectly(InvestmentAccount account, InvestmentTransaction transaction) {
-        return account.getAccountType() == AccountType.PPK && isTrade(transaction);
-    }
-
-    private static boolean isTrade(InvestmentTransaction transaction) {
-        return transaction.getTransactionType() == TransactionType.BUY
-                || transaction.getTransactionType() == TransactionType.SELL;
     }
 
     private static BigDecimal addUnlessUnknown(BigDecimal a, BigDecimal b) {

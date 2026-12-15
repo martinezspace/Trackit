@@ -14,7 +14,6 @@ import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.PriceHistory;
 import com.trackit.investmentservice.model.StockSplit;
-import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.LotRepository;
@@ -139,8 +138,7 @@ public class HoldingService {
 
     private List<InvestmentTransaction> findTrades(UUID accountId) {
         return transactionRepository.findByAccount_IdAndCancelledAtIsNull(accountId).stream()
-                .filter(tx -> tx.getTransactionType() == TransactionType.BUY
-                        || tx.getTransactionType() == TransactionType.SELL)
+                .filter(InvestmentTransaction::isTrade)
                 .toList();
     }
 

@@ -115,4 +115,23 @@ public class InvestmentTransaction {
     public boolean isCancelled() {
         return cancelledAt != null;
     }
+
+    public boolean isTrade() {
+        return transactionType == TransactionType.BUY || transactionType == TransactionType.SELL;
+    }
+
+    //PPK payments go straight into the fund, so the purchase is also the deposit and there is never any cash
+    public boolean isPaidDirectly() {
+        return account.getAccountType() == AccountType.PPK && isTrade();
+    }
+
+    public boolean isDeposit() {
+        return transactionType == TransactionType.DEPOSIT
+                || transactionType == TransactionType.BUY && isPaidDirectly();
+    }
+
+    public boolean isWithdrawal() {
+        return transactionType == TransactionType.WITHDRAWAL
+                || transactionType == TransactionType.SELL && isPaidDirectly();
+    }
 }
