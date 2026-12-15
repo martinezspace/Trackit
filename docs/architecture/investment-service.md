@@ -111,6 +111,12 @@ Providers sit behind a `MarketDataProvider` interface. The order for a price is:
 - Two foreign currencies are converted through PLN.
 - If NBP can't be reached, imports still work. The amounts that need a rate stay empty and are filled in automatically later.
 
+## Flows
+
+`GET /api/account-flows` gives what was paid in and out, dividends, interest, fees, taxes and realised profit, for every day on which there were any. It's worked out on request, and Analytics adds it up per month. A PPK payment counts as a deposit here too.
+
+Checked with real files in December 2026: for all four accounts, the flows and trades add up to the same cash as the history, and realised profit equals the one in holdings.
+
 ## Exchange rates
 
 This service keeps the NBP rates for everyone. Analytics copies them through `GET /api/fx-rates?since=`, which needs the internal key and loads older rates from NBP first when they are missing.

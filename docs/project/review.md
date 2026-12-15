@@ -18,7 +18,8 @@ The findings below describe the code as it was reviewed. These are done:
 - **D3 and D9**: any import can be undone and repeated, and stuck ones end by themselves
 - **D12**, found while fixing these: Trading 212 rows without an ID were all dropped as duplicates after the first
 - **D13**, found with real files: new Trading 212 exports were rejected, XTB purchases with the ticker in the comment failed, and PPK payments into two funds lost the second one and gave the whole amount to the first
-- **N5, N6 and N8 for net worth**: it covers every past day, converts currencies at each day's rate, and an unknown value or an outage never becomes 0. N8 is still open for cashflow, category spending and allocation.
+- **N5 and N6**: net worth covers every past day, and an unknown value or an outage never becomes 0
+- **N8 and N10**: every chart converts each amount at the rate of its day, and old category totals disappear
 - **D14**, found while fixing these: a bank that sent no balance was saved as having 0
 - **Migrations** for investments and analytics. Banking still lets Hibernate change its tables.
 - **The three failing tests**

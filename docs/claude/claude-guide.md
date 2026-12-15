@@ -75,6 +75,7 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
    - Transactions and prices are stored as they were on their day. Splits (`stock_splits`, shared by all users) are applied when calculating, so never rewrite old quantities or prices.
    - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
    - `AccountHistoryService` works out daily values the same way, for `/api/account-history`. `PriceTimeline` is the one place that decides which price counts on a day, for both.
+   - `AccountFlowService` gives deposits, income, costs and realised profit per day, for `/api/account-flows`. Whether a transaction is a deposit is decided in `InvestmentTransaction`, because a PPK payment is one too.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`.
 
@@ -92,21 +93,23 @@ Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`)
 
 ### Analytics
 
-**Net worth** is built on `daily_values`: `DailyValueSyncService` copies the whole history of every account (`/api/account-history`, `/api/bank-accounts/{id}/daily-balances`) and the exchange rates, and `NetWorthService` adds them up on request in any currency. These tables use plain SQL in `AccountValueRepository` and `FxRateRepository`, not JPA entities.
-- A source that can't be reached keeps its earlier values, and the sync answers 502 after saving the rest.
-- A null value is unknown and makes the day's total null. Never replace it with 0.
-- An open account keeps its last value on later days. A closed one stops counting after its last day.
+`POST /api/analytics/sync` is the only way data gets in, with no scheduled jobs yet. `SyncService` fetches everything from the other services first, then `SnapshotStore` replaces it in one database transaction per source. The GET endpoints (`net-worth`, `cashflow`, `category-spending`, `monthly-investments`, `allocation`) add it up on request.
 
-**The other metrics** still have the old design. Each is a vertical slice: entity → repository → response DTO → mapper → `*SyncService` → controller under `/api/analytics/...`. `sync` pulls from the other services through `client/*ServiceClient` and stores a precomputed summary; GET endpoints only read those summaries. Syncs currently run only through the `POST .../sync` endpoints, with no scheduled jobs yet. Re-syncing overwrites the same period, but category spending keeps rows for categories that no longer have transactions (N10). Asset allocation deletes and replaces all the user's rows.
+- A source that can't be reached keeps its earlier data, and the sync answers 502 after saving the rest.
+- Amounts are stored per day in their original currency, and converted on request with the rate of that day. Months are added up from days.
+- A null amount is unknown and makes the total null (`Total`). Never replace it with 0.
+- In net worth, an open account keeps its last value on later days. A closed one stops counting after its last day.
+- `AccountSelector` checks that chosen accounts belong to the user, and every response lists its accounts with their first and last day.
+- This service uses plain SQL (`JdbcClient`), not JPA. Its tests use `@ChartTest` for the real database.
 
 `dto/client/**` mirrors the response DTOs of the other services by hand, so update it when those change.
 
 Current gaps:
-- Cashflow, category spending and allocation sum amounts in different currencies as they are (N8). Only net worth converts.
+- Transfers between the user's own accounts count as income and spending (N9).
 
 ### Planned vs. built
 
-The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, and Hibernate only validates against them: add a new file, never edit one that has been committed. `bank-account-service` still uses Hibernate `ddl-auto: update`.
+The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
 
 ## Conventions
 
