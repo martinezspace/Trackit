@@ -27,6 +27,11 @@ flowchart LR
 - **Columns are found by header name**, not position, because brokers change their exports (N1).
 - **Money taken back**, such as a reversed dividend, is reported as skipped for now instead of being counted with the wrong sign.
 - **XTB files don't name the account's currency**, so it comes from the account in TrackIt.
+- **XTB and Trading 212 files are in UTC.** Dates and times are saved in Polish time, because tax and exchange rates go by the Polish date.
+- **XTB currency conversions** between your EUR and USD accounts are saved as a withdrawal from one and a deposit to the other. Moves between subaccounts are skipped, because they stay inside the account.
+- **A PPK payment into two funds** has a second row with only the fund filled in. Each fund is saved as its own purchase, worth the value of its units.
+- **A Trading 212 export may cover only part of the history** (the one tested covers a year). Several files can be imported into one account, and they can overlap.
+- **Shares moved to another broker** are skipped with a reason for now. Trading 212 lists them as "Transfer out". XTB's "Cash Operations" sheet doesn't show them arriving, only its "Closed Positions" sheet does. Until this is built, Trading 212 still shows the shares and XTB reports missing purchases.
 - **An import that makes no progress for 10 minutes** is marked as failed. Importing the file again continues where it stopped (D9).
 - **Any import can be undone**, also after it finished.
 

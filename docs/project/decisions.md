@@ -37,6 +37,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 |---|---|---|
 | Existing data | None kept. New schema from scratch, with Flyway. | Decided |
 | Cost basis | FIFO lots for realised profit, average cost as a display figure | Decided |
+| Which purchase was sold | Use the purchase the broker says was sold, when its file does (XTB's Position ID). FIFO otherwise. | Proposed |
 | History | Rebuilt from the first trade | Decided |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
@@ -44,7 +45,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Done |
 | Rate for a trade | The last one published before the trade date. I believe Polish tax uses the same rule, but that isn't confirmed yet. | Proposed |
 
-**Why FIFO.** Polish capital gains tax uses first in, first out. Confirm the exact rules (per account, and which day's NBP rate applies) with an official source before showing any number as a tax figure.
+**Why FIFO.** Polish capital gains tax uses first in, first out when the purchase price of the sold shares can't be determined. XTB lets you choose which purchase to sell, and a real export showed sales of newer purchases while older ones stayed open. Confirm the exact rules (per account, and which day's NBP rate applies) with an official source before showing any number as a tax figure.
 
 **Broker APIs today.** Trading 212 has a beta API with order, dividend and cash history for Invest and Stocks ISA accounts. XTB shut its API down on 14 March 2025, so XTB stays file-based. Before using the Trading 212 API, check whether its terms allow apps like this and whether a key can be limited to reading.
 
