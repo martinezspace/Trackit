@@ -53,6 +53,10 @@ public class InvestmentTransaction {
     @Column(name = "type", nullable = false, length = 20)
     private TransactionType transactionType;
 
+    //The broker's ID of the purchase, also on sales from it. Null when the file doesn't say.
+    @Column(name = "position_id", length = 50)
+    private String positionId;
+
     //Nullable - only trades always have one
     @Column(name = "quantity", precision = 24, scale = 10)
     private BigDecimal quantity;

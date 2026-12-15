@@ -218,6 +218,67 @@ class LotCalculatorTest {
         assertThat(result.sales().get(1).getLot()).isNull();
     }
 
+    @Test
+    void calculate_sellsTheLotTheBrokerNames_whenAnOlderOneIsStillHeld() {
+        LotCalculator.Result result = calculate("EUR",
+                position("P1", trade(BUY, 1, "10", "1000", "EUR")),
+                position("P2", trade(BUY, 2, "10", "2000", "EUR")),
+                position("P2", trade(SELL, 3, "4", "1000", "EUR")));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("10", "6");
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("200");
+    }
+
+    @Test
+    void calculate_usesEveryPurchaseOfThePosition_oldestFirst() {
+        LotCalculator.Result result = calculate("EUR",
+                position("P1", trade(BUY, 1, "10", "1000", "EUR")),
+                position("P2", trade(BUY, 2, "1", "200", "EUR")),
+                position("P2", trade(BUY, 3, "1", "300", "EUR")),
+                position("P2", trade(SELL, 4, "2", "600", "EUR")));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("10", "0", "0");
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("100", "0");
+    }
+
+    @Test
+    void calculate_leavesOtherLotsAlone_whenTheNamedPurchaseIsUnknown() {
+        LotCalculator.Result result = calculate("EUR",
+                position("P1", trade(BUY, 1, "10", "1000", "EUR")),
+                position("MOVED", trade(SELL, 2, "4", "1000", "EUR")));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("10");
+        assertThat(result.sales()).hasSize(1);
+        assertThat(result.sales().get(0).getLot()).isNull();
+        assertThat(result.sales().get(0).getProfit()).isNull();
+    }
+
+    //XTB books 10.5 shares as 0.5 and 10, and can sell all of them under the ID of the first
+    @Test
+    void calculate_usesTheRestOfTheOrder_whenTheNamedPurchaseIsTooSmall() {
+        LotCalculator.Result result = calculate("EUR",
+                position("OLD", priced("90", trade(BUY, 1, "20", "1800", "EUR"))),
+                position("P1", priced("100", trade(BUY, 2, "0.5", "50", "EUR"))),
+                position("P2", priced("100", trade(BUY, 2, "10", "1000", "EUR"))),
+                position("OTHER", priced("101", trade(BUY, 2, "20", "2020", "EUR"))),
+                position("P1", priced("120", trade(SELL, 3, "0.5", "60", "EUR"))),
+                position("P1", priced("120", trade(SELL, 3, "10", "1200", "EUR"))));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("20", "0", "0", "20");
+        assertThat(result.sales()).allMatch(sale -> sale.getLot() != null);
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactlyInAnyOrder("10", "200");
+    }
+
+    private InvestmentTransaction priced(String price, InvestmentTransaction trade) {
+        trade.setPrice(new BigDecimal(price));
+        return trade;
+    }
+
+    private InvestmentTransaction position(String id, InvestmentTransaction trade) {
+        trade.setPositionId(id);
+        return trade;
+    }
+
     private void split(int day, String before, String after) {
         StockSplit split = new StockSplit();
         split.setSplitDate(LocalDate.of(2026, 1, day));

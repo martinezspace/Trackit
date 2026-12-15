@@ -18,8 +18,10 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-//First in, first out: every purchase opens a lot, every sale uses up the oldest lots first
+//Every purchase opens a lot. A sale uses up the lot the broker says was sold,
+//or the oldest ones (first in, first out) when the broker doesn't say.
 //Works on the trades of one instrument in one account
 class LotCalculator {
 
@@ -98,11 +100,12 @@ class LotCalculator {
     }
 
     private void sell(InvestmentTransaction trade) {
-        BigDecimal toSell = withoutSplitRounding(trade.getQuantity());
+        List<Lot> sellable = lotsFor(trade);
+        BigDecimal toSell = withoutSplitRounding(trade.getQuantity(), sellable);
         BigDecimal proceeds = amountIn(account.getCurrency(), trade);
         BigDecimal proceedsPln = amountIn(FxRates.PLN, trade);
 
-        for (Lot lot : lots) {
+        for (Lot lot : sellable) {
             if (toSell.signum() == 0) return;
             if (lot.getRemaining().signum() == 0) continue;
 
@@ -128,7 +131,7 @@ class LotCalculator {
             lot.setRemaining(lot.getRemaining().subtract(quantity));
         }
 
-        //Sold more than was ever bought: the purchase is missing, so its cost and profit stay unknown
+        //Sold more than was ever bought, or from a purchase that isn't known: the purchase is missing, so its cost and profit stay unknown
         if (toSell.signum() > 0) {
             LotSale sale = newSale(trade, toSell);
             sale.setProceeds(proceeds);
@@ -137,10 +140,39 @@ class LotCalculator {
         }
     }
 
+    //When the broker names the purchase, no other lot may be used, even if that purchase isn't known:
+    //it was probably moved here from another broker, and the other lots are still held
+    private List<Lot> lotsFor(InvestmentTransaction sale) {
+        if (sale.getPositionId() == null) return lots;
+        List<Lot> named = lots.stream().filter(lot -> isPosition(lot, sale.getPositionId())).toList();
+        if (named.isEmpty() || sale.getQuantity().subtract(remainingOf(named)).compareTo(SPLIT_ROUNDING) <= 0) {
+            return named;
+        }
+
+        //XTB can book one order as two purchases, whole shares and a fraction, and name only one when selling both
+        InvestmentTransaction order = named.get(0).getTransaction();
+        Stream<Lot> restOfOrder = lots.stream()
+                .filter(lot -> !isPosition(lot, sale.getPositionId()) && isSameOrder(lot.getTransaction(), order));
+        return Stream.concat(named.stream(), restOfOrder).toList();
+    }
+
+    private static boolean isPosition(Lot lot, String positionId) {
+        return positionId.equals(lot.getTransaction().getPositionId());
+    }
+
+    private static boolean isSameOrder(InvestmentTransaction a, InvestmentTransaction b) {
+        return a.getTransactionDate().equals(b.getTransactionDate())
+                && a.getPrice() != null && b.getPrice() != null && a.getPrice().compareTo(b.getPrice()) == 0;
+    }
+
+    private static BigDecimal remainingOf(List<Lot> lots) {
+        return lots.stream().map(Lot::getRemaining).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     //Selling everything after a split should leave neither a crumb nor a missing purchase
-    private BigDecimal withoutSplitRounding(BigDecimal quantity) {
+    private BigDecimal withoutSplitRounding(BigDecimal quantity, List<Lot> sellable) {
         if (!hadSplit) return quantity;
-        BigDecimal held = lots.stream().map(Lot::getRemaining).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal held = remainingOf(sellable);
         boolean sellsEverything = held.signum() > 0
                 && held.subtract(quantity).abs().compareTo(SPLIT_ROUNDING) <= 0;
         return sellsEverything ? held : quantity;

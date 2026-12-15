@@ -29,6 +29,9 @@ public class ParsedTransaction {
     //Null when the file doesn't say
     private final InstrumentType instrumentType;
 
+    //The broker's ID of the purchase, also on sales from it. Null when the file doesn't say.
+    private final String positionId;
+
     private final BigDecimal quantity;
     private final BigDecimal price;
     //Nullable - null means the file doesn't say

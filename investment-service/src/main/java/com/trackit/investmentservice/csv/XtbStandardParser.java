@@ -79,7 +79,8 @@ public class XtbStandardParser implements CsvParser {
             //Quantity and price are only in the comment
             Matcher comment = COMMENT_PATTERN.matcher(row.text("Comment"));
             if (!comment.find()) throw RowException.failed("The comment has no quantity and price");
-            transaction.quantity(new BigDecimal(comment.group(1)))
+            transaction.positionId(emptyToNull(row.text("Position ID")))
+                    .quantity(new BigDecimal(comment.group(1)))
                     .price(new BigDecimal(comment.group(2)))
                     .priceCurrency(currencyOf(ticker));
         }

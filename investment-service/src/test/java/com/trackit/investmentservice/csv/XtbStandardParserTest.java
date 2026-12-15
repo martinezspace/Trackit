@@ -56,6 +56,7 @@ class XtbStandardParserTest {
         header.createCell(5).setCellValue("ID");
         header.createCell(6).setCellValue("Comment");
         header.createCell(7).setCellValue("Product");
+        header.createCell(8).setCellValue("Position ID");
 
         // Data rows starting at row 5
         for (int i = 0; i < dataRows.length; i++) {
@@ -74,6 +75,7 @@ class XtbStandardParserTest {
             row.createCell(5).setCellValue((String) data[5]); // ID
             row.createCell(6).setCellValue((String) data[6]); // comment
             row.createCell(7).setCellValue("My Trades");
+            if (data.length > 7) row.createCell(8).setCellValue((String) data[7]);
         }
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -309,5 +311,17 @@ class XtbStandardParserTest {
         ParsedTransaction deposit = parser.parse(xlsx).getTransactions().get(0);
         assertThat(deposit.getTransactionDate()).isEqualTo("2026-01-01");
         assertThat(deposit.getTransactionTime()).isEqualTo("00:30:00");
+    }
+
+    @Test
+    void parse_readsWhichPurchaseWasSold() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Stock purchase", "AAPL.US", "Apple", "2026-03-18T14:46:46", -100.0, "B1", "OPEN BUY 1 @ 100", "777"},
+                {"Stock sell", "AAPL.US", "Apple", "2026-03-19T14:46:46", 110.0, "S1", "CLOSE BUY 1 @ 110", "777"},
+                {"Stock purchase", "AAPL.US", "Apple", "2026-03-20T14:46:46", -100.0, "B2", "OPEN BUY 1 @ 100"}
+        });
+
+        assertThat(parser.parse(xlsx).getTransactions()).extracting(ParsedTransaction::getPositionId)
+                .containsExactly("777", "777", null);
     }
 }

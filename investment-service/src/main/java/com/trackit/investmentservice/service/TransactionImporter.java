@@ -38,6 +38,7 @@ public class TransactionImporter {
         transaction.setTransactionType(parsed.getTransactionType());
         transaction.setTransactionDate(parsed.getTransactionDate());
         transaction.setTransactionTime(parsed.getTransactionTime());
+        transaction.setPositionId(parsed.getPositionId());
         transaction.setQuantity(parsed.getQuantity());
         transaction.setPrice(parsed.getPrice());
         transaction.setPriceCurrency(parsed.getPriceCurrency());
