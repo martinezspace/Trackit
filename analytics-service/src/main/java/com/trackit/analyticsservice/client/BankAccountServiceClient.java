@@ -1,6 +1,7 @@
 package com.trackit.analyticsservice.client;
 
 import com.trackit.analyticsservice.dto.client.bank.BankAccountDTO;
+import com.trackit.analyticsservice.dto.client.bank.DailyBalanceDTO;
 import com.trackit.analyticsservice.dto.client.bank.BankTransactionDTO;
 import com.trackit.analyticsservice.dto.client.bank.PagedResponseDTO;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,15 @@ public class BankAccountServiceClient {
     public List<BankAccountDTO> getBankAccounts(UUID userId) {
         return bankAccountRestClient.get()
                 .uri("/api/bank-accounts")
+                .header("X-User-Id", userId.toString())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
+    // Oldest first. Empty if the bank never gave a balance.
+    public List<DailyBalanceDTO> getDailyBalances(UUID accountId, UUID userId) {
+        return bankAccountRestClient.get()
+                .uri("/api/bank-accounts/{id}/daily-balances", accountId)
                 .header("X-User-Id", userId.toString())
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});

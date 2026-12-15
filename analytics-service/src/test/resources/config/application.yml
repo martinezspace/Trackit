@@ -7,8 +7,6 @@ spring:
     username: test
     password: test
   jpa:
-    hibernate:
-      ddl-auto: create-drop
     show-sql: false
   test:
     database:
@@ -17,5 +15,6 @@ spring:
 services:
   investment:
     base-url: http://localhost:1
+    internal-key: internal-service-key
   bank-account:
     base-url: http://localhost:1

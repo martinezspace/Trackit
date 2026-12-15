@@ -9,9 +9,10 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # Flyway creates the tables (db/migration), Hibernate only checks that the entities match
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
 
 server:
   port: 8082
@@ -19,6 +20,7 @@ server:
 services:
   investment:
     base-url: ${INVESTMENT_SERVICE_URL}
+    internal-key: ${INTERNAL_KEY}
   bank-account:
     base-url: ${BANK_ACCOUNT_SERVICE_URL}
 

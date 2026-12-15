@@ -13,5 +13,6 @@ spring:
 services:
   investment:
     base-url: ${INVESTMENT_SERVICE_URL:http://localhost:8080}
+    internal-key: ${INTERNAL_KEY:internal-service-key}
   bank-account:
     base-url: ${BANK_ACCOUNT_SERVICE_URL:http://localhost:8081}

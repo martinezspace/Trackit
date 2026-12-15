@@ -1,23 +1,24 @@
 package com.trackit.analyticsservice.controller;
 
-import com.trackit.analyticsservice.dto.response.NetWorthSnapshotResponseDTO;
+import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO;
 import com.trackit.analyticsservice.exception.ResourceNotFoundException;
-import com.trackit.analyticsservice.service.NetWorthSyncService;
-import org.junit.jupiter.api.BeforeEach;
+import com.trackit.analyticsservice.exception.SourceUnavailableException;
+import com.trackit.analyticsservice.service.DailyValueSyncService;
+import com.trackit.analyticsservice.service.NetWorthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import com.trackit.analyticsservice.exception.GlobalExceptionHandler;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,108 +26,78 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(NetWorthController.class)
-@Import(GlobalExceptionHandler.class)
 class NetWorthControllerTest {
+
+    private static final String URL = "/api/analytics/net-worth";
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private NetWorthSyncService service;
+    private NetWorthService netWorthService;
+    @MockitoBean
+    private DailyValueSyncService syncService;
 
-    private UUID userId;
-    private NetWorthSnapshotResponseDTO testDTO;
-
-    @BeforeEach
-    void setUp() {
-        userId = UUID.randomUUID();
-
-        testDTO = new NetWorthSnapshotResponseDTO();
-        testDTO.setId(UUID.randomUUID().toString());
-        testDTO.setUserId(userId.toString());
-        testDTO.setSnapshotDate("2024-03-01");
-        testDTO.setBankBalanceTotal("500.00");
-        testDTO.setInvestmentValueTotal("300.00");
-        testDTO.setNetWorth("800.00");
-        testDTO.setCurrency("EUR");
-    }
-
-    // GET /api/analytics/net-worth
+    private final UUID userId = UUID.randomUUID();
 
     @Test
-    void getAll_returns200WithList() throws Exception {
-        when(service.getAll(userId)).thenReturn(List.of(testDTO));
+    void getNetWorth_returnsWholeHistoryInPln_byDefault() throws Exception {
+        NetWorthResponseDTO.DayDTO day = new NetWorthResponseDTO.DayDTO();
+        day.setNetWorth("800.00");
+        NetWorthResponseDTO response = new NetWorthResponseDTO();
+        response.setCurrency("PLN");
+        response.setDays(List.of(day));
+        when(netWorthService.getNetWorth(userId, null, null, "PLN", null)).thenReturn(response);
 
-        mockMvc.perform(get("/api/analytics/net-worth")
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(get(URL).header("X-User-Id", userId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].netWorth").value("800.00"))
-                .andExpect(jsonPath("$[0].currency").value("EUR"));
+                .andExpect(jsonPath("$.currency").value("PLN"))
+                .andExpect(jsonPath("$.days[0].netWorth").value("800.00"));
     }
 
     @Test
-    void getAll_returns200WithEmptyList_whenNoSnapshots() throws Exception {
-        when(service.getAll(userId)).thenReturn(List.of());
+    void getNetWorth_passesFiltersOn() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/analytics/net-worth")
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isEmpty());
-    }
+        mockMvc.perform(get(URL).header("X-User-Id", userId).param("from", "2026-01-01").param("to", "2026-01-31")
+                        .param("currency", "EUR").param("accountIds", first + "," + second))
+                .andExpect(status().isOk());
 
-    // GET /api/analytics/net-worth/latest
-
-    @Test
-    void getLatest_returns200WithDTO() throws Exception {
-        when(service.getLatest(userId)).thenReturn(testDTO);
-
-        mockMvc.perform(get("/api/analytics/net-worth/latest")
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.netWorth").value("800.00"))
-                .andExpect(jsonPath("$.snapshotDate").value("2024-03-01"));
+        verify(netWorthService).getNetWorth(userId, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), "EUR",
+                Set.of(first, second));
     }
 
     @Test
-    void getLatest_returns404_whenNoSnapshotsExist() throws Exception {
-        when(service.getLatest(userId))
-                .thenThrow(new ResourceNotFoundException("No net worth snapshots found for user " + userId));
+    void getNetWorth_returns400_whenRequestIsWrong() throws Exception {
+        when(netWorthService.getNetWorth(any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalArgumentException("'from' must not be after 'to'"));
 
-        mockMvc.perform(get("/api/analytics/net-worth/latest")
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isNotFound());
-    }
-
-    // GET /api/analytics/net-worth/range
-
-    @Test
-    void getRange_returns200WithList() throws Exception {
-        when(service.getRange(eq(userId), any(), any())).thenReturn(List.of(testDTO));
-
-        mockMvc.perform(get("/api/analytics/net-worth/range")
-                        .header("X-User-Id", userId.toString())
-                        .param("from", "2024-01-01")
-                        .param("to", "2024-03-31"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].netWorth").value("800.00"));
+        mockMvc.perform(get(URL).header("X-User-Id", userId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("'from' must not be after 'to'"));
     }
 
     @Test
-    void getRange_returns400_whenFromParamMissing() throws Exception {
-        mockMvc.perform(get("/api/analytics/net-worth/range")
-                        .header("X-User-Id", userId.toString())
-                        .param("to", "2024-03-31"))
-                .andExpect(status().isBadRequest());
-    }
+    void getNetWorth_returns404_whenAccountIsNotFound() throws Exception {
+        when(netWorthService.getNetWorth(any(), any(), any(), any(), any()))
+                .thenThrow(new ResourceNotFoundException("Account not found"));
 
-    // POST /api/analytics/net-worth/sync
+        mockMvc.perform(get(URL).header("X-User-Id", userId)).andExpect(status().isNotFound());
+    }
 
     @Test
     void sync_returns204() throws Exception {
-        doNothing().when(service).sync(userId);
+        mockMvc.perform(post(URL + "/sync").header("X-User-Id", userId)).andExpect(status().isNoContent());
+        verify(syncService).sync(userId);
+    }
 
-        mockMvc.perform(post("/api/analytics/net-worth/sync")
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isNoContent());
+    @Test
+    void sync_returns502_whenAServiceIsDown() throws Exception {
+        doThrow(new SourceUnavailableException("Could not refresh: investments")).when(syncService).sync(userId);
+
+        mockMvc.perform(post(URL + "/sync").header("X-User-Id", userId))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("Could not refresh: investments"));
     }
 }

@@ -1,10 +1,12 @@
 package com.trackit.analyticsservice.client;
 
 import com.trackit.analyticsservice.dto.client.investment.DailyValueDTO;
+import com.trackit.analyticsservice.dto.client.investment.FxRateDTO;
 import com.trackit.analyticsservice.dto.client.investment.HoldingDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentAccountDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentTransactionDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -20,6 +22,9 @@ public class InvestmentServiceClient {
     // Field name matches bean name — Spring resolves the correct RestClient without @Qualifier
     private final RestClient investmentRestClient;
 
+    @Value("${services.investment.internal-key}")
+    private String internalKey;
+
     public List<InvestmentAccountDTO> getInvestmentAccounts(UUID userId) {
         return investmentRestClient.get()
                 .uri("/api/investment-accounts")
@@ -28,11 +33,20 @@ public class InvestmentServiceClient {
                 .body(new ParameterizedTypeReference<>() {});
     }
 
-    // Oldest first. Empty for an account without transactions since that day.
-    public List<DailyValueDTO> getDailyValues(UUID accountId, UUID userId, LocalDate from) {
+    // The whole history, oldest first. Empty for an account without transactions.
+    public List<DailyValueDTO> getDailyValues(UUID accountId, UUID userId) {
         return investmentRestClient.get()
-                .uri("/api/account-history?accountId={accountId}&from={from}", accountId, from)
+                .uri("/api/account-history?accountId={accountId}", accountId)
                 .header("X-User-Id", userId.toString())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
+    // Every NBP rate needed to convert amounts since this date
+    public List<FxRateDTO> getFxRates(LocalDate since) {
+        return investmentRestClient.get()
+                .uri("/api/fx-rates?since={since}", since)
+                .header("X-Internal-Key", internalKey)
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
     }
