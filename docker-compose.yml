@@ -15,6 +15,8 @@ services:
       - investment_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d investmentdb"]
+      # The first start creates the database, which can take a minute
+      start_period: 90s
       interval: 10s
       timeout: 5s
       retries: 5
@@ -32,6 +34,8 @@ services:
       - bank_account_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d bankaccountdb"]
+      # The first start creates the database, which can take a minute
+      start_period: 90s
       interval: 10s
       timeout: 5s
       retries: 5
@@ -49,6 +53,8 @@ services:
       - analytics_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d analyticsdb"]
+      # The first start creates the database, which can take a minute
+      start_period: 90s
       interval: 10s
       timeout: 5s
       retries: 5
@@ -64,6 +70,8 @@ services:
       - keycloak_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U keycloak -d keycloakdb"]
+      # The first start creates the database, which can take a minute
+      start_period: 90s
       interval: 10s
       timeout: 5s
       retries: 5
