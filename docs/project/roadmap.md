@@ -36,7 +36,7 @@ Two tracks that run side by side.
 - [x] Cancel finished imports, and recover stuck ones (D9)
 - [x] Try the parsers on real files from XTB, Trading 212 and PPK (15 December 2026)
 - [ ] Shares moved between brokers, keeping their purchase date and cost
-- [ ] Use the purchase XTB says was sold instead of FIFO (proposed, see [decisions](decisions.md))
+- [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
 - [ ] Confirm new instruments, and merge the same share from two brokers
 - [ ] Daily position history, rebuilt from the first trade (N5)
 

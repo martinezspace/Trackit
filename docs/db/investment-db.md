@@ -4,7 +4,7 @@ Target schema for [investment-service](../architecture/investment-service.md). I
 
 **Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales and share splits. Other tables and columns arrive in their own migration, with the feature that uses them. The old `portfolio_snapshots` table stays until daily history replaces it.
 
-Change the schema by adding a file with the next number, such as `V5__...sql`. Never edit a migration that has already run anywhere.
+Change the schema by adding a file with the next number, such as `V6__...sql`. Never edit a migration that has already run anywhere.
 
 **Conventions for all four databases**
 
@@ -54,6 +54,7 @@ transactions
   amount, currency          what actually moved on the account, always positive
   fee?                      included in amount, same currency
   tax?, tax_currency?       included in amount, often in the share's currency
+  position_id?              broker's ID of the purchase, also on sales from it
   external_id?              broker's ID, or one built from the row
   cancelled_at?
   unique (account_id, external_id) where cancelled_at is null

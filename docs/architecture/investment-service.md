@@ -57,7 +57,9 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) is two instruments u
 
 ## Profit
 
-- **Lots.** Each purchase opens a lot. A sale uses up the oldest lots first (FIFO), in trade date order.
+- **Lots.** Each purchase opens a lot. A sale uses up the lot the broker says was sold, if its file does (XTB's Position ID). Otherwise it uses the oldest lots first (FIFO), in trade date order.
+  - XTB can book one order as two purchases, whole shares and a fraction, and name only one of them when both are sold. The rest then comes from the purchase on the same day at the same price.
+  - If the named purchase isn't known, the sale counts as a missing purchase. Other lots are left alone, because they are still held.
 - **Realised profit** comes from the sold lots, in the account's currency and in PLN at NBP rates.
 - **Unrealised profit** compares today's value with the cost of open lots, both in the same currency.
 - **Average cost** is calculated from open lots, for display only.

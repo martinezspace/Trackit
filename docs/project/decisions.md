@@ -37,7 +37,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 |---|---|---|
 | Existing data | None kept. New schema from scratch, with Flyway. | Decided |
 | Cost basis | FIFO lots for realised profit, average cost as a display figure | Decided |
-| Which purchase was sold | Use the purchase the broker says was sold, when its file does (XTB's Position ID). FIFO otherwise. | Proposed |
+| Which purchase was sold | Use the purchase the broker says was sold, when its file does (XTB's Position ID). FIFO otherwise. | Decided |
 | History | Rebuilt from the first trade | Decided |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
