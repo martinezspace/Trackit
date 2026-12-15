@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.csv;
 
+import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.model.TransactionType;
 import lombok.Builder;
 import lombok.Getter;
@@ -16,6 +17,7 @@ public class ParsedTransaction {
     private final int rowNumber;
     private final String externalId;
     private final TransactionType transactionType;
+    //In Polish time, because tax and exchange rates go by the Polish date
     private final LocalDate transactionDate;
     //Nullable - not every file has a time
     private final LocalTime transactionTime;
@@ -24,6 +26,8 @@ public class ParsedTransaction {
     private final String isin;
     private final String ticker;
     private final String instrumentName;
+    //Null when the file doesn't say
+    private final InstrumentType instrumentType;
 
     private final BigDecimal quantity;
     private final BigDecimal price;

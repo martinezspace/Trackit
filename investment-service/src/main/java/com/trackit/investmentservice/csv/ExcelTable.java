@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -43,12 +44,18 @@ class ExcelTable {
     }
 
     void forEachRow(Consumer<TableRow> action) {
+        rows().forEach(action);
+    }
+
+    List<TableRow> rows() {
+        List<TableRow> rows = new ArrayList<>();
         for (int i = headerRow + 1; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
             if (row != null && !isEmpty(row)) {
-                action.accept(new TableRow(row));
+                rows.add(new TableRow(row));
             }
         }
+        return rows;
     }
 
     private static boolean isEmpty(Row row) {

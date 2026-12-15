@@ -15,10 +15,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoField;
+import java.time.temporal.TemporalAccessor;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,10 +29,12 @@ import java.util.regex.Pattern;
 @Component
 public class Trading212StandardParser implements CsvParser {
 
-    //Some exports have milliseconds
+    //Newer exports call it "Time (UTC)" and add +00:00. Some have milliseconds.
+    private static final List<String> TIME_COLUMNS = List.of("Time (UTC)", "Time");
     private static final DateTimeFormatter DATE_TIME_FORMAT = new DateTimeFormatterBuilder()
             .appendPattern("yyyy-MM-dd HH:mm:ss")
             .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
+            .appendPattern("[xxx]")
             .toFormatter();
 
     private static final List<String> FEE_COLUMNS = List.of(
@@ -46,7 +51,8 @@ public class Trading212StandardParser implements CsvParser {
                 .get();
 
         try (CSVParser csv = CSVParser.parse(withoutByteOrderMark(csvStream), format)) {
-            if (!csv.getHeaderNames().containsAll(List.of("Action", "Time"))) {
+            List<String> columns = csv.getHeaderNames();
+            if (!columns.contains("Action") || TIME_COLUMNS.stream().noneMatch(columns::contains)) {
                 throw new FileFormatException("This doesn't look like a Trading 212 export: "
                         + "it has no 'Action' and 'Time' columns");
             }
@@ -87,7 +93,7 @@ public class Trading212StandardParser implements CsvParser {
 
         String externalId = text(row, "ID");
         if (externalId.isEmpty()) {
-            externalId = file.buildId(text(row, "Action"), text(row, "Time"), text(row, "ISIN"),
+            externalId = file.buildId(text(row, "Action"), time, text(row, "ISIN"),
                     text(row, "Ticker"), ExcelTable.plain(total.amount()), total.currency());
         }
 
@@ -121,6 +127,8 @@ public class Trading212StandardParser implements CsvParser {
         //"Dividend (Ordinary)", "Dividend (Bonus)" and others
         if (name.startsWith("dividend")) return TransactionType.DIVIDEND;
         return switch (name) {
+            case "transfer out", "transfer in" ->
+                    throw RowException.skipped("Moving shares to another broker isn't supported yet");
             case "deposit" -> TransactionType.DEPOSIT;
             case "withdrawal" -> TransactionType.WITHDRAWAL;
             case "interest on cash", "lending interest" -> TransactionType.INTEREST;
@@ -167,8 +175,14 @@ public class Trading212StandardParser implements CsvParser {
     }
 
     private LocalDateTime dateTime(CSVRecord row) {
+        String text = TIME_COLUMNS.stream().map(column -> text(row, column))
+                .filter(value -> !value.isEmpty()).findFirst().orElse("");
         try {
-            return LocalDateTime.parse(text(row, "Time"), DATE_TIME_FORMAT);
+            TemporalAccessor time = DATE_TIME_FORMAT.parseBest(text, OffsetDateTime::from, LocalDateTime::from);
+            //Older exports are in UTC too, they just don't say so
+            return PolishTime.fromUtc(time instanceof OffsetDateTime withOffset
+                    ? withOffset.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime()
+                    : (LocalDateTime) time);
         } catch (DateTimeParseException e) {
             throw RowException.failed("'Time' isn't a date");
         }

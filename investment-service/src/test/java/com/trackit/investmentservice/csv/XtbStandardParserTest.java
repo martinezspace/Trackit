@@ -245,4 +245,69 @@ class XtbStandardParserTest {
         List<ParsedTransaction> result = parser.parse(xlsx).getTransactions();
         assertThat(result).isEmpty();
     }
+
+    //Layout of exports since 2026
+    @Test
+    void parse_readsQuantity_whenCommentNamesTheTicker() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Stock purchase", "AAPL.US", "Apple", "2026-03-18T14:46:46", -100.0, "B1", "OPEN BUY AAPL.US 0.5 @ 200.00"},
+                {"Stock purchase", "AAPL.US", "Apple", "2026-03-18T14:46:46", -200.0, "B2", "OPEN BUY AAPL.US 1/1.5 @ 200.00"},
+                {"Stock sell", "3CP.DE", "Xiaomi", "2026-03-18T14:46:46", 50.0, "S1", "CLOSE BUY 3CP.DE 10/12.5 @ 5.00"}
+        });
+
+        ParsedFile file = parser.parse(xlsx);
+
+        assertThat(file.getIssues()).isEmpty();
+        assertThat(file.getTransactions()).extracting(t -> t.getQuantity().toPlainString())
+                .containsExactly("0.5", "1", "10");
+        assertThat(file.getTransactions().get(2).getPrice()).isEqualByComparingTo("5");
+    }
+
+    @Test
+    void parse_readsInterestAndTaxes_underTheirNewNames() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Free-funds interest", "", "", "2026-01-01T10:00:00", 2.0, "I1", ""},
+                {"Free funds interest", "", "", "2026-01-01T10:00:00", 2.0, "I2", ""},
+                {"Free funds interest tax", "", "", "2026-01-01T10:00:00", -0.4, "T1", ""},
+                {"Tax IFTT", "SAN.ES", "Santander", "2026-01-01T10:00:00", -0.2, "T2", ""}
+        });
+
+        assertThat(parser.parse(xlsx).getTransactions()).extracting(ParsedTransaction::getTransactionType)
+                .containsExactly(TransactionType.INTEREST, TransactionType.INTEREST, TransactionType.TAX, TransactionType.TAX);
+    }
+
+    @Test
+    void parse_countsTransfersBetweenAccounts_asMoneyInOrOut() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Transfer", "", "", "2026-01-01T10:00:00", -500.0, "T1", "Currency conversion"},
+                {"Transfer", "", "", "2026-01-01T10:00:00", 540.0, "T2", "Currency conversion"}
+        });
+
+        assertThat(parser.parse(xlsx).getTransactions()).extracting(ParsedTransaction::getTransactionType)
+                .containsExactly(TransactionType.WITHDRAWAL, TransactionType.DEPOSIT);
+    }
+
+    @Test
+    void parse_explainsRowsThatChangeNothing() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Subaccount transfer", "", "", "2026-01-01T10:00:00", -500.0, "T1", ""},
+                {"Total", "", "", "2026-01-01T10:00:00", 540.0, "", ""}
+        });
+
+        assertThat(parser.parse(xlsx).getIssues()).containsExactly(
+                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "Moves inside the same account don't change it"),
+                new ParsedFile.RowIssue(7, IssueKind.SKIPPED, "The total isn't a transaction"));
+    }
+
+    //The file is in UTC. This one was on 1 January in Poland, in another tax year.
+    @Test
+    void parse_returnsPolishDateAndTime() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Deposit", "", "", "2025-12-31T23:30:00", 10.0, "D1", ""}
+        });
+
+        ParsedTransaction deposit = parser.parse(xlsx).getTransactions().get(0);
+        assertThat(deposit.getTransactionDate()).isEqualTo("2026-01-01");
+        assertThat(deposit.getTransactionTime()).isEqualTo("00:30:00");
+    }
 }

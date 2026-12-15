@@ -67,12 +67,12 @@ class NationaleNederlandenPpkParserTest {
             row.createCell(1).setCellValue(data[1]); // valuation date
             row.createCell(2).setCellValue(data[2]); // transaction type
             row.createCell(3).setCellValue(data[3]); // period
-            row.createCell(4).setCellValue(Double.parseDouble(data[4])); // amount
+            if (!data[4].isEmpty()) row.createCell(4).setCellValue(Double.parseDouble(data[4])); // amount
             row.createCell(5).setCellValue(0.0); // account value
             row.createCell(6).setCellValue(data[6]); // fund name
             row.createCell(7).setCellValue(Double.parseDouble(data[7])); // unit price
             row.createCell(8).setCellValue(Double.parseDouble(data[8])); // units
-            row.createCell(9).setCellValue(0.0); // unit value
+            row.createCell(9).setCellValue(data.length > 9 ? Double.parseDouble(data[9]) : 0.0); // unit value
             row.createCell(10).setCellValue(0.0); // tax
         }
 
@@ -228,5 +228,37 @@ class NationaleNederlandenPpkParserTest {
         assertThat(file.getTransactions()).isEmpty();
         assertThat(file.getIssues()).containsExactly(
                 new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "'Konwersja' isn't supported yet"));
+    }
+
+    @Test
+    void parse_returnsWelcomePayment() throws Exception {
+        InputStream xls = buildXls(new String[][] {{
+                "2026-03-27", "2026-03-31", "Wpłata powitalna od państwa", "", "250.00", "", FUND_NAME, "10.00", "25"
+        }});
+
+        assertThat(parser.parse(xls).getTransactions()).extracting(ParsedTransaction::getTransactionType)
+                .containsExactly(TransactionType.BUY);
+    }
+
+    //The first row has the payment's total, the next ones only their own fund
+    @Test
+    void parse_splitsPayment_whenItWentIntoTwoFunds() throws Exception {
+        InputStream xls = buildXls(new String[][] {
+                {"2026-03-27", "2026-03-31", "Wpłata podstawowa pracownika", "03-2026",
+                        "100.00", "", FUND_NAME, "16.00", "5", "80.00"},
+                {"", "", "", "", "", "", "Nasze Jutro 2060", "10.00", "2", "20.00"},
+                {"2026-02-27", "2026-02-28", "Wpłata podstawowa pracownika", "02-2026",
+                        "100.00", "", FUND_NAME, "16.00", "6.25", "99.99"}
+        });
+
+        ParsedFile file = parser.parse(xls);
+
+        assertThat(file.getIssues()).isEmpty();
+        assertThat(file.getTransactions()).extracting(t -> t.getAmount().intValueExact()).containsExactly(80, 20, 100);
+        ParsedTransaction secondFund = file.getTransactions().get(1);
+        assertThat(secondFund.getInstrumentName()).isEqualTo("Nasze Jutro 2060");
+        assertThat(secondFund.getTransactionDate()).isEqualTo("2026-03-27");
+        assertThat(secondFund.getTransactionType()).isEqualTo(TransactionType.BUY);
+        assertThat(file.getTransactions()).extracting(ParsedTransaction::getExternalId).doesNotHaveDuplicates();
     }
 }

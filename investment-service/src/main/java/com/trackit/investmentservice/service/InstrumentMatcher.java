@@ -50,9 +50,7 @@ public class InstrumentMatcher {
         Instrument instrument = new Instrument();
         instrument.setIsin(parsed.getIsin());
         instrument.setName(parsed.getInstrumentName() != null ? parsed.getInstrumentName() : parsed.getIsin());
-        //Only PPK funds come without a ticker
-        instrument.setInstrumentType(parsed.getTicker() == null && parsed.getIsin() == null
-                ? InstrumentType.FUND : InstrumentType.STOCK);
+        instrument.setInstrumentType(typeOf(parsed));
         instrument.setConfirmed(parsed.getIsin() != null);
         instrument.addListing(parsed.getTicker(), null, null);
         instrumentRepository.save(instrument);
@@ -66,6 +64,12 @@ public class InstrumentMatcher {
             aliasRepository.save(alias);
         }
         return instrument;
+    }
+
+    private InstrumentType typeOf(ParsedTransaction parsed) {
+        if (parsed.getInstrumentType() != null) return parsed.getInstrumentType();
+        //Only PPK funds come without a ticker
+        return parsed.getTicker() == null && parsed.getIsin() == null ? InstrumentType.FUND : InstrumentType.STOCK;
     }
 
     private void addListing(Instrument instrument, String ticker, String currency) {

@@ -261,4 +261,28 @@ class Trading212StandardParserTest {
                 .isInstanceOf(FileFormatException.class)
                 .hasMessageContaining("Trading 212");
     }
+
+    //Exports since 2026 name the time zone in the header and in every value
+    @Test
+    void parse_readsUtcColumn_inPolishTime() {
+        String csv = CSV_HEADER.replace(",Time,", ",Time (UTC),") +
+                "Deposit,2025-12-31 23:30:00+00:00,,,,,D1,,,,,,,10.00,EUR,,,,,,\n" +
+                "Deposit,2026-07-01 12:00:00.123+00:00,,,,,D2,,,,,,,10.00,EUR,,,,,,\n";
+
+        ParsedFile file = parser.parse(toStream(csv));
+
+        assertThat(file.getIssues()).isEmpty();
+        assertThat(file.getTransactions().get(0).getTransactionDate()).isEqualTo("2026-01-01");
+        assertThat(file.getTransactions().get(0).getTransactionTime()).isEqualTo("00:30:00");
+        assertThat(file.getTransactions().get(1).getTransactionTime()).isEqualTo("14:00:00.123");
+    }
+
+    @Test
+    void parse_explainsTransferredShares() {
+        String csv = CSV_HEADER +
+                "Transfer out,2026-03-02 12:00:00,IE00B5BMR087,SXR8,iShares Core S&P 500,,T1,5,500.00,EUR,1.0,0.00,PLN,10650.00,PLN,,,,,,\n";
+
+        assertThat(parser.parse(toStream(csv)).getIssues()).containsExactly(new ParsedFile.RowIssue(
+                2, IssueKind.SKIPPED, "Moving shares to another broker isn't supported yet"));
+    }
 }

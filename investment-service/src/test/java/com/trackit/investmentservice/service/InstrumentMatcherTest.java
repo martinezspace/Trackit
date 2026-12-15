@@ -49,6 +49,14 @@ class InstrumentMatcherTest {
     }
 
     @Test
+    void findOrCreate_usesTheTypeFromTheFile_whenThereIsOne() {
+        ParsedTransaction etf = row(TransactionType.BUY, null, "SXR8.DE", "S&P 500", "EUR").toBuilder()
+                .instrumentType(InstrumentType.ETF).build();
+
+        assertThat(matcher.findOrCreate(etf, XTB).getInstrumentType()).isEqualTo(InstrumentType.ETF);
+    }
+
+    @Test
     void findOrCreate_takesCurrencyFromTrade_notFromDividend() {
         Instrument instrument = matcher.findOrCreate(row(TransactionType.DIVIDEND, "IE00B3RBWM25", "VGWL", "FTSE", "USD"), T212);
         assertThat(instrument.getCurrency()).isNull();

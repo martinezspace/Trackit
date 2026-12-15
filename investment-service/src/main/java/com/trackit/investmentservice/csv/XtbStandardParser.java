@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.csv;
 
+import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.model.TransactionType;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -17,10 +18,10 @@ public class XtbStandardParser implements CsvParser {
 
     private static final String CASH_OPERATION_SHEET = "Cash Operations";
 
-    //Matches "OPEN BUY 0.284 @ 457.45" or "OPEN BUY 14/14.3522 @ 457.45"
+    //Matches "OPEN BUY 0.284 @ 457.45", "OPEN BUY 14/14.3522 @ 457.45" and "OPEN BUY META.US 14 @ 457.45"
     //The number before the slash is this row's part of the order
     private static final Pattern COMMENT_PATTERN = Pattern.compile(
-            "(?:OPEN|CLOSE)\\s+(?:BUY|SELL)\\s+([\\d.]+)(?:/[\\d.]+)?\\s+@\\s+([\\d.]+)");
+            "(?:OPEN|CLOSE)\\s+(?:BUY|SELL)\\s+(?:\\S+\\s+)?([\\d.]+)(?:/[\\d.]+)?\\s+@\\s+([\\d.]+)");
 
     @Override
     public ParsedFile parse(InputStream fileStream) {
@@ -41,9 +42,10 @@ public class XtbStandardParser implements CsvParser {
     }
 
     private ParsedTransaction parseRow(ExcelTable.TableRow row, ParsedFile file) {
-        TransactionType type = toType(row.text("Type"));
-        LocalDateTime time = row.dateTime("Time");
         BigDecimal amount = row.requiredDecimal("Amount");
+        TransactionType type = toType(row.text("Type"), amount);
+        LocalDateTime time = row.dateTime("Time");
+        LocalDateTime polishTime = PolishTime.fromUtc(time);
         String ticker = emptyToNull(row.text("Ticker"));
         String instrumentName = emptyToNull(row.text("Instrument"));
 
@@ -65,10 +67,11 @@ public class XtbStandardParser implements CsvParser {
         ParsedTransaction.ParsedTransactionBuilder transaction = ParsedTransaction.builder()
                 .externalId(externalId)
                 .transactionType(type)
-                .transactionDate(time.toLocalDate())
-                .transactionTime(time.toLocalTime())
+                .transactionDate(polishTime.toLocalDate())
+                .transactionTime(polishTime.toLocalTime())
                 .ticker(ticker)
                 .instrumentName(instrumentName != null ? instrumentName : ticker)
+                .instrumentType("ETF".equals(row.text("Category")) ? InstrumentType.ETF : null)
                 .amount(amount.abs());
 
         if (type == TransactionType.BUY || type == TransactionType.SELL) {
@@ -83,16 +86,22 @@ public class XtbStandardParser implements CsvParser {
         return transaction.build();
     }
 
-    private TransactionType toType(String type) {
-        return switch (type.toLowerCase()) {
+    private TransactionType toType(String type, BigDecimal amount) {
+        //"Free-funds interest" became "Free funds interest"
+        return switch (type.toLowerCase().replace('-', ' ')) {
             case "stock purchase" -> TransactionType.BUY;
             case "stock sell" -> TransactionType.SELL;
             case "dividend" -> TransactionType.DIVIDEND;
             case "deposit" -> TransactionType.DEPOSIT;
             case "withdrawal" -> TransactionType.WITHDRAWAL;
-            case "withholding tax", "free-funds interest tax" -> TransactionType.TAX;
-            case "free-funds interest" -> TransactionType.INTEREST;
+            case "withholding tax", "free funds interest tax", "tax iftt" -> TransactionType.TAX;
+            case "free funds interest" -> TransactionType.INTEREST;
             case "stamp duty", "sec fee", "commission" -> TransactionType.FEE;
+            //To or from your account in another currency
+            case "transfer" -> amount.signum() < 0 ? TransactionType.WITHDRAWAL : TransactionType.DEPOSIT;
+            case "subaccount transfer" ->
+                    throw RowException.skipped("Moves inside the same account don't change it");
+            case "total" -> throw RowException.skipped("The total isn't a transaction");
             default -> throw RowException.skipped("'" + type + "' isn't supported yet");
         };
     }
