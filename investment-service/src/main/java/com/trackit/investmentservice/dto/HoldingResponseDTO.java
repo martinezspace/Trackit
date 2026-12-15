@@ -15,7 +15,7 @@ public class HoldingResponseDTO {
     private String instrumentTicker;
     private String isin;
     private String instrumentType;
-    private String country;     //Null until someone fills it in, imports don't know it
+    private String country;     //Null when unknown
 
     private String quantity;
     //More was sold than TrackIt knows was bought, so older transactions are missing. Usually 0.

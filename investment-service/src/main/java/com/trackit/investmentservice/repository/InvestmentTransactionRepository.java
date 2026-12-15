@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,11 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     //All transactions from a specific batch
     //Used when cancelling a batch - mark all its transactions as cancelled
     List<InvestmentTransaction> findByBatch_Id(UUID batchId);
+
+    //For merged instruments. Cancelled ones too, so that an undone merge leaves nothing behind.
+    List<InvestmentTransaction> findByAccount_IdAndInstrument_IdIn(UUID accountId, Collection<UUID> instrumentIds);
+
+    List<InvestmentTransaction> findByAccount_UserIdAndOriginalInstrument_Id(UUID userId, UUID instrumentId);
 
     //The oldest transaction decides how far back exchange rates are needed
     @Query("""

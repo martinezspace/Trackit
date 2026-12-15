@@ -21,8 +21,8 @@ public class HoldingMapper {
         response.setInstrumentName(instrument.getName());
         response.setInstrumentTicker(instrument.getTicker());
         response.setIsin(instrument.getIsin());
-        response.setInstrumentType(instrument.getInstrumentType().name());
-        response.setCountry(instrument.getCountry());
+        response.setInstrumentType(holding.details().type().name());
+        response.setCountry(holding.details().country());
 
         response.setQuantity(quantity(holding.quantity()));
         response.setMissingQuantity(quantity(holding.missingQuantity()));

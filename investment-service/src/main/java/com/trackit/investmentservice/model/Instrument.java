@@ -47,7 +47,8 @@ public class Instrument {
     @Column(name = "country", length = 2)
     private String country;
 
-    //False when it was created from a broker's name alone, until the user confirms what it is
+    //False when it was created from a broker's name alone, without an ISIN.
+    //What the user says about it is in UserInstrument.
     @Column(name = "is_confirmed", nullable = false)
     private boolean confirmed;
 

@@ -42,6 +42,11 @@ public class InvestmentTransaction {
     @JoinColumn(name = "instrument_id")
     private Instrument instrument;
 
+    //What the file said, when the user merged that instrument into another one. Null otherwise.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_instrument_id")
+    private Instrument originalInstrument;
+
     //Brokers own trans ID, or one built from the row - used for deduplication during import
     //Nullable - manual entries won't have external id
     @Size(max = 255)
@@ -114,6 +119,16 @@ public class InvestmentTransaction {
 
     public boolean isCancelled() {
         return cancelledAt != null;
+    }
+
+    public void moveTo(Instrument other) {
+        if (originalInstrument == null) originalInstrument = instrument;
+        instrument = other;
+    }
+
+    public void moveBack() {
+        instrument = originalInstrument;
+        originalInstrument = null;
     }
 
     public boolean isTrade() {

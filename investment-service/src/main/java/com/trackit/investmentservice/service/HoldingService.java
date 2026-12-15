@@ -7,6 +7,7 @@ import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.mapper.HoldingMapper;
 import com.trackit.investmentservice.model.Holding;
 import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.InstrumentDetails;
 import com.trackit.investmentservice.model.InstrumentPrice;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
@@ -14,12 +15,14 @@ import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.PriceHistory;
 import com.trackit.investmentservice.model.StockSplit;
+import com.trackit.investmentservice.model.UserInstrument;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.LotRepository;
 import com.trackit.investmentservice.repository.LotSaleRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
 import com.trackit.investmentservice.repository.StockSplitRepository;
+import com.trackit.investmentservice.repository.UserInstrumentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +52,7 @@ public class HoldingService {
     private final LotSaleRepository lotSaleRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final StockSplitRepository stockSplitRepository;
+    private final UserInstrumentRepository userInstrumentRepository;
     private final FxRateService fxRateService;
     private final HoldingMapper holdingMapper;
 
@@ -81,6 +85,7 @@ public class HoldingService {
         InvestmentAccount account = investmentAccountRepository.findAndLockById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account Not Found: " + accountId));
 
+        applyMerges(account);
         List<InvestmentTransaction> trades = findTrades(accountId);
 
         FxRates rates = loadRates(account, trades.stream().map(InvestmentTransaction::getCurrency));
@@ -100,6 +105,16 @@ public class HoldingService {
 
     //Helpers
 
+    //Imports save what the file says, so new transactions of a merged instrument still have to be moved
+    private void applyMerges(InvestmentAccount account) {
+        Map<UUID, Instrument> merges = userInstrumentRepository.findByUserIdAndMergedIntoIsNotNull(account.getUserId())
+                .stream()
+                .collect(Collectors.toMap(choice -> choice.getInstrument().getId(), UserInstrument::getMergedInto));
+        if (merges.isEmpty()) return;
+        transactionRepository.findByAccount_IdAndInstrument_IdIn(account.getId(), merges.keySet())
+                .forEach(transaction -> transaction.moveTo(merges.get(transaction.getInstrument().getId())));
+    }
+
     private List<Holding> calculateHoldings(InvestmentAccount account) {
         Map<Instrument, List<Lot>> lots = byInstrument(
                 lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.getId()), Lot::getInstrument);
@@ -113,22 +128,26 @@ public class HoldingService {
         Map<Instrument, InstrumentPrice> prices = findLatestPrices(account, instruments);
         FxRates rates = loadRates(account, prices.values().stream().map(InstrumentPrice::currency));
 
+        Map<UUID, UserInstrument> choices = userInstrumentRepository.findByUserId(account.getUserId()).stream()
+                .collect(Collectors.toMap(choice -> choice.getInstrument().getId(), Function.identity()));
+
         return instruments.stream()
                 .sorted(Comparator.comparing(Instrument::getName))
                 .map(instrument -> toHolding(account, instrument,
+                        InstrumentDetails.of(instrument, choices.get(instrument.getId())),
                         lots.getOrDefault(instrument, List.of()),
                         sales.getOrDefault(instrument, List.of()),
                         prices.get(instrument), rates))
                 .toList();
     }
 
-    private Holding toHolding(InvestmentAccount account, Instrument instrument, List<Lot> lots, List<LotSale> sales,
-                              InstrumentPrice price, FxRates rates) {
+    private Holding toHolding(InvestmentAccount account, Instrument instrument, InstrumentDetails details,
+                              List<Lot> lots, List<LotSale> sales, InstrumentPrice price, FxRates rates) {
         BigDecimal quantity = sum(lots, Lot::getRemaining);
         List<LotSale> knownSales = sales.stream().filter(sale -> sale.getLot() != null).toList();
         List<LotSale> unknownSales = sales.stream().filter(sale -> sale.getLot() == null).toList();
 
-        return new Holding(account.getId(), instrument, quantity, sum(unknownSales, LotSale::getQuantity),
+        return new Holding(account.getId(), instrument, details, quantity, sum(unknownSales, LotSale::getQuantity),
                 price,
                 new Holding.Amounts(account.getCurrency(), sum(lots, Lot::getRemainingCost),
                         valueIn(account.getCurrency(), quantity, price, rates), sum(knownSales, LotSale::getProfit)),

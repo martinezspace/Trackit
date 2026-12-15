@@ -9,6 +9,7 @@ import java.util.UUID;
 public record Holding(
         UUID accountId,
         Instrument instrument,
+        InstrumentDetails details,
         BigDecimal quantity,
         //Sold without a known purchase, so the import doesn't reach back far enough
         BigDecimal missingQuantity,
