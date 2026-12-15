@@ -89,6 +89,25 @@ class InstrumentMatcherTest {
         assertThat(other).isNotSameAs(first);
     }
 
+    @Test
+    void findOrCreate_guessesTheCountry_onlyWhenTheFileSaysSomething() {
+        assertThat(country("US0378331005", "AAPL", null)).isEqualTo("US");
+        assertThat(country(null, "CDR.PL", null)).isEqualTo("PL");
+        assertThat(country(null, "VOD.UK", null)).isEqualTo("GB");
+
+        //Where a fund is registered or traded isn't where its money is
+        assertThat(country("IE00B5BMR087", "SXR8", null)).isNull();
+        assertThat(country(null, "SXR8.DE", InstrumentType.ETF)).isNull();
+        assertThat(country(null, null, null)).isNull();
+        assertThat(country("XS0000000001", "BOND", null)).isNull();
+        assertThat(country(null, "ABC", null)).isNull();
+    }
+
+    private String country(String isin, String ticker, InstrumentType type) {
+        return matcher.findOrCreate(row(TransactionType.BUY, isin, ticker, "Name of " + isin + ticker, "EUR").toBuilder()
+                .instrumentType(type).build(), XTB).getCountry();
+    }
+
     private ParsedTransaction row(TransactionType type, String isin, String ticker, String name, String priceCurrency) {
         return ParsedTransaction.builder()
                 .transactionType(type).isin(isin).ticker(ticker).instrumentName(name).priceCurrency(priceCurrency)
