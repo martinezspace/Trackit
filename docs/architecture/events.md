@@ -39,7 +39,7 @@ The trade prompt needs no event: the web app asks Investments for recent trades 
 - **Failures go to a dead-letter queue** after a few attempts, which triggers an alert.
 - **Only add fields.** A breaking change gets a new `version`.
 
-`analytics-service` already has an unused `EventInbox` entity for this. It stores IDs of handled events in the new schema.
+Each receiver stores the IDs of handled events in a `processed_events` table.
 
 ## Price requests
 

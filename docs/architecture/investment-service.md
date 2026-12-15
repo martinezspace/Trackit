@@ -79,6 +79,7 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) is two instruments u
 - Without a market price, the account's own last trade price counts until there is a newer one.
 - A day without any price, or without a rate, has no value instead of a wrong one.
 - Foreign prices are converted with the rate of that day.
+- The history of a closed account ends on the day it was closed.
 - **Cash** is the sum of everything that moved on the account. A broker account can't go below zero, so if it does, older transactions are missing and cash is unknown on every day. A PPK payment counts as a deposit and a purchase in one, because its file has no deposits.
 
 Checked with real files in December 2026: the cash equals XTB's own total in both accounts, and the PPK value equals the one in the file on every payment day for which both fund prices are known.
@@ -109,6 +110,10 @@ Providers sit behind a `MarketDataProvider` interface. The order for a price is:
 - A trade uses the last rate published **before** the trade date. Today's value uses the newest rate.
 - Two foreign currencies are converted through PLN.
 - If NBP can't be reached, imports still work. The amounts that need a rate stay empty and are filled in automatically later.
+
+## Exchange rates
+
+This service keeps the NBP rates for everyone. Analytics copies them through `GET /api/fx-rates?since=`, which needs the internal key and loads older rates from NBP first when they are missing.
 
 ## Manual assets
 

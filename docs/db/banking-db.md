@@ -74,7 +74,7 @@ import_batches, import_issues, import_mappings
 ## Notes
 
 - **System categories** use `name_key` and are translated in the web app. User categories use `name`.
-- **Balances for past days** are worked out backwards from the latest known balance and the transactions. A statement file without a balance needs one value from the user.
+- **Balances for past days** are worked out backwards from the latest known balance and the transactions. Today that happens on request, so `daily_balances` may only be needed for balances the bank or the user gave. A statement file without a balance needs one value from the user.
 - **Paging** sorts by `booked_on`, then `id`, so rows can't move between pages (D6).
 - **Filters** are added to the query only when used, instead of `:from IS NULL OR ...`, which Postgres rejects (D1).
 - **Foreign categories** are blocked by checking that a category is either a system one or the user's own (S3).

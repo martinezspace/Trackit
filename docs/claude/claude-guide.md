@@ -59,7 +59,7 @@ There is no linter. Swagger UI is at `/swagger-ui.html` on each running service.
 
 No service authenticates users. Each takes the user from an `X-User-Id` UUID header, which the planned API gateway is meant to supply. Keycloak is in `docker-compose.yml` but nothing uses it yet. Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
 
-Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, creating instruments, changing splits and price history) instead check `X-Internal-Key` against `internal.key` inside the controller method.
+Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, `GET /api/fx-rates`, creating instruments, changing splits and price history) instead check `X-Internal-Key` against `internal.key` inside the controller method.
 
 `user_id` and other cross-service IDs are plain UUID columns with no foreign keys; each service has its own database.
 
@@ -84,28 +84,33 @@ To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows
 
 `TinkController.connect` creates or reuses a Tink user and returns a Tink Link URL whose `state` is our connection ID. The callback activates the connection and runs the first sync. `TinkSyncService` also syncs all active connections on a schedule, re-fetching one day of overlap, and relies on account and transaction creation being idempotent on external IDs. Every run is recorded in `SyncLog`; failures are logged there, not thrown.
 
+Banks only give today's balance. `BalanceHistoryService` works out earlier ones backwards from it on request, using imported transactions only.
+
 Only the system-wide client token is stored (a single row in `tink_tokens`). User tokens are obtained per sync and never persisted.
 
 Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`) carrying the sign. New transactions are categorised by the user's `TransactionRule`s in priority order, first match wins. Imported transactions cannot be deleted, only manual ones.
 
 ### Analytics
 
-Each metric is a vertical slice: entity → repository → response DTO → mapper → `*SyncService` → controller under `/api/analytics/...`. `sync` pulls from the other services through `client/*ServiceClient` and stores a precomputed summary; GET endpoints only read those summaries. Syncs currently run only through the `POST .../sync` endpoints, with no scheduled jobs yet. Re-syncing overwrites the same period, but category spending keeps rows for categories that no longer have transactions (N10). Asset allocation deletes and replaces all the user's rows.
+**Net worth** is built on `daily_values`: `DailyValueSyncService` copies the whole history of every account (`/api/account-history`, `/api/bank-accounts/{id}/daily-balances`) and the exchange rates, and `NetWorthService` adds them up on request in any currency. These tables use plain SQL in `AccountValueRepository` and `FxRateRepository`, not JPA entities.
+- A source that can't be reached keeps its earlier values, and the sync answers 502 after saving the rest.
+- A null value is unknown and makes the day's total null. Never replace it with 0.
+- An open account keeps its last value on later days. A closed one stops counting after its last day.
+
+**The other metrics** still have the old design. Each is a vertical slice: entity → repository → response DTO → mapper → `*SyncService` → controller under `/api/analytics/...`. `sync` pulls from the other services through `client/*ServiceClient` and stores a precomputed summary; GET endpoints only read those summaries. Syncs currently run only through the `POST .../sync` endpoints, with no scheduled jobs yet. Re-syncing overwrites the same period, but category spending keeps rows for categories that no longer have transactions (N10). Asset allocation deletes and replaces all the user's rows.
 
 `dto/client/**` mirrors the response DTOs of the other services by hand, so update it when those change.
 
 Current gaps:
-- Net worth only exists for days on which the sync ran, and an outage is still saved as 0 (N6). `investment-service` can give every past day through `/api/account-history`.
-- Analytics has no currency conversion; amounts from accounts in different currencies are summed as they are. `investment-service` does convert.
-- `EventInbox` is an unused placeholder for future event-driven ingestion.
+- Cashflow, category spending and allocation sum amounts in different currencies as they are (N8). Only net worth converts.
 
 ### Planned vs. built
 
-The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. `investment-service` has Flyway migrations in `src/main/resources/db/migration`, and Hibernate only validates against them: add a new file, never edit one that has been committed. The other two still use Hibernate `ddl-auto: update`.
+The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, and Hibernate only validates against them: add a new file, never edit one that has been committed. `bank-account-service` still uses Hibernate `ddl-auto: update`.
 
 ## Conventions
 
 - Response DTOs expose IDs, decimals and dates as **strings** (`toPlainString()` for `BigDecimal`). Mappers are handwritten `@Component`s, not MapStruct.
-- Throw `ResourceNotFoundException` for 404. Other mappings differ by service, so check its `GlobalExceptionHandler`: for a 400, `bank-account-service` handles only `IllegalArgumentException` (`IllegalStateException` becomes a 500), `analytics-service` only `IllegalStateException`, and `investment-service` both. `bank-account-service` returns `ProblemDetail` bodies; the other two return `{"error": ...}`.
+- Throw `ResourceNotFoundException` for 404. Other mappings differ by service, so check its `GlobalExceptionHandler`: for a 400, `bank-account-service` handles only `IllegalArgumentException` (`IllegalStateException` becomes a 500), the other two both. `bank-account-service` returns `ProblemDetail` bodies; the other two return `{"error": ...}`.
 - Service tests use `@Mock`/`@InjectMocks` with `MockitoAnnotations.openMocks(this)`, controller tests `@WebMvcTest` with `@MockitoBean`, repository tests `@DataJpaTest`. All tests of a module share one Postgres, so a test that really saves instead of rolling back needs its own database name in the `jdbc:tc:` URL, as in `ImportFlowTest`. Names follow `method_expectedResult_whenCondition`.
 - Commit subjects look like `feat (analytics-service): add CashflowController`, with one small commit per layer and tests committed separately.

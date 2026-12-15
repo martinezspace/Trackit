@@ -46,7 +46,8 @@ Two tracks that run side by side.
 - [ ] Seed the system categories
 
 **Analytics**
-- [ ] New schema built on daily values ([analytics-db](../db/analytics-db.md)), without storing failures as 0 (N6, N8, N10)
+- [x] Net worth for every past day, built on daily values ([analytics-db](../db/analytics-db.md)), without storing failures as 0 (N6)
+- [ ] Monthly summaries and allocation in the new schema, with currencies kept apart (N8, N10)
 
 **Login and routes**
 - [ ] Cognito development pool with Google and email

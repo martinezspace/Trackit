@@ -28,6 +28,13 @@ The core is one table: **the value of each account on each day**, in its own cur
 - any date range
 - any display currency
 
+`GET /api/analytics/net-worth` gives this for a date range, a display currency (PLN by default) and the chosen accounts. For each account it also returns the first and last day with a value. The web app needs both:
+
+- **First day:** a bank account only starts where its transactions start, so net worth jumps on that day without anything being earned.
+- **Last day:** shows which accounts are out of date.
+
+If the value of one account is unknown, so is the total. Leaving that account out gives the rest.
+
 ## Metrics
 
 | Metric | How it's calculated |

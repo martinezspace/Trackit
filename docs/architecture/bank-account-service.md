@@ -42,6 +42,15 @@ A scheduled job fetches new transactions for each active connection, a few times
 
 Banks limit how often data can be fetched while the user isn't present, so check the limits before setting the schedule.
 
+## Past balances
+
+Banks only give the balance of today. `GET /api/bank-accounts/{id}/daily-balances` works out earlier ones backwards from it, using the imported transactions. Nothing is stored.
+
+- It starts at the first imported transaction. The first sync goes back 90 days, so that's usually all there is.
+- It ends on the day the bank gave the balance.
+- Transactions typed in by hand are ignored, because the bank's balance doesn't include them.
+- It stops at a transaction in another currency, because its effect on the balance isn't known.
+
 ## Categories
 
 1. **The user's own choice** always wins and is never overwritten.
