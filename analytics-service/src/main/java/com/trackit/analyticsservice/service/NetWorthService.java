@@ -1,24 +1,20 @@
 package com.trackit.analyticsservice.service;
 
 import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO;
-import com.trackit.analyticsservice.exception.ResourceNotFoundException;
 import com.trackit.analyticsservice.model.Account;
 import com.trackit.analyticsservice.model.AccountSource;
+import com.trackit.analyticsservice.model.AccountSummary;
 import com.trackit.analyticsservice.model.DailyValue;
 import com.trackit.analyticsservice.model.FxRates;
-import com.trackit.analyticsservice.repository.AccountValueRepository;
-import com.trackit.analyticsservice.repository.FxRateRepository;
+import com.trackit.analyticsservice.repository.DailyValueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Currency;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,8 +27,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class NetWorthService {
 
-    private final AccountValueRepository accountValueRepository;
-    private final FxRateRepository fxRateRepository;
+    private final AccountSelector accountSelector;
+    private final DailyValueRepository dailyValueRepository;
+    private final RateLoader rateLoader;
 
     private record History(Account account, TreeMap<LocalDate, BigDecimal> values) {
 
@@ -51,43 +48,25 @@ public class NetWorthService {
         if (from != null && to != null && from.isAfter(to)) {
             throw new IllegalArgumentException("'from' must not be after 'to'");
         }
-        requireCurrency(currency);
-
-        List<History> histories = loadHistories(userId, accountIds);
-        Set<String> currencies = new HashSet<>(Set.of(currency));
-        histories.forEach(history -> currencies.add(history.account().currency()));
-        FxRates rates = fxRateRepository.load(currencies);
+        List<AccountSummary> accounts = accountSelector.select(userId, accountIds);
+        FxRates rates = rateLoader.load(currency, accounts.stream().map(summary -> summary.account().currency()));
 
         NetWorthResponseDTO response = new NetWorthResponseDTO();
         response.setCurrency(currency);
-        response.setAccounts(histories.stream().map(NetWorthService::toAccountDTO).toList());
-        response.setDays(calculateDays(histories, from, to, currency, rates));
+        response.setAccounts(AccountSelector.toResponseDTOs(accounts));
+        response.setDays(calculateDays(loadHistories(accounts), from, to, currency, rates));
         return response;
     }
 
-    private static void requireCurrency(String currency) {
-        try {
-            Currency.getInstance(currency);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Unknown currency, use a code such as PLN");
-        }
-    }
-
-    private List<History> loadHistories(UUID userId, Set<UUID> accountIds) {
-        boolean all = accountIds == null || accountIds.isEmpty();
-        List<Account> accounts = accountValueRepository.findAccounts(userId).stream()
-                .filter(account -> all || accountIds.contains(account.id()))
-                .toList();
-        if (!all && accounts.size() < accountIds.size()) {
-            throw new ResourceNotFoundException("Account not found");
-        }
-
+    private List<History> loadHistories(List<AccountSummary> accounts) {
         Map<UUID, TreeMap<LocalDate, BigDecimal>> values = accounts.stream()
-                .collect(Collectors.toMap(Account::id, account -> new TreeMap<>()));
-        for (DailyValue value : accountValueRepository.findValues(userId)) {
-            if (values.containsKey(value.accountId())) values.get(value.accountId()).put(value.date(), value.value());
+                .collect(Collectors.toMap(summary -> summary.account().id(), summary -> new TreeMap<>()));
+        for (DailyValue value : dailyValueRepository.find(values.keySet())) {
+            values.get(value.accountId()).put(value.date(), value.value());
         }
-        return accounts.stream().map(account -> new History(account, values.get(account.id()))).toList();
+        return accounts.stream()
+                .map(summary -> new History(summary.account(), values.get(summary.account().id())))
+                .toList();
     }
 
     private List<NetWorthResponseDTO.DayDTO> calculateDays(
@@ -108,9 +87,9 @@ public class NetWorthService {
 
             NetWorthResponseDTO.DayDTO day = new NetWorthResponseDTO.DayDTO();
             day.setDate(date.toString());
-            day.setInvestments(text(investments));
-            day.setBank(text(bank));
-            day.setNetWorth(investments == null || bank == null ? null : text(investments.add(bank)));
+            day.setInvestments(Total.text(investments));
+            day.setBank(Total.text(bank));
+            day.setNetWorth(investments == null || bank == null ? null : Total.text(investments.add(bank)));
             days.add(day);
         }
         return days;
@@ -119,37 +98,12 @@ public class NetWorthService {
     // Null when one of the values or rates is unknown
     private static BigDecimal sum(List<History> histories, AccountSource source, LocalDate date, String currency,
                                   FxRates rates) {
-        BigDecimal sum = BigDecimal.ZERO;
+        Total total = new Total();
         for (History history : histories) {
             if (history.account().source() != source || !history.countsOn(date)) continue;
             BigDecimal value = history.values().floorEntry(date).getValue();
-            BigDecimal converted = value == null ? null
-                    : rates.convert(value, history.account().currency(), currency, date);
-            if (converted == null) return null;
-            sum = sum.add(converted);
+            total.add(value == null ? null : rates.convert(value, history.account().currency(), currency, date));
         }
-        return sum.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private static NetWorthResponseDTO.AccountDTO toAccountDTO(History history) {
-        Account account = history.account();
-        TreeMap<LocalDate, BigDecimal> values = history.values();
-        NetWorthResponseDTO.AccountDTO response = new NetWorthResponseDTO.AccountDTO();
-        response.setId(account.id().toString());
-        response.setName(account.name());
-        response.setSource(account.source().name());
-        response.setType(account.type());
-        response.setCurrency(account.currency());
-        response.setClosed(account.closed());
-        if (!values.isEmpty()) {
-            response.setFirstDate(values.firstKey().toString());
-            response.setLastDate(values.lastKey().toString());
-            response.setLatestValue(text(values.lastEntry().getValue()));
-        }
-        return response;
-    }
-
-    private static String text(BigDecimal amount) {
-        return amount == null ? null : amount.toPlainString();
+        return total.rounded();
     }
 }

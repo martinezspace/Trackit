@@ -6,8 +6,6 @@ spring:
     url: jdbc:tc:postgresql:16-alpine:///trackit?TC_TMPFS=/var/lib/postgresql/data:rw
     username: test
     password: test
-  jpa:
-    show-sql: false
   test:
     database:
       replace: none

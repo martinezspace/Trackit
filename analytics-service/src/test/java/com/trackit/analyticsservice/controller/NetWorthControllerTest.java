@@ -2,8 +2,6 @@ package com.trackit.analyticsservice.controller;
 
 import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO;
 import com.trackit.analyticsservice.exception.ResourceNotFoundException;
-import com.trackit.analyticsservice.exception.SourceUnavailableException;
-import com.trackit.analyticsservice.service.DailyValueSyncService;
 import com.trackit.analyticsservice.service.NetWorthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +15,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,8 +31,6 @@ class NetWorthControllerTest {
 
     @MockitoBean
     private NetWorthService netWorthService;
-    @MockitoBean
-    private DailyValueSyncService syncService;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -84,20 +78,5 @@ class NetWorthControllerTest {
                 .thenThrow(new ResourceNotFoundException("Account not found"));
 
         mockMvc.perform(get(URL).header("X-User-Id", userId)).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void sync_returns204() throws Exception {
-        mockMvc.perform(post(URL + "/sync").header("X-User-Id", userId)).andExpect(status().isNoContent());
-        verify(syncService).sync(userId);
-    }
-
-    @Test
-    void sync_returns502_whenAServiceIsDown() throws Exception {
-        doThrow(new SourceUnavailableException("Could not refresh: investments")).when(syncService).sync(userId);
-
-        mockMvc.perform(post(URL + "/sync").header("X-User-Id", userId))
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.error").value("Could not refresh: investments"));
     }
 }

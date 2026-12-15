@@ -8,8 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -38,8 +38,8 @@ public class BankAccountServiceClient {
                 .body(new ParameterizedTypeReference<>() {});
     }
 
-    // Fetches all transaction pages for a date range — bank-account-service caps at 200 per page
-    public List<BankTransactionDTO> getTransactions(UUID userId, LocalDate from, LocalDate to) {
+    // Fetches every page, bank-account-service caps them at 200
+    public List<BankTransactionDTO> getTransactions(UUID accountId, UUID userId) {
         List<BankTransactionDTO> all = new ArrayList<>();
         int page = 0;
         boolean last = false;
@@ -48,8 +48,7 @@ public class BankAccountServiceClient {
             int currentPage = page;
             PagedResponseDTO<BankTransactionDTO> response = bankAccountRestClient.get()
                     .uri(u -> u.path("/api/transactions")
-                            .queryParam("from", from)
-                            .queryParam("to", to)
+                            .queryParam("accountId", accountId)
                             .queryParam("size", 200)
                             .queryParam("page", currentPage)
                             .build())
@@ -57,7 +56,10 @@ public class BankAccountServiceClient {
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
 
-            if (response == null || response.getContent() == null) break;
+            // Stopping here would save half the transactions as if they were all
+            if (response == null || response.getContent() == null) {
+                throw new RestClientException("Transaction page " + page + " is empty");
+            }
             all.addAll(response.getContent());
             last = response.isLast();
             page++;

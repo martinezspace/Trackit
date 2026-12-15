@@ -9,11 +9,6 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
-  # Flyway creates the tables (db/migration), Hibernate only checks that the entities match
-  jpa:
-    hibernate:
-      ddl-auto: validate
-
 server:
   port: 8082
 

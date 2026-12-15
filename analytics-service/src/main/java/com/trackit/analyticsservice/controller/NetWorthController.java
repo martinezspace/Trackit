@@ -1,7 +1,6 @@
 package com.trackit.analyticsservice.controller;
 
 import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO;
-import com.trackit.analyticsservice.service.DailyValueSyncService;
 import com.trackit.analyticsservice.service.NetWorthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +20,6 @@ import java.util.UUID;
 public class NetWorthController {
 
     private final NetWorthService netWorthService;
-    private final DailyValueSyncService syncService;
 
     // GET /api/analytics/net-worth?from=2026-01-01&to=2026-12-31&currency=PLN&accountIds=...
     @GetMapping
@@ -34,14 +32,5 @@ public class NetWorthController {
             @RequestParam(defaultValue = "PLN") String currency,
             @RequestParam(required = false) Set<UUID> accountIds) {
         return ResponseEntity.ok(netWorthService.getNetWorth(userId, from, to, currency, accountIds));
-    }
-
-    // POST /api/analytics/net-worth/sync
-    @PostMapping("/sync")
-    @Operation(summary = "Copy the newest values from the other services",
-            description = "502 if one of them couldn't be reached. The rest is saved, and earlier values are kept.")
-    public ResponseEntity<Void> sync(@RequestHeader("X-User-Id") UUID userId) {
-        syncService.sync(userId);
-        return ResponseEntity.noContent().build();
     }
 }

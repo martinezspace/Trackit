@@ -1,18 +1,16 @@
 package com.trackit.analyticsservice.service;
 
+import com.trackit.analyticsservice.dto.response.AccountResponseDTO;
 import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO;
-import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO.AccountDTO;
 import com.trackit.analyticsservice.dto.response.NetWorthResponseDTO.DayDTO;
 import com.trackit.analyticsservice.exception.ResourceNotFoundException;
 import com.trackit.analyticsservice.model.Account;
 import com.trackit.analyticsservice.model.AccountSource;
 import com.trackit.analyticsservice.model.DailyValue;
 import com.trackit.analyticsservice.model.FxRate;
-import com.trackit.analyticsservice.repository.AccountValueRepository;
 import com.trackit.analyticsservice.repository.FxRateRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
@@ -27,14 +25,14 @@ import static com.trackit.analyticsservice.model.AccountSource.INVESTMENT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DataJpaTest
-@Import({NetWorthService.class, AccountValueRepository.class, FxRateRepository.class})
+@ChartTest
+@Import(NetWorthService.class)
 class NetWorthServiceTest {
 
     @Autowired
     private NetWorthService netWorthService;
     @Autowired
-    private AccountValueRepository accountValueRepository;
+    private SnapshotStore snapshotStore;
     @Autowired
     private FxRateRepository fxRateRepository;
 
@@ -113,12 +111,12 @@ class NetWorthServiceTest {
         save(INVESTMENT, account("EUR", false, "1.00", "2.00"));
         save(BANK, account("PLN", false));
 
-        List<AccountDTO> accounts = all("EUR").getAccounts();
+        List<AccountResponseDTO> accounts = all("EUR").getAccounts();
 
-        assertThat(accounts).extracting(AccountDTO::getSource).containsExactly("BANK", "INVESTMENT");
-        assertThat(accounts).extracting(AccountDTO::getFirstDate).containsExactly(null, "2026-01-01");
-        assertThat(accounts).extracting(AccountDTO::getLastDate).containsExactly(null, "2026-01-02");
-        assertThat(accounts).extracting(AccountDTO::getLatestValue).containsExactly(null, "2.00");
+        assertThat(accounts).extracting(AccountResponseDTO::getSource).containsExactly("BANK", "INVESTMENT");
+        assertThat(accounts).extracting(AccountResponseDTO::getFirstDate).containsExactly(null, "2026-01-01");
+        assertThat(accounts).extracting(AccountResponseDTO::getLastDate).containsExactly(null, "2026-01-02");
+        assertThat(accounts).extracting(AccountResponseDTO::getLatestValue).containsExactly(null, "2.00");
     }
 
     @Test
@@ -173,7 +171,11 @@ class NetWorthServiceTest {
                 values.add(new DailyValue(account.id(), day(i + 1), value == null ? null : new BigDecimal(value)));
             }
         }
-        accountValueRepository.replace(userId, source, accounts, values);
+        if (source == INVESTMENT) {
+            snapshotStore.replaceInvestments(userId, accounts, values, List.of(), List.of());
+        } else {
+            snapshotStore.replaceBankAccounts(userId, accounts, values, List.of());
+        }
     }
 
     private void rate(String currency, int day, String plnRate) {

@@ -4,7 +4,7 @@ import com.trackit.analyticsservice.dto.client.investment.DailyValueDTO;
 import com.trackit.analyticsservice.dto.client.investment.FxRateDTO;
 import com.trackit.analyticsservice.dto.client.investment.HoldingDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentAccountDTO;
-import com.trackit.analyticsservice.dto.client.investment.InvestmentTransactionDTO;
+import com.trackit.analyticsservice.dto.client.investment.InvestmentFlowDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -59,9 +59,10 @@ public class InvestmentServiceClient {
                 .body(new ParameterizedTypeReference<>() {});
     }
 
-    public List<InvestmentTransactionDTO> getInvestmentTransactions(UUID accountId, UUID userId) {
+    // Only days on which something happened, oldest first
+    public List<InvestmentFlowDTO> getFlows(UUID accountId, UUID userId) {
         return investmentRestClient.get()
-                .uri("/api/transactions?accountId={accountId}", accountId)
+                .uri("/api/account-flows?accountId={accountId}", accountId)
                 .header("X-User-Id", userId.toString())
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});

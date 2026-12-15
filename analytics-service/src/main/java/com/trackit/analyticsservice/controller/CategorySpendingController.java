@@ -1,53 +1,35 @@
 package com.trackit.analyticsservice.controller;
 
-import com.trackit.analyticsservice.dto.response.CategorySpendingSummaryResponseDTO;
-import com.trackit.analyticsservice.service.CategorySpendingSyncService;
+import com.trackit.analyticsservice.dto.response.CategorySpendingResponseDTO;
+import com.trackit.analyticsservice.service.CashflowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.time.YearMonth;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/analytics/category-spending")
 @RequiredArgsConstructor
-@Tag(name = "Category Spending", description = "Monthly spending breakdowns by category aggregated from bank transactions")
+@Tag(name = "Category Spending")
 public class CategorySpendingController {
 
-    private final CategorySpendingSyncService service;
+    private final CashflowService service;
 
-    // GET /api/analytics/category-spending/{year}/{month}
-    @GetMapping("/{year}/{month}")
-    @Operation(summary = "Get all category spending summaries for a month, ordered by total amount descending")
-    public ResponseEntity<List<CategorySpendingSummaryResponseDTO>> getByPeriod(
+    // GET /api/analytics/category-spending?from=2026-01&to=2026-12&currency=PLN&accountIds=...
+    @GetMapping
+    @Operation(summary = "Get spending per month and category, oldest first", description = "Spending without a category is included. "
+            + "Everything is optional. Without months it covers the whole history, and without accountIds every account.")
+    public ResponseEntity<CategorySpendingResponseDTO> get(
             @RequestHeader("X-User-Id") UUID userId,
-            @PathVariable int year,
-            @PathVariable int month) {
-        return ResponseEntity.ok(service.getByPeriod(userId, year, month));
-    }
-
-    // GET /api/analytics/category-spending/{year}/{month}/{categoryId}
-    @GetMapping("/{year}/{month}/{categoryId}")
-    @Operation(summary = "Get spending summary for a specific category and month")
-    public ResponseEntity<CategorySpendingSummaryResponseDTO> getByPeriodAndCategory(
-            @RequestHeader("X-User-Id") UUID userId,
-            @PathVariable int year,
-            @PathVariable int month,
-            @PathVariable UUID categoryId) {
-        return ResponseEntity.ok(service.getByPeriodAndCategory(userId, year, month, categoryId));
-    }
-
-    // POST /api/analytics/category-spending/sync/{year}/{month}
-    @PostMapping("/sync/{year}/{month}")
-    @Operation(summary = "Manually trigger category spending sync for a specific month")
-    public ResponseEntity<Void> sync(
-            @RequestHeader("X-User-Id") UUID userId,
-            @PathVariable int year,
-            @PathVariable int month) {
-        service.sync(userId, year, month);
-        return ResponseEntity.noContent().build();
+            @RequestParam(required = false) YearMonth from,
+            @RequestParam(required = false) YearMonth to,
+            @RequestParam(defaultValue = "PLN") String currency,
+            @RequestParam(required = false) Set<UUID> accountIds) {
+        return ResponseEntity.ok(service.getCategorySpending(userId, from, to, currency, accountIds));
     }
 }
