@@ -59,7 +59,7 @@ There is no linter. Swagger UI is at `/swagger-ui.html` on each running service.
 
 No service authenticates users. Each takes the user from an `X-User-Id` UUID header, which the planned API gateway is meant to supply. Keycloak is in `docker-compose.yml` but nothing uses it yet. Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
 
-Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, creating instruments, changing splits, price history and portfolio snapshots) instead check `X-Internal-Key` against `internal.key` inside the controller method.
+Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, creating instruments, changing splits and price history) instead check `X-Internal-Key` against `internal.key` inside the controller method.
 
 `user_id` and other cross-service IDs are plain UUID columns with no foreign keys; each service has its own database.
 
@@ -74,6 +74,7 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
    - A null amount means unknown (no price or no rate). Never replace it with 0.
    - Transactions and prices are stored as they were on their day. Splits (`stock_splits`, shared by all users) are applied when calculating, so never rewrite old quantities or prices.
    - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
+   - `AccountHistoryService` works out daily values the same way, for `/api/account-history`. `PriceTimeline` is the one place that decides which price counts on a day, for both.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`.
 
@@ -94,7 +95,7 @@ Each metric is a vertical slice: entity → repository → response DTO → mapp
 `dto/client/**` mirrors the response DTOs of the other services by hand, so update it when those change.
 
 Current gaps:
-- Nothing creates portfolio snapshots (`price-worker` doesn't, despite comments saying so). `NetWorthSyncService` gets a 404 for accounts without one and records the whole investment total as 0.
+- Net worth only exists for days on which the sync ran, and an outage is still saved as 0 (N6). `investment-service` can give every past day through `/api/account-history`.
 - Analytics has no currency conversion; amounts from accounts in different currencies are summed as they are. `investment-service` does convert.
 - `EventInbox` is an unused placeholder for future event-driven ingestion.
 

@@ -31,7 +31,7 @@ flowchart LR
 - **XTB currency conversions** between your EUR and USD accounts are saved as a withdrawal from one and a deposit to the other. Moves between subaccounts are skipped, because they stay inside the account.
 - **A PPK payment into two funds** has a second row with only the fund filled in. Each fund is saved as its own purchase, worth the value of its units.
 - **A Trading 212 export may cover only part of the history** (the one tested covers a year). Several files can be imported into one account, and they can overlap.
-- **Shares moved to another broker** are skipped with a reason for now. Trading 212 lists them as "Transfer out". XTB's "Cash Operations" sheet doesn't show them arriving, only its "Closed Positions" sheet does. Until this is built, Trading 212 still shows the shares and XTB reports missing purchases.
+- **Shares moved to another broker** are skipped with a reason, until later. Trading 212 then still shows the shares, and XTB reports missing purchases. XTB's "Closed Positions" sheet has what is needed: the purchase price it took over, which matched the average cost at Trading 212 within 0.03% for three moved shares. Shares that haven't been sold are only in "Open Positions".
 - **An import that makes no progress for 10 minutes** is marked as failed. Importing the file again continues where it stopped (D9).
 - **Any import can be undone**, also after it finished.
 
@@ -73,9 +73,17 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) is two instruments u
 
 ## History
 
-For each account and day: what was held, its price, its value and the cash balance. After an import, history is rebuilt from the earliest changed trade to today. Days without a price, such as weekends, use the last known one.
+`GET /api/account-history` gives one entry per day since the first transaction: the value of the securities, the cash, both together, and the money paid in so far. It's worked out on request, like holdings, so an import, an undo, a split or a late price never leaves old values behind. Analytics keeps its own copy for charts.
 
-Missing prices for old dates leave a visible gap rather than a wrong value.
+- Days without a price, such as weekends, use the last known one. `oldestPriceDate` shows how old that is.
+- Without a market price, the account's own last trade price counts until there is a newer one.
+- A day without any price, or without a rate, has no value instead of a wrong one.
+- Foreign prices are converted with the rate of that day.
+- **Cash** is the sum of everything that moved on the account. A broker account can't go below zero, so if it does, older transactions are missing and cash is unknown on every day. A PPK payment counts as a deposit and a purchase in one, because its file has no deposits.
+
+Checked with real files in December 2026: the cash equals XTB's own total in both accounts, and the PPK value equals the one in the file on every payment day for which both fund prices are known.
+
+A PPK file also gives the account's value after each payment. With two funds, the missing price of the second one can be calculated from that. Not built.
 
 ## Prices
 

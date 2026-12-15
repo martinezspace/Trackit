@@ -35,10 +35,9 @@ Two tracks that run side by side.
 - [x] Re-import after cancelling (D3)
 - [x] Cancel finished imports, and recover stuck ones (D9)
 - [x] Try the parsers on real files from XTB, Trading 212 and PPK (15 December 2026)
-- [ ] Shares moved between brokers, keeping their purchase date and cost
 - [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
 - [ ] Confirm new instruments, and merge the same share from two brokers
-- [ ] Daily position history, rebuilt from the first trade (N5)
+- [x] Daily value of every account since its first transaction (N5)
 
 **Banking**
 - [x] Fix date filtering and paging (D1, D6)
@@ -119,6 +118,7 @@ Two tracks that run side by side.
 
 - **Trip groups**: guests, several currencies, expenses picked from the bank, settling up with the fewest payments
 - **AI-assisted import** with masked samples and confirmation
+- **Shares moved between brokers**, with the average cost from XTB's "Closed Positions" and "Open Positions" sheets
 - **More brokers**, starting with those your users ask for
 - **Mobile apps** with React Native, reusing the API client, logic and design tokens
 - **Public launch**, once the [checklist](decisions.md#before-a-public-launch) is complete

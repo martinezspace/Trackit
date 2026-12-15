@@ -18,6 +18,7 @@ The findings below describe the code as it was reviewed. These are done:
 - **D3 and D9**: any import can be undone and repeated, and stuck ones end by themselves
 - **D12**, found while fixing these: Trading 212 rows without an ID were all dropped as duplicates after the first
 - **D13**, found with real files: new Trading 212 exports were rejected, XTB purchases with the ticker in the comment failed, and PPK payments into two funds lost the second one and gave the whole amount to the first
+- **N5**: an unknown investment value is no longer saved as 0. Outages still are (N6).
 - **Migrations** for investments. Banking and analytics still let Hibernate change their tables.
 - **The three failing tests**
 - **Spring Boot**: now 4.1
