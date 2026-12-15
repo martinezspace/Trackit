@@ -21,9 +21,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
+        id: java
         with:
           distribution: temurin
           java-version: 21
           cache: maven
+      # That cache only counts while no pom.xml changes. After a change, start from its newest earlier version,
+      # because downloading everything again can fail with "429 Too Many Requests" from Maven Central.
+      - uses: actions/cache/restore@v6
+        if: steps.java.outputs.cache-hit != 'true'
+        with:
+          # Written out in full, because a cache is only found under the exact path it was saved with
+          path: /home/runner/.m2/repository
+          key: setup-java-Linux-x64-maven-
+          restore-keys: setup-java-Linux-x64-maven-
       # Tests start Postgres through Testcontainers, using the Docker already on the runner
       - run: ./mvnw -B verify
