@@ -1,6 +1,6 @@
 # investment-db
 
-Target schema for [investment-service](../architecture/investment-service.md). It replaces `InvestmentService.pdf`.
+Target schema for [investment-service](../architecture/investment-service.md).
 
 **Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits and user instruments. Other tables and columns arrive in their own migration, with the feature that uses them.
 

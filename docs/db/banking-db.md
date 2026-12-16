@@ -1,6 +1,6 @@
 # banking-db
 
-Target schema for [bank-account-service](../architecture/bank-account-service.md). It replaces `BankAccountService.pdf`. The [shared conventions](investment-db.md) apply.
+Target schema for [bank-account-service](../architecture/bank-account-service.md). The [shared conventions](investment-db.md) apply.
 
 ```mermaid
 erDiagram

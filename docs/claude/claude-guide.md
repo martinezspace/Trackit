@@ -110,7 +110,7 @@ Current gaps:
 
 ### Planned vs. built
 
-The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `docs/architecture/SystemDesign.png` and `docs/db/*.pdf` are the old design, kept only for reference. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
+The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
 
 ## Conventions
 

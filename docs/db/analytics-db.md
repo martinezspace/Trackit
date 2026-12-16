@@ -1,6 +1,6 @@
 # analytics-db
 
-Target schema for [analytics-service](../architecture/analytics-service.md). It replaces `AnalyticsService.pdf`. The [shared conventions](investment-db.md) apply.
+Target schema for [analytics-service](../architecture/analytics-service.md). The [shared conventions](investment-db.md) apply.
 
 **Built so far:** everything below except `rebuild_jobs` and the columns marked as not built yet. Change the schema by adding a file with the next number, such as `V3__...sql`.
 

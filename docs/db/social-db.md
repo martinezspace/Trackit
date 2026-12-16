@@ -1,6 +1,6 @@
 # social-db
 
-Schema for the new [social-service](../architecture/social-service.md). It replaces `AuthService.pdf`, because Cognito now handles logins and passwords. The [shared conventions](investment-db.md) apply.
+Schema for the new [social-service](../architecture/social-service.md). Logins and passwords are in Cognito, not here. The [shared conventions](investment-db.md) apply.
 
 **No money in this database**, apart from the trip groups planned for later.
 

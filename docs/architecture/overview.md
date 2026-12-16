@@ -1,6 +1,6 @@
 # Architecture overview
 
-The target design for 1.0. For how the code works today, see the [Claude guide](../claude/claude-guide.md). `SystemDesign.png` in this folder is the old design and is out of date.
+The target design for 1.0. For how the code works today, see the [Claude guide](../claude/claude-guide.md).
 
 Details marked *(proposed)* haven't been confirmed yet.
 
