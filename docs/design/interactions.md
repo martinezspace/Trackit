@@ -52,6 +52,8 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Same periods as the Dashboard, plus an Import button.
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
 - All accounts: circle by account, and rows that expand to their instruments. One account: circle by instrument, with logo and ticker.
+- When something is missing (older files, a price) the page says what, and offers to import the older files or to leave that account out. Until market prices are connected, it says that the value is an estimate.
+- An account shown alone has a link to its past imports.
 - The arrow expands a row, the account's name selects it, and an instrument opens its page. Column headers sort. (proposed)
 - **Import** opens a window: account, then file. Sending the file leads to the import's own page, which shows progress and then the result. (proposed)
 
@@ -125,7 +127,6 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Goals, and income by source.
 - Marking a transaction as household, and combining two people's finances.
 - Transfers between own accounts must be recognised first (N9 in the [review](../project/review.md)), or savings rate and amount saved are wrong.
-- Change and return per account and instrument for any two dates.
 - Everything in social, including a portfolio split saved with each post.
 
 ## Clickable prototype

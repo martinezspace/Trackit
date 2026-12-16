@@ -132,6 +132,18 @@ Providers sit behind a `MarketDataProvider` interface. The order for a price is:
 
 Checked with real files in December 2026: for all four accounts, the flows and trades add up to the same cash as the history, and realised profit equals the one in holdings.
 
+## Portfolio
+
+`GET /api/portfolio?accountIds=&from=&to=` is everything the Investments page shows: the value on each day, and the value, change and earnings of each account and instrument over a period. All amounts are in PLN. It's worked out on request from the same daily values as the history.
+
+- No `accountIds` means all open accounts. `from` is the day the period is compared with, so its value is the one at the end of that day. Without it, the period starts before the first transaction.
+- **Earned** is how much the value changed, minus the money put in, plus income. Dividends are after tax and already in it.
+- **Return** is what was earned, divided by the average amount invested during the period. Only days on which something was held count, otherwise a position sold halfway through would look better or worse than it was.
+- An account's return includes its cash, an instrument's doesn't.
+- Instruments sold during the period are listed too, with a quantity of 0.
+- **While an import runs, the account's amounts are unknown** (`importing`). Its rows are saved one by one and lots are worked out at the end, so in between they don't fit together.
+- `missingOlderTransactions` says that older files have to be imported before everything can be worked out.
+
 ## Exchange rates
 
 This service keeps the NBP rates for everyone. Analytics copies them through `GET /api/fx-rates?since=`, which needs the internal key and loads older rates from NBP first when they are missing.
