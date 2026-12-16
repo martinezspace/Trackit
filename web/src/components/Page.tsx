@@ -1,11 +1,35 @@
+import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+
+type Props = {
+  title: string
+  subtitle?: string
+  /** The page one step up */
+  back?: { to: string; text: string }
+  /** Buttons next to the title */
+  actions?: ReactNode
+  children: ReactNode
+}
 
 /** The heading, the browser tab's title and the space around a page. */
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export const Page = ({ title, subtitle, back, actions, children }: Props) => {
   return (
     <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-7">
       <title>{`${title} | TrackIt`}</title>
-      <h1 className="text-2xl font-medium tracking-tight desktop:text-3xl">{title}</h1>
+      {back && (
+        <Link className="-mb-2 inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-primary hover:underline" to={back.to}>
+          <ChevronLeft size={17} aria-hidden />
+          {back.text}
+        </Link>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-medium tracking-tight desktop:text-3xl">{title}</h1>
+          {subtitle && <p className="break-words text-muted-foreground">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
+      </div>
       {children}
     </div>
   )

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import en from './en.json'
 import pl from './pl.json'
 
-function keys(texts: object, prefix = ''): string[] {
+const keys = (texts: object, prefix = ''): string[] => {
   return Object.entries(texts).flatMap(([key, value]) =>
     typeof value === 'object' ? keys(value, `${prefix}${key}.`) : `${prefix}${key}`,
   )

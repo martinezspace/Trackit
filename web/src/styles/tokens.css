@@ -1,6 +1,14 @@
 /* Every colour in the app, for both themes. Most names come from shadcn, so its components pick them up.
    Use them as Tailwind classes, for example bg-card or text-muted-foreground. */
 
+/* The brokers' own colours, behind white letters */
+:root {
+  --trading212: #2778b1;
+  --xtb: #a82f37;
+  --nationale-nederlanden: #b15d17;
+  --other-broker: #5f6b76;
+}
+
 [data-theme='dark'] {
   color-scheme: dark;
 

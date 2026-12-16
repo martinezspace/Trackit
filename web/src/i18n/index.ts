@@ -12,7 +12,7 @@ declare module 'i18next' {
 export const languages = ['pl', 'en'] as const
 export type Language = (typeof languages)[number]
 
-function firstLanguage(): Language {
+const firstLanguage = (): Language => {
   const wanted = localStorage.getItem('language') ?? navigator.language
   return wanted.startsWith('pl') ? 'pl' : 'en'
 }
@@ -30,7 +30,7 @@ void i18next.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
-export function setLanguage(language: Language) {
+export const setLanguage = (language: Language) => {
   localStorage.setItem('language', language)
   void i18next.changeLanguage(language)
 }

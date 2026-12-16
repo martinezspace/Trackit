@@ -8,7 +8,7 @@ type Props<Value extends string> = {
 }
 
 /** A few choices in one row, where exactly one is chosen. */
-export function SegmentedControl<Value extends string>({ label, options, value, onChange }: Props<Value>) {
+export const SegmentedControl = <Value extends string>({ label, options, value, onChange }: Props<Value>) => {
   return (
     <ToggleGroup
       aria-label={label}
