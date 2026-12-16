@@ -9,7 +9,7 @@ import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { findBroker } from '@/lib/brokers'
-import { formatDateTime } from '@/lib/format'
+import { useFormat } from '@/lib/format'
 
 export const AccountPage = () => {
   const { t } = useTranslation()
@@ -39,7 +39,8 @@ export const AccountPage = () => {
 }
 
 const ImportHistory = ({ account }: { account: Account }) => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const format = useFormat()
   const imports = useImports(account.id)
 
   return (
@@ -59,7 +60,7 @@ const ImportHistory = ({ account }: { account: Account }) => {
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{each.filename}</span>
                       <span className="block text-sm text-muted-foreground">
-                        {formatDateTime(each.createdAt, i18n.language)}
+                        {format.dateTime(each.createdAt)}
                       </span>
                     </span>
                     <span className="shrink-0 text-sm text-muted-foreground">{outcome(each, t)}</span>

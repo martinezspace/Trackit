@@ -1,67 +1,217 @@
-import { ChevronRight, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, useNavigate } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
+import { usePortfolio, type Performance, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
-import { BrokerLogo } from '@/components/BrokerLogo'
 import { Page } from '@/components/Page'
-import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
+import { useChosenAccounts, usePeriod } from '@/lib/choices'
+import { toneOf, useFormat } from '@/lib/format'
+import { datesOf } from '@/lib/period'
+import { HoldingsTable } from './HoldingsTable'
+import { Notices } from './Notices'
+import { accountParts, holdingParts } from './parts'
+import { PeriodPicker } from './PeriodPicker'
+import { accountRows, type Sorting } from './rows'
+import { SplitCircle } from './SplitCircle'
+import { usePeriodName } from './usePeriodName'
+
+// The chart library is bigger than the rest of the page, so the numbers don't wait for it
+const ValueChart = lazy(() => import('./ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
 
 export const InvestmentsPage = () => {
   const { t } = useTranslation()
   const accounts = useAccounts()
 
   return (
-    <Page
-      title={t('nav.investments')}
-      actions={
-        accounts.data?.length ? (
-          <>
-            <ButtonLink variant="outline" to="/investments/accounts/new">
-              {t('accounts.add')}
-            </ButtonLink>
-            <ButtonLink to="/investments/import">
-              <Upload aria-hidden />
-              {t('import.action')}
-            </ButtonLink>
-          </>
-        ) : null
-      }
-    >
-      <QueryState query={accounts}>
-        {(loaded) => (loaded.length ? <AccountList accounts={loaded} /> : <NoAccounts />)}
-      </QueryState>
+    <>
+      {accounts.data?.length ? (
+        <Investments accounts={accounts.data} />
+      ) : (
+        <Page title={t('nav.investments')}>
+          <QueryState query={accounts}>{() => <NoAccounts />}</QueryState>
+        </Page>
+      )}
       {/* The windows for adding an account and importing a file */}
       <Outlet />
-    </Page>
+    </>
   )
 }
 
-const AccountList = ({ accounts }: { accounts: Account[] }) => {
+const Investments = ({ accounts }: { accounts: Account[] }) => {
   const { t } = useTranslation()
+  const { period } = usePeriod()
+  const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
+  const portfolio = usePortfolio(all ? [] : chosen, datesOf(period))
+
+  const names = all ? [] : accounts.filter(({ id }) => chosen.includes(id)).map(({ displayName }) => displayName)
+
+  const header = (
+    <div className="relative grid items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
+      <div className="min-w-0">
+        <h1 className="pr-32 text-foreground/75 desktop:pr-0">{[t('nav.investments'), ...names, t('investments.currency')].join(', ')}</h1>
+        {portfolio.data && <Headline portfolio={portfolio.data} />}
+      </div>
+      <ButtonLink
+        className="absolute top-0 right-4 desktop:static desktop:order-2"
+        to={chosen.length === 1 ? `/investments/import?account=${chosen[0]}` : '/investments/import'}
+      >
+        <Upload aria-hidden />
+        {t('import.action')}
+      </ButtonLink>
+      <div className="desktop:order-1">
+        <PeriodPicker />
+      </div>
+    </div>
+  )
+
   return (
-    <Panel title={t('accounts.title')}>
-      <ul className="-mx-3 divide-y">
-        {accounts.map((account) => (
-          <li key={account.id} className="py-0.5">
+    <>
+      <title>{`${t('nav.investments')} | TrackIt`}</title>
+      {portfolio.data ? (
+        <div className={`transition-opacity ${portfolio.isPlaceholderData ? 'opacity-60' : ''}`}>
+          <Numbers header={header} portfolio={portfolio.data} accounts={accounts} />
+        </div>
+      ) : (
+        <section className="grid gap-10 bg-(image:--sky) pt-4 pb-10 desktop:pt-7">
+          {header}
+          <div className="px-4 desktop:px-9">
+            <QueryState query={portfolio}>{() => null}</QueryState>
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
+/** The main number, and how much it changed. */
+const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
+  const format = useFormat()
+  const periodName = usePeriodName(portfolio)
+  const { value, change, changePct } = portfolio.performance
+
+  return (
+    <>
+      <p className="text-5xl leading-tight font-light tracking-tighter desktop:text-[4.25rem]">{format.money(value)}</p>
+      <p className="text-lg">
+        {/* Compared with nothing, the whole value would be a change */}
+        {changePct !== null && (
+          <>
+            <span className={`text-xl font-semibold ${toneOf(changePct)}`}>{format.percentChange(changePct)}</span>{' '}
+            {format.change(change)}{' '}
+          </>
+        )}
+        <span className="text-base text-foreground/75">{periodName}</span>
+      </p>
+    </>
+  )
+}
+
+type NumbersProps = { header: ReactNode; portfolio: Portfolio; accounts: Account[] }
+
+/** The charts and the table. Pointing at something in one of them highlights it in the other. */
+const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const periodName = usePeriodName(portfolio)
+  const allIds = accounts.map(({ id }) => id)
+  const { linkTo, linkToToggled } = useChosenAccounts(allIds)
+  const [highlighted, setHighlighted] = useState<string>()
+  const [sorting, setSorting] = useState<Sorting>('value')
+
+  const rows = accountRows(portfolio.accounts, accounts, sorting)
+  const only = rows.length === 1 ? rows[0] : undefined
+  const isEmpty = only?.holdings.length === 0 && Number(only.cash) === 0
+  const { performance, days } = portfolio
+
+  const parts = only
+    ? holdingParts(only, { rest: t('investments.rest'), cash: t('investments.cash') })
+    : accountParts(rows, allIds)
+  const colours = new Map(only ? parts.map(({ id, colour }) => [id, colour]) : [])
+  // Shares of an unknown total would be wrong
+  const hasCircle = performance.value !== null && parts.length > 0
+
+  return (
+    <>
+      <section className="bg-(image:--sky) pt-4 desktop:pt-7">
+        {header}
+        <div className="grid items-center pb-6 desktop:grid-cols-[minmax(0,1fr)_450px]">
+          <div className="min-w-0">
+            {days.length > 1 && days.some(({ value }) => value !== null) && (
+              <Suspense fallback={<div className="h-60 desktop:h-72.5" />}>
+                <ValueChart days={days} />
+              </Suspense>
+            )}
+            <Summary performance={performance} />
+          </div>
+          <div className="grid place-items-center">
+            {hasCircle && (
+              <SplitCircle
+                parts={parts}
+                total={performance.value}
+                highlighted={highlighted}
+                onHighlight={setHighlighted}
+                onSelect={only ? undefined : (id) => navigate(linkTo([id]), { preventScrollReset: true })}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
+        <Notices accounts={rows} linkWithout={only ? undefined : linkToToggled} />
+        <section className="rounded-xl bg-card px-3 py-4 desktop:px-6 desktop:py-5">
+          {isEmpty ? (
+            <p className="py-8 text-center text-muted-foreground">{t('investments.nothingHeld')}</p>
+          ) : (
+            <HoldingsTable
+              accounts={rows}
+              total={performance.value}
+              periodName={periodName}
+              sorting={sorting}
+              onSort={setSorting}
+              colours={colours}
+              highlighted={highlighted}
+              onHighlight={setHighlighted}
+              linkToAccount={(id) => linkTo([id])}
+            />
+          )}
+          {only && (
             <Link
-              className="flex min-h-14 items-center gap-3.5 rounded-lg px-3 transition-colors hover:bg-accent"
-              to={`/investments/accounts/${account.id}`}
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
+              to={`/investments/accounts/${only.accountId}`}
             >
-              <BrokerLogo name={account.brokerName} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{account.displayName}</span>
-                <span className="block text-sm text-muted-foreground">
-                  {`${t(`accounts.type.${account.accountType}`)}, ${account.currency}`}
-                </span>
-              </span>
-              <ChevronRight className="text-muted-foreground" size={18} aria-hidden />
+              {t('investments.pastImports')}
             </Link>
-          </li>
-        ))}
-      </ul>
-    </Panel>
+          )}
+        </section>
+      </div>
+    </>
+  )
+}
+
+const Summary = ({ performance }: { performance: Performance }) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const { returnPct, earned, putIn, dividends } = performance
+  return (
+    <dl className="flex justify-between gap-4 px-4 pt-3.5 desktop:justify-start desktop:gap-11 desktop:px-9 [&_dt]:text-sm [&_dt]:text-foreground/75">
+      <div>
+        <dt>{t('investments.return')}</dt>
+        <dd className={`text-xl font-semibold ${toneOf(returnPct)}`}>{format.percentChange(returnPct)}</dd>
+        <dd className="text-sm text-foreground/75">{format.change(earned)}</dd>
+      </div>
+      <div>
+        <dt>{t('investments.putIn')}</dt>
+        <dd className="text-xl font-semibold">{format.change(putIn)}</dd>
+      </div>
+      <div>
+        <dt>{t('investments.dividends')}</dt>
+        <dd className="text-xl font-semibold">{format.money(dividends)}</dd>
+      </div>
+    </dl>
   )
 }
 
