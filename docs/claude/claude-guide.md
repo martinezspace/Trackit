@@ -21,6 +21,7 @@ TrackIt is a personal finance tracker: bank accounts (synced through Tink Open B
 | `bank-account-service` | Spring Boot 4.1, Postgres, Tink API | 8081 |
 | `analytics-service` | Spring Boot 4.1, Postgres, aggregates the other two over HTTP | 8082 |
 | `price-worker` | Plain Java AWS Lambda (SAM), no Spring | n/a |
+| `web` | React 19, TypeScript, Vite, Tailwind 4 and shadcn. Not part of the Maven build | 5173 |
 
 ## Commands
 
@@ -43,7 +44,16 @@ docker compose up --build
 sam local invoke PriceWorkerFunction --event events/scheduled.json --env-vars env.json
 ```
 
-There is no linter. Swagger UI is at `/swagger-ui.html` on each running service. CI (`.github/workflows/ci.yml`) runs `./mvnw verify` on every pull request and on `main`.
+The web app, from `web/`. It needs Node 22.22 or newer:
+
+```bash
+npm ci                              # once, and after package-lock.json changes
+npm run dev                         # http://localhost:5173, updates as files are saved
+npm run lint && npm test && npm run build    # same as CI
+npx vitest run src/app/routes.test.tsx       # one test file
+```
+
+The Java code has no linter. Swagger UI is at `/swagger-ui.html` on each running service. CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and the web checks on every pull request and on `main`.
 
 ### Configuration
 
@@ -108,13 +118,27 @@ Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`)
 Current gaps:
 - Transfers between the user's own accounts count as income and spending (N9).
 
+### Web app
+
+Only the frame exists so far: the menu, both themes, both languages and Settings. Nothing calls the backend yet, and the other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+
+- `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers. `src/api/` comes with the first backend call. Create a folder only when it gets a file.
+- Features don't import from each other. Move what two of them need to `components/` or `lib/`.
+- Styles are Tailwind classes in the component. Colours come only from `src/styles/tokens.css`, which has every colour for both themes under shadcn's names (`bg-card`, `text-muted-foreground`), plus `profit`, `loss` and `blue`. `src/styles/global.css` turns them into classes and sets text sizes and corners.
+- `npx shadcn@latest add <name>` copies a component into `src/components/ui/`, and from then on it's our code. Adjust it to the design: remove its focus ring (`outline-none` and `focus-visible:ring-*`), because `global.css` outlines whatever is focused, and make sure it's 44 px high on a phone. Check that the command didn't change `global.css`.
+- Import with `@/` for `src/`, and `./` within a folder.
+- Every visible text goes in both `src/i18n/en.json` and `pl.json`. Keys are type-checked, and a test fails when the two files differ.
+- Classes without a prefix are for phones, and `desktop:` starts at 821 px wide. Touch targets on a phone are 44 px.
+- The theme is set by `public/theme.js` before the page is drawn and changed only through `src/lib/theme.ts`.
+
 ### Planned vs. built
 
-The gateway, login, web app, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
+The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
 
 ## Conventions
 
 - Response DTOs expose IDs, decimals and dates as **strings** (`toPlainString()` for `BigDecimal`). Mappers are handwritten `@Component`s, not MapStruct.
 - Throw `ResourceNotFoundException` for 404. Other mappings differ by service, so check its `GlobalExceptionHandler`: for a 400, `bank-account-service` handles only `IllegalArgumentException` (`IllegalStateException` becomes a 500), the other two both. `bank-account-service` returns `ProblemDetail` bodies; the other two return `{"error": ...}`.
 - Service tests use `@Mock`/`@InjectMocks` with `MockitoAnnotations.openMocks(this)`, controller tests `@WebMvcTest` with `@MockitoBean`, repository tests `@DataJpaTest`. All tests of a module share one Postgres, so a test that really saves instead of rolling back needs its own database name in the `jdbc:tc:` URL, as in `ImportFlowTest`. Names follow `method_expectedResult_whenCondition`.
+- Web tests use Testing Library and find things by role and name, as a user would.
 - Commit subjects look like `feat (analytics-service): add CashflowController`, with one small commit per layer and tests committed separately.

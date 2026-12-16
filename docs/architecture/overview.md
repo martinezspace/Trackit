@@ -87,7 +87,7 @@ bank-account-service/
 analytics-service/
 social-service/                                            (new)
 price-worker/
-web/                     React app                         (new)
+web/                     React app
 infra/                   Terraform                         (new)
 docs/                    this vault
 ```

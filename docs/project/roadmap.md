@@ -69,7 +69,7 @@ Two tracks that run side by side.
 - [x] Phone screens in Figma, dark and light: pages, and opened sheets and menus
 - [x] Pictures of all boards in the repo: [boards](../design/boards/boards.md)
 - [x] Marcin checks the phone screens and approves them
-- [ ] Design tokens and components, light and dark
+- [x] Design tokens, light and dark, in `web/src/styles/tokens.css`. Components are built in `web/` as pages need them, not in Figma
 - [ ] All web screens in the [screen list](../design/screens.md)
 - [x] Phone previews of the main screens
 
@@ -77,7 +77,9 @@ Two tracks that run side by side.
 
 ## Milestone 2: investments web app
 
-- [ ] `web/` project: routing, login, Polish and English, both themes, API client generated from OpenAPI
+- [x] `web/` project: pages and menu, Polish and English, both themes, tests in CI
+- [ ] API client generated from OpenAPI, with a test user until login exists
+- [ ] Login
 - [ ] Accounts and file import, with progress and skipped rows
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [ ] Holdings, single instrument view, transactions, realised and unrealised profit
