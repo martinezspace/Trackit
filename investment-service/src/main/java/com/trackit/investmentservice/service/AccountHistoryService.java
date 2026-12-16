@@ -66,31 +66,44 @@ public class AccountHistoryService {
             throw new IllegalArgumentException("'from' must not be after 'to'");
         }
 
-        return calculate(account).stream()
+        return calculate(account, account.getCurrency()).days().stream()
                 .filter(day -> from == null || !day.date().isBefore(from))
                 .filter(day -> to == null || !day.date().isAfter(to))
                 .map(day -> toResponseDTO(day, account.getCurrency()))
                 .toList();
     }
 
-    private record Day(LocalDate date, BigDecimal securities, BigDecimal cash, BigDecimal netDeposits,
-                       LocalDate oldestPriceDate) {}
+    //Amounts are null when unknown. positions has only what was held that day.
+    record Day(LocalDate date, BigDecimal securities, BigDecimal cash, BigDecimal netDeposits,
+               LocalDate oldestPriceDate, Map<UUID, Position> positions) {
 
-    private record Securities(BigDecimal value, LocalDate oldestPriceDate) {}
+        BigDecimal total() {
+            return addUnlessUnknown(securities, cash);
+        }
+    }
 
-    private List<Day> calculate(InvestmentAccount account) {
+    record Position(BigDecimal quantity, BigDecimal value) {}
+
+    //Every day since the first transaction, with what it was worked out from. No days when there are no transactions.
+    record History(List<Day> days, boolean cashIsComplete, List<InvestmentTransaction> transactions,
+                   Map<UUID, PriceTimeline> prices, FxRates rates) {}
+
+    private record Securities(BigDecimal value, LocalDate oldestPriceDate, Map<UUID, Position> positions) {}
+
+    //Part of the caller's database transaction
+    History calculate(InvestmentAccount account, String currency) {
         List<InvestmentTransaction> transactions =
                 transactionRepository.findByAccount_IdAndCancelledAtIsNull(account.getId());
         LocalDate first = transactions.stream().map(InvestmentTransaction::getTransactionDate)
                 .min(Comparator.naturalOrder()).orElse(null);
-        if (first == null) return List.of();
+        if (first == null) return new History(List.of(), true, List.of(), Map.of(), loadRates(currency, List.of(), Map.of()));
 
         Map<UUID, List<StockSplit>> splits = new HashMap<>();
         Map<UUID, PriceTimeline> prices = loadPrices(transactions, splits);
         Map<LocalDate, Map<UUID, BigDecimal>> quantityChanges = loadQuantityChanges(account, splits);
         Map<LocalDate, List<InvestmentTransaction>> byDate = transactions.stream()
                 .collect(Collectors.groupingBy(InvestmentTransaction::getTransactionDate));
-        FxRates rates = loadRates(account, transactions, prices);
+        FxRates rates = loadRates(currency, transactions, prices);
 
         List<Day> days = new ArrayList<>();
         Map<UUID, BigDecimal> held = new HashMap<>();
@@ -104,21 +117,23 @@ public class AccountHistoryService {
                     .forEach((instrument, change) -> held.merge(instrument, change, BigDecimal::add));
             for (InvestmentTransaction transaction : byDate.getOrDefault(date, List.of())) {
                 cash.merge(transaction.getCurrency(), cashChange(transaction), BigDecimal::add);
-                netDeposits = addUnlessUnknown(netDeposits, depositInAccountCurrency(account, transaction, rates));
+                netDeposits = addUnlessUnknown(netDeposits, depositIn(currency, transaction, rates));
             }
 
-            BigDecimal cashValue = cashValue(cash, account.getCurrency(), date, rates);
+            BigDecimal cashValue = cashValue(cash, currency, date, rates);
             if (cashValue != null && cashValue.compareTo(LOWEST_CASH) < 0) cashIsComplete = false;
-            Securities securities = securitiesValue(held, prices, account.getCurrency(), date, rates);
-            days.add(new Day(date, securities.value(), cashValue, netDeposits, securities.oldestPriceDate()));
+            Securities securities = securitiesValue(held, prices, currency, date, rates);
+            days.add(new Day(date, securities.value(), cashValue, netDeposits, securities.oldestPriceDate(),
+                    securities.positions()));
         }
 
         //A broker account can't go below zero, so older transactions are missing.
         //The balance is then wrong on every day, not only on the days it shows.
-        if (cashIsComplete) return days;
-        return days.stream()
-                .map(day -> new Day(day.date(), day.securities(), null, null, day.oldestPriceDate()))
-                .toList();
+        if (!cashIsComplete) {
+            days.replaceAll(day -> new Day(
+                    day.date(), day.securities(), null, null, day.oldestPriceDate(), day.positions()));
+        }
+        return new History(days, cashIsComplete, transactions, prices, rates);
     }
 
     //Today, or the day the account was closed
@@ -174,10 +189,10 @@ public class AccountHistoryService {
         changes.computeIfAbsent(date, day -> new HashMap<>()).merge(instrument, quantity, BigDecimal::add);
     }
 
-    private FxRates loadRates(InvestmentAccount account, List<InvestmentTransaction> transactions,
+    private FxRates loadRates(String currency, List<InvestmentTransaction> transactions,
                               Map<UUID, PriceTimeline> prices) {
         Set<String> currencies = new HashSet<>();
-        currencies.add(account.getCurrency());
+        currencies.add(currency);
         transactions.forEach(transaction -> currencies.add(transaction.getCurrency()));
         prices.values().forEach(timeline -> currencies.addAll(timeline.currencies()));
         currencies.remove(FxRates.PLN);
@@ -188,18 +203,21 @@ public class AccountHistoryService {
 
     private Securities securitiesValue(Map<UUID, BigDecimal> held, Map<UUID, PriceTimeline> prices, String currency,
                                        LocalDate date, FxRates rates) {
-        BigDecimal value = BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
         LocalDate oldest = null;
+        Map<UUID, Position> positions = new HashMap<>();
         for (Map.Entry<UUID, BigDecimal> holding : held.entrySet()) {
-            if (holding.getValue().abs().compareTo(NOTHING_HELD) < 0) continue;
-            InstrumentPrice price = prices.get(holding.getKey()).on(date).orElse(null);
-            if (price == null) return new Securities(null, null);
+            BigDecimal quantity = holding.getValue();
+            if (quantity.abs().compareTo(NOTHING_HELD) < 0) continue;
 
-            value = addUnlessUnknown(value, rates.convertOn(
-                    holding.getValue().multiply(price.amount()), price.currency(), currency, date).orElse(null));
-            if (oldest == null || price.date().isBefore(oldest)) oldest = price.date();
+            InstrumentPrice price = prices.get(holding.getKey()).on(date).orElse(null);
+            BigDecimal value = price == null ? null : rates.convertOn(
+                    quantity.multiply(price.amount()), price.currency(), currency, date).orElse(null);
+            positions.put(holding.getKey(), new Position(quantity, value));
+            total = addUnlessUnknown(total, value);
+            if (price != null && (oldest == null || price.date().isBefore(oldest))) oldest = price.date();
         }
-        return new Securities(value, oldest);
+        return new Securities(total, oldest, positions);
     }
 
     private BigDecimal cashValue(Map<String, BigDecimal> cash, String currency, LocalDate date, FxRates rates) {
@@ -222,17 +240,16 @@ public class AccountHistoryService {
     }
 
     //Zero for anything that isn't money paid in or taken out, null when the rate is missing
-    private BigDecimal depositInAccountCurrency(
-            InvestmentAccount account, InvestmentTransaction transaction, FxRates rates) {
+    private BigDecimal depositIn(String currency, InvestmentTransaction transaction, FxRates rates) {
         if (!transaction.isDeposit() && !transaction.isWithdrawal()) return BigDecimal.ZERO;
 
-        return rates.convertTrade(transaction.getAmount(), transaction.getCurrency(), account.getCurrency(),
+        return rates.convertTrade(transaction.getAmount(), transaction.getCurrency(), currency,
                         transaction.getTransactionDate())
                 .map(amount -> transaction.isDeposit() ? amount : amount.negate())
                 .orElse(null);
     }
 
-    private static BigDecimal addUnlessUnknown(BigDecimal a, BigDecimal b) {
+    static BigDecimal addUnlessUnknown(BigDecimal a, BigDecimal b) {
         return a == null || b == null ? null : a.add(b);
     }
 
@@ -242,7 +259,7 @@ public class AccountHistoryService {
         response.setCurrency(currency);
         response.setSecurities(money(day.securities()));
         response.setCash(money(day.cash()));
-        response.setTotal(money(addUnlessUnknown(day.securities(), day.cash())));
+        response.setTotal(money(day.total()));
         response.setNetDeposits(money(day.netDeposits()));
         response.setOldestPriceDate(Objects.toString(day.oldestPriceDate(), null));
         return response;
