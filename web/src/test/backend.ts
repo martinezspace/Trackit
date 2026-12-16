@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import type { Account, NewAccount } from '@/api/accounts'
 import type { Import, ImportIssue } from '@/api/imports'
+import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 
 const api = `${window.location.origin}/api/investments/api`
 
@@ -10,6 +11,10 @@ export const backend = {
   accounts: [] as Account[],
   imports: [] as Import[],
   issues: [] as ImportIssue[],
+  /** The numbers of each account. One that isn't here is empty. */
+  portfolio: [] as PortfolioAccount[],
+  /** Which accounts and dates the page asked for, the newest last */
+  portfolioRequests: [] as { accountIds: string[]; from: string | null; to: string | null }[],
   uploads: [] as { accountId: string | null; format: string | null }[],
 }
 
@@ -17,6 +22,8 @@ export const resetBackend = () => {
   backend.accounts = []
   backend.imports = []
   backend.issues = []
+  backend.portfolio = []
+  backend.portfolioRequests = []
   backend.uploads = []
 }
 
@@ -53,6 +60,71 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
   }
 }
 
+export const performance = (changes: Partial<Performance> = {}): Performance => {
+  return {
+    value: '1000.00',
+    change: '150.00',
+    changePct: '17.65',
+    putIn: '100.00',
+    earned: '50.00',
+    returnPct: '5.40',
+    dividends: '7.00',
+    ...changes,
+  }
+}
+
+export const holding = (changes: Partial<Holding> = {}): Holding => {
+  return {
+    instrumentId: 'n1',
+    name: 'Some Company',
+    ticker: 'SOME',
+    quantity: '12.5',
+    performance: performance(),
+    price: '80.00',
+    priceCurrency: 'PLN',
+    priceDate: '2026-03-05',
+    priceSource: 'MARKET',
+    trend: ['900.00', '1000.00'],
+    ...changes,
+  }
+}
+
+export const portfolioAccount = (changes: Partial<PortfolioAccount> = {}): PortfolioAccount => {
+  return {
+    accountId: 'a1',
+    performance: performance(),
+    cash: '0.00',
+    importing: false,
+    missingOlderTransactions: false,
+    trend: ['900.00', '1000.00'],
+    holdings: [holding()],
+    ...changes,
+  }
+}
+
+const addUp = (accounts: PortfolioAccount[]) => {
+  const values = accounts.map((each) => each.performance.value)
+  return values.includes(null) ? null : values.reduce((sum, value) => sum + Number(value), 0).toFixed(2)
+}
+
+const portfolio = (accountIds: string[]): Portfolio => {
+  const accounts = backend.accounts
+    .filter(({ id }) => accountIds.length === 0 || accountIds.includes(id))
+    .map(
+      ({ id }) =>
+        backend.portfolio.find(({ accountId }) => accountId === id) ??
+        portfolioAccount({ accountId: id, performance: performance({ value: '0.00' }), trend: [], holdings: [] }),
+    )
+  return {
+    currency: 'PLN',
+    from: '2025-12-31',
+    to: '2026-03-05',
+    performance: performance({ value: addUp(accounts) }),
+    days: [],
+    accounts,
+  }
+}
+
 const find = (id: unknown) => backend.imports.find((each) => each.id === id)
 const missing = () => HttpResponse.json({ error: 'Import Batch Not Found' }, { status: 404 })
 
@@ -63,6 +135,12 @@ export const server = setupServer(
     const created = account({ ...(rest as Partial<Account>), id: 'a9', displayName: displayName ?? '' })
     backend.accounts.push(created)
     return HttpResponse.json(created, { status: 201 })
+  }),
+  http.get(`${api}/portfolio`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))
+    backend.portfolioRequests.push({ accountIds, from: query.get('from'), to: query.get('to') })
+    return HttpResponse.json(portfolio(accountIds))
   }),
   http.post(`${api}/import`, ({ request }) => {
     const query = new URL(request.url).searchParams

@@ -1,0 +1,176 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, test } from 'vitest'
+import { setAmountsHidden } from '@/lib/hiddenAmounts'
+import { open } from '@/test/app'
+import { account, backend, holding, performance, portfolioAccount } from '@/test/backend'
+
+const main = () => within(screen.getByRole('main'))
+const loaded = () => screen.findByRole('table')
+const rowNames = () =>
+  main()
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.querySelector('.font-semibold.break-words')?.textContent ?? 'Cash')
+
+beforeEach(() => {
+  setAmountsHidden(false)
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Trading', brokerName: 'Trading 212' })]
+  backend.portfolio = [
+    portfolioAccount({
+      performance: performance({ value: '3000.00', returnPct: '2.00' }),
+      cash: '500.00',
+      holdings: [
+        holding({ instrumentId: 'n1', name: 'Big', performance: performance({ value: '2000.00', returnPct: '-3.00' }) }),
+        holding({ instrumentId: 'n2', name: 'Small', performance: performance({ value: '500.00', returnPct: '9.00' }) }),
+        holding({ instrumentId: 'n3', name: 'Gone', quantity: '0', performance: performance({ value: '0.00' }) }),
+      ],
+    }),
+    portfolioAccount({
+      accountId: 'a2',
+      performance: performance({ value: '1000.00', returnPct: '8.00' }),
+      holdings: [holding({ instrumentId: 'n4', name: 'Other' })],
+    }),
+  ]
+})
+
+test('shows the value of all accounts, with the biggest one open', async () => {
+  open('/investments')
+  await loaded()
+
+  expect(main().getAllByText('4,000.00')[0]).toBeInTheDocument()
+  expect(rowNames()).toEqual(['My XTB', 'Big', 'Small', 'Gone', 'Cash', 'Trading'])
+  expect(main().getByText(/SOME, sold/)).toBeInTheDocument()
+})
+
+test('an account opens and closes', async () => {
+  open('/investments')
+  await loaded()
+  await userEvent.click(screen.getByRole('button', { name: "What's inside Trading" }))
+  await userEvent.click(screen.getByRole('button', { name: "What's inside My XTB" }))
+
+  expect(rowNames()).toEqual(['My XTB', 'Trading', 'Other'])
+})
+
+test('sorting by return changes the order, and what was sold stays last', async () => {
+  open('/investments')
+  await loaded()
+  await userEvent.click(screen.getAllByRole('button', { name: 'Return' })[0]!)
+
+  expect(rowNames()).toEqual(['Trading', 'My XTB', 'Small', 'Big', 'Gone', 'Cash'])
+})
+
+test("choosing an account's name shows only what's in it", async () => {
+  open('/investments')
+  await loaded()
+  await userEvent.click(main().getByRole('link', { name: 'Trading' }))
+
+  await waitFor(() => expect(rowNames()).toEqual(['Other']))
+  expect(main().getByRole('heading', { level: 1 })).toHaveTextContent('Investments, Trading, PLN')
+  expect(backend.portfolioRequests.at(-1)?.accountIds).toEqual(['a2'])
+})
+
+test('a checkbox leaves an account out, but never the last one', async () => {
+  open('/investments')
+  await loaded()
+  const xtb = screen.getByRole('checkbox', { name: 'Include My XTB' })
+  const trading = screen.getByRole('checkbox', { name: 'Include Trading' })
+  await userEvent.click(xtb)
+  expect(xtb).not.toBeChecked()
+
+  await userEvent.click(trading)
+  expect(trading).toBeChecked()
+
+  await userEvent.click(xtb)
+  expect(xtb).toBeChecked()
+})
+
+test('choosing a period asks for it and keeps it when the account changes', async () => {
+  open('/investments')
+  await loaded()
+  await userEvent.click(screen.getByRole('button', { name: 'All' }))
+  await waitFor(() => expect(backend.portfolioRequests.at(-1)).toMatchObject({ accountIds: [], from: null, to: null }))
+
+  await userEvent.click(main().getByRole('link', { name: 'Trading' }))
+  await waitFor(() => expect(backend.portfolioRequests.at(-1)).toMatchObject({ accountIds: ['a2'], from: null }))
+})
+
+test('two dates in the address are the period', async () => {
+  open('/investments?period=2026-01-05_2026-02-10')
+  await loaded()
+
+  expect(main().getAllByText('5 Jan 2026 to 10 Feb 2026')[0]).toBeInTheDocument()
+  expect(backend.portfolioRequests).toContainEqual({ accountIds: [], from: '2026-01-05', to: '2026-02-10' })
+})
+
+test('two days in the calendar become the period', async () => {
+  open('/investments?period=2026-01-05_2026-02-10')
+  await loaded()
+  await userEvent.click(screen.getByRole('button', { name: 'Choose two dates' }))
+  await userEvent.click(await screen.findByRole('button', { name: / 3 February 2026/ }))
+  expect(screen.getByText('From 3 Feb 2026. Now choose the last day.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: / 20 February 2026/ }))
+
+  await waitFor(() =>
+    expect(backend.portfolioRequests.at(-1)).toMatchObject({ from: '2026-02-03', to: '2026-02-20' }),
+  )
+  expect(screen.queryByText('Choose the first day')).not.toBeInTheDocument()
+})
+
+test('hiding amounts leaves percentages and prices', async () => {
+  open('/investments')
+  await loaded()
+  await userEvent.click(screen.getAllByRole('button', { name: 'Hide amounts' })[0]!)
+
+  expect(main().queryByText(/000\.00/)).not.toBeInTheDocument()
+  expect(main().queryByText(/12\.5 ×/)).not.toBeInTheDocument()
+  expect(main().getAllByText('+9.0%')[0]).toBeInTheDocument()
+  expect(main().getAllByText(/PLN 80\.00/)[0]).toBeInTheDocument()
+})
+
+test('an unknown value is never shown as 0, and the account can be left out', async () => {
+  backend.portfolio[1] = portfolioAccount({
+    accountId: 'a2',
+    performance: performance({ value: null, change: null, changePct: null, putIn: null, earned: null, returnPct: null }),
+    cash: null,
+    missingOlderTransactions: true,
+    holdings: [],
+  })
+  open('/investments')
+  await loaded()
+
+  expect(main().getByRole('row', { name: /Trading/ })).toHaveTextContent('–')
+  expect(main().getByRole('link', { name: 'Import older files' })).toHaveAttribute('href', '/investments/import?account=a2')
+  await userEvent.click(main().getByRole('link', { name: 'Leave it out' }))
+  await waitFor(() => expect(main().queryByText(/Older transactions/)).not.toBeInTheDocument())
+})
+
+test('says when prices are missing or come from own trades', async () => {
+  backend.portfolio[1]!.holdings = [
+    holding({ instrumentId: 'n5', name: 'Priceless', price: null, priceCurrency: null, priceDate: null, priceSource: null }),
+    holding({ instrumentId: 'n6', name: 'Traded', priceSource: 'TRADE' }),
+  ]
+  open('/investments?accounts=a2')
+  await loaded()
+
+  expect(main().getByText(/no price for Priceless/)).toBeInTheDocument()
+  expect(main().getByText(/1 price comes from your own last trade/)).toBeInTheDocument()
+  expect(main().getByText('price from 5 Mar 2026')).toBeInTheDocument()
+})
+
+test('a new account says that nothing is in it yet', async () => {
+  backend.portfolio = []
+  open('/investments?accounts=a2')
+
+  expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
+})
+
+test('on a phone, the accounts open from the top bar', async () => {
+  open('/investments')
+  await loaded()
+  await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'All accounts' }))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /Trading/ }))
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Trading' })).toBeInTheDocument()
+})

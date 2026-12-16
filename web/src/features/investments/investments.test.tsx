@@ -55,7 +55,7 @@ test('an account at another broker can be added but not imported into', async ()
   await userEvent.click(screen.getByRole('radio', { name: 'Another broker' }))
   await userEvent.type(screen.getByLabelText("Broker's name"), 'Small Broker')
   await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
-  await userEvent.click(await screen.findByRole('link', { name: /Small Broker/ }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Past imports' }))
 
   expect(await screen.findByText('Nothing imported yet.')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Import' })).not.toBeInTheDocument()
