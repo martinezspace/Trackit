@@ -1,7 +1,11 @@
-import { Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
+import { Eye, EyeOff, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { useAccounts } from '@/api/accounts'
+import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { setTheme, useTheme } from '@/lib/theme'
+import { AccountChooser } from './AccountChooser'
+import { AccountList } from './AccountList'
 import { Logo } from './Logo'
 
 const settings = { to: '/settings', name: 'settings', Icon: Settings } as const
@@ -21,11 +25,31 @@ const sidebarItem =
 const bottomItem =
   'grid min-h-12.5 place-content-center justify-items-center gap-0.75 rounded-lg text-xs text-muted-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
 
+const topBarItem =
+  'grid size-11 place-items-center rounded-lg text-muted-foreground aria-[current]:bg-accent aria-[current]:text-foreground'
+
+const SidebarAccounts = () => {
+  const { t } = useTranslation()
+  if (!useAccounts().data?.length) return null
+  return (
+    <section className="min-w-0">
+      <h2 className="px-3 pb-1.5 text-sm text-muted-foreground">{t('accounts.list')}</h2>
+      <AccountList />
+    </section>
+  )
+}
+
+const PhoneAccounts = () => (useAccounts().data?.length ? <AccountChooser /> : <Logo />)
+
 /** Everything around a page: the sidebar, or the top and bottom bars on a phone. */
 export const Layout = () => {
   const { t } = useTranslation()
   const theme = useTheme()
   const ThemeIcon = theme === 'dark' ? Sun : Moon
+  const hidden = useAmountsHidden()
+  const EyeIcon = hidden ? EyeOff : Eye
+  const { pathname } = useLocation()
+  const inInvestments = pathname.startsWith('/investments')
 
   return (
     <div className="desktop:grid desktop:grid-cols-[290px_minmax(0,1fr)]">
@@ -43,7 +67,12 @@ export const Layout = () => {
             </NavLink>
           ))}
         </nav>
+        {inInvestments && <SidebarAccounts />}
         <div className="mt-auto border-t pt-3">
+          <button type="button" className={sidebarItem} onClick={() => setAmountsHidden(!hidden)}>
+            <EyeIcon size={20} aria-hidden />
+            {t(hidden ? 'amounts.show' : 'amounts.hide')}
+          </button>
           <button type="button" className={sidebarItem} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             <ThemeIcon size={20} aria-hidden />
             {t(theme === 'dark' ? 'settings.switchToLight' : 'settings.switchToDark')}
@@ -52,14 +81,20 @@ export const Layout = () => {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-sidebar px-3 py-2 desktop:hidden">
-        <Logo />
-        <NavLink
-          className="grid size-11 place-items-center rounded-lg text-muted-foreground aria-[current]:bg-accent aria-[current]:text-foreground"
-          to={settings.to}
-          aria-label={t('nav.settings')}
-        >
-          <Settings size={20} aria-hidden />
-        </NavLink>
+        {pathname === '/investments' ? <PhoneAccounts /> : <Logo />}
+        <div className="flex">
+          <button
+            type="button"
+            className={topBarItem}
+            aria-label={t(hidden ? 'amounts.show' : 'amounts.hide')}
+            onClick={() => setAmountsHidden(!hidden)}
+          >
+            <EyeIcon size={20} aria-hidden />
+          </button>
+          <NavLink className={topBarItem} to={settings.to} aria-label={t('nav.settings')}>
+            <Settings size={20} aria-hidden />
+          </NavLink>
+        </div>
       </header>
 
       <main id="main" className="pb-23 focus:outline-none desktop:min-h-dvh desktop:pb-15" tabIndex={-1}>
