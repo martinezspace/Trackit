@@ -1,22 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, expect, test } from 'vitest'
-import { setLanguage } from '@/i18n'
 import { setTheme } from '@/lib/theme'
-import { routes } from './routes'
-
-function open(address: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [address] })} />)
-}
+import { open } from '@/test/app'
 
 // The tests don't load the styles, so the phone's bars are on the page as well
 const sidebar = () => within(screen.getByRole('complementary'))
 
-beforeEach(() => {
-  setLanguage('en')
-  setTheme('dark')
-})
+beforeEach(() => setTheme('dark'))
 
 test('the menu opens a page and marks it as current', async () => {
   open('/')
