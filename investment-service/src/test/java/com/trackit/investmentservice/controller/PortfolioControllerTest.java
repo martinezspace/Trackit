@@ -1,0 +1,56 @@
+package com.trackit.investmentservice.controller;
+
+import com.trackit.investmentservice.dto.PortfolioResponseDTO;
+import com.trackit.investmentservice.service.PortfolioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(PortfolioController.class)
+class PortfolioControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private PortfolioService portfolioService;
+
+    private final UUID userId = UUID.randomUUID();
+    private final PortfolioResponseDTO portfolio = new PortfolioResponseDTO();
+
+    @Test
+    void getPortfolio_coversEverything_whenNothingIsChosen() throws Exception {
+        portfolio.setTo("2026-01-10");
+        when(portfolioService.getPortfolio(userId, null, null, null)).thenReturn(portfolio);
+
+        mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.to").value("2026-01-10"));
+    }
+
+    @Test
+    void getPortfolio_passesAccountsAndDatesOn() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        portfolio.setCurrency("PLN");
+        when(portfolioService.getPortfolio(userId, List.of(first, second),
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))).thenReturn(portfolio);
+
+        mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId)
+                        .param("accountIds", first.toString(), second.toString())
+                        .param("from", "2026-01-01").param("to", "2026-01-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currency").value("PLN"));
+    }
+}
