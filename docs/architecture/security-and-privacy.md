@@ -28,8 +28,8 @@ Every request falls into one of these cases:
 | Case | Check |
 |---|---|
 | Your own data | Owner matches the token |
-| Partner's data | Ask Social, then leave out private items |
-| Follower view | Social only, percentages only |
+| Partner's data | Ask Social, then return only what is marked household |
+| Follower view | Social only. Percentages, plus net worth and amount saved if the user shares them |
 | Another service | `/internal/**`, with a separate key per calling service |
 
 Anything not allowed returns 404, so it doesn't reveal that the item exists. Each endpoint gets a test that a different user receives 404.

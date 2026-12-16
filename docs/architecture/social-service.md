@@ -10,14 +10,15 @@ User settings such as currency and language are needed from milestone 2. Until t
 |---|---|---|---|---|
 | Name, handle and picture | Yes | Yes | Yes | Yes |
 | Trade posts and comments | No | Yes | Yes | Yes |
-| Portfolio split in percent | No | If you allow it | Yes | Yes |
-| Amounts, holdings and net worth | No | **Never** | Yes | Yes |
-| Bank accounts and spending | No | **Never** | Yes | Yes |
-| Items marked private | No | No | **No** | Yes |
+| Savings rate, performance and growth, in percent | No | If you allow it | Yes | Yes |
+| Portfolio split in percent | No | If you allow it | If you allow it | Yes |
+| Net worth and amount saved | No | If you allow it, off at the start | If you allow it | Yes |
+| Amounts of single holdings | No | **Never** | If the account is household | Yes |
+| Bank transactions | No | **Never** | Only those marked household | Yes |
 
 Two rules keep this safe:
 
-- **Social never stores amounts.** It asks Investments for percentages only, so a bug here can't leak someone's wealth.
+- **Social never stores amounts.** It asks for percentages only. Net worth and amount saved are fetched from Analytics on request, and only while the user shares them.
 - **Refuse when unsure.** If permission can't be confirmed, the answer is no.
 
 ## Follows
@@ -36,7 +37,7 @@ Two people who follow each other are shown as friends. Blocking removes both fol
 
 - One person invites, the other accepts. One partner at a time.
 - Either can end it at any moment, effective on the next request.
-- Accounts and transactions can be marked private, before or during the partnership.
+- The partner sees only what is marked household. Each bank transaction is marked Personal or Household when it comes in, and nothing is assumed: an unsorted one counts as personal.
 - The invitation lists exactly what will be shared before it's accepted.
 
 ## Trade posts
@@ -44,7 +45,7 @@ Two people who follow each other are shown as friends. Blocking removes both fol
 1. An import finishes, or a trade is added by hand.
 2. If there are trades from the last 14 days without a post, one window lists them.
 3. The user picks any, writes about the decision and publishes, or dismisses all. Dismissed trades aren't offered again.
-4. A post stores the instrument, buy or sell, and share of portfolio **at that moment**. Later changes in the portfolio don't alter it.
+4. A post stores the instrument, buy or sell, and share of portfolio **at that moment**. Later changes in the portfolio don't alter it. If the user shares their portfolio in posts, it also stores the split in percent before and after the trade.
 5. The text can be edited later and is then marked as edited.
 
 Text is stored as Markdown and edited in a visual editor. HTML in it is never trusted, because other people will see it.

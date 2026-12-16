@@ -30,7 +30,7 @@ accounts
   connection_id?            empty when filled from files
   user_id, external_id?, iban?, name, display_name?, currency
   type             CURRENT | SAVINGS | CREDIT | OTHER
-  is_private, closed_at?
+  is_household, closed_at?
 
 transactions
   account_id, user_id, batch_id?, external_id?
@@ -39,7 +39,7 @@ transactions
   original_amount?, original_currency?     for card payments abroad
   description?, counterparty?, note?
   category_id?, categorised_by?            USER | RULE
-  transfer_id?, is_private
+  transfer_id?, is_household?             empty until the user sorts it
   source           SYNC | FILE | MANUAL
   unique (account_id, external_id)
 

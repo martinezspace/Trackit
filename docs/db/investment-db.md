@@ -41,7 +41,7 @@ Never changed to correct a total.
 accounts
   user_id, name?, broker, type, currency, account_number?, notes?
   type             BROKERAGE | IKE | IKZE | PPK | OTHER
-  is_private       hidden from partner
+  is_household     visible to the partner
   closed_at
 
 transactions
@@ -133,7 +133,7 @@ treasury_bond_terms
 
 ```
 manual_assets
-  user_id, name, currency, is_debt, is_private
+  user_id, name, currency, is_debt, is_household
   kind             PROPERTY | VEHICLE | LOAN | MORTGAGE | OTHER
 
 manual_asset_values

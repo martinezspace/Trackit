@@ -9,7 +9,7 @@ Target schema for [analytics-service](../architecture/analytics-service.md). It 
 ```
 accounts                    copy, for names, filters and privacy
   account_id, user_id, name, currency, is_closed
-  is_private                not built yet
+  is_household              not built yet
   source           INVESTMENT | BANK | MANUAL_ASSET
   type             e.g. IKE, PPK, SAVINGS, PROPERTY, MORTGAGE
 
