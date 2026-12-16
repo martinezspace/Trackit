@@ -10,7 +10,7 @@ Dashboard, Investments, Banking, Social, Profile, Settings. The sidebar also lis
 
 What each page shows and how it reacts is in [interactions](interactions.md).
 
-Banking and Social stay hidden until their milestones are live.
+Banking and Social are in the menu from the start, and say that they aren't ready yet until their milestones are live.
 
 ## Start (milestone 2)
 

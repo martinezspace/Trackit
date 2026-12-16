@@ -53,7 +53,7 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
 - All accounts: circle by account, and rows that expand to their instruments. One account: circle by instrument, with logo and ticker.
 - The arrow expands a row, the account's name selects it, and an instrument opens its page. Column headers sort. (proposed)
-- **Import** opens a window: broker, file, progress, then the result page. (proposed)
+- **Import** opens a window: account, then file. Sending the file leads to the import's own page, which shows progress and then the result. (proposed)
 
 ## One instrument
 

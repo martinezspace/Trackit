@@ -112,7 +112,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Messaging | EventBridge with an SQS queue per service | Decided |
 | Web app | Vite, React and TypeScript, in `web/` in this repo | Decided, see below |
 | Web app structure | One folder per feature, with shared pieces kept apart | Decided |
-| Web app libraries | React Router for pages, TanStack Query for loading data, i18next for languages, Vitest with Testing Library for tests, oxlint as the linter | Decided |
+| Web app libraries | React Router for pages, TanStack Query for loading data, i18next for languages, Vitest with Testing Library for tests, oxlint as the linter, openapi-typescript and openapi-fetch for calling the backend with exact types, msw as the stand-in backend in tests | Decided |
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
 | Runtime | One server running Docker Compose | Decided |

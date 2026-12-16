@@ -78,9 +78,11 @@ Two tracks that run side by side.
 ## Milestone 2: investments web app
 
 - [x] `web/` project: pages and menu, Polish and English, both themes, tests in CI
-- [ ] API client generated from OpenAPI, with a test user until login exists
+- [x] API client generated from OpenAPI, with a test user until login exists
 - [ ] Login
-- [ ] Accounts and file import, with progress and skipped rows
+- [x] Accounts and file import, with progress and skipped rows
+- [ ] Rename and close accounts. Closing needs a way to reopen first
+- [ ] Undo an import that stopped halfway from the web app. The API can, but the app only offers it for finished ones
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [ ] Holdings, single instrument view, transactions, realised and unrealised profit
 - [ ] Manual assets: cash, treasury bonds, property and debts
