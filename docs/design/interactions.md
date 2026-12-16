@@ -1,0 +1,133 @@
+# How pages behave
+
+What each page shows and what every click and hover does, in the chosen look (Dusk with Map's sidebar). From Marcin's notes of 16 December 2026. The same rules apply to the light theme and phones.
+
+Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
+
+## Everywhere
+
+**Hover, focus and press**
+- Anything clickable gets a slightly lighter background and a pointer. Anything that doesn't react isn't clickable.
+- Keyboard focus shows a ring in the accent colour.
+- Hover only ever adds detail. On a phone the same detail comes from a tap. (see the [brief](brief.md))
+
+**Sidebar**
+- Menu, then accounts with their amounts. Clicking an account shows only that one, and a checkbox adds more. "All accounts" clears the choice. (proposed)
+- A Me / Household switch sits at the top, and every page works for both.
+- At least one account always stays chosen. "All accounts" brings them all back.
+- Investments lists only investment accounts, Banking only bank accounts. Social, Profile and Settings list none. (proposed)
+
+**Period**
+- Dashboard and Investments: 1D, 5D, 1M, 3M, This year, 1Y, All, and a calendar button for any two dates.
+- Prices come once a day, so 1D is the change since the previous close and has no line within the day.
+- The choice is kept when moving between these two pages, and it's part of the page address, so the back button and bookmarks work. (proposed)
+- Every number and table on the page follows the chosen period and accounts, and says which period it covers.
+
+**Charts**
+- There's a value axis with round numbers. The grey line is money put in, the solid one includes returns, without a text explaining it. The grey line starts at the value on the period's first day, so the gap is what was earned in that period. (start point proposed)
+- When bank accounts are included and the period is longer than about 3 months, the chart uses one point per month. Otherwise every salary and rent payment makes it jagged. (proposed)
+- Hovering shows a vertical line on the nearest day, with the date, value, money put in and the difference.
+- Dragging from one day to another shows the change between them, and "Zoom in" makes that the period. (proposed)
+- Circle charts: hovering a slice highlights it and its row in the list, and shows its name, amount and share in the middle. Clicking does the same as clicking the row.
+- Hovering a row highlights only that row. For a stock inside an account, the account's slice lights up too.
+
+**Details, messages and waiting** (proposed)
+- A transaction opens in a panel on the right, so the list stays in place. On a phone it slides up from the bottom. Instruments and people get their own page.
+- Edits save immediately and offer "Undo". A confirmation question appears only for things that can't be undone or that other people will see.
+- While loading, earlier numbers stay visible but faded. If a source fails, its last values stay, with their date.
+- The eye button hides all amounts. Percentages stay.
+
+## Dashboard
+
+- The main number is net worth, with everything combined.
+- **One** change under it, for the chosen period, as a percentage and an amount. It replaces the fixed three (this month, 3 months, this year).
+- No Import button. Imports are on Investments and Banking.
+- The three tables follow the period and the accounts:
+  - **Change:** titled after the period. Money put in, earned by investments, and return.
+  - **What you own:** value at the end of the period, share, and change during it. Clicking a type opens Investments with that type. (proposed)
+  - **Where it is:** the same per account. Clicking one selects it. With one investment account selected, this table goes away and "What you own" lists its instruments.
+
+## Investments
+
+- Same periods as the Dashboard, plus an Import button.
+- Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
+- All accounts: circle by account, and rows that expand to their instruments. One account: circle by instrument, with logo and ticker.
+- The arrow expands a row, the account's name selects it, and an instrument opens its page. Column headers sort. (proposed)
+- **Import** opens a window: broker, file, progress, then the result page. (proposed)
+
+## One instrument
+
+- Price chart with a value axis and marks for buys, sells and dividends.
+- **Transaction history** with a filter: all, buys, sells, dividends. It replaces "Purchases".
+- Hovering a row highlights its mark on the chart, and the other way round. Clicking opens the details. (proposed)
+- **Your position** also shows dividends received.
+- The page counts only the chosen accounts. If none of them hold the stock, it says so, names the accounts that do, and offers to show all accounts.
+
+## Banking
+
+**Choosing a period**
+- Choose a year, then a month or several. Arrows step to the previous and next one. (arrows proposed)
+- The budget period is a month that can start on any day, or a week that can start on any weekday. Unspent money doesn't carry over. It's named after the month that holds most of its days: starting on the 25th, "December" means 25 November to 24 December. (naming proposed)
+- With several months, limits are added together and averages per month appear. (proposed)
+- Looking at an earlier period is clearly marked, with a button back to the current one. (proposed)
+
+**Budget**
+- The user sets a monthly limit per category.
+- Clicking a category expands it to its transactions.
+
+**Income**
+- Shown next to spending, split by where it came from: salary, bonus, parents, friends, refunds and so on. Clicking a source shows its transactions.
+- Transfers between own accounts are neither income nor spending.
+
+**Goals**
+- A savings goal per period, and named goals such as a holiday, with the amount still needed each month. (named goals proposed)
+
+**New transactions**
+- Each one is marked Personal or Household when it comes in. Nothing is assumed: until then it counts as personal and stays in a "to sort" list.
+
+**Savings rate**
+- Can be expanded to show months, years or chosen dates.
+- Hovering shows income, spending and the amount saved. Clicking a month moves the whole page to it.
+
+**Household view**
+- Shows shared costs and who paid them: the total, what each person paid, and the split per category and month.
+- No savings rate or savings goal here. Only household transactions count, so with both salaries shared and personal spending left out they'd look far too high.
+- Says who paid more as a plain fact ("You paid 2,928 more than Adam"), without assuming how the costs should be split. (proposed)
+
+**One transaction**
+- All the details the bank gave, a note, and the category. After changing the category, it offers to do the same for this shop from now on, which creates a rule. (rule proposed)
+- Personal or Household, which can be changed at any time.
+
+**Import** offers connecting a bank or uploading a statement. (proposed)
+
+## Social
+
+- No Import button.
+- Each post shows the percentages ("2.5% to 4.0%") and the label: increased, reduced, new, or sold (label "sold" proposed).
+- If the author shares their portfolio, the post also shows it as a circle before and after the change. This is off at the start.
+- The changed instrument has the same colour in both circles, and the rest is quieter. Hovering a slice highlights it in both. (proposed)
+- On the right are suggested people instead of portfolios: those followed by people you already follow. Never based on what someone owns. "Follow" turns into "Requested" until they approve.
+- Above the suggestions is "People you follow": their savings rate and performance this year, or "Not shared". Clicking one opens their profile. It isn't sorted by performance, so it doesn't become a contest. (proposed)
+- The right side stays in view while the posts scroll. On a phone there is no right side, so Social has two tabs, Posts and People, and People shows how many want to follow you. (proposed)
+- A person's full split is on their profile.
+
+## Profile and settings
+
+- Savings rate, amount saved, net worth, performance %, net worth growth %, followers, following and household.
+- Performance and net worth growth are labelled separately, because deposits also make net worth grow.
+- Followers and following open a list. Household shows who it is, and is where the link is made or ended. (proposed)
+- Milestones and dividends are there too, visible only to you.
+- Settings decide what is shared, one switch per item. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
+
+## Needs building in the backend
+
+- Budgets: limits, months or weeks with a chosen start day, and reports for them. Reports are by calendar month today.
+- Goals, and income by source.
+- Marking a transaction as household, and combining two people's finances.
+- Transfers between own accounts must be recognised first (N9 in the [review](../project/review.md)), or savings rate and amount saved are wrong.
+- Change and return per account and instrument for any two dates.
+- Everything in social, including a portfolio split saved with each post.
+
+## Clickable prototype
+
+`/home/marcin/trackit-designs/prototype/trackit-prototype.html`, outside this repo. It opens in a browser, uses made-up data and follows this page. `trackit-phone.html` next to it shows the phone version. The boards in Figma are made from it by the scripts in its `figma` folder, so change the prototype first and send them again. Pictures of them are in [boards](boards/boards.md).

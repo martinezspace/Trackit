@@ -6,7 +6,9 @@ Every screen also needs its empty, loading and error versions. For a new user, t
 
 ## Main navigation
 
-Dashboard, Investments, Banking, Social, Settings. An account picker at the top switches between one account, several or everything, and later between you, your partner and both.
+Dashboard, Investments, Banking, Social, Profile, Settings. The sidebar also lists the accounts, to switch between one, several or everything, and later between you, your partner and both.
+
+What each page shows and how it reacts is in [interactions](interactions.md).
 
 Banking and Social stay hidden until their milestones are live.
 
@@ -54,7 +56,7 @@ Banking and Social stay hidden until their milestones are live.
 |---|---|---|
 | Connect a bank | Choose the bank, explain what's read, hand over to the bank | Yes |
 | Connection status | Last sync, consent end date, renew or remove | |
-| Transactions | Search, filter, categorise, mark private | Yes |
+| Transactions | Search, filter, categorise, mark Personal or Household | Yes |
 | Categories and rules | Manage them, and test a rule before saving | |
 | Transfers to confirm | Suggested matches between own accounts | |
 
