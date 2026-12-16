@@ -37,6 +37,7 @@ Two tracks that run side by side.
 - [x] Try the parsers on real files from XTB, Trading 212 and PPK (15 December 2026)
 - [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
 - [x] Confirm new instruments with their type and country, and merge the same share from two brokers
+- [ ] Look instruments up at OpenFIGI first, and ask the user only when that finds nothing
 - [x] Daily value of every account since its first transaction (N5)
 
 **Banking**
@@ -57,11 +58,20 @@ Two tracks that run side by side.
 
 ### 1B. Design in Figma
 
-- [ ] 2-3 visual directions for the same dashboard screen
-- [ ] **You pick one**
+- [x] 2-3 visual directions for the same dashboard screen: Quiet, Dense and Warm
+- [x] 5 new directions, each from a brand idea and shown on every main page: Trail, Fields, Dots, Rooms and Passbook. None was picked, but the Trail dashboard came closest
+- [x] 5 directions built around Marcin's comments, with the same content and a different feeling: Trail, Dusk, Map, Valley and Frost
+- [x] **You pick one:** Dusk, with the left sidebar from Map
+- [x] Go through each feature and decide how it's displayed: [interactions](../design/interactions.md)
+- [x] Clickable prototype of every main page, outside the repo
+- [x] Marcin tries the website prototype and approves it
+- [x] Final website screens in Figma, dark and light: pages, opened menus and panels, windows, hovers
+- [x] Phone screens in Figma, dark and light: pages, and opened sheets and menus
+- [x] Pictures of all boards in the repo: [boards](../design/boards/boards.md)
+- [x] Marcin checks the phone screens and approves them
 - [ ] Design tokens and components, light and dark
 - [ ] All web screens in the [screen list](../design/screens.md)
-- [ ] Phone previews of the main screens
+- [x] Phone previews of the main screens
 
 **Done when:** importing your real files gives numbers that match what the brokers show, and the main screens are approved.
 

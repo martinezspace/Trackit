@@ -14,7 +14,9 @@ Prices and provider terms were checked in December 2026. Check them again before
 | First launch | Invite-only first, public later | Decided |
 | What 1.0 contains | Everything up to and including social. Earlier milestones are checked locally and on a private deployment. | Decided |
 | Languages | Polish and English from the start | Decided |
+| Budget period | A month starting on any day, or a week. Unspent money doesn't carry over. | Decided |
 | Themes | Light and dark from the start | Decided |
+| Look | The Dusk direction, with the left sidebar from Map (named menu items, all accounts listed) because it's clearer than Dusk's icon rail. The light theme is cream, never pure white, because white is hard on the eyes | Decided |
 | Read-only | TrackIt never moves money or places orders | Decided |
 | Making money | Maybe later. Build nothing for it, but don't block it. | Decided |
 | Main currency | A user setting, PLN by default | Decided, default proposed |
@@ -27,7 +29,10 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Connections | One-way follows that the other person must approve. Mutual follows are shown as friends. | Decided |
 | Trade posts | Instrument, buy or sell, and share of portfolio. Never amounts or share counts. | Decided |
 | Post prompt | One window after an import, listing trades from about the last 14 days. Pick any or dismiss all. | Decided |
-| Partner | One at a time, both confirm, either can end it instantly. Single accounts or transactions can stay private, and the partner isn't told that something is hidden. | Decided |
+| Partner | One at a time, both confirm, either can end it instantly. The partner sees only what you mark as household. Each transaction is marked when it comes in, and nothing is assumed. | Decided |
+| Shared on a profile | Percentages. Net worth and amount saved are hidden until the user turns them on. The whole portfolio in posts is also off at the start. | Decided |
+| Household view of banking | Shared costs and who paid them, with no savings rate, because personal spending isn't part of it. | Decided |
+| Suggested people | People followed by those you follow. Never based on what someone owns. | Decided |
 | Trip groups | Temporary groups that split costs and settle with as few payments as possible. Guests don't need an account. Built after social. | Decided |
 | Trip expenses | Typed in, or picked from your own bank transactions. Only the picked item is visible to the group. | Decided |
 
@@ -80,6 +85,12 @@ Score each on coverage of your actual holdings, length of history, splits and di
 **None of these plans allow showing prices to the public.** EODHD's $499 a month plan is internal use only, and Twelve Data requires a business plan. A public launch needs a separate quote.
 
 **PPK funds aren't covered by these providers.** Until a source is found, use the latest unit price from the imported file and let the user enter one.
+
+### Instrument lookup: OpenFIGI
+
+**Proposed**: look up every new instrument before asking the user about it. It's free, and finds a share by ISIN or by ticker and exchange, which matters because XTB's files have no ISIN.
+
+On the real files from XTB and Trading 212 it recognised 23 of 25 instruments and matched all 3 that are at both brokers (15 December 2026). It tells stocks from ETFs, but doesn't give the country. Check that its terms allow commercial use first.
 
 ### Login: Amazon Cognito
 
