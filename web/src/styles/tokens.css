@@ -1,0 +1,66 @@
+/* Every colour in the app, for both themes. Most names come from shadcn, so its components pick them up.
+   Use them as Tailwind classes, for example bg-card or text-muted-foreground. */
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --background: #18222d;
+  --sidebar: #1d2834;
+  --card: #212d3a;
+  --popover: #212d3a;
+  --foreground: #f1f4f6;
+  --card-foreground: #f1f4f6;
+  --popover-foreground: #f1f4f6;
+
+  /* The main colour: buttons, the current page, focus */
+  --primary: #e8b98f;
+  --primary-foreground: #241810;
+  --ring: #e8b98f;
+
+  /* A step above cards, for hover and quieter parts */
+  --secondary: #2b3948;
+  --secondary-foreground: #f1f4f6;
+  --muted: #2b3948;
+  --muted-foreground: #a9b7c4;
+  --accent: #2b3948;
+  --accent-foreground: #f1f4f6;
+
+  --border: #334352;
+  --input: #8696a5;
+  --destructive: #f2a08c;
+
+  --blue: #6fa6d3;
+  --profit: #93d0a6;
+  --loss: #f2a08c;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --background: #ede5d8;
+  --sidebar: #f3ece0;
+  --card: #f8f2e7;
+  --popover: #f8f2e7;
+  --foreground: #2b2722;
+  --card-foreground: #2b2722;
+  --popover-foreground: #2b2722;
+
+  --primary: #934c21;
+  --primary-foreground: #fbf5ea;
+  --ring: #934c21;
+
+  --secondary: #e9dfcf;
+  --secondary-foreground: #2b2722;
+  --muted: #e9dfcf;
+  --muted-foreground: #61584c;
+  --accent: #e9dfcf;
+  --accent-foreground: #2b2722;
+
+  --border: #dacebb;
+  --input: #8a7f70;
+  --destructive: #9c3a27;
+
+  --blue: #3b7099;
+  --profit: #256341;
+  --loss: #9c3a27;
+}

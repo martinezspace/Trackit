@@ -1,0 +1,30 @@
+{
+  "nav": {
+    "label": "Menu główne",
+    "skip": "Przejdź do treści",
+    "dashboard": "Pulpit",
+    "investments": "Inwestycje",
+    "banking": "Banki",
+    "social": "Społeczność",
+    "profile": "Profil",
+    "settings": "Ustawienia"
+  },
+  "settings": {
+    "appearance": "Wygląd",
+    "theme": "Motyw",
+    "dark": "Ciemny",
+    "light": "Jasny",
+    "language": "Język",
+    "switchToDark": "Ciemny motyw",
+    "switchToLight": "Jasny motyw"
+  },
+  "page": {
+    "notBuilt": "Ta strona nie jest jeszcze gotowa.",
+    "notFoundTitle": "Nie ma takiej strony",
+    "notFound": "Pod tym adresem nic nie ma.",
+    "backToDashboard": "Przejdź do pulpitu",
+    "errorTitle": "Coś poszło nie tak",
+    "error": "Odśwież stronę, aby spróbować ponownie. Twoje dane są bezpieczne.",
+    "reload": "Odśwież"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "nav": {
+    "label": "Main menu",
+    "skip": "Skip to content",
+    "dashboard": "Dashboard",
+    "investments": "Investments",
+    "banking": "Banking",
+    "social": "Social",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "language": "Language",
+    "switchToDark": "Dark theme",
+    "switchToLight": "Light theme"
+  },
+  "page": {
+    "notBuilt": "This page isn't ready yet.",
+    "notFoundTitle": "Page not found",
+    "notFound": "There's nothing at this address.",
+    "backToDashboard": "Go to the dashboard",
+    "errorTitle": "Something went wrong",
+    "error": "Reload the page to try again. Your data is safe.",
+    "reload": "Reload"
+  }
+}
