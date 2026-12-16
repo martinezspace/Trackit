@@ -1,5 +1,8 @@
 package com.trackit.investmentservice.dto;
 
+import com.trackit.investmentservice.model.TransactionType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,26 +15,27 @@ public class InvestmentTransactionResponseDTO {
 
     //Null for deposits, interest and account fees
     //Instrument details embedded - avoids second API call from frotnend
-    private String instrumentId;
-    private String instrumentName;
-    private String instrumentTicker;
-    private String isin;
+    @Nullable private String instrumentId;
+    @Nullable private String instrumentName;
+    @Nullable private String instrumentTicker;
+    @Nullable private String isin;
 
-    private String externalId;
+    @Nullable private String externalId;
+    @Schema(implementation = TransactionType.class)
     private String transactionType;
 
-    private String quantity;
-    private String price;
-    private String priceCurrency;
+    @Nullable private String quantity;
+    @Nullable private String price;
+    @Nullable private String priceCurrency;
     private String amount;
     private String currency;
 
     //Both already included in amount
-    private String fee;
-    private String tax;
-    private String taxCurrency;
+    @Nullable private String fee;
+    @Nullable private String tax;
+    @Nullable private String taxCurrency;
     private String transactionDate;
-    private String transactionTime;
+    @Nullable private String transactionTime;
     private boolean cancelled;
     private String createdAt;
 }

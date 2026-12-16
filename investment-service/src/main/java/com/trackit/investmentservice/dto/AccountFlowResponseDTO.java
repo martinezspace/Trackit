@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -11,11 +12,11 @@ public class AccountFlowResponseDTO {
 
     private String date;
     private String currency;
-    private String deposits;
-    private String withdrawals;
-    private String dividends;       //before tax
-    private String interest;        //before tax
-    private String fees;            //also those already included in the price of a trade
-    private String taxes;
-    private String realizedProfit;  //after the fees of both trades
+    @Nullable private String deposits;
+    @Nullable private String withdrawals;
+    @Nullable private String dividends;       //before tax
+    @Nullable private String interest;        //before tax
+    @Nullable private String fees;            //also those already included in the price of a trade
+    @Nullable private String taxes;
+    @Nullable private String realizedProfit;  //after the fees of both trades
 }

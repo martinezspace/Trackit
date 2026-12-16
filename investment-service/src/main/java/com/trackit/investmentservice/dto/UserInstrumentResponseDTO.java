@@ -1,5 +1,8 @@
 package com.trackit.investmentservice.dto;
 
+import com.trackit.investmentservice.model.InstrumentType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,10 +15,11 @@ public class UserInstrumentResponseDTO {
 
     private String id;
     private String name;
-    private String ticker;
-    private String isin;
+    @Nullable private String ticker;
+    @Nullable private String isin;
+    @Schema(implementation = InstrumentType.class)
     private String type;
-    private String country;         //Null when unknown
+    @Nullable private String country;         //Null when unknown
     private boolean confirmed;      //False while type and country are only a guess
 
     //Same ticker at another broker. Only a question for the user, because different companies share tickers.
@@ -29,7 +33,7 @@ public class UserInstrumentResponseDTO {
 
         private String id;
         private String name;
-        private String ticker;
-        private String isin;
+        @Nullable private String ticker;
+        @Nullable private String isin;
     }
 }

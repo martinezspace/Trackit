@@ -19,6 +19,12 @@ spring:
     problemdetails:
       enabled: true
 
+  # Spring allows only 1 MB by default, which a few years of transactions can exceed
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
 server:
   port: 8080
 

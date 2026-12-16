@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,13 +13,13 @@ public class DailyValueResponseDTO {
     private String date;
     private String currency;
 
-    private String securities;
-    private String cash;
-    private String total;
+    @Nullable private String securities;
+    @Nullable private String cash;
+    @Nullable private String total;
 
     //Everything paid in so far, minus everything taken out. Growth minus this is what the investments earned.
-    private String netDeposits;
+    @Nullable private String netDeposits;
 
     //The oldest price used that day. Far from the date means securities is only an estimate.
-    private String oldestPriceDate;
+    @Nullable private String oldestPriceDate;
 }

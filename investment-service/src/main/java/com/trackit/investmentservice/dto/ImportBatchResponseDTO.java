@@ -1,5 +1,9 @@
 package com.trackit.investmentservice.dto;
 
+import com.trackit.investmentservice.model.BrokerFormat;
+import com.trackit.investmentservice.model.ImportStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,20 +13,22 @@ public class ImportBatchResponseDTO {
 
     private String id;
     private String accountId;
+    @Schema(implementation = BrokerFormat.class)
     private String brokerFormat;
     private String filename;
+    @Schema(implementation = ImportStatus.class)
     private String status;
 
     //Nullable until the import finishes
-    private Integer newCount;
-    private Integer duplicateCount;
-    private Integer skippedCount;
-    private Integer failedCount;
+    @Nullable private Integer newCount;
+    @Nullable private Integer duplicateCount;
+    @Nullable private Integer skippedCount;
+    @Nullable private Integer failedCount;
 
     //Nullable - populated when the whole file fails
-    private String failureReason;
+    @Nullable private String failureReason;
 
     //Nullable - populated when import finishes
-    private String finishedAt;
+    @Nullable private String finishedAt;
     private String createdAt;
 }

@@ -1,5 +1,8 @@
 package com.trackit.investmentservice.dto;
 
+import com.trackit.investmentservice.model.InstrumentType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,10 +15,11 @@ public class HoldingResponseDTO {
     //Instrument details embedded - avoids second API call from frontend
     private String instrumentId;
     private String instrumentName;
-    private String instrumentTicker;
-    private String isin;
+    @Nullable private String instrumentTicker;
+    @Nullable private String isin;
+    @Schema(implementation = InstrumentType.class)
     private String instrumentType;
-    private String country;     //Null when unknown
+    @Nullable private String country;     //Null when unknown
 
     private String quantity;
     //More was sold than TrackIt knows was bought, so older transactions are missing. Usually 0.
@@ -23,23 +27,23 @@ public class HoldingResponseDTO {
 
     //Everything here is in the account's currency
     private String currency;
-    private String avgPurchasePrice;
-    private String totalInvested;
-    private String currentValue;
-    private String unrealizedPnL;
-    private String unrealizedPnlPct;
-    private String realizedPnL;
+    @Nullable private String avgPurchasePrice;
+    @Nullable private String totalInvested;
+    @Nullable private String currentValue;
+    @Nullable private String unrealizedPnL;
+    @Nullable private String unrealizedPnlPct;
+    @Nullable private String realizedPnL;
 
     //Cost at the rate of each purchase, value at the newest rate
-    private String totalInvestedPln;
-    private String currentValuePln;
-    private String unrealizedPnlPln;
-    private String realizedPnlPln;
+    @Nullable private String totalInvestedPln;
+    @Nullable private String currentValuePln;
+    @Nullable private String unrealizedPnlPln;
+    @Nullable private String realizedPnlPln;
 
     //Latest price, in the currency the instrument trades in
-    private String currentPrice;
-    private String priceCurrency;
-    private String priceDate;
+    @Nullable private String currentPrice;
+    @Nullable private String priceCurrency;
+    @Nullable private String priceDate;
     //MARKET, or TRADE when the newest known price is from your own last trade
-    private String priceSource;
+    @Nullable private String priceSource;
 }
