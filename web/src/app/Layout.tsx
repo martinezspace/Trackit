@@ -22,7 +22,7 @@ const bottomItem =
   'grid min-h-12.5 place-content-center justify-items-center gap-0.75 rounded-lg text-xs text-muted-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
 
 /** Everything around a page: the sidebar, or the top and bottom bars on a phone. */
-export function Layout() {
+export const Layout = () => {
   const { t } = useTranslation()
   const theme = useTheme()
   const ThemeIcon = theme === 'dark' ? Sun : Moon

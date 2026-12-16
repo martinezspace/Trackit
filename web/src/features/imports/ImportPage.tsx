@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useParams } from 'react-router'
+import { useAccounts } from '@/api/accounts'
+import { ApiError } from '@/api/client'
+import { isRunning, useImport, useUndoImport, type Import } from '@/api/imports'
+import { ButtonLink } from '@/components/ButtonLink'
+import { ErrorMessage } from '@/components/ErrorMessage'
+import { Page } from '@/components/Page'
+import { QueryState } from '@/components/QueryState'
+import { Button } from '@/components/ui/button'
+import { Window } from '@/components/Window'
+import { backendText } from '@/i18n/backend'
+import { ImportIssues } from './ImportIssues'
+
+/** What one import did, from the moment the file is sent. */
+export const ImportPage = () => {
+  const { t } = useTranslation()
+  const { accountId = '', importId = '' } = useParams()
+  const query = useImport(accountId, importId)
+  const account = useAccounts().data?.find(({ id }) => id === accountId)
+  const back = { to: `/investments/accounts/${accountId}`, text: account?.displayName ?? t('nav.investments') }
+
+  if (query.error instanceof ApiError && query.error.status < 500) {
+    return (
+      <Page title={t('page.notFoundTitle')} back={{ to: '/investments', text: t('nav.investments') }}>
+        <p>{t('import.notFound')}</p>
+      </Page>
+    )
+  }
+  if (!query.data) {
+    return (
+      <Page title={t('import.title')} back={back}>
+        <QueryState query={query}>{() => null}</QueryState>
+      </Page>
+    )
+  }
+  return <ImportResult each={query.data} accountName={back.text} />
+}
+
+const ImportResult = ({ each, accountName }: { each: Import; accountName: string }) => {
+  const { t, i18n } = useTranslation()
+  const accountPage = `/investments/accounts/${each.accountId}`
+  const importPage = `/investments/import?account=${each.accountId}`
+
+  const title = () => {
+    if (isRunning(each)) return t('import.reading')
+    if (each.status === 'FAILED') return t('import.failedTitle')
+    if (each.status === 'CANCELLED') return t('import.undoneTitle')
+    return each.newCount ? t('import.done', { count: each.newCount }) : t('import.nothingNew')
+  }
+
+  return (
+    <Page
+      title={title()}
+      subtitle={each.status === 'COMPLETED' ? t('import.addedTo', { file: each.filename, account: accountName }) : each.filename}
+      back={{ to: accountPage, text: accountName }}
+    >
+      {/* Read out when it changes, because nothing is clicked when the import finishes */}
+      <output className="sr-only">{title()}</output>
+
+      {isRunning(each) && (
+        <div className="grid gap-3 rounded-xl bg-card p-5 desktop:p-6">
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-2/5 animate-pulse rounded-full bg-primary" />
+          </div>
+          <p className="text-muted-foreground">{t('import.readingHint')}</p>
+        </div>
+      )}
+      {each.status === 'FAILED' && (
+        <p className="rounded-xl bg-card p-5 desktop:p-6">{backendText(each.failureReason ?? '', i18n.language)}</p>
+      )}
+      {each.status === 'CANCELLED' && <p className="rounded-xl bg-card p-5 desktop:p-6">{t('import.undone')}</p>}
+      {each.status === 'COMPLETED' && (
+        <>
+          <Counts each={each} />
+          {each.skippedCount || each.failedCount ? (
+            <ImportIssues accountId={each.accountId} importId={each.id} />
+          ) : null}
+        </>
+      )}
+
+      {!isRunning(each) && (
+        <div className="flex flex-wrap gap-2.5">
+          {each.status === 'FAILED' ? (
+            <ButtonLink to={importPage}>{t('import.tryAgain')}</ButtonLink>
+          ) : (
+            <>
+              <ButtonLink to={accountPage}>{t('import.finish')}</ButtonLink>
+              <ButtonLink variant="outline" to={importPage}>
+                {t('import.another')}
+              </ButtonLink>
+            </>
+          )}
+          {each.status === 'COMPLETED' && each.newCount ? <UndoButton each={each} /> : null}
+        </div>
+      )}
+    </Page>
+  )
+}
+
+const Counts = ({ each }: { each: Import }) => {
+  const { t } = useTranslation()
+  const counts = [
+    { label: t('import.new'), hint: t('import.newHint'), count: each.newCount },
+    { label: t('import.duplicate'), hint: t('import.duplicateHint'), count: each.duplicateCount },
+    { label: t('import.skipped'), hint: t('import.skippedHint'), count: each.skippedCount },
+    // Rare, so it's only there when something did go wrong
+    ...(each.failedCount ? [{ label: t('import.failed'), hint: t('import.failedHint'), count: each.failedCount }] : []),
+  ]
+  return (
+    <dl className="grid grid-cols-2 gap-3.5 desktop:auto-cols-fr desktop:grid-flow-col desktop:grid-cols-none desktop:gap-5">
+      {counts.map(({ label, hint, count }) => (
+        <div key={label} className="rounded-xl bg-card p-4 desktop:px-6 desktop:py-5">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="text-2xl font-medium">{count}</dd>
+          <dd className="text-sm text-muted-foreground">{hint}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+const UndoButton = ({ each }: { each: Import }) => {
+  const { t } = useTranslation()
+  const [asking, setAsking] = useState(false)
+  const undo = useUndoImport(each.accountId, each.id)
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => setAsking(true)}>
+        {t('import.undo')}
+      </Button>
+      {asking && (
+        <Window title={t('import.undoTitle')} description={t('import.undoText')} onClose={() => setAsking(false)}>
+          <ErrorMessage error={undo.error} />
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="destructive" disabled={undo.isPending} onClick={() => undo.mutate()}>
+              {t(undo.isPending ? 'import.undoing' : 'import.undoConfirm')}
+            </Button>
+            <Button variant="outline" onClick={() => setAsking(false)}>
+              {t('import.keep')}
+            </Button>
+          </div>
+        </Window>
+      )}
+    </>
+  )
+}

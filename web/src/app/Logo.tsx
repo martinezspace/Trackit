@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-export function Logo() {
+export const Logo = () => {
   return (
     <Link
       className="flex min-h-11 items-center gap-2 self-start rounded-md text-[1.06rem] font-semibold tracking-tight desktop:min-h-0 desktop:gap-3 desktop:px-2 desktop:text-[1.31rem]"

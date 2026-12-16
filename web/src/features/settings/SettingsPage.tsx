@@ -7,7 +7,7 @@ import { setTheme, useTheme } from '@/lib/theme'
 
 const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
 
-export function SettingsPage() {
+export const SettingsPage = () => {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
 
