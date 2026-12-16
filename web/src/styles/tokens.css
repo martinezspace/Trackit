@@ -40,6 +40,19 @@
   --blue: #6fa6d3;
   --profit: #93d0a6;
   --loss: #f2a08c;
+
+  /* Parts of a circle chart */
+  --chart-1: #e0a878;
+  --chart-2: #5f97c6;
+  --chart-3: #ddd6b8;
+  --chart-4: #4a9a84;
+  --chart-5: #a184cf;
+  --chart-6: #c98f5a;
+  --chart-cash: #7d8b99;
+  --chart-rest: #56687a;
+
+  /* Behind the main number and chart */
+  --sky: linear-gradient(180deg, #1c2a3a 0%, #2b3c50 55%, #425468 100%);
 }
 
 [data-theme='light'] {
@@ -71,4 +84,15 @@
   --blue: #3b7099;
   --profit: #256341;
   --loss: #9c3a27;
+
+  --chart-1: #c9824c;
+  --chart-2: #3f78a8;
+  --chart-3: #bfa54a;
+  --chart-4: #2f7d68;
+  --chart-5: #7f62b5;
+  --chart-6: #8b5528;
+  --chart-cash: #93a0ac;
+  --chart-rest: #b5ab9c;
+
+  --sky: linear-gradient(180deg, #cfd5d3 0%, #e2dccf 55%, #f0dec6 100%);
 }

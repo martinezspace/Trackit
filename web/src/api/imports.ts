@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { investmentsApi } from './client'
 import type { components } from './investments.schema'
+import { portfolioKey } from './portfolio'
 
 export type Import = components['schemas']['ImportBatchResponseDTO']
 export type ImportIssue = components['schemas']['ImportIssueResponseDTO']
@@ -24,12 +25,15 @@ export const useImports = (accountId: string) => {
 
 /** One import. Asks again every second until it's finished. */
 export const useImport = (accountId: string, id: string) => {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: [...importsKey(accountId), id],
     queryFn: async () => {
       const { data } = await investmentsApi.GET('/api/import-batches/{id}', {
         params: { path: { id }, query: { accountId } },
       })
+      // It changed what the account is worth
+      if (!isRunning(data!)) void queryClient.invalidateQueries({ queryKey: portfolioKey })
       return data!
     },
     refetchInterval: ({ state }) => (state.data && isRunning(state.data) ? 1000 : false),
@@ -74,6 +78,10 @@ export const useUndoImport = (accountId: string, id: string) => {
     mutationFn: async () => {
       await investmentsApi.PATCH('/api/import-batches/{id}/cancel', { params: { path: { id }, query: { accountId } } })
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: importsKey(accountId) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: importsKey(accountId) }),
+        queryClient.invalidateQueries({ queryKey: portfolioKey }),
+      ]),
   })
 }

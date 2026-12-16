@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { investmentsApi } from './client'
 import type { components } from './investments.schema'
+import { portfolioKey } from './portfolio'
 
 export type Account = components['schemas']['InvestmentAccountResponseDTO']
 export type AccountType = Account['accountType']
@@ -25,6 +26,9 @@ export const useCreateAccount = () => {
       const { data } = await investmentsApi.POST('/api/investment-accounts', { body: account })
       return data!
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountsKey }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKey })
+      return queryClient.invalidateQueries({ queryKey: accountsKey })
+    },
   })
 }

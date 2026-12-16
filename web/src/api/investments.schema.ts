@@ -341,6 +341,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get value and earnings over a period
+         * @description Without accounts it covers all open ones. Without dates it runs from before the first transaction until today.
+         */
+        get: operations["getPortfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments/{id}": {
         parameters: {
             query?: never;
@@ -719,6 +739,50 @@ export interface components {
             displayName?: string;
             accountNumber?: string;
             notes?: string;
+        };
+        PerformanceResponseDTO: {
+            value: string | null;
+            change: string | null;
+            changePct: string | null;
+            putIn: string | null;
+            earned: string | null;
+            returnPct: string | null;
+            dividends: string | null;
+        };
+        PortfolioAccountResponseDTO: {
+            accountId: string;
+            performance: components["schemas"]["PerformanceResponseDTO"];
+            cash: string | null;
+            importing: boolean;
+            missingOlderTransactions: boolean;
+            trend: string[];
+            holdings: components["schemas"]["PortfolioHoldingResponseDTO"][];
+        };
+        PortfolioDayResponseDTO: {
+            date: string;
+            value: string | null;
+            withoutEarnings: string | null;
+        };
+        PortfolioHoldingResponseDTO: {
+            instrumentId: string;
+            name: string;
+            ticker: string | null;
+            quantity: string;
+            performance: components["schemas"]["PerformanceResponseDTO"];
+            price: string | null;
+            priceCurrency: string | null;
+            priceDate: string | null;
+            /** @enum {string|null} */
+            priceSource: "MARKET" | "TRADE" | null;
+            trend: string[];
+        };
+        PortfolioResponseDTO: {
+            currency: string;
+            from: string | null;
+            to: string;
+            performance: components["schemas"]["PerformanceResponseDTO"];
+            days: components["schemas"]["PortfolioDayResponseDTO"][];
+            accounts: components["schemas"]["PortfolioAccountResponseDTO"][];
         };
         ImportIssueResponseDTO: {
             /** Format: int32 */
@@ -1365,6 +1429,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PriceHistoryResponseDTO"];
+                };
+            };
+        };
+    };
+    getPortfolio: {
+        parameters: {
+            query?: {
+                accountIds?: string[];
+                from?: string;
+                to?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioResponseDTO"];
                 };
             };
         };

@@ -58,7 +58,14 @@
     "nameHint": "Widzisz ją tylko Ty, więc wpisz to, po czym najłatwiej rozpoznasz konto.",
     "save": "Dodaj konto",
     "saving": "Dodawanie…",
-    "notFound": "To konto nie istnieje albo zostało zamknięte."
+    "notFound": "To konto nie istnieje albo zostało zamknięte.",
+    "list": "Konta",
+    "all": "Wszystkie konta",
+    "some_one": "{{count}} konto",
+    "some_few": "{{count}} konta",
+    "some_many": "{{count}} kont",
+    "some_other": "{{count}} konta",
+    "include": "Uwzględnij {{account}}"
   },
   "import": {
     "action": "Importuj",
@@ -122,5 +129,76 @@
     "statusRunning": "W trakcie",
     "statusFailed": "Nie zaimportowano",
     "statusUndone": "Cofnięty"
+  },
+  "amounts": {
+    "hide": "Ukryj kwoty",
+    "show": "Pokaż kwoty"
+  },
+  "period": {
+    "label": "Okres",
+    "custom": "Wybierz dwie daty",
+    "chooseFirst": "Wybierz pierwszy dzień",
+    "chooseLast": "Od {{day}}. Teraz wybierz ostatni dzień.",
+    "dates": "{{from}} do {{to}}",
+    "since": "Od początku ({{month}})",
+    "short": {
+      "1D": "1D",
+      "5D": "5D",
+      "1M": "1M",
+      "3M": "3M",
+      "YTD": "Ten rok",
+      "1Y": "1R",
+      "ALL": "Całość"
+    },
+    "long": {
+      "1D": "Od poprzedniego zamknięcia",
+      "5D": "Ostatnie 5 sesji",
+      "1M": "Ostatni miesiąc",
+      "3M": "Ostatnie 3 miesiące",
+      "YTD": "Ten rok",
+      "1Y": "Ostatnie 12 miesięcy",
+      "ALL": "Od początku"
+    }
+  },
+  "investments": {
+    "currency": "PLN",
+    "chart": "Wartość w czasie",
+    "value": "Wartość",
+    "return": "Zwrot",
+    "earned": "Zysk",
+    "putIn": "Wpłacono",
+    "dividends": "Dywidendy",
+    "withoutEarnings": "Bez zysków",
+    "account": "Konto",
+    "instrument": "Instrument",
+    "open": "Zawartość",
+    "showInside": "Zawartość konta {{account}}",
+    "instruments_one": "{{count}} instrument",
+    "instruments_few": "{{count}} instrumenty",
+    "instruments_many": "{{count}} instrumentów",
+    "instruments_other": "{{count}} instrumentu",
+    "instrumentsAndCash_one": "{{count}} instrument i gotówka",
+    "instrumentsAndCash_few": "{{count}} instrumenty i gotówka",
+    "instrumentsAndCash_many": "{{count}} instrumentów i gotówka",
+    "instrumentsAndCash_other": "{{count}} instrumentu i gotówka",
+    "onlyCash": "Tylko gotówka",
+    "nothingHeld": "Jeszcze nic tu nie ma",
+    "cash": "Gotówka",
+    "atBroker": "Czeka u brokera",
+    "rest": "Pozostałe",
+    "sold": "sprzedane",
+    "noPrice": "brak ceny",
+    "priceFromTrade": "cena z {{day}}",
+    "pastImports": "Poprzednie importy",
+    "missingOlder": "Brakuje starszych transakcji z konta {{account}}, więc niektórych kwot nie da się policzyć.",
+    "importOlder": "Importuj starsze pliki",
+    "missingPrices": "Brakuje ceny dla: {{names}}, więc suma jest nieznana.",
+    "pricesFromTrades_one": "{{count}} cena pochodzi z Twojej ostatniej transakcji, bo nie ma ceny rynkowej. Wartość jest szacunkowa.",
+    "pricesFromTrades_few": "{{count}} ceny pochodzą z Twoich ostatnich transakcji, bo nie ma cen rynkowych. Wartość jest szacunkowa.",
+    "pricesFromTrades_many": "{{count}} cen pochodzi z Twoich ostatnich transakcji, bo nie ma cen rynkowych. Wartość jest szacunkowa.",
+    "pricesFromTrades_other": "{{count}} ceny pochodzi z Twoich ostatnich transakcji, bo nie ma cen rynkowych. Wartość jest szacunkowa.",
+    "importing": "Trwa import pliku na konto {{account}}. Kwoty pojawią się po jego zakończeniu.",
+    "importingShort": "trwa import",
+    "leaveOut": "Pomiń to konto"
   }
 }

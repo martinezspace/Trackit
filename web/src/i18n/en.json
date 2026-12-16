@@ -58,7 +58,12 @@
     "nameHint": "Only you see it, so use whatever helps you recognise it.",
     "save": "Add account",
     "saving": "Adding…",
-    "notFound": "This account doesn't exist or was closed."
+    "notFound": "This account doesn't exist or was closed.",
+    "list": "Accounts",
+    "all": "All accounts",
+    "some_one": "{{count}} account",
+    "some_other": "{{count}} accounts",
+    "include": "Include {{account}}"
   },
   "import": {
     "action": "Import",
@@ -116,5 +121,70 @@
     "statusRunning": "In progress",
     "statusFailed": "Not imported",
     "statusUndone": "Undone"
+  },
+  "amounts": {
+    "hide": "Hide amounts",
+    "show": "Show amounts"
+  },
+  "period": {
+    "label": "Period",
+    "custom": "Choose two dates",
+    "chooseFirst": "Choose the first day",
+    "chooseLast": "From {{day}}. Now choose the last day.",
+    "dates": "{{from}} to {{to}}",
+    "since": "Since {{month}}",
+    "short": {
+      "1D": "1D",
+      "5D": "5D",
+      "1M": "1M",
+      "3M": "3M",
+      "YTD": "This year",
+      "1Y": "1Y",
+      "ALL": "All"
+    },
+    "long": {
+      "1D": "Since the previous close",
+      "5D": "Last 5 trading days",
+      "1M": "Last month",
+      "3M": "Last 3 months",
+      "YTD": "This year",
+      "1Y": "Last 12 months",
+      "ALL": "Since the beginning"
+    }
+  },
+  "investments": {
+    "currency": "PLN",
+    "chart": "Value over time",
+    "value": "Value",
+    "return": "Return",
+    "earned": "Earned",
+    "putIn": "Put in",
+    "dividends": "Dividends",
+    "withoutEarnings": "Without earnings",
+    "account": "Account",
+    "instrument": "Instrument",
+    "open": "What's inside",
+    "showInside": "What's inside {{account}}",
+    "instruments_one": "{{count}} instrument",
+    "instruments_other": "{{count}} instruments",
+    "instrumentsAndCash_one": "{{count}} instrument and cash",
+    "instrumentsAndCash_other": "{{count}} instruments and cash",
+    "onlyCash": "Only cash",
+    "nothingHeld": "Nothing here yet",
+    "cash": "Cash",
+    "atBroker": "Waiting at the broker",
+    "rest": "The rest",
+    "sold": "sold",
+    "noPrice": "no price",
+    "priceFromTrade": "price from {{day}}",
+    "pastImports": "Past imports",
+    "missingOlder": "Older transactions from {{account}} are missing, so some amounts can't be worked out.",
+    "importOlder": "Import older files",
+    "missingPrices": "There's no price for {{names}}, so the total is unknown.",
+    "pricesFromTrades_one": "{{count}} price comes from your own last trade, because there's no market price. The value is an estimate.",
+    "pricesFromTrades_other": "{{count}} prices come from your own last trades, because there are no market prices. The value is an estimate.",
+    "importing": "A file is being imported into {{account}}. Its amounts appear when that's done.",
+    "importingShort": "importing",
+    "leaveOut": "Leave it out"
   }
 }

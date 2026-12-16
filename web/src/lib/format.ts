@@ -1,3 +1,71 @@
-export const formatDateTime = (iso: string, language: string) => {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useAmountsHidden } from './hiddenAmounts'
+
+type Amount = string | number | null
+
+/** Stands in for an unknown amount. Never show 0 instead. */
+export const unknown = '–'
+const hiddenAmount = '••••'
+
+// A real minus sign is as wide as a plus, so columns line up
+const withMinus = (text: string) => text.replace('-', '−')
+
+export const createFormat = (chosenLanguage: string, hidden: boolean) => {
+  // Days before months, as in Polish
+  const language = chosenLanguage === 'en' ? 'en-GB' : chosenLanguage
+
+  const number = (value: number, options: Intl.NumberFormatOptions) =>
+    withMinus(new Intl.NumberFormat(language, { useGrouping: 'always', ...options }).format(value))
+
+  const digits = (count: number) => ({ minimumFractionDigits: count, maximumFractionDigits: count })
+
+  const amount = (value: Amount, options: Intl.NumberFormatOptions) => {
+    if (value === null) return unknown
+    return hidden ? hiddenAmount : number(Number(value), options)
+  }
+
+  const date = (iso: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(language, options).format(new Date(iso.length === 10 ? `${iso}T00:00` : iso))
+
+  return {
+    hidden,
+    /** 1,234.56 */
+    money: (value: Amount, decimals = 2) => amount(value, digits(decimals)),
+    /** +1,234.56 */
+    change: (value: Amount, decimals = 2) => amount(value, { ...digits(decimals), signDisplay: 'exceptZero' }),
+    /** 12.5k, for the side of a chart */
+    short: (value: number) => (hidden ? '••' : number(value, { notation: 'compact', maximumFractionDigits: 3 })),
+    /** 12.345, without zeros at the end */
+    quantity: (value: string) => amount(value, { maximumFractionDigits: 4 }),
+    /** What one share costs. Not hidden, because it's public. */
+    price: (value: string, currency: string) =>
+      number(Number(value), { style: 'currency', currency, currencyDisplay: language === 'pl' ? 'symbol' : 'code' }),
+    /** +5.4%, from 5.4 */
+    percentChange: (value: Amount) =>
+      value === null ? unknown : number(Number(value) / 100, { style: 'percent', ...digits(1), signDisplay: 'exceptZero' }),
+    /** 5.4%, from 0.054 */
+    share: (value: number) => number(value, { style: 'percent', ...digits(1) }),
+    /** 5 Mar 2026 */
+    date: (iso: string) => date(iso, { day: 'numeric', month: 'short', year: 'numeric' }),
+    dayAndMonth: (iso: string) => date(iso, { day: 'numeric', month: 'short' }),
+    month: (iso: string) => date(iso, { month: 'short' }),
+    monthAndYear: (iso: string) => date(iso, { month: 'long', year: 'numeric' }),
+    dateTime: (iso: string) => date(iso, { dateStyle: 'medium', timeStyle: 'short' }),
+  }
+}
+
+export type Format = ReturnType<typeof createFormat>
+
+/** Numbers and dates in the user's language, with amounts hidden when they asked for that. */
+export const useFormat = (): Format => {
+  const { language } = useTranslation().i18n
+  const hidden = useAmountsHidden()
+  return useMemo(() => createFormat(language, hidden), [language, hidden])
+}
+
+/** Green for a gain and red for a loss. The text itself always has a sign too. */
+export const toneOf = (value: Amount) => {
+  if (value === null || Number(value) === 0) return 'text-muted-foreground'
+  return Number(value) > 0 ? 'text-profit' : 'text-loss'
 }
