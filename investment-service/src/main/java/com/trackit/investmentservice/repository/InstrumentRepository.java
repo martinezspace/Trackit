@@ -32,16 +32,4 @@ public interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
             ORDER BY i.name, i.id
             """)
     List<Instrument> findTradedBy(UUID userId);
-
-    //Only tickers that somebody still holds
-    //Used by PriceWorker - no point fetching prices for instruments nobody holds anymore
-    @Query("""
-            SELECT DISTINCT i FROM Instrument i
-            JOIN i.listings l
-            JOIN Lot lot ON lot.instrument = i
-            WHERE l.primary = true
-              AND l.ticker IS NOT NULL
-              AND lot.remaining > 0
-            """)
-    List<Instrument> findInstrumentsWithActiveHoldings();
 }

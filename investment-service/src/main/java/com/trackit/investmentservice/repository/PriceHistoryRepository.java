@@ -33,14 +33,6 @@ public interface PriceHistoryRepository extends JpaRepository<PriceHistory, UUID
             """)
     List<PriceHistory> findBetween(UUID instrumentId, LocalDate from, LocalDate to);
 
-    //Prevents duplicate inserts if PriceWorker runs twice
-    @Query("""
-            SELECT COUNT(p) > 0 FROM PriceHistory p
-            WHERE p.listing.instrument.id = :instrumentId AND p.listing.primary = true
-              AND p.priceDate = :priceDate
-            """)
-    boolean existsForDate(UUID instrumentId, LocalDate priceDate);
-
     //Every price of these instruments, for daily values
     @Query("""
             SELECT p FROM PriceHistory p JOIN FETCH p.listing

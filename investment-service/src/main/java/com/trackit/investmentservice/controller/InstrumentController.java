@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -43,17 +42,6 @@ public class InstrumentController {
             @PathVariable String isin
     ) {
         return ResponseEntity.ok(instrumentService.getByIsin(isin));
-    }
-
-    //GET /api/instruments/active
-    @Operation(summary = "Get instruments with active holdings - internal use by PriceWorker")
-    @GetMapping("/active")
-    public ResponseEntity<List<InstrumentResponseDTO>> getActiveHoldingInstruments(
-            @RequestHeader("X-Internal-Key") String internalKey) {
-        if (!internalServiceKey.equals(internalKey)) {
-            return ResponseEntity.status(403).build();
-        }
-        return ResponseEntity.ok(instrumentService.getActiveHoldingInstruments());
     }
 
     //POST /api/instruments

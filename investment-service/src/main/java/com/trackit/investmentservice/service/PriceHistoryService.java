@@ -1,16 +1,12 @@
 package com.trackit.investmentservice.service;
 
-import com.trackit.investmentservice.dto.PriceHistoryCreateDTO;
 import com.trackit.investmentservice.dto.PriceHistoryResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.PriceHistoryMapper;
 import com.trackit.investmentservice.model.Instrument;
-import com.trackit.investmentservice.model.PriceHistory;
-import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -22,7 +18,6 @@ import java.util.stream.Collectors;
 public class PriceHistoryService {
 
     private final PriceHistoryRepository priceHistoryRepository;
-    private final InstrumentRepository instrumentRepository;
     private final PriceHistoryMapper priceHistoryMapper;
 
     //Queries
@@ -40,37 +35,5 @@ public class PriceHistoryService {
                 .stream()
                 .map(priceHistoryMapper::toResponseDTO)
                 .collect(Collectors.toList());
-    }
-
-    //Commands
-    //Save a new price - called by PriceWorker after fetching from Alpha Vantage
-    //Holdings pick it up by themselves, because their value is worked out on request
-    @Transactional
-    public PriceHistoryResponseDTO savePrice(PriceHistoryCreateDTO request) {
-        Instrument instrument = instrumentRepository.findById(request.getInstrumentId())
-                .orElseThrow(() -> new ResourceNotFoundException("Instrument Not Found: " + request.getInstrumentId()));
-
-        //Skip if price already exists for this date
-        if (priceHistoryRepository.existsForDate(
-                request.getInstrumentId(), request.getPriceDate())) {
-            return priceHistoryRepository
-                    .findLatest(request.getInstrumentId())
-                    .map(priceHistoryMapper::toResponseDTO)
-                    .orElseThrow();
-        }
-
-        //Use currency from request if provided, otherwise fall back to instrument currency
-        if (request.getCurrency() == null || request.getCurrency().isEmpty()) {
-            if (instrument.getCurrency() == null) {
-                throw new IllegalArgumentException("Currency is required, because this instrument's isn't known");
-            }
-            request.setCurrency(instrument.getCurrency());
-        }
-
-        //Save new price
-        PriceHistory saved = priceHistoryRepository.save(priceHistoryMapper.toEntity(request, instrument));
-
-
-        return priceHistoryMapper.toResponseDTO(saved);
     }
 }

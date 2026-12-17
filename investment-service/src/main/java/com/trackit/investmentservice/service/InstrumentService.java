@@ -41,14 +41,6 @@ public class InstrumentService {
                 .collect(Collectors.toList());
     }
 
-    //Returns InstrumentResponseDTO list, contains both id and ticker
-    //PriceWorker uses: id (to save price) + ticker (to call)
-    public List<InstrumentResponseDTO> getActiveHoldingInstruments() {
-        return instrumentRepository.findInstrumentsWithActiveHoldings()
-                .stream()
-                .map(instrumentMapper::toResponseDTO)
-                .collect(Collectors.toList());
-    }
     //Commands
     public InstrumentResponseDTO createInstrument(InstrumentCreateDTO request) {
         //If ISIN provided - check for duplicates
