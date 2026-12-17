@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/price-updates/logos/{instrumentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a logo
+         * @description A PNG, or nothing when the provider has none
+         */
+        put: operations["saveLogo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user-instruments/{instrumentId}/merge": {
         parameters: {
             query?: never;
@@ -305,6 +325,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/price-updates/logos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the instruments whose logo is missing or old */
+        get: operations["getDueLogos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/price-history/{instrumentId}": {
         parameters: {
             query?: never;
@@ -362,6 +399,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get everything that happened on the chosen accounts
+         * @description The newest first. Without accounts it covers all open ones, without dates everything.
+         */
+        get: operations["getTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portfolio/instruments/{instrumentId}": {
         parameters: {
             query?: never;
@@ -371,7 +428,7 @@ export interface paths {
         };
         /**
          * Get one instrument on the chosen accounts
-         * @description The dates only choose the prices. The position and the transactions always cover everything.
+         * @description The dates choose the prices and the performance. The position and the transactions always cover everything.
          */
         get: operations["getInstrument"];
         put?: never;
@@ -394,6 +451,26 @@ export interface paths {
          * @description Used internally when holdings or transactions need instrument details
          */
         get: operations["getById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instruments/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the company's logo
+         * @description 404 when there is none
+         */
+        get: operations["getLogo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -605,6 +682,7 @@ export interface components {
             /** @enum {string} */
             type: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
             country: string | null;
+            hasLogo: boolean;
             confirmed: boolean;
             possibleDuplicates: components["schemas"]["RelatedDTO"][];
             merged: components["schemas"]["RelatedDTO"][];
@@ -720,7 +798,7 @@ export interface components {
             isin: string | null;
             externalId: string | null;
             /** @enum {string} */
-            transactionType: "BUY" | "SELL" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            transactionType: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
             quantity: string | null;
             price: string | null;
             priceCurrency: string | null;
@@ -747,6 +825,10 @@ export interface components {
             symbol?: string | null;
             symbolCurrency?: string | null;
             from?: string;
+        };
+        LogoRequestDTO: {
+            instrumentId?: string;
+            symbol?: string;
         };
         PriceHistoryResponseDTO: {
             id: string;
@@ -803,6 +885,22 @@ export interface components {
             days: components["schemas"]["PortfolioDayResponseDTO"][];
             accounts: components["schemas"]["PortfolioAccountResponseDTO"][];
         };
+        PortfolioTransactionResponseDTO: {
+            id: string;
+            accountId: string;
+            /** @enum {string} */
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            date: string;
+            instrumentId: string | null;
+            instrumentName: string | null;
+            ticker: string | null;
+            quantity: string | null;
+            price: string | null;
+            priceCurrency: string | null;
+            amount: string;
+            currency: string;
+            amountPln: string | null;
+        };
         InstrumentDayResponseDTO: {
             date: string;
             price: string | null;
@@ -824,6 +922,7 @@ export interface components {
             priceSource: "MARKET" | "TRADE" | null;
             priceChangePct: string | null;
             days: components["schemas"]["InstrumentDayResponseDTO"][];
+            performance: components["schemas"]["PerformanceResponseDTO"];
             position: components["schemas"]["PositionResponseDTO"];
             transactions: components["schemas"]["InstrumentTransactionResponseDTO"][];
         };
@@ -831,7 +930,7 @@ export interface components {
             id: string;
             accountId: string;
             /** @enum {string} */
-            type: "BUY" | "SELL" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
             date: string;
             quantity: string | null;
             price: string | null;
@@ -952,6 +1051,32 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["UserInstrumentResponseDTO"];
                 };
+            };
+        };
+    };
+    saveLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Internal-Key": string;
+            };
+            path: {
+                instrumentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1483,6 +1608,30 @@ export interface operations {
             };
         };
     };
+    getDueLogos: {
+        parameters: {
+            query: {
+                provider: string;
+            };
+            header: {
+                "X-Internal-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LogoRequestDTO"][];
+                };
+            };
+        };
+    };
     getPriceHistory: {
         parameters: {
             query: {
@@ -1556,6 +1705,32 @@ export interface operations {
             };
         };
     };
+    getTransactions: {
+        parameters: {
+            query?: {
+                accountIds?: string[];
+                from?: string;
+                to?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioTransactionResponseDTO"][];
+                };
+            };
+        };
+    };
     getInstrument: {
         parameters: {
             query?: {
@@ -1602,6 +1777,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InstrumentResponseDTO"];
+                };
+            };
+        };
+    };
+    getLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
                 };
             };
         };
