@@ -44,7 +44,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Cost basis | FIFO lots for realised profit, average cost as a display figure | Decided |
 | Which purchase was sold | Use the purchase the broker says was sold, when its file does (XTB's Position ID). FIFO otherwise. | Decided |
 | History | Rebuilt from the first trade. Worked out on request, not stored. | Decided |
-| Confirming and merging instruments | Counts only for the user who did it, and can be undone | Proposed |
+| Confirming and merging instruments | Counts only for the user who did it, and can be undone | Decided |
 | Shares moved between brokers | Later. Few people do it, and the files still give the average price. | Decided |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
@@ -74,15 +74,24 @@ Is a contract realistic for a solo developer? Unknown. It requires a company, an
 
 **Decided**: put providers behind an interface, test them against real holdings, then choose.
 
-| Provider | Free plan | Known problem |
-|---|---|---|
-| EODHD | 20 calls a day, 1 year of history | Bulk download is paid only. $19.99 a month for personal use. |
-| Twelve Data | 800 calls a day | Free plan covers 3 markets. Warsaw unconfirmed. |
-| Finnhub | Not checked | Check Warsaw and EU coverage |
+Checked on the providers' own pages on 17 December 2026:
+
+| Provider | Free plan | Warsaw | Cheapest paid plan |
+|---|---|---|---|
+| EODHD | 20 calls a day, 1 year of history, with splits and dividends | Yes | $19.99 a month: 30+ years and 100,000 calls a day, personal use only |
+| Marketstack | 100 calls a month, 1 year of history, non-commercial | Listed, quality not tested | $9.99 a month: 10 years and 10,000 calls a month, commercial use |
+| Twelve Data | 800 calls a day, US only | Only in Ultra, from $329 a month | $29 a month adds Xetra, London and Euronext |
+| Finnhub | Newest price for US shares. Price history and splits are paid. | Not in the free plan | Not checked |
+| Alpha Vantage | 25 calls a day, the last 100 days | Not listed | $49.99 a month |
+| Stooq | Out: it now checks for a real browser, which blocks automatic downloads | Yes | None |
+
+A call is one instrument, whatever the number of days, so 20 a day is enough for one person.
+
+**Proposed**: start with EODHD's free plan, with one paid month to load the history before the last year. Test Marketstack next to it, because it would be the cheapest to grow with.
 
 Score each on coverage of your actual holdings, length of history, splits and dividends, and calls per day.
 
-**None of these plans allow showing prices to the public.** EODHD's $499 a month plan is internal use only, and Twelve Data requires a business plan. A public launch needs a separate quote.
+**A public launch needs a separate answer.** EODHD's personal plans forbid showing prices to others, and its $499 a month plan is internal use only. Twelve Data requires a business plan. Marketstack's paid plans say commercial use, but not whether users may see the prices: ask them in writing first.
 
 **PPK funds aren't covered by these providers.** Until a source is found, use the latest unit price from the imported file and let the user enter one.
 
@@ -158,7 +167,7 @@ None of this blocks 1.0, which is invite-only. All of it blocks opening to every
 ## Sources
 
 - Enable Banking: [FAQ](https://enablebanking.com/docs/faq), [terms](https://enablebanking.com/terms), [Polish banks](https://enablebanking.com/docs/markets/pl/)
-- Prices: [EODHD limits](https://eodhd.com/financial-apis/api-limits), [EODHD commercial](https://eodhd.com/commercial-pricing), [Twelve Data](https://twelvedata.com/pricing)
+- Prices: [EODHD limits](https://eodhd.com/financial-apis/api-limits), [EODHD commercial](https://eodhd.com/commercial-pricing), [EODHD plans](https://eodhd.com/pricing), [EODHD terms](https://eodhd.com/financial-apis/terms-conditions), [Twelve Data](https://twelvedata.com/pricing), [Marketstack](https://marketstack.com/pricing), [Alpha Vantage](https://www.alphavantage.co/premium/), [Finnhub](https://finnhub.io/docs/api)
 - Brokers: [Trading 212 API](https://docs.trading212.com/api), [XTB API closure](https://www.xtb.com/int/help-center/our-platforms-1/do-you-offer-api-1)
 - AWS: [Cognito pricing](https://aws.amazon.com/cognito/pricing/), [free tier terms](https://aws.amazon.com/free/terms/), [AWS Emulator](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-emulator-now-available/), [emulator fidelity](https://docs.aws.amazon.com/emulator/latest/userguide/fidelity.html)
 - LocalStack: [pricing changes](https://blog.localstack.cloud/2026-upcoming-pricing-changes/)
