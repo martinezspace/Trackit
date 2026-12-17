@@ -33,7 +33,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Account | Its holdings, history, cash and imports | Yes |
 | Holdings | Everything owned, sorted and grouped | Yes |
 | Instrument | Price chart with your trades marked, lots, profit, dividends | Yes |
-| Transactions | Search, filter, cancel, add by hand | |
+| Transactions | Everything that happened, also with sold shares. Search and filter are built, cancelling and adding by hand aren't | Yes |
 | Import: choose | Broker or "Other", then upload | |
 | Import: match columns | Connect file columns to fields | |
 | Import: preview | Check before saving | |

@@ -45,7 +45,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Which purchase was sold | Use the purchase the broker says was sold, when its file does (XTB's Position ID). FIFO otherwise. | Decided |
 | History | Rebuilt from the first trade. Worked out on request, not stored. | Decided |
 | Confirming and merging instruments | Counts only for the user who did it, and can be undone | Decided |
-| Shares moved between brokers | Later. Few people do it, and the files still give the average price. | Decided |
+| Shares moved between brokers | Moved in: counted at what was paid at the other broker, from XTB's lists of positions. Moved out: later. | Done |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
 | mBank and BOSSA | Presets when a sample export is available, "Other" until then | Proposed |
@@ -134,7 +134,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Web app structure | One folder per feature, with shared pieces kept apart | Decided |
 | Web app libraries | React Router for pages, TanStack Query for loading data, i18next for languages, Vitest with Testing Library for tests, oxlint as the linter, openapi-typescript and openapi-fetch for calling the backend with exact types, msw as the stand-in backend in tests | Decided |
 | Charts and calendar | Recharts for charts with axes, React DayPicker for choosing dates. Both are what shadcn uses. The circle and the small lines in tables are a few lines of our own SVG. | Decided |
-| Return | What was earned, divided by the average amount invested on the days something was held | Decided |
+| Return | What was earned, divided by the most of your own money that was in it at once. The same everywhere. It replaced the average amount invested, which gave a different percentage than the stock's page. | Proposed |
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
 | Runtime | One server running Docker Compose | Decided |

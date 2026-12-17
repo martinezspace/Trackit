@@ -86,6 +86,7 @@ Two tracks that run side by side.
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [x] Investments page: value over time, return, accounts and what's in them, for any period
 - [x] Single instrument view, transactions, confirming new instruments
+- [x] All transactions with filters, shares moved in from another broker, and logos
 - [ ] Manual assets: cash, treasury bonds, property and debts
 - [ ] Dashboard: net worth over time, allocation, per account or merged
 - [ ] Zooming into a chart by dragging across it
@@ -136,7 +137,7 @@ Two tracks that run side by side.
 
 - **Trip groups**: guests, several currencies, expenses picked from the bank, settling up with the fewest payments
 - **AI-assisted import** with masked samples and confirmation
-- **Shares moved between brokers**, with the average cost from XTB's "Closed Positions" and "Open Positions" sheets
+- **Shares moved out to another broker**, so that importing both brokers doesn't count them twice
 - **More brokers**, starting with those your users ask for
 - **Mobile apps** with React Native, reusing the API client, logic and design tokens
 - **Public launch**, once the [checklist](decisions.md#before-a-public-launch) is complete

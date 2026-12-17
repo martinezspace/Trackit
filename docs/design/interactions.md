@@ -53,6 +53,8 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
 - All accounts: circle by account, and rows that expand to their instruments. One account: circle by instrument, with logo and ticker.
 - When something is missing (older files, a price) the page says what, and offers to import the older files or to leave that account out. Until market prices are connected, it says that the value is an estimate.
+- The table lists only what's held at the end of the period. Sold shares are under "All transactions", which follows the same period and accounts, and can be narrowed down by kind and name.
+- Instruments show the company's logo on a white tile, or their first letter when there is none.
 - An account shown alone has a link to its past imports.
 - The arrow expands a row, the account's name selects it, and an instrument opens its page. Column headers sort. (proposed)
 - **Import** opens a window: account, then file. Sending the file leads to the import's own page, which shows progress and then the result. (proposed)
@@ -62,7 +64,7 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Price chart with a value axis and marks for buys, sells and dividends.
 - **Transaction history** with a filter: all, buys, sells, dividends. It replaces "Purchases".
 - Hovering a row highlights its mark on the chart, and the other way round. Clicking opens the details in a panel on the right, or from the bottom on a phone. Trades and dividends of one day share a mark, and with many of them the marks are small dots.
-- **Your position** also shows dividends received. It covers everything until today, and only the price and the chart follow the chosen period.
+- **Your position** starts with the value and the return for the chosen period, the same one as in the table on Investments. Everything below it covers the time until today. The percentage next to "Profit so far" is only for the shares still held. The one next to the price is how much the price changed.
 - A tax or fee on its own is listed under All, without a mark.
 - TrackIt says when it only guesses what an instrument is. The user confirms its kind and country, and whether it's the same as one at another broker. The notice on the Investments page goes through all of them, one by one. A merge can be undone.
 - The page counts only the chosen accounts. If none of them hold the stock, it says so, names the accounts that do, and offers to show all accounts.

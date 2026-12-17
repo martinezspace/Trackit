@@ -81,6 +81,7 @@ Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET
 2. `ImportProcessingService` runs `@Async`. It is a separate bean on purpose, since self-invocation would bypass the async proxy. It picks a `CsvParser` by `BrokerFormat`, and `TransactionImporter` saves each row in its own database transaction, skipping an `externalId` the account already has (cancelled rows don't count). `InstrumentMatcher` finds the instrument by ISIN, then by that broker's alias.
    - Parsers never drop a row silently: throw `RowException.skipped` or `.failed` with a reason, which is saved as an `ImportIssue` (`GET /api/import-batches/{id}/issues`). Reasons and logs must not contain the row's values.
    - `price`/`priceCurrency` is what the share trades in, `amount`/`currency` is what moved on the account. A null `currency` from a parser means the account's own.
+   - Shares moved in from another broker are `TRANSFER_IN`. They count as a purchase (`isPurchase`) paid from outside the account (`isPaidDirectly`), so use those methods instead of comparing with `BUY`.
    - Instruments are shared by all users, so never change one because of a single user. Their type, country and merges are in `UserInstrument`, and `InstrumentDetails` is what counts for them. Merged transactions are moved in `recalculateHoldings`.
    - Ticker and currency live on `Listing`. `Instrument.getTicker()` and `getCurrency()` read the primary one, and currency can be null.
 3. `HoldingService.recalculateHoldings` rebuilds an account's lots and sales from its non-cancelled trades, using `LotCalculator` (pure Java). A sale uses the purchase its `positionId` names, or the oldest one (FIFO) when it has none. Lots are derived data: after changing transactions, recalculate instead of editing them. Holdings aren't stored at all. They are worked out on request from open lots, the newest price and the newest exchange rate.
@@ -89,10 +90,11 @@ Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET
    - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
    - `AccountHistoryService` works out daily values the same way, for `/api/account-history`. `PriceTimeline` is the one place that decides which price counts on a day, for both.
    - `AccountFlowService` gives deposits, income, costs and realised profit per day, for `/api/account-flows`. Whether a transaction is a deposit is decided in `InvestmentTransaction`, because a PPK payment is one too.
-   - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, always in PLN. `InstrumentPositionService` does the same for the page of one instrument. Both read accounts through `AccountHistoryLoader`, and `Amounts` adds up without losing an unknown one. `Performance` is the calculation of change, earnings and return. While an import runs, that account's amounts are null.
+   - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, always in PLN. `InstrumentPositionService` does the same for the page of one instrument. An instrument's return comes from `InstrumentPerformance` for both, so that they can't differ. Both read accounts through `AccountHistoryLoader`, and `Amounts` adds up without losing an unknown one. `Performance` is the calculation of change, earnings and return. While an import runs, that account's amounts are null.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` asks `GET /api/price-updates` what needs prices, fetches them from EODHD and posts each answer back. `PriceUpdateService` saves prices and splits in one database transaction.
    - The provider is behind `MarketDataProvider`, so only `EodhdProvider` knows how EODHD works. XTB tickers that differ from the exchange's go into its `DIFFERENT_AT_XTB`.
+   - After the prices it also fetches missing logos, which `InstrumentLogoService` keeps. In the web app, `InstrumentTile` shows them.
    - The free plan has 20 calls a day and the last year of prices. The API key is part of EODHD's addresses, so never log or throw one.
    - It only runs when started by hand. The schedule in `template.yaml` needs AWS.
 
@@ -126,7 +128,7 @@ Current gaps:
 
 ### Web app
 
-So far it has the menu, both themes, both languages, Settings, the Investments page, the page of one instrument, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+So far it has the menu, both themes, both languages, Settings, the Investments page, all transactions, the page of one instrument, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
 
 - `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers, `src/api/` everything that calls the backend, `src/test/` what tests share. Create a folder only when it gets a file.
 - Write functions and components as `const Name = () => {}`. The linter enforces it, except in `components/ui/`, which keeps shadcn's style.
