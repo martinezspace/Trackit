@@ -46,7 +46,7 @@ public class AccountHistoryService {
     private static final BigDecimal LOWEST_CASH = new BigDecimal("-1");
 
     //Less than this is left over from rounding after a split
-    private static final BigDecimal NOTHING_HELD = new BigDecimal("0.00000001");
+    static final BigDecimal NOTHING_HELD = new BigDecimal("0.00000001");
 
     private final InvestmentAccountRepository accountRepository;
     private final InvestmentTransactionRepository transactionRepository;
@@ -175,10 +175,8 @@ public class AccountHistoryService {
         for (LotSale sale : lotSaleRepository.findByAccount_Id(account.getId())) {
             if (sale.getLot() == null) continue;
             UUID instrument = sale.getInstrument().getId();
-            BigDecimal quantity = sale.getQuantity();
-            for (StockSplit split : splits.getOrDefault(instrument, List.of())) {
-                if (split.getSplitDate().isAfter(sale.getSoldOn())) quantity = split.toNewQuantity(quantity);
-            }
+            BigDecimal quantity = new SplitHistory(splits.getOrDefault(instrument, List.of()))
+                    .quantityToday(sale.getQuantity(), sale.getSoldOn());
             addChange(changes, sale.getSoldOn(), instrument, quantity.negate());
         }
         return changes;

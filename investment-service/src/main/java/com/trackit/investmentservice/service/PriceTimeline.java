@@ -21,11 +21,11 @@ import java.util.stream.Collectors;
 class PriceTimeline {
 
     private final NavigableMap<LocalDate, InstrumentPrice> prices = new TreeMap<>();
-    private final List<StockSplit> splits;
+    private final SplitHistory splits;
 
     PriceTimeline(Collection<PriceHistory> marketPrices, Collection<InvestmentTransaction> trades,
                   List<StockSplit> splits) {
-        this.splits = splits;
+        this.splits = new SplitHistory(splits);
         //The last trade of a day wins, and a market price wins over any trade
         trades.stream()
                 .filter(trade -> trade.getPrice() != null && trade.getPrice().signum() > 0)
@@ -52,9 +52,6 @@ class PriceTimeline {
 
     //Otherwise a price from before a 10-for-1 split would make the holding look ten times as valuable
     private void add(LocalDate date, BigDecimal amount, String currency, InstrumentPrice.Source source) {
-        for (StockSplit split : splits) {
-            if (split.getSplitDate().isAfter(date)) amount = split.toNewPrice(amount);
-        }
-        prices.put(date, new InstrumentPrice(date, amount, currency, source));
+        prices.put(date, new InstrumentPrice(date, splits.priceToday(amount, date), currency, source));
     }
 }
