@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, instrument, instrumentPosition, portfolioAccount, transaction } from '@/test/backend'
+import { account, backend, instrument, instrumentPosition, performance, portfolioAccount, transaction } from '@/test/backend'
 
 const page = '/investments/instruments/n1'
 const fact = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling
@@ -32,6 +32,37 @@ test('shows the position and leaves out what does not matter', async () => {
   expect(fact('Average price')).toHaveTextContent('PLN 50.00')
   expect(fact('Dividends received')).toHaveTextContent('none')
   expect(screen.queryByText('Profit from sales')).not.toBeInTheDocument()
+})
+
+test('shows the return of the period, the same as in the table', async () => {
+  backend.accounts = [account()]
+  backend.portfolio = [portfolioAccount()]
+  backend.positions = [instrumentPosition({ performance: performance({ returnPct: '5.40' }) })]
+  open('/investments')
+  expect((await screen.findAllByText('+5.4%')).length).toBeGreaterThan(0)
+  await userEvent.click(screen.getByRole('link', { name: 'Some Company' }))
+  await heading()
+
+  expect(screen.getByText('+5.4%')).toBeInTheDocument()
+  expect(fact('Profit so far')).toHaveTextContent('+299.00 (+59.7%)')
+})
+
+test('a logo replaces the letter, until it turns out to be broken', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition()]
+  backend.instruments = [instrument({ hasLogo: true })]
+  open(page)
+  await heading()
+  // Decoration, so it has no name to find it by
+  const logo = await waitFor(() => {
+    const image = document.querySelector('main img')
+    expect(image).not.toBeNull()
+    return image!
+  })
+  expect(logo).toHaveAttribute('src', '/api/investments/api/instruments/n1/logo')
+
+  fireEvent.error(logo)
+  expect(document.querySelector('main img')).toBeNull()
 })
 
 test('an unknown profit is never shown as 0', async () => {

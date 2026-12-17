@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node'
 import type { Account, NewAccount } from '@/api/accounts'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
 import type { Import, ImportIssue } from '@/api/imports'
+import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 
 const api = `${window.location.origin}/api/investments/api`
@@ -19,6 +20,7 @@ export const backend = {
   uploads: [] as { accountId: string | null; format: string | null }[],
   instruments: [] as Instrument[],
   positions: [] as InstrumentPosition[],
+  transactions: [] as AccountTransaction[],
   merges: [] as { from: string; into: string }[],
 }
 
@@ -31,6 +33,7 @@ export const resetBackend = () => {
   backend.uploads = []
   backend.instruments = []
   backend.positions = []
+  backend.transactions = []
   backend.merges = []
 }
 
@@ -117,6 +120,7 @@ export const instrument = (changes: Partial<Instrument> = {}): Instrument => {
     isin: null,
     type: 'STOCK',
     country: 'PL',
+    hasLogo: false,
     confirmed: true,
     possibleDuplicates: [],
     merged: [],
@@ -146,6 +150,17 @@ export const transaction = (changes: Partial<Transaction> = {}): Transaction => 
   }
 }
 
+export const accountTransaction = (changes: Partial<AccountTransaction> = {}): AccountTransaction => {
+  const { id, accountId, type, date, quantity, price, priceCurrency, amount, currency, amountPln } = transaction()
+  return {
+    ...{ id, accountId, type, date, quantity, price, priceCurrency, amount, currency, amountPln },
+    instrumentId: 'n1',
+    instrumentName: 'Some Company',
+    ticker: 'SOME',
+    ...changes,
+  }
+}
+
 type PositionChanges = Partial<Omit<InstrumentPosition, 'position'>> & {
   position?: Partial<InstrumentPosition['position']>
 }
@@ -165,6 +180,7 @@ export const instrumentPosition = ({ position, ...changes }: PositionChanges = {
     priceSource: 'MARKET',
     priceChangePct: '60.00',
     days: [],
+    performance: performance(),
     position: {
       quantity: '10',
       value: '800.00',
@@ -232,6 +248,12 @@ export const server = setupServer(
       ({ accountId }) => accountIds.length === 0 || accountIds.includes(accountId),
     )
     return HttpResponse.json({ ...found, transactions })
+  }),
+  http.get(`${api}/portfolio/transactions`, ({ request }) => {
+    const accountIds = new URL(request.url).searchParams.getAll('accountIds').flatMap((ids) => ids.split(','))
+    return HttpResponse.json(
+      backend.transactions.filter(({ accountId }) => accountIds.length === 0 || accountIds.includes(accountId)),
+    )
   }),
   http.get(`${api}/user-instruments`, () => HttpResponse.json(backend.instruments)),
   http.put(`${api}/user-instruments/:id`, async ({ params, request }) => {

@@ -23,7 +23,6 @@ beforeEach(() => {
       holdings: [
         holding({ instrumentId: 'n1', name: 'Big', performance: performance({ value: '2000.00', returnPct: '-3.00' }) }),
         holding({ instrumentId: 'n2', name: 'Small', performance: performance({ value: '500.00', returnPct: '9.00' }) }),
-        holding({ instrumentId: 'n3', name: 'Gone', quantity: '0', performance: performance({ value: '0.00' }) }),
       ],
     }),
     portfolioAccount({
@@ -39,8 +38,7 @@ test('shows the value of all accounts, with the biggest one open', async () => {
   await loaded()
 
   expect(main().getAllByText('4,000.00')[0]).toBeInTheDocument()
-  expect(rowNames()).toEqual(['My XTB', 'Big', 'Small', 'Gone', 'Cash', 'Trading'])
-  expect(main().getByText(/SOME, sold/)).toBeInTheDocument()
+  expect(rowNames()).toEqual(['My XTB', 'Big', 'Small', 'Cash', 'Trading'])
 })
 
 test('an account opens and closes', async () => {
@@ -52,12 +50,12 @@ test('an account opens and closes', async () => {
   expect(rowNames()).toEqual(['My XTB', 'Trading', 'Other'])
 })
 
-test('sorting by return changes the order, and what was sold stays last', async () => {
+test('sorting by return changes the order, and cash stays last', async () => {
   open('/investments')
   await loaded()
   await userEvent.click(screen.getAllByRole('button', { name: 'Return' })[0]!)
 
-  expect(rowNames()).toEqual(['Trading', 'My XTB', 'Small', 'Big', 'Gone', 'Cash'])
+  expect(rowNames()).toEqual(['Trading', 'My XTB', 'Small', 'Big', 'Cash'])
 })
 
 test("choosing an account's name shows only what's in it", async () => {
