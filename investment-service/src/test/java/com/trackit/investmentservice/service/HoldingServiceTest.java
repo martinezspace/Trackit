@@ -182,17 +182,6 @@ class HoldingServiceTest {
     }
 
     @Test
-    void findInstrumentsWithActiveHoldings_returnsOnlyWhatIsStillHeld() {
-        Instrument sold = instrument("Sold", "SOLD");
-        trade(BUY, 1, "10", "1000");
-        trade(sold, BUY, 1, "1", "100");
-        trade(sold, SELL, 2, "1", "100");
-        holdingService.recalculateHoldings(account.getId());
-
-        assertThat(instrumentRepository.findInstrumentsWithActiveHoldings()).containsExactly(apple);
-    }
-
-    @Test
     void getHoldingByInstrument_throwsException_whenNotHeld() {
         assertThatThrownBy(() -> holdingService.getHoldingByInstrument(account.getId(), apple.getId(), userId))
                 .isInstanceOf(ResourceNotFoundException.class)

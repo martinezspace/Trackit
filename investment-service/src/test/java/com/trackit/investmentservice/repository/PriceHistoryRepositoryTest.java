@@ -10,7 +10,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,7 +48,7 @@ class PriceHistoryRepositoryTest {
         jan.setPriceDate(LocalDate.of(2024, 1, 31));
         jan.setClosePrice(new BigDecimal("510.0000"));
         jan.setCurrency("USD");
-        jan.setSource("ALPHA_VANTAGE");
+        jan.setSource("EODHD");
         priceHistoryRepository.save(jan);
 
         PriceHistory feb = new PriceHistory();
@@ -57,7 +56,7 @@ class PriceHistoryRepositoryTest {
         feb.setPriceDate(LocalDate.of(2024, 2, 29));
         feb.setClosePrice(new BigDecimal("515.0000"));
         feb.setCurrency("USD");
-        feb.setSource("ALPHA_VANTAGE");
+        feb.setSource("EODHD");
         priceHistoryRepository.save(feb);
 
         latestPrice = new PriceHistory();
@@ -65,7 +64,7 @@ class PriceHistoryRepositoryTest {
         latestPrice.setPriceDate(LocalDate.of(2024, 3, 15));
         latestPrice.setClosePrice(new BigDecimal("520.7500"));
         latestPrice.setCurrency("USD");
-        latestPrice.setSource("ALPHA_VANTAGE");
+        latestPrice.setSource("EODHD");
         priceHistoryRepository.save(latestPrice);
 
         // One SXRV price
@@ -142,31 +141,5 @@ class PriceHistoryRepositoryTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getListing().getTicker()).isEqualTo("SXRV");
-    }
-
-    // existsForDate
-    @Test
-    void existsForDate_returnsTrue_whenExists() {
-        boolean result = priceHistoryRepository
-                .existsForDate(cspx.getId(), LocalDate.of(2024, 3, 15));
-
-        assertThat(result).isTrue();
-    }
-
-    @Test
-    void existsForDate_returnsFalse_whenNotExists() {
-        boolean result = priceHistoryRepository
-                .existsForDate(cspx.getId(), LocalDate.of(2024, 4, 1));
-
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void existsForDate_returnsFalse_whenWrongInstrument() {
-        // CSPX has a price on 2024-03-15 but SXRV should not match
-        boolean result = priceHistoryRepository
-                .existsForDate(UUID.randomUUID(), LocalDate.of(2024, 3, 15));
-
-        assertThat(result).isFalse();
     }
 }

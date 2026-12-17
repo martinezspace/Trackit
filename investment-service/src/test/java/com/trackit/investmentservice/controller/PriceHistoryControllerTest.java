@@ -1,7 +1,6 @@
 package com.trackit.investmentservice.controller;
 
 import tools.jackson.databind.ObjectMapper;
-import com.trackit.investmentservice.dto.PriceHistoryCreateDTO;
 import com.trackit.investmentservice.dto.PriceHistoryResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.service.PriceHistoryService;
@@ -9,12 +8,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -51,7 +48,7 @@ class PriceHistoryControllerTest {
         testResponseDTO.setPriceDate("2024-03-15");
         testResponseDTO.setClosePrice("520.7500");
         testResponseDTO.setCurrency("USD");
-        testResponseDTO.setSource("ALPHA_VANTAGE");
+        testResponseDTO.setSource("EODHD");
     }
 
     // GET /api/price-history/{instrumentId}/latest
@@ -88,56 +85,5 @@ class PriceHistoryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].priceDate").value("2024-03-15"))
                 .andExpect(jsonPath("$[0].closePrice").value("520.7500"));
-    }
-
-    // POST /api/price-history
-    @Test
-    void savePrice_returns201_withValidKey() throws Exception {
-        PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
-        createDTO.setInstrumentId(instrumentId);
-        createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
-        createDTO.setClosePrice(new BigDecimal("520.7500"));
-        createDTO.setCurrency("USD");
-        createDTO.setSource("ALPHA_VANTAGE");
-
-        when(priceHistoryService.savePrice(any(PriceHistoryCreateDTO.class)))
-                .thenReturn(testResponseDTO);
-
-        mockMvc.perform(post("/api/price-history")
-                        .header("X-Internal-Key", "internal-service-key")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.closePrice").value("520.7500"));
-    }
-
-    @Test
-    void savePrice_returns403_withInvalidKey() throws Exception {
-        PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
-        createDTO.setInstrumentId(instrumentId);
-        createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
-        createDTO.setClosePrice(new BigDecimal("520.7500"));
-        createDTO.setCurrency("USD");
-
-        mockMvc.perform(post("/api/price-history")
-                        .header("X-Internal-Key", "wrong-key")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void savePrice_returns400_whenClosePriceMissing() throws Exception {
-        PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
-        createDTO.setInstrumentId(instrumentId);
-        createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
-        // closePrice intentionally missing
-        createDTO.setCurrency("USD");
-
-        mockMvc.perform(post("/api/price-history")
-                        .header("X-Internal-Key", "internal-service-key")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isBadRequest());
     }
 }

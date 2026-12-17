@@ -1,11 +1,9 @@
 package com.trackit.investmentservice.service;
 
-import com.trackit.investmentservice.dto.PriceHistoryCreateDTO;
 import com.trackit.investmentservice.dto.PriceHistoryResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.PriceHistoryMapper;
 import com.trackit.investmentservice.model.*;
-import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,16 +19,12 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class PriceHistoryServiceTest {
 
     @Mock
     private PriceHistoryRepository priceHistoryRepository;
-
-    @Mock
-    private InstrumentRepository instrumentRepository;
 
     @Mock
     private PriceHistoryMapper priceHistoryMapper;
@@ -60,7 +54,7 @@ class PriceHistoryServiceTest {
         testPriceHistory.setPriceDate(LocalDate.of(2024, 3, 15));
         testPriceHistory.setClosePrice(new BigDecimal("520.7500"));
         testPriceHistory.setCurrency("USD");
-        testPriceHistory.setSource("ALPHA_VANTAGE");
+        testPriceHistory.setSource("EODHD");
 
         testResponseDTO = new PriceHistoryResponseDTO();
         testResponseDTO.setInstrumentId(instrumentId.toString());
@@ -68,7 +62,7 @@ class PriceHistoryServiceTest {
         testResponseDTO.setPriceDate("2024-03-15");
         testResponseDTO.setClosePrice("520.7500");
         testResponseDTO.setCurrency("USD");
-        testResponseDTO.setSource("ALPHA_VANTAGE");
+        testResponseDTO.setSource("EODHD");
     }
 
     // getLatestPrice
@@ -125,74 +119,5 @@ class PriceHistoryServiceTest {
         List<PriceHistoryResponseDTO> result = priceHistoryService.getPriceHistory(instrumentId, from, to);
 
         assertThat(result).isEmpty();
-    }
-
-    // savePrice
-    @Test
-    void savePrice_saves_whenPriceDoesNotExist() {
-        PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
-        createDTO.setInstrumentId(instrumentId);
-        createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
-        createDTO.setClosePrice(new BigDecimal("520.7500"));
-        createDTO.setCurrency("USD");
-        createDTO.setSource("ALPHA_VANTAGE");
-
-
-        when(instrumentRepository.findById(instrumentId))
-                .thenReturn(Optional.of(testInstrument));
-        when(priceHistoryRepository.existsForDate(
-                instrumentId, createDTO.getPriceDate()))
-                .thenReturn(false);
-        when(priceHistoryMapper.toEntity(createDTO, testInstrument))
-                .thenReturn(testPriceHistory);
-        when(priceHistoryRepository.save(testPriceHistory))
-                .thenReturn(testPriceHistory);
-        when(priceHistoryMapper.toResponseDTO(testPriceHistory))
-                .thenReturn(testResponseDTO);
-
-        PriceHistoryResponseDTO result = priceHistoryService.savePrice(createDTO);
-
-        assertThat(result.getClosePrice()).isEqualTo("520.7500");
-        verify(priceHistoryRepository).save(testPriceHistory);
-    }
-
-    @Test
-    void savePrice_skipsInsert_whenPriceAlreadyExists() {
-        PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
-        createDTO.setInstrumentId(instrumentId);
-        createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
-        createDTO.setClosePrice(new BigDecimal("520.7500"));
-        createDTO.setCurrency("USD");
-
-        when(instrumentRepository.findById(instrumentId))
-                .thenReturn(Optional.of(testInstrument));
-        when(priceHistoryRepository.existsForDate(
-                instrumentId, createDTO.getPriceDate()))
-                .thenReturn(true);
-        when(priceHistoryRepository.findLatest(instrumentId))
-                .thenReturn(Optional.of(testPriceHistory));
-        when(priceHistoryMapper.toResponseDTO(testPriceHistory))
-                .thenReturn(testResponseDTO);
-
-        priceHistoryService.savePrice(createDTO);
-
-        // Verify save was never called — duplicate skipped
-        verify(priceHistoryRepository, never()).save(any());
-    }
-
-    @Test
-    void savePrice_throwsException_whenInstrumentNotFound() {
-        PriceHistoryCreateDTO createDTO = new PriceHistoryCreateDTO();
-        createDTO.setInstrumentId(instrumentId);
-        createDTO.setPriceDate(LocalDate.of(2024, 3, 15));
-        createDTO.setClosePrice(new BigDecimal("520.7500"));
-        createDTO.setCurrency("USD");
-
-        when(instrumentRepository.findById(instrumentId))
-                .thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> priceHistoryService.savePrice(createDTO))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Instrument Not Found");
     }
 }
