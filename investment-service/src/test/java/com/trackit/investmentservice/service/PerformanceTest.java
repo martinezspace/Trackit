@@ -22,12 +22,12 @@ class PerformanceTest {
         assertThat(result.changePct()).isEqualByComparingTo("65");
         assertThat(result.putIn()).isEqualByComparingTo("500");
         assertThat(result.earned()).isEqualByComparingTo("150");
-        //150 on just under 1500
-        assertThat(result.returnPct()).isEqualByComparingTo("10.01");
+        //150 on 1500
+        assertThat(result.returnPct()).isEqualByComparingTo("10");
     }
 
     @Test
-    void between_countsOnlyDaysWithMoneyInvested() {
+    void between_comparesWithWhatWasPaid_howeverLongItWasHeld() {
         Performance boughtLate = between("0", "1050", List.of(flow(END.minusDays(7), "1000")), "0");
         Performance soldEarly = Performance.between(START, END, BigDecimal.ZERO, BigDecimal.ZERO,
                 List.of(flow(START.plusDays(5), "1000"), flow(START.plusDays(12), "-900")), BigDecimal.ZERO,
@@ -47,12 +47,24 @@ class PerformanceTest {
     }
 
     @Test
-    void between_hasNoPercentages_whenNothingWasInvestedBefore() {
+    void between_hasNoChangePercentage_whenThereWasNothingBefore() {
         Performance boughtToday = between("0", "990", List.of(flow(END, "1000")), "0");
 
         assertThat(boughtToday.earned()).isEqualByComparingTo("-10");
         assertThat(boughtToday.changePct()).isNull();
-        assertThat(boughtToday.returnPct()).isNull();
+        assertThat(boughtToday.returnPct()).isEqualByComparingTo("-1");
+    }
+
+    @Test
+    void between_countsReinvestedMoneyOnce() {
+        //1000 was put in, sold for 1100, and the same 1000 was put in again
+        Performance result = Performance.between(START, END, BigDecimal.ZERO, amount("1050"),
+                List.of(flow(START.plusDays(5), "1000"), flow(START.plusDays(9), "-1100"), flow(START.plusDays(20), "1000")),
+                BigDecimal.ZERO, date -> !date.isBefore(START.plusDays(5))
+                        && (date.isBefore(START.plusDays(9)) || !date.isBefore(START.plusDays(20))));
+
+        assertThat(result.earned()).isEqualByComparingTo("150");
+        assertThat(result.returnPct()).isEqualByComparingTo("15");
     }
 
     @Test

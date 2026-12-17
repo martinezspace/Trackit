@@ -1,5 +1,7 @@
 package com.trackit.investmentservice.controller;
 
+import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
+import com.trackit.investmentservice.service.PortfolioTransactionService;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
@@ -30,6 +32,8 @@ class PortfolioControllerTest {
     private PortfolioService portfolioService;
     @MockitoBean
     private InstrumentPositionService instrumentPositionService;
+    @MockitoBean
+    private PortfolioTransactionService portfolioTransactionService;
 
     private final UUID userId = UUID.randomUUID();
     private final PortfolioResponseDTO portfolio = new PortfolioResponseDTO();
@@ -82,5 +86,19 @@ class PortfolioControllerTest {
 
         mockMvc.perform(get("/api/portfolio/instruments/{id}", instrumentId).header("X-User-Id", userId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getTransactions_passesAccountsAndDatesOn() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        PortfolioTransactionResponseDTO transaction = new PortfolioTransactionResponseDTO();
+        transaction.setInstrumentName("Share");
+        when(portfolioTransactionService.getTransactions(userId, List.of(accountId), LocalDate.of(2026, 1, 1), null))
+                .thenReturn(List.of(transaction));
+
+        mockMvc.perform(get("/api/portfolio/transactions").header("X-User-Id", userId)
+                        .param("accountIds", accountId.toString()).param("from", "2026-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].instrumentName").value("Share"));
     }
 }

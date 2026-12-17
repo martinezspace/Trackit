@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.prices.InstrumentLogoRepository;
 import com.trackit.investmentservice.dto.HoldingResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentConfirmDTO;
 import com.trackit.investmentservice.dto.UserInstrumentResponseDTO;
@@ -39,7 +40,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest
-@Import({UserInstrumentService.class, UserInstrumentMapper.class, HoldingService.class, HoldingMapper.class})
+@Import({UserInstrumentService.class, UserInstrumentMapper.class, HoldingService.class, HoldingMapper.class,
+        InstrumentLogoRepository.class})
 class UserInstrumentServiceTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 1, 5);

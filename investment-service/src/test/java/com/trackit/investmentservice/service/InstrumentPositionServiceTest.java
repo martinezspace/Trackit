@@ -1,5 +1,7 @@
 package com.trackit.investmentservice.service;
 
+import java.util.Arrays;
+import com.trackit.investmentservice.dto.PerformanceResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentDayResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentTransactionResponseDTO;
@@ -51,7 +53,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest
-@Import({InstrumentPositionService.class, AccountHistoryLoader.class, AccountHistoryService.class, HoldingService.class,
+@Import({InstrumentPositionService.class, PortfolioService.class, AccountHistoryLoader.class, AccountHistoryService.class, HoldingService.class,
         HoldingMapper.class})
 class InstrumentPositionServiceTest {
 
@@ -65,6 +67,8 @@ class InstrumentPositionServiceTest {
 
     @Autowired
     private InstrumentPositionService positionService;
+    @Autowired
+    private PortfolioService portfolioService;
     @Autowired
     private HoldingService holdingService;
     @Autowired
@@ -116,6 +120,26 @@ class InstrumentPositionServiceTest {
                 .containsExactly("10", "900.00", "700.00", "200.00", "28.57", "295.00", "25.00", "520.00", "70", "0");
         //900 in shares and 1620 in cash
         assertThat(position.getSharePct()).isEqualTo("35.71");
+    }
+
+    @Test
+    void getPosition_earnedTheSameAsInThePortfolio() {
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "50", "505");
+        trade(xtb, share, BUY, 3, "10", "70", "700");
+        trade(xtb, share, SELL, 5, "10", "80", "800");
+        payout(xtb, share, DIVIDEND, 6, "30");
+        price(share, 9, "90");
+
+        for (LocalDate from : Arrays.asList(null, day(4), day(6))) {
+            PerformanceResponseDTO here = position(from, null).getPerformance();
+            PerformanceResponseDTO inPortfolio = portfolioService.getPortfolio(userId, List.of(), from, null)
+                    .getAccounts().getFirst().getHoldings().getFirst().getPerformance();
+
+            assertThat(here).usingRecursiveComparison().isEqualTo(inPortfolio);
+        }
+        //525 on the 1205 that was paid
+        assertThat(position(null, null).getPerformance().getReturnPct()).isEqualTo("43.57");
     }
 
     @Test

@@ -324,4 +324,68 @@ class XtbStandardParserTest {
         assertThat(parser.parse(xlsx).getTransactions()).extracting(ParsedTransaction::getPositionId)
                 .containsExactly("777", "777", null);
     }
+
+    //Shares moved from another broker
+
+    @Test
+    void parse_readsMovedShares_fromWhatWasSoldAndWhatIsLeft() throws Exception {
+        List<ParsedTransaction> result = parser.parse(withPositions(
+                new Object[][]{
+                        {"Moved fund", "FND.DE", "BUY", 3.0, 100.0, "2024-03-03T15:00:00", 300.0, "77"},
+                        {"Moved fund", "FND.DE", "BUY", 0.5, 100.0, "2024-03-03T15:00:00", 50.0, "77"}},
+                new Object[][]{
+                        {"Moved fund", "FND.DE", "", 1.5, 180.0, 100.0, null, 30.0},
+                        {"77", "FND.DE", "BUY", 1.5, 180.0, 100.0, "2024-03-03T15:00:00", 30.0}}))
+                .getTransactions();
+
+        assertThat(result).hasSize(2);
+        ParsedTransaction moved = result.get(1);
+        assertThat(moved.getTransactionType()).isEqualTo(TransactionType.TRANSFER_IN);
+        assertThat(moved.getExternalId()).isEqualTo("position-77");
+        assertThat(moved.getPositionId()).isEqualTo("77");
+        assertThat(moved.getInstrumentName()).isEqualTo("Moved fund");
+        assertThat(moved.getQuantity()).isEqualByComparingTo("5");
+        assertThat(moved.getPrice()).isEqualByComparingTo("100");
+        //350 for what was sold, and 180 minus the 30 earned on the rest
+        assertThat(moved.getAmount()).isEqualByComparingTo("500");
+        assertThat(moved.getTransactionDate()).isEqualTo("2024-03-03");
+    }
+
+    @Test
+    void parse_leavesOutPositionsThatWereBought_orAreOlderThanTheFile() throws Exception {
+        ParsedFile file = parser.parse(withPositions(
+                new Object[][]{
+                        {"Bought here", "SHR.DE", "BUY", 1.0, 50.0, "2024-03-01T10:00:00", 50.0, "11"},
+                        {"Bought earlier", "OLD.DE", "BUY", 1.0, 50.0, "2023-01-01T10:00:00", 50.0, "12"}},
+                new Object[][]{}));
+
+        assertThat(file.getTransactions()).extracting(ParsedTransaction::getTransactionType)
+                .containsExactly(TransactionType.BUY);
+        assertThat(file.getIssues()).isEmpty();
+    }
+
+    //One purchase at XTB itself, and the two sheets with positions
+    private InputStream withPositions(Object[][] closed, Object[][] open) throws Exception {
+        Workbook workbook = WorkbookFactory.create(buildXlsx(new Object[][]{{"Stock purchase", "SHR.DE", "Share",
+                "2024-03-01T10:00:00", -50.0, "ID1", "OPEN BUY 1 @ 50", "11"}}));
+        fill(workbook.getSheet("Closed Positions"), List.of("Instrument", "Ticker", "Type", "Volume", "Open Price",
+                "Open Time (UTC)", "Purchase Value", "Position ID"), closed);
+        fill(workbook.createSheet("Open Positions"), List.of("Instrument/Position", "Ticker", "Type", "Volume", "Value",
+                "Open price", "Open time (UTC)", "Gross Profit"), open);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        workbook.write(out);
+        return new ByteArrayInputStream(out.toByteArray());
+    }
+
+    private void fill(Sheet sheet, List<String> columns, Object[][] rows) {
+        Row header = sheet.createRow(2);
+        for (int i = 0; i < columns.size(); i++) header.createCell(i).setCellValue(columns.get(i));
+        for (int r = 0; r < rows.length; r++) {
+            Row row = sheet.createRow(3 + r);
+            for (int i = 0; i < rows[r].length; i++) {
+                if (rows[r][i] instanceof Double number) row.createCell(i).setCellValue(number);
+                else if (rows[r][i] != null) row.createCell(i).setCellValue((String) rows[r][i]);
+            }
+        }
+    }
 }

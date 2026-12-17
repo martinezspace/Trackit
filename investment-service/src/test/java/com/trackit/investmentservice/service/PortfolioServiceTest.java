@@ -41,6 +41,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
+import static com.trackit.investmentservice.model.TransactionType.WITHDRAWAL;
+import static com.trackit.investmentservice.model.TransactionType.TRANSFER_IN;
 import static com.trackit.investmentservice.model.TransactionType.BUY;
 import static com.trackit.investmentservice.model.TransactionType.DEPOSIT;
 import static com.trackit.investmentservice.model.TransactionType.DIVIDEND;
@@ -182,11 +184,10 @@ class PortfolioServiceTest {
                         holding -> holding.getPerformance().getEarned(),
                         holding -> holding.getPerformance().getReturnPct(),
                         holding -> holding.getPerformance().getDividends())
-                .containsExactly(
-                        tuple("Already sold", "0", "0.00", "-50.00", "-10.00", "0.00"),
-                        tuple("Share", "10", "1100.00", "125.00", "12.50", "25.00"));
+                //What was sold is only in the list of transactions
+                .containsExactly(tuple("Share", "10", "1100.00", "125.00", "12.50", "25.00"));
         assertThat(account.getCash()).isEqualTo("3975.00");
-        //Both instruments together explain everything the account earned
+        //Together with the 50 lost on the one that was sold
         assertThat(account.getPerformance().getEarned()).isEqualTo("75.00");
         assertThat(result.getPerformance().getDividends()).isEqualTo("25.00");
     }
@@ -243,6 +244,36 @@ class PortfolioServiceTest {
         assertThat(result.getPerformance().getValue()).isEqualTo("1600.00");
         assertThat(result.getPerformance().getEarned()).isNull();
         assertThat(result.getAccounts().getFirst().isMissingOlderTransactions()).isTrue();
+        //Nobody knows what was paid for them
+        assertThat(result.getDays()).extracting(PortfolioDayResponseDTO::getWithoutEarnings).containsOnlyNulls();
+    }
+
+    @Test
+    void getPortfolio_countsSharesFromAnotherBrokerAsPutIn() {
+        trade(xtb, share, TRANSFER_IN, 3, "10", "600").setPrice(new BigDecimal("60"));
+        price(share, 3, "90");
+        trade(xtb, share, SELL, 5, "10", "1000");
+
+        PortfolioResponseDTO result = portfolio(null, null);
+
+        assertThat(result.getPerformance()).extracting(PerformanceResponseDTO::getValue, PerformanceResponseDTO::getPutIn,
+                PerformanceResponseDTO::getEarned).containsExactly("1000.00", "600.00", "400.00");
+        assertThat(result.getDays()).extracting(PortfolioDayResponseDTO::getWithoutEarnings).containsOnly("600.00");
+        //The price they were taken over at isn't what they were worth that day
+        assertThat(result.getDays().getFirst().getValue()).isEqualTo("900.00");
+        assertThat(result.getAccounts().getFirst().isMissingOlderTransactions()).isFalse();
+    }
+
+    @Test
+    void getPortfolio_doesNotCountMoneyMovedBetweenAccountsAsNew() {
+        InvestmentAccount other = account("PLN");
+        money(xtb, DEPOSIT, 2, "1000");
+        money(xtb, WITHDRAWAL, 5, "1000");
+        money(other, DEPOSIT, 5, "1000");
+        trade(other, share, BUY, 6, "10", "1000");
+        price(share, 6, "110");
+
+        assertThat(portfolio(null, null).getPerformance().getReturnPct()).isEqualTo("10.00");
     }
 
     @Test

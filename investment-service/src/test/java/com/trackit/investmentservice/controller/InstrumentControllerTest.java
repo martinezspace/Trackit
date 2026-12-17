@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.controller;
 
+import com.trackit.investmentservice.prices.InstrumentLogoService;
 import tools.jackson.databind.ObjectMapper;
 import com.trackit.investmentservice.dto.InstrumentCreateDTO;
 import com.trackit.investmentservice.dto.InstrumentResponseDTO;
@@ -21,6 +22,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,6 +37,8 @@ public class InstrumentControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockitoBean
+    private InstrumentLogoService logoService;
     @MockitoBean
     private InstrumentService instrumentService;
 
@@ -161,5 +166,27 @@ public class InstrumentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createDTO)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getLogo_returnsAnImageThatCanBeKept() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(logoService.get(id)).thenReturn(new byte[]{1, 2, 3});
+
+        mockMvc.perform(get("/api/instruments/{id}/logo", id))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(new byte[]{1, 2, 3}))
+                .andExpect(header().string("Cache-Control", "max-age=604800, public"));
+    }
+
+    @Test
+    void getLogo_returns404_whenThereIsNone() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(logoService.get(id)).thenThrow(new ResourceNotFoundException("Logo Not Found: " + id));
+
+        //As a browser asks for the source of an image
+        mockMvc.perform(get("/api/instruments/{id}/logo", id).accept("image/avif,image/webp,image/*,*/*;q=0.8"))
+                .andExpect(status().isNotFound());
     }
 }
