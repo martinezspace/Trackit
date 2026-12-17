@@ -1,0 +1,347 @@
+package com.trackit.investmentservice.service;
+
+import com.trackit.investmentservice.dto.InstrumentDayResponseDTO;
+import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
+import com.trackit.investmentservice.dto.InstrumentTransactionResponseDTO;
+import com.trackit.investmentservice.dto.PositionResponseDTO;
+import com.trackit.investmentservice.model.StockSplit;
+import com.trackit.investmentservice.model.UserInstrument;
+import com.trackit.investmentservice.repository.StockSplitRepository;
+import com.trackit.investmentservice.repository.UserInstrumentRepository;
+import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.fx.FxRate;
+import com.trackit.investmentservice.fx.FxRateService;
+import com.trackit.investmentservice.fx.FxRates;
+import com.trackit.investmentservice.mapper.HoldingMapper;
+import com.trackit.investmentservice.model.AccountType;
+import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.InstrumentType;
+import com.trackit.investmentservice.model.InvestmentAccount;
+import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.PriceHistory;
+import com.trackit.investmentservice.model.TransactionType;
+import com.trackit.investmentservice.repository.ImportBatchRepository;
+import com.trackit.investmentservice.repository.InstrumentRepository;
+import com.trackit.investmentservice.repository.InvestmentAccountRepository;
+import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
+import com.trackit.investmentservice.repository.PriceHistoryRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import static com.trackit.investmentservice.model.TransactionType.BUY;
+import static com.trackit.investmentservice.model.TransactionType.DEPOSIT;
+import static com.trackit.investmentservice.model.TransactionType.DIVIDEND;
+import static com.trackit.investmentservice.model.TransactionType.SELL;
+import static com.trackit.investmentservice.model.TransactionType.TAX;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@DataJpaTest
+@Import({InstrumentPositionService.class, AccountHistoryLoader.class, AccountHistoryService.class, HoldingService.class,
+        HoldingMapper.class})
+class InstrumentPositionServiceTest {
+
+    @TestConfiguration
+    static class OnTenthOfJanuary {
+        @Bean
+        Clock clock() {
+            return Clock.fixed(day(10).atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
+        }
+    }
+
+    @Autowired
+    private InstrumentPositionService positionService;
+    @Autowired
+    private HoldingService holdingService;
+    @Autowired
+    private InvestmentAccountRepository accountRepository;
+    @Autowired
+    private ImportBatchRepository importBatchRepository;
+    @Autowired
+    private InstrumentRepository instrumentRepository;
+    @Autowired
+    private InvestmentTransactionRepository transactionRepository;
+    @Autowired
+    private PriceHistoryRepository priceHistoryRepository;
+    @Autowired
+    private StockSplitRepository stockSplitRepository;
+    @Autowired
+    private UserInstrumentRepository userInstrumentRepository;
+
+    @MockitoBean
+    private FxRateService fxRateService;
+
+    private final UUID userId = UUID.randomUUID();
+    private InvestmentAccount xtb;
+    private Instrument share;
+
+    @BeforeEach
+    void setUp() {
+        xtb = account("PLN");
+        share = instrument("Share", "SHR");
+        rates();
+    }
+
+    @Test
+    void getPosition_splitsProfitIntoHeldSoldAndDividends() {
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "50", "505");
+        trade(xtb, share, BUY, 3, "10", "70", "700");
+        trade(xtb, share, SELL, 5, "10", "80", "800");
+        payout(xtb, share, DIVIDEND, 6, "30");
+        payout(xtb, share, TAX, 6, "5");
+        price(share, 9, "90");
+
+        PositionResponseDTO position = position(null, null).getPosition();
+
+        assertThat(position).extracting(PositionResponseDTO::getQuantity, PositionResponseDTO::getValue,
+                        PositionResponseDTO::getCost, PositionResponseDTO::getProfit,
+                        PositionResponseDTO::getProfitPct, PositionResponseDTO::getRealisedProfit,
+                        PositionResponseDTO::getDividends, PositionResponseDTO::getTotalProfit,
+                        PositionResponseDTO::getAveragePrice, PositionResponseDTO::getSoldWithoutPurchase)
+                .containsExactly("10", "900.00", "700.00", "200.00", "28.57", "295.00", "25.00", "520.00", "70", "0");
+        //900 in shares and 1620 in cash
+        assertThat(position.getSharePct()).isEqualTo("35.71");
+    }
+
+    @Test
+    void getPosition_showsTheAveragePriceOfWhatWasHeldThatDay() {
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+        trade(xtb, share, BUY, 4, "10", "70", "700");
+        trade(xtb, share, SELL, 6, "10", "80", "800");
+        trade(xtb, share, SELL, 8, "10", "80", "800");
+
+        InstrumentPositionResponseDTO result = position(null, null);
+
+        assertThat(result.getDays()).extracting(InstrumentDayResponseDTO::getDate,
+                        InstrumentDayResponseDTO::getPrice, InstrumentDayResponseDTO::getAveragePrice)
+                .containsExactly(
+                        tuple("2026-01-02", "50", "50"), tuple("2026-01-03", "50", "50"),
+                        tuple("2026-01-04", "70", "60"), tuple("2026-01-05", "70", "60"),
+                        tuple("2026-01-06", "80", "70"), tuple("2026-01-07", "80", "70"),
+                        tuple("2026-01-08", "80", null), tuple("2026-01-09", "80", null),
+                        tuple("2026-01-10", "80", null));
+        assertThat(result.getPosition().getQuantity()).isEqualTo("0");
+        assertThat(result.getPosition().getAveragePrice()).isNull();
+        assertThat(result.getHeldByAccountIds()).isEmpty();
+    }
+
+    @Test
+    void getPosition_usesThePeriodOnlyForPrices() {
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+        price(share, 4, "60");
+        price(share, 7, "75");
+        price(share, 9, "90");
+
+        InstrumentPositionResponseDTO result = position(day(4), day(7));
+
+        assertThat(result.getDays()).hasSize(4);
+        assertThat(result.getPrice()).isEqualTo("75");
+        assertThat(result.getPriceChangePct()).isEqualTo("25.00");
+        assertThat(result.getPosition().getValue()).isEqualTo("900.00");
+        assertThat(result.getTransactions()).hasSize(1);
+    }
+
+    @Test
+    void getPosition_countsOlderTradesInTodaysShares_whenThereWasASplit() {
+        trade(xtb, share, BUY, 2, "10", "100", "1000");
+        trade(xtb, share, SELL, 3, "5", "100", "500");
+        split(share, 5);
+        price(share, 9, "15");
+
+        InstrumentPositionResponseDTO result = position(null, null);
+
+        assertThat(result.getDays().getFirst().getPrice()).isEqualTo("10");
+        assertThat(result.getDays()).extracting(InstrumentDayResponseDTO::getAveragePrice).containsOnly("10");
+        assertThat(result.getPosition().getQuantity()).isEqualTo("50");
+        //The transaction itself stays as it was that day
+        InstrumentTransactionResponseDTO purchase = result.getTransactions().getLast();
+        assertThat(purchase.getQuantity()).isEqualTo("10");
+        assertThat(purchase.getPrice()).isEqualTo("100");
+        assertThat(purchase.getPriceChangePct()).isEqualTo("50.00");
+    }
+
+    @Test
+    void getPosition_addsAccountsTogether() {
+        rates(rate("EUR", 1, "4.00"));
+        InvestmentAccount trading212 = account("EUR");
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+        trade(trading212, share, BUY, 3, "5", "80", "100");
+        price(share, 9, "90");
+
+        InstrumentPositionResponseDTO both = position(null, null);
+
+        assertThat(both.getPosition().getValue()).isEqualTo("1350.00");
+        assertThat(both.getPosition().getCost()).isEqualTo("900.00");
+        assertThat(both.getPosition().getAveragePrice()).isEqualTo("60");
+        assertThat(both.getTransactions()).extracting(InstrumentTransactionResponseDTO::getAccountId,
+                        InstrumentTransactionResponseDTO::getAmount, InstrumentTransactionResponseDTO::getCurrency,
+                        InstrumentTransactionResponseDTO::getAmountPln, InstrumentTransactionResponseDTO::getExchangeRate)
+                .containsExactly(
+                        tuple(trading212.getId().toString(), "100.00", "EUR", "400.00", "4"),
+                        tuple(xtb.getId().toString(), "500.00", "PLN", "500.00", null));
+    }
+
+    @Test
+    void getPosition_saysWhoHoldsIt_whenTheChosenAccountDoesNot() {
+        InvestmentAccount other = account("PLN");
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+
+        recalculate();
+        InstrumentPositionResponseDTO result =
+                positionService.getPosition(userId, share.getId(), List.of(other.getId()), null, null);
+
+        assertThat(result.getTransactions()).isEmpty();
+        assertThat(result.getDays()).isEmpty();
+        assertThat(result.getPosition().getQuantity()).isEqualTo("0");
+        assertThat(result.getHeldByAccountIds()).containsExactly(xtb.getId().toString());
+    }
+
+    @Test
+    void getPosition_leavesProfitUnknown_whenUnknownSharesWereSold() {
+        trade(xtb, share, BUY, 2, "2", "50", "100");
+        trade(xtb, share, SELL, 5, "10", "60", "600");
+
+        PositionResponseDTO position = position(null, null).getPosition();
+
+        assertThat(position.getSoldWithoutPurchase()).isEqualTo("8");
+        assertThat(position.getRealisedProfit()).isNull();
+        assertThat(position.getTotalProfit()).isNull();
+        assertThat(position.getValue()).isEqualTo("0.00");
+    }
+
+    @Test
+    void getPosition_leavesPricesUnknown_whenThereAreNone() {
+        InvestmentTransaction purchase = trade(xtb, share, BUY, 2, "2", "50", "100");
+        purchase.setPrice(null);
+        purchase.setPriceCurrency(null);
+
+        InstrumentPositionResponseDTO result = position(null, null);
+
+        assertThat(result.getPrice()).isNull();
+        assertThat(result.getDays()).isEmpty();
+        assertThat(result.getPosition().getValue()).isNull();
+        assertThat(result.getPosition().getAveragePrice()).isNull();
+        assertThat(result.getPosition().getCost()).isEqualTo("100.00");
+    }
+
+    @Test
+    void getPosition_usesWhatTheUserSaidItIs() {
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+        assertThat(position(null, null).isConfirmed()).isFalse();
+
+        UserInstrument choice = new UserInstrument();
+        choice.setUserId(userId);
+        choice.setInstrument(share);
+        choice.setType(InstrumentType.ETF);
+        userInstrumentRepository.save(choice);
+
+        InstrumentPositionResponseDTO result = position(null, null);
+        assertThat(result.getType()).isEqualTo("ETF");
+        assertThat(result.isConfirmed()).isTrue();
+    }
+
+    @Test
+    void getPosition_throwsException_whenTheUserNeverTradedIt() {
+        assertThatThrownBy(() -> position(null, null)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    private InstrumentPositionResponseDTO position(LocalDate from, LocalDate to) {
+        recalculate();
+        return positionService.getPosition(userId, share.getId(), List.of(), from, to);
+    }
+
+    private void recalculate() {
+        accountRepository.findByUserId(userId).forEach(account -> holdingService.recalculateHoldings(account.getId()));
+    }
+
+    private void split(Instrument instrument, int day) {
+        StockSplit split = new StockSplit();
+        split.setInstrument(instrument);
+        split.setSplitDate(day(day));
+        split.setSharesBefore(BigDecimal.ONE);
+        split.setSharesAfter(BigDecimal.TEN);
+        stockSplitRepository.save(split);
+    }
+
+    private static LocalDate day(int day) {
+        return LocalDate.of(2026, 1, day);
+    }
+
+    private void rates(FxRate... rates) {
+        when(fxRateService.load(any())).thenReturn(new FxRates(List.of(rates), day(31)));
+    }
+
+    private static FxRate rate(String currency, int day, String plnRate) {
+        return new FxRate(currency, day(day), new BigDecimal(plnRate));
+    }
+
+    private InvestmentAccount account(String currency) {
+        InvestmentAccount account = new InvestmentAccount();
+        account.setUserId(userId);
+        account.setAccountType(AccountType.BROKERAGE);
+        account.setBrokerName("XTB");
+        account.setCurrency(currency);
+        return accountRepository.saveAndFlush(account);
+    }
+
+    private Instrument instrument(String name, String ticker) {
+        Instrument instrument = new Instrument();
+        instrument.setName(name);
+        instrument.setInstrumentType(InstrumentType.STOCK);
+        instrument.addListing(ticker, null, "PLN");
+        return instrumentRepository.save(instrument);
+    }
+
+    private void money(InvestmentAccount account, TransactionType type, int day, String amount) {
+        transaction(account, null, type, day, amount);
+    }
+
+    private void payout(InvestmentAccount account, Instrument instrument, TransactionType type, int day, String amount) {
+        transaction(account, instrument, type, day, amount);
+    }
+
+    private InvestmentTransaction trade(InvestmentAccount account, Instrument instrument, TransactionType type, int day,
+                                        String quantity, String price, String amount) {
+        InvestmentTransaction trade = transaction(account, instrument, type, day, amount);
+        trade.setQuantity(new BigDecimal(quantity));
+        trade.setPrice(new BigDecimal(price));
+        trade.setPriceCurrency("PLN");
+        return trade;
+    }
+
+    private InvestmentTransaction transaction(InvestmentAccount account, Instrument instrument, TransactionType type,
+                                              int day, String amount) {
+        InvestmentTransaction transaction = new InvestmentTransaction();
+        transaction.setAccount(account);
+        transaction.setInstrument(instrument);
+        transaction.setTransactionType(type);
+        transaction.setTransactionDate(day(day));
+        transaction.setAmount(new BigDecimal(amount));
+        transaction.setCurrency(account.getCurrency());
+        return transactionRepository.save(transaction);
+    }
+
+    private void price(Instrument instrument, int day, String amount) {
+        PriceHistory price = new PriceHistory();
+        price.setListing(instrument.getPrimaryListing());
+        price.setPriceDate(day(day));
+        price.setClosePrice(new BigDecimal(amount));
+        price.setCurrency("PLN");
+        priceHistoryRepository.save(price);
+    }
+}

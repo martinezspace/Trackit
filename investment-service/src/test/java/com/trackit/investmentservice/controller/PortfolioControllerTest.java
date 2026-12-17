@@ -1,6 +1,9 @@
 package com.trackit.investmentservice.controller;
 
+import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
+import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.service.InstrumentPositionService;
 import com.trackit.investmentservice.service.PortfolioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,8 @@ class PortfolioControllerTest {
 
     @MockitoBean
     private PortfolioService portfolioService;
+    @MockitoBean
+    private InstrumentPositionService instrumentPositionService;
 
     private final UUID userId = UUID.randomUUID();
     private final PortfolioResponseDTO portfolio = new PortfolioResponseDTO();
@@ -52,5 +57,30 @@ class PortfolioControllerTest {
                         .param("from", "2026-01-01").param("to", "2026-01-31"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currency").value("PLN"));
+    }
+
+    @Test
+    void getInstrument_passesTheInstrumentAccountsAndDatesOn() throws Exception {
+        UUID instrumentId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        InstrumentPositionResponseDTO position = new InstrumentPositionResponseDTO();
+        position.setName("Share");
+        when(instrumentPositionService.getPosition(userId, instrumentId, List.of(accountId),
+                LocalDate.of(2026, 1, 1), null)).thenReturn(position);
+
+        mockMvc.perform(get("/api/portfolio/instruments/{id}", instrumentId).header("X-User-Id", userId)
+                        .param("accountIds", accountId.toString()).param("from", "2026-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Share"));
+    }
+
+    @Test
+    void getInstrument_isNotFound_whenTheUserNeverTradedIt() throws Exception {
+        UUID instrumentId = UUID.randomUUID();
+        when(instrumentPositionService.getPosition(userId, instrumentId, null, null, null))
+                .thenThrow(new ResourceNotFoundException("Instrument Not Found: " + instrumentId));
+
+        mockMvc.perform(get("/api/portfolio/instruments/{id}", instrumentId).header("X-User-Id", userId))
+                .andExpect(status().isNotFound());
     }
 }

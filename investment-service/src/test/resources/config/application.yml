@@ -6,6 +6,10 @@ spring:
     url: jdbc:tc:postgresql:16-alpine:///trackit?TC_TMPFS=/var/lib/postgresql/data:rw&logServerErrorDetail=false
     username: test
     password: test
+    # Every differently set up test class keeps its own connections, and they all share one Postgres
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
   jpa:
     show-sql: false
   test:
