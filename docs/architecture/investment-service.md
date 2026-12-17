@@ -160,3 +160,16 @@ This service keeps the NBP rates for everyone. Analytics copies them through `GE
 ## Publishes
 
 `investments.history-changed`, `investments.account-changed`, `investments.fx-rates-updated`. See [events](events.md).
+
+## One instrument
+
+`GET /api/portfolio/instruments/{id}?accountIds=&from=&to=` is everything the page of one instrument shows. It's a 404 when the user never traded it.
+
+- **The dates choose only the prices.** The position and the transactions always cover everything until today. Without `from`, the prices start 30 days before the first trade.
+- Prices are in what the instrument trades in, split-adjusted. A day whose price is in another currency is null, so the line doesn't jump.
+- `averagePrice` is what one held share cost, without fees, so it can be compared with the price. Only trades change it (`AveragePrice`). `cost` is the real amount paid in PLN, with fees.
+- `totalProfit` is the profit on what is held, the profit from sales, and dividends after tax. One unknown part makes it null, for example when shares without a known purchase were sold (`soldWithoutPurchase`).
+- Transactions stay as they were on their day, before later splits. `priceChangePct` of a purchase does count splits.
+- `heldByAccountIds` names all open accounts that hold it, so the page can say where it is when the chosen ones don't.
+
+`PortfolioService` and `InstrumentPositionService` both read accounts through `AccountHistoryLoader`, so their numbers always agree.

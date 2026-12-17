@@ -88,7 +88,7 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
    - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
    - `AccountHistoryService` works out daily values the same way, for `/api/account-history`. `PriceTimeline` is the one place that decides which price counts on a day, for both.
    - `AccountFlowService` gives deposits, income, costs and realised profit per day, for `/api/account-flows`. Whether a transaction is a deposit is decided in `InvestmentTransaction`, because a PPK payment is one too.
-   - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, always in PLN. `Performance` is the calculation of change, earnings and return. While an import runs, that account's amounts are null.
+   - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, always in PLN. `InstrumentPositionService` does the same for the page of one instrument. Both read accounts through `AccountHistoryLoader`, and `Amounts` adds up without losing an unknown one. `Performance` is the calculation of change, earnings and return. While an import runs, that account's amounts are null.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`.
 
@@ -122,7 +122,7 @@ Current gaps:
 
 ### Web app
 
-So far it has the menu, both themes, both languages, Settings, the Investments page, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+So far it has the menu, both themes, both languages, Settings, the Investments page, the page of one instrument, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
 
 - `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers, `src/api/` everything that calls the backend, `src/test/` what tests share. Create a folder only when it gets a file.
 - Write functions and components as `const Name = () => {}`. The linter enforces it, except in `components/ui/`, which keeps shadcn's style.
@@ -131,8 +131,9 @@ So far it has the menu, both themes, both languages, Settings, the Investments p
 - Components use the hooks in `src/api/` (TanStack Query), never `investmentsApi` directly. Show loading and failure with `QueryState`, and a refused action with `ErrorMessage`.
 - Show numbers and dates only through `useFormat` (`src/lib/format.ts`). It follows the language, hides amounts when the user asked for that, and shows an unknown amount as "–".
 - The chosen period and accounts are in the page's address. Read and change them with `usePeriod` and `useChosenAccounts` (`src/lib/choices.ts`).
-- Anything that changes transactions must also invalidate `portfolioKey` (`src/api/portfolio.ts`).
-- Charts use Recharts and load lazily, because it's big. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
+- `linkTo` from `useChosenAccounts` keeps the period and accounts, so use it for every link between investment pages. A new page that follows the chosen accounts goes into `pageWithAccounts`.
+- Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`).
+- Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
 - The dev server sends `/api/investments/**` to port 8080 and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
@@ -151,6 +152,6 @@ The gateway, login, events, `social-service` and AWS infrastructure from the tar
 
 - Response DTOs expose IDs, decimals and dates as **strings** (`toPlainString()` for `BigDecimal`). Mappers are handwritten `@Component`s, not MapStruct.
 - Throw `ResourceNotFoundException` for 404. Other mappings differ by service, so check its `GlobalExceptionHandler`: for a 400, `bank-account-service` handles only `IllegalArgumentException` (`IllegalStateException` becomes a 500), the other two both. `bank-account-service` returns `ProblemDetail` bodies; the other two return `{"error": ...}`.
-- Service tests use `@Mock`/`@InjectMocks` with `MockitoAnnotations.openMocks(this)`, controller tests `@WebMvcTest` with `@MockitoBean`, repository tests `@DataJpaTest`. All tests of a module share one Postgres, so a test that really saves instead of rolling back needs its own database name in the `jdbc:tc:` URL, as in `ImportFlowTest`. Names follow `method_expectedResult_whenCondition`.
+- Service tests use `@Mock`/`@InjectMocks` with `MockitoAnnotations.openMocks(this)`, controller tests `@WebMvcTest` with `@MockitoBean`, repository tests `@DataJpaTest`. All tests of a module share one Postgres, so a test that really saves instead of rolling back needs its own database name in the `jdbc:tc:` URL, as in `ImportFlowTest`. It allows 100 connections, so the test configuration gives each test class a small pool. Names follow `method_expectedResult_whenCondition`.
 - Web tests use Testing Library and find things by role and name, as a user would. `open('/address')` from `src/test/app.tsx` starts the whole app, and `src/test/backend.ts` stands in for the backend (msw).
 - Commit subjects look like `feat (analytics-service): add CashflowController`, with one small commit per layer and tests committed separately.

@@ -61,8 +61,10 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 
 - Price chart with a value axis and marks for buys, sells and dividends.
 - **Transaction history** with a filter: all, buys, sells, dividends. It replaces "Purchases".
-- Hovering a row highlights its mark on the chart, and the other way round. Clicking opens the details. (proposed)
-- **Your position** also shows dividends received.
+- Hovering a row highlights its mark on the chart, and the other way round. Clicking opens the details in a panel on the right, or from the bottom on a phone. Trades and dividends of one day share a mark, and with many of them the marks are small dots.
+- **Your position** also shows dividends received. It covers everything until today, and only the price and the chart follow the chosen period.
+- A tax or fee on its own is listed under All, without a mark.
+- TrackIt says when it only guesses what an instrument is. The user confirms its kind and country, and whether it's the same as one at another broker. The notice on the Investments page goes through all of them, one by one. A merge can be undone.
 - The page counts only the chosen accounts. If none of them hold the stock, it says so, names the accounts that do, and offers to show all accounts.
 
 ## Banking

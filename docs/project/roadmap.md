@@ -85,7 +85,7 @@ Two tracks that run side by side.
 - [ ] Undo an import that stopped halfway from the web app. The API can, but the app only offers it for finished ones
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [x] Investments page: value over time, return, accounts and what's in them, for any period
-- [ ] Single instrument view, transactions, confirming new instruments
+- [x] Single instrument view, transactions, confirming new instruments
 - [ ] Manual assets: cash, treasury bonds, property and debts
 - [ ] Dashboard: net worth over time, allocation, per account or merged
 - [ ] Zooming into a chart by dragging across it
