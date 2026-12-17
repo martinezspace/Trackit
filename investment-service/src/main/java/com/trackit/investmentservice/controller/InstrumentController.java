@@ -1,5 +1,9 @@
 package com.trackit.investmentservice.controller;
 
+import java.time.Duration;
+import org.springframework.http.MediaType;
+import org.springframework.http.CacheControl;
+import com.trackit.investmentservice.prices.InstrumentLogoService;
 import com.trackit.investmentservice.dto.InstrumentCreateDTO;
 import com.trackit.investmentservice.dto.InstrumentResponseDTO;
 import com.trackit.investmentservice.service.InstrumentService;
@@ -21,6 +25,7 @@ import java.util.UUID;
 public class InstrumentController {
 
     private final InstrumentService instrumentService;
+    private final InstrumentLogoService logoService;
 
     //Injected from application.yml - override with env in producation
     @Value("${internal.key}")
@@ -42,6 +47,16 @@ public class InstrumentController {
             @PathVariable String isin
     ) {
         return ResponseEntity.ok(instrumentService.getByIsin(isin));
+    }
+
+    //GET /api/instruments/{id}/logo
+    @Operation(summary = "Get the company's logo", description = "404 when there is none")
+    @GetMapping(path = "/{id}/logo", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> getLogo(@PathVariable UUID id) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePublic())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(logoService.get(id));
     }
 
     //POST /api/instruments

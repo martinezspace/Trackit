@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.prices.InstrumentLogoRepository;
 import com.trackit.investmentservice.dto.InstrumentConfirmDTO;
 import com.trackit.investmentservice.dto.UserInstrumentResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
@@ -42,6 +43,7 @@ public class UserInstrumentService {
     private final StockSplitRepository stockSplitRepository;
     private final HoldingService holdingService;
     private final UserInstrumentMapper mapper;
+    private final InstrumentLogoRepository logoRepository;
 
     //Queries
 
@@ -49,8 +51,13 @@ public class UserInstrumentService {
     public List<UserInstrumentResponseDTO> getAll(UUID userId) {
         List<Instrument> instruments = instrumentRepository.findTradedBy(userId);
         Map<UUID, UserInstrument> choices = findChoices(userId);
+        Set<UUID> withLogo = logoRepository.findInstrumentsWithLogo(instruments.stream().map(Instrument::getId).toList());
         return instruments.stream()
-                .map(instrument -> toResponseDTO(instrument, instruments, choices))
+                .map(instrument -> {
+                    UserInstrumentResponseDTO response = toResponseDTO(instrument, instruments, choices);
+                    response.setHasLogo(withLogo.contains(instrument.getId()));
+                    return response;
+                })
                 .toList();
     }
 

@@ -1,5 +1,11 @@
 package com.trackit.investmentservice.controller;
 
+import java.util.UUID;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.http.MediaType;
+import com.trackit.investmentservice.prices.InstrumentLogoService;
+import com.trackit.investmentservice.dto.LogoRequestDTO;
 import com.trackit.investmentservice.dto.PriceRequestDTO;
 import com.trackit.investmentservice.dto.PriceUpdateDTO;
 import com.trackit.investmentservice.prices.PriceUpdateService;
@@ -27,6 +33,7 @@ import java.util.List;
 public class PriceUpdateController {
 
     private final PriceUpdateService priceUpdateService;
+    private final InstrumentLogoService logoService;
 
     @Value("${internal.key}")
     private String internalServiceKey;
@@ -50,6 +57,28 @@ public class PriceUpdateController {
             @Valid @RequestBody PriceUpdateDTO update) {
         if (!internalServiceKey.equals(internalKey)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         priceUpdateService.save(update);
+        return ResponseEntity.noContent().build();
+    }
+
+    //GET /api/price-updates/logos?provider=EODHD
+    @Operation(summary = "Get the instruments whose logo is missing or old")
+    @GetMapping("/logos")
+    public ResponseEntity<List<LogoRequestDTO>> getDueLogos(
+            @RequestHeader("X-Internal-Key") String internalKey,
+            @RequestParam String provider) {
+        if (!internalServiceKey.equals(internalKey)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        return ResponseEntity.ok(logoService.getDue(provider));
+    }
+
+    //PUT /api/price-updates/logos/{instrumentId}
+    @Operation(summary = "Save a logo", description = "A PNG, or nothing when the provider has none")
+    @PutMapping(path = "/logos/{instrumentId}", consumes = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<Void> saveLogo(
+            @RequestHeader("X-Internal-Key") String internalKey,
+            @PathVariable UUID instrumentId,
+            @RequestBody(required = false) byte[] image) {
+        if (!internalServiceKey.equals(internalKey)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        logoService.save(instrumentId, image);
         return ResponseEntity.noContent().build();
     }
 }
