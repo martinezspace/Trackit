@@ -40,8 +40,9 @@ SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service spring-boot:run
 # Full stack (needs TINK_CLIENT_ID, TINK_CLIENT_SECRET, TINK_REDIRECT_URI, TINK_WEBHOOK_SECRET in .env)
 docker compose up --build
 
-# price-worker, from its folder after packaging; env.json is gitignored and supplies the Alpha Vantage key
-sam local invoke PriceWorkerFunction --event events/scheduled.json --env-vars env.json
+# Newest prices, with investment-service running on 8080 and EODHD_API_KEY in .env
+./mvnw -q -pl price-worker package
+(set -a; . ./.env; java -jar price-worker/target/price-worker-1.0-SNAPSHOT.jar)
 ```
 
 The web app, from `web/`. It needs Node 22.22 or newer:
@@ -70,7 +71,7 @@ The Java code has no linter. Swagger UI is at `/swagger-ui.html` on each running
 
 No service authenticates users. Each takes the user from an `X-User-Id` UUID header, which the planned API gateway is meant to supply. Keycloak is in `docker-compose.yml` but nothing uses it yet. Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
 
-Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/active`, `GET /api/fx-rates`, creating instruments, changing splits and price history) instead check `X-Internal-Key` against `internal.key` inside the controller method.
+Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET /api/fx-rates`, creating instruments, changing splits) instead check `X-Internal-Key` against `internal.key` inside the controller method.
 
 `user_id` and other cross-service IDs are plain UUID columns with no foreign keys; each service has its own database.
 
@@ -90,7 +91,10 @@ Machine-to-machine endpoints in `investment-service` (`GET /api/instruments/acti
    - `AccountFlowService` gives deposits, income, costs and realised profit per day, for `/api/account-flows`. Whether a transaction is a deposit is decided in `InvestmentTransaction`, because a PPK payment is one too.
    - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, always in PLN. `InstrumentPositionService` does the same for the page of one instrument. Both read accounts through `AccountHistoryLoader`, and `Amounts` adds up without losing an unknown one. `Performance` is the calculation of change, earnings and return. While an import runs, that account's amounts are null.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
-4. `price-worker` (weekday schedule) reads active instruments, fetches Alpha Vantage prices with a 12s delay for the free-tier rate limit, and posts them to `/api/price-history`.
+4. `price-worker` asks `GET /api/price-updates` what needs prices, fetches them from EODHD and posts each answer back. `PriceUpdateService` saves prices and splits in one database transaction.
+   - The provider is behind `MarketDataProvider`, so only `EodhdProvider` knows how EODHD works. XTB tickers that differ from the exchange's go into its `DIFFERENT_AT_XTB`.
+   - The free plan has 20 calls a day and the last year of prices. The API key is part of EODHD's addresses, so never log or throw one.
+   - It only runs when started by hand. The schedule in `template.yaml` needs AWS.
 
 To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows by column name) and wire it into `ImportProcessingService.selectParser`. `MBANK_STANDARD` and `BOSSA_STANDARD` exist in the enum but have no parser.
 
@@ -146,7 +150,7 @@ So far it has the menu, both themes, both languages, Settings, the Investments p
 
 ### Planned vs. built
 
-The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, Alpha Vantage, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
+The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
 
 ## Conventions
 

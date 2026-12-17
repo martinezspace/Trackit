@@ -89,7 +89,8 @@ Two tracks that run side by side.
 - [ ] Manual assets: cash, treasury bonds, property and debts
 - [ ] Dashboard: net worth over time, allocation, per account or merged
 - [ ] Zooming into a chart by dragging across it
-- [ ] Price providers tested against your holdings, then one chosen and connected
+- [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
+- [ ] Prices updated by themselves. Until it runs on AWS, the price worker is started by hand
 - [ ] Trading 212 API sync, if its terms allow it
 
 **Done when:** you can run TrackIt locally and use it instead of your spreadsheet or current app.

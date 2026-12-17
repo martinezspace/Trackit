@@ -82,7 +82,7 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) starts as two instru
 - **Splits** adjust the lots, otherwise a 10-for-1 split looks like a 90% loss. The number of shares changes, what was paid doesn't.
   - Trades on the split date count as new shares, and prices from before it are converted.
   - After a split, a sale within 0.0001 of everything held counts as selling everything, because brokers round differently.
-  - Splits are entered with `POST /api/instruments/{id}/splits` (internal key), because Trading 212 reportedly leaves them out of its files. The new price provider should fill them in later.
+  - Splits are entered with `POST /api/instruments/{id}/splits` (internal key), because Trading 212 reportedly leaves them out of its files. The price provider adds the ones it knows by itself.
   - This assumes files keep old trades as they were made. Check that with real files, above all for XTB.
   - Not handled: cash paid for part of a share, and splits that give the share a new ISIN.
 
@@ -103,6 +103,21 @@ A PPK file also gives the account's value after each payment. With two funds, th
 
 ## Prices
 
+`price-worker` asks `GET /api/price-updates?provider=EODHD` what needs prices, fetches them one instrument at a time, and sends each answer to `POST /api/price-updates`. Both need the internal key.
+
+- **What is due**: instruments somebody holds every day, and sold ones every week. Held ones come first, because the free plan may run out halfway. The rest is due again in the next run.
+- **What isn't**: anything without a ticker and an ISIN, such as PPK funds.
+- Every request covers the whole time since 30 days before the first trade, so gaps and corrections by the provider sort themselves out. The free plan only gives the last year of it. Before that, your own trade prices count.
+- `provider_symbols` remembers what the provider calls each instrument. XTB's tickers are translated (`.DE` is `.XETRA`), everything else is searched by ISIN in the currency it trades in. What isn't found is tried again every week.
+- Prices are stored as they were on their day. Splits come separately and are saved in the same step, which recalculates every account with that share.
+- A price from elsewhere, such as one typed in, is never overwritten. One in another currency than the instrument trades in is refused.
+
+To change the provider, write another `MarketDataProvider` in `price-worker` and choose it in `PriceUpdater.fromEnvironment`. Earlier prices stay.
+
+Checked with real files in December 2026: all 22 listed instruments were found, and the 121 trades of the last year were on average exactly at that day's closing price.
+
+On AWS, this is how it should work *(proposed)*:
+
 ```mermaid
 sequenceDiagram
     participant I as investment-service
@@ -116,9 +131,9 @@ sequenceDiagram
     Q->>I: save and update values
 ```
 
-Today the Lambda calls the service over HTTP. Using queues means the server needs no opening for it, and a failed run is retried *(proposed)*.
+Using queues instead of HTTP means the server needs no opening for it, and a failed run is retried *(proposed)*.
 
-Providers sit behind a `MarketDataProvider` interface. The order for a price is: provider, then the latest price in an imported file, then one the user typed in. Each price records where it came from.
+The order for a price is: provider, then the latest price in an imported file, then one the user typed in. Each price records where it came from.
 
 **Exchange rates** come from NBP table A once a day and are published so Analytics can keep its own copy. There are no rates on weekends and holidays, so the last earlier rate applies.
 

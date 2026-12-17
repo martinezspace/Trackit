@@ -87,9 +87,20 @@ Checked on the providers' own pages on 17 December 2026:
 
 A call is one instrument, whatever the number of days, so 20 a day is enough for one person.
 
-**Proposed**: start with EODHD's free plan, with one paid month to load the history before the last year. Test Marketstack next to it, because it would be the cheapest to grow with.
+**Decided**: EODHD, on the free plan. It can be replaced later without losing prices.
 
-Score each on coverage of your actual holdings, length of history, splits and dividends, and calls per day.
+EODHD and Marketstack were both tested with your own instruments on 17 December 2026:
+
+| | EODHD | Marketstack |
+|---|---|---|
+| Instruments found | All 22 | 16 of the 17 tested |
+| Your trades of the last year inside that day's price range | All 121 | All it had a price for |
+| Gaps | None | Several days missing, and up to 19 days without a closing price for one share |
+
+Their closing prices differed by more than 0.5% on 141 of 4,098 days, and on almost all of those Marketstack's was outside the day's range at EODHD.
+
+- The first run needs two calls per instrument. New accounts get 500 extra calls, which covers it.
+- **Proposed**: one paid month ($19.99) to load the history before the last year. Without it, older days use your own trade prices.
 
 **A public launch needs a separate answer.** EODHD's personal plans forbid showing prices to others, and its $499 a month plan is internal use only. Twelve Data requires a business plan. Marketstack's paid plans say commercial use, but not whether users may see the prices: ask them in writing first.
 

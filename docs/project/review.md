@@ -23,6 +23,7 @@ The findings below describe the code as it was reviewed. These are done:
 - **D14**, found while fixing these: a bank that sent no balance was saved as having 0
 - **Migrations** for investments and analytics. Banking still lets Hibernate change its tables.
 - **The three failing tests**
+- **S4**: the price API key is never logged, and Alpha Vantage is gone
 - **Spring Boot**: now 4.1
 - **Structure**: parent build, Postgres in tests, and default configuration for every service. `analytics-service` now starts and is in Docker Compose.
 

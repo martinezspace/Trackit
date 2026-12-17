@@ -104,12 +104,14 @@ user_instruments            what one user says about it, never changes other use
   user_id, instrument_id, type?, country?, merged_into_id?
   unique (user_id, instrument_id)
 
-provider_symbols            what each price provider calls it
-  listing_id, provider, symbol
+provider_symbols            what the price provider calls it, one row per listing
+  listing_id, provider, symbol?, currency?, checked_at
+  symbol           empty when the provider doesn't know it
+  currency         of the provider's prices, can be GBX (pence)
 
 prices
   listing_id, date, close, currency
-  source           PROVIDER | FILE | MANUAL
+  source           the provider's name, such as EODHD. FILE and MANUAL are planned.
   unique (listing_id, date)
 
 fx_rates
@@ -124,10 +126,10 @@ treasury_bond_terms
   instrument_id, series, months, first_rate, margin, indexed_to, is_capitalised
 ```
 
-- A listing's currency is empty when the broker's file doesn't give it, such as London shares at XTB. It can't be priced until it's known.
+- A listing's currency is empty when the broker's file doesn't give it, such as London shares at XTB. The first price from the provider fills it in.
 - `user_instruments.type` is empty until the user confirmed it. The type and country in `instruments` are only a guess.
 - PPK funds get a listing without a ticker, with prices from files or typed in (N7).
-- **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history.
+- **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history. EODHD's `close` is not adjusted, its `adjusted_close` is.
 
 ## Manual assets
 
