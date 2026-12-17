@@ -114,7 +114,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Web app structure | One folder per feature, with shared pieces kept apart | Decided |
 | Web app libraries | React Router for pages, TanStack Query for loading data, i18next for languages, Vitest with Testing Library for tests, oxlint as the linter, openapi-typescript and openapi-fetch for calling the backend with exact types, msw as the stand-in backend in tests | Decided |
 | Charts and calendar | Recharts for charts with axes, React DayPicker for choosing dates. Both are what shadcn uses. The circle and the small lines in tables are a few lines of our own SVG. | Decided |
-| Return | What was earned, divided by the average amount invested on the days something was held | Proposed |
+| Return | What was earned, divided by the average amount invested on the days something was held | Decided |
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
 | Runtime | One server running Docker Compose | Decided |
