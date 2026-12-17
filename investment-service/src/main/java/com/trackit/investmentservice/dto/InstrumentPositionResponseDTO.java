@@ -37,6 +37,9 @@ public class InstrumentPositionResponseDTO {
     //One entry per day of the period, starting with the first known price
     private List<InstrumentDayResponseDTO> days;
 
+    //What it earned during the period, the same as in the portfolio
+    private PerformanceResponseDTO performance;
+
     //Both cover everything until today, whatever the period is. The newest transaction comes first.
     private PositionResponseDTO position;
     private List<InstrumentTransactionResponseDTO> transactions;

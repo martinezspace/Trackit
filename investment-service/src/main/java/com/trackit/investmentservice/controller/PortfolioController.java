@@ -1,5 +1,7 @@
 package com.trackit.investmentservice.controller;
 
+import com.trackit.investmentservice.service.PortfolioTransactionService;
+import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.service.InstrumentPositionService;
@@ -28,6 +30,7 @@ public class PortfolioController {
 
     private final PortfolioService portfolioService;
     private final InstrumentPositionService instrumentPositionService;
+    private final PortfolioTransactionService portfolioTransactionService;
 
     @Operation(summary = "Get value and earnings over a period",
             description = "Without accounts it covers all open ones. "
@@ -43,7 +46,8 @@ public class PortfolioController {
     }
 
     @Operation(summary = "Get one instrument on the chosen accounts",
-            description = "The dates only choose the prices. The position and the transactions always cover everything.")
+            description = "The dates choose the prices and the performance. "
+                    + "The position and the transactions always cover everything.")
     @GetMapping("/instruments/{instrumentId}")
     public ResponseEntity<InstrumentPositionResponseDTO> getInstrument(
             @PathVariable UUID instrumentId,
@@ -53,5 +57,17 @@ public class PortfolioController {
             @RequestHeader("X-User-Id") UUID userId
     ) {
         return ResponseEntity.ok(instrumentPositionService.getPosition(userId, instrumentId, accountIds, from, to));
+    }
+
+    @Operation(summary = "Get everything that happened on the chosen accounts",
+            description = "The newest first. Without accounts it covers all open ones, without dates everything.")
+    @GetMapping("/transactions")
+    public ResponseEntity<List<PortfolioTransactionResponseDTO>> getTransactions(
+            @RequestParam(required = false) List<UUID> accountIds,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestHeader("X-User-Id") UUID userId
+    ) {
+        return ResponseEntity.ok(portfolioTransactionService.getTransactions(userId, accountIds, from, to));
     }
 }

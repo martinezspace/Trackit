@@ -12,7 +12,6 @@ import com.trackit.investmentservice.model.InstrumentPrice;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
-import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.LotRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
@@ -84,7 +83,9 @@ public class InstrumentPositionService {
         InstrumentPrice newest = prices.on(end).orElse(null);
         String currency = newest == null ? null : newest.currency();
         AveragePrice average = AveragePrice.of(lots, sales, splits, currency);
-        List<InstrumentDayResponseDTO> days = days(prices, average, currency, start(from, transactions, end), end);
+        LocalDate start = start(from, transactions, end);
+        Period period = new Period(start, end);
+        List<InstrumentDayResponseDTO> days = days(prices, average, currency, start, end);
         InstrumentDetails details = InstrumentDetails.of(instrument,
                 userInstrumentRepository.findByUserIdAndInstrument_Id(userId, instrumentId).orElse(null));
 
@@ -106,23 +107,19 @@ public class InstrumentPositionService {
                     : changePct(new BigDecimal(days.getFirst().getPrice()), newest.amount()));
         }
         response.setDays(days);
+        response.setPerformance(InstrumentPerformance.of(accounts, instrumentId, period)
+                .toDTO(InstrumentPerformance.income(accounts, instrumentId, period)));
         response.setPosition(position(accounts, instrumentId, lots, sales, average.on(today), today));
         response.setTransactions(accounts.stream()
                 .flatMap(account -> account.transactions(instrumentId, date -> true)
                         .map(transaction -> new Entry(account, transaction)))
-                .sorted(Comparator.comparing(Entry::transaction, NEWEST_FIRST))
+                .sorted(Comparator.comparing(Entry::transaction, AccountHistory.NEWEST_FIRST))
                 .map(entry -> toDTO(entry, splits, prices.latest().orElse(null)))
                 .toList());
         return response;
     }
 
     private record Entry(AccountHistory account, InvestmentTransaction transaction) {}
-
-    private static final Comparator<InvestmentTransaction> NEWEST_FIRST =
-            Comparator.comparing(InvestmentTransaction::getTransactionDate)
-                    .thenComparing(InvestmentTransaction::getTransactionTime,
-                            Comparator.nullsFirst(Comparator.naturalOrder()))
-                    .reversed();
 
     //Prices
 
@@ -206,7 +203,7 @@ public class InstrumentPositionService {
         response.setFee(money(transaction.getFee()));
         response.setTax(money(transaction.getTax()));
         response.setTaxCurrency(transaction.getTaxCurrency());
-        if (transaction.getTransactionType() == TransactionType.BUY && transaction.getPrice() != null
+        if (transaction.isPurchase() && transaction.getPrice() != null
                 && newest != null && newest.currency().equals(transaction.getPriceCurrency())) {
             response.setPriceChangePct(changePct(splits.priceToday(transaction.getPrice(), date), newest.amount()));
         }

@@ -8,7 +8,7 @@ import lombok.Setter;
 
 import java.util.List;
 
-//One instrument on one account. Also there when it was sold during the period, because it still earned something.
+//One instrument that is held on one account at the end of the period
 @Getter
 @Setter
 public class PortfolioHoldingResponseDTO {
@@ -16,7 +16,7 @@ public class PortfolioHoldingResponseDTO {
     private String instrumentId;
     private String name;
     @Nullable private String ticker;
-    private String quantity;        //0 when everything was sold
+    private String quantity;
     private PerformanceResponseDTO performance;
 
     //At the end of the period, in the currency the instrument trades in

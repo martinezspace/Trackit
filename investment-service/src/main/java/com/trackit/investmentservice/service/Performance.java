@@ -1,19 +1,21 @@
 package com.trackit.investmentservice.service;
 
+import java.util.stream.Collectors;
+import java.util.Objects;
+import java.util.Map;
+import com.trackit.investmentservice.dto.PerformanceResponseDTO;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NavigableMap;
-import java.util.TreeMap;
 import java.util.function.Predicate;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.minus;
+import static com.trackit.investmentservice.service.Amounts.money;
 import static com.trackit.investmentservice.service.Amounts.percent;
 
 //How much something earned between the end of one day and the end of another
-//Null amounts are unknown
+//Null amounts are unknown. invested is the most of the user's own money that was in it at once.
 record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDecimal earned, BigDecimal invested) {
 
     //Money put in, or taken out when negative. A null amount is unknown.
@@ -28,7 +30,7 @@ record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDec
 
         BigDecimal change = minus(value, valueBefore);
         BigDecimal earned = addUnlessUnknown(minus(change, putIn), income);
-        BigDecimal invested = valueBefore == null || putIn == null ? null : average(from, to, valueBefore, flows, held);
+        BigDecimal invested = valueBefore == null || putIn == null ? null : mostInvested(from, to, valueBefore, flows, held);
         return new Performance(value, change, putIn, earned, invested);
     }
 
@@ -44,27 +46,35 @@ record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDec
         return percent(earned, invested);
     }
 
-    //The money at work on an average day, counting only days on which something was held.
-    //With the whole period instead, a share bought last week would show many times its real return.
-    private static BigDecimal average(LocalDate from, LocalDate to, BigDecimal valueBefore, List<Flow> flows,
-                                      Predicate<LocalDate> held) {
-        NavigableMap<LocalDate, BigDecimal> byDate = new TreeMap<>();
-        flows.forEach(flow -> byDate.merge(flow.date(), flow.amount(), BigDecimal::add));
+    PerformanceResponseDTO toDTO(BigDecimal dividends) {
+        PerformanceResponseDTO response = new PerformanceResponseDTO();
+        response.setValue(money(value));
+        response.setChange(money(change));
+        response.setChangePct(Objects.toString(changePct(), null));
+        response.setPutIn(money(putIn));
+        response.setEarned(money(earned));
+        response.setReturnPct(Objects.toString(returnPct(), null));
+        response.setDividends(money(dividends));
+        return response;
+    }
 
+    //For shares that were only bought, this is simply what was paid for them, so the return is what a broker shows.
+    //Adding up every purchase instead would count the same money again each time it's sold and reinvested.
+    private static BigDecimal mostInvested(LocalDate from, LocalDate to, BigDecimal valueBefore, List<Flow> flows,
+                                           Predicate<LocalDate> held) {
+        Map<LocalDate, List<Flow>> byDate = flows.stream().collect(Collectors.groupingBy(Flow::date));
         BigDecimal invested = valueBefore;
-        BigDecimal sum = BigDecimal.ZERO;
-        int days = 0;
-        for (LocalDate date = from; date.isBefore(to); date = date.plusDays(1)) {
-            invested = invested.add(byDate.getOrDefault(date, BigDecimal.ZERO));
-            if (!held.test(date)) {
-                //What was lost or gained by then isn't invested any more
-                invested = BigDecimal.ZERO;
-                continue;
+        BigDecimal most = valueBefore;
+        for (LocalDate date = from.plusDays(1); !date.isAfter(to); date = date.plusDays(1)) {
+            BigDecimal takenOut = BigDecimal.ZERO;
+            for (Flow flow : byDate.getOrDefault(date, List.of())) {
+                if (flow.amount().signum() > 0) invested = invested.add(flow.amount());
+                else takenOut = takenOut.add(flow.amount());
             }
-            //More was taken out than was ever put in, so none of the user's own money is left in it
-            sum = sum.add(invested.max(BigDecimal.ZERO));
-            days++;
+            most = most.max(invested);
+            //After everything was sold, what was gained or lost isn't invested any more
+            invested = held.test(date) ? invested.add(takenOut) : BigDecimal.ZERO;
         }
-        return days == 0 ? BigDecimal.ZERO : sum.divide(BigDecimal.valueOf(days), 4, RoundingMode.HALF_UP);
+        return most;
     }
 }

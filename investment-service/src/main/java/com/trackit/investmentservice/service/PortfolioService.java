@@ -1,6 +1,5 @@
 package com.trackit.investmentservice.service;
 
-import com.trackit.investmentservice.dto.PerformanceResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioAccountResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioDayResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioHoldingResponseDTO;
@@ -25,10 +24,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.stream.Stream;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.minus;
@@ -64,7 +61,7 @@ public class PortfolioService {
         response.setCurrency(FxRates.PLN);
         response.setFrom(nothingYet ? null : start.toString());
         response.setTo(end.toString());
-        response.setPerformance(toResponseDTO(accountsPerformance(accounts, period), dividends(accounts, period)));
+        response.setPerformance(accountsPerformance(accounts, period).toDTO(InstrumentPerformance.income(accounts, null, period)));
         response.setDays(nothingYet ? List.of() : days(accounts, period, first));
         response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period)).toList());
         return response;
@@ -74,23 +71,32 @@ public class PortfolioService {
 
     private static Performance accountsPerformance(List<AccountHistory> accounts, Period period) {
         BigDecimal value = sum(accounts, account -> account.value(period.to()));
-        if (accounts.stream().anyMatch(account -> account.soldUnknownShares(period, null))) {
+        if (soldUnknownShares(accounts, period)) {
             return Performance.unknown(value);
         }
         return Performance.between(period.from(), period.to(),
                 sum(accounts, account -> account.value(period.from())), value,
-                accounts.stream().flatMap(account -> deposits(account, period)).toList(), BigDecimal.ZERO,
+                deposits(accounts, period), BigDecimal.ZERO,
                 date -> accounts.stream().anyMatch(account -> !isZero(account.value(date))));
     }
 
-    private static Stream<Flow> deposits(AccountHistory account, Period period) {
+    //Per day, so that money moved from one account to another isn't counted as new
+    private static List<Flow> deposits(List<AccountHistory> accounts, Period period) {
         return period.from().plusDays(1).datesUntil(period.to().plusDays(1))
-                .map(date -> new Flow(date, minus(account.netDeposits(date), account.netDeposits(date.minusDays(1)))))
-                .filter(flow -> flow.amount() == null || flow.amount().signum() != 0);
+                .map(date -> new Flow(date, minus(sum(accounts, account -> account.netDeposits(date)),
+                        sum(accounts, account -> account.netDeposits(date.minusDays(1))))))
+                .filter(flow -> flow.amount() == null || flow.amount().signum() != 0)
+                .toList();
+    }
+
+    private static boolean soldUnknownShares(List<AccountHistory> accounts, Period period) {
+        return accounts.stream().anyMatch(account -> account.soldUnknownShares(period, null));
     }
 
     private static List<PortfolioDayResponseDTO> days(List<AccountHistory> accounts, Period period, LocalDate first) {
         BigDecimal valueBefore = sum(accounts, account -> account.value(period.from()));
+        //What was paid for shares without a known purchase is missing here, so the line would be far too low
+        boolean incomplete = soldUnknownShares(accounts, period);
         BigDecimal depositsBefore = sum(accounts, account -> account.netDeposits(period.from()));
         LocalDate start = period.from().isBefore(first) ? first : period.from();
 
@@ -99,7 +105,7 @@ public class PortfolioService {
             PortfolioDayResponseDTO day = new PortfolioDayResponseDTO();
             day.setDate(date.toString());
             day.setValue(money(sum(accounts, account -> account.value(date))));
-            day.setWithoutEarnings(money(addUnlessUnknown(valueBefore, putIn)));
+            day.setWithoutEarnings(incomplete ? null : money(addUnlessUnknown(valueBefore, putIn)));
             return day;
         }).toList();
     }
@@ -110,8 +116,8 @@ public class PortfolioService {
 
         PortfolioAccountResponseDTO response = new PortfolioAccountResponseDTO();
         response.setAccountId(account.account().getId().toString());
-        response.setPerformance(toResponseDTO(
-                accountsPerformance(List.of(account), period), dividends(List.of(account), period)));
+        response.setPerformance(accountsPerformance(List.of(account), period)
+                .toDTO(InstrumentPerformance.income(List.of(account), null, period)));
         response.setCash(money(account.cash(period.to())));
         response.setImporting(account.importing());
         response.setMissingOlderTransactions(!account.importing() && (!account.history().cashIsComplete() || account.soldUnknownShares(period, null)));
@@ -122,18 +128,14 @@ public class PortfolioService {
 
     //Instruments
 
-    //Held at the end, or traded during the period
+    //Only what is held at the end. What was sold is in the list of transactions.
     private static List<PortfolioHoldingResponseDTO> holdings(AccountHistory account, Period period) {
-        Map<UUID, Instrument> instruments = new LinkedHashMap<>();
         Day lastDay = account.on(period.to());
-        for (InvestmentTransaction transaction : account.history().transactions()) {
-            Instrument instrument = transaction.getInstrument();
-            if (instrument == null) continue;
-            boolean held = lastDay != null && lastDay.positions().containsKey(instrument.getId());
-            if (held || period.covers(transaction.getTransactionDate())) {
-                instruments.putIfAbsent(instrument.getId(), instrument);
-            }
-        }
+        if (lastDay == null) return List.of();
+        Map<UUID, Instrument> instruments = new LinkedHashMap<>();
+        account.history().transactions().stream().map(InvestmentTransaction::getInstrument)
+                .filter(instrument -> instrument != null && lastDay.positions().containsKey(instrument.getId()))
+                .forEach(instrument -> instruments.putIfAbsent(instrument.getId(), instrument));
         return instruments.values().stream()
                 .sorted(Comparator.comparing(Instrument::getName))
                 .map(instrument -> toHoldingDTO(account, instrument, period))
@@ -148,10 +150,9 @@ public class PortfolioService {
         response.setInstrumentId(instrument.getId().toString());
         response.setName(instrument.getName());
         response.setTicker(instrument.getTicker());
-        response.setQuantity(position == null ? "0" : plain(position.quantity()));
-        response.setPerformance(toResponseDTO(
-                instrumentPerformance(account, instrument.getId(), period),
-                account.income(instrument.getId(), period::covers)));
+        response.setQuantity(plain(position.quantity()));
+        response.setPerformance(InstrumentPerformance.of(List.of(account), instrument.getId(), period)
+                .toDTO(InstrumentPerformance.income(List.of(account), instrument.getId(), period)));
 
         PriceTimeline prices = account.history().prices().get(instrument.getId());
         if (prices == null) {
@@ -171,28 +172,6 @@ public class PortfolioService {
         return response;
     }
 
-    private static Performance instrumentPerformance(AccountHistory account, UUID instrumentId, Period period) {
-        BigDecimal value = valueOf(account.position(instrumentId, period.to()));
-        if (account.soldUnknownShares(period, instrumentId)) return Performance.unknown(value);
-
-        List<Flow> trades = account.transactions(instrumentId, period::covers)
-                .filter(InvestmentTransaction::isTrade)
-                .map(trade -> new Flow(trade.getTransactionDate(), account.inPln(trade)))
-                .toList();
-        return Performance.between(period.from(), period.to(),
-                valueOf(account.position(instrumentId, period.from())), value, trades,
-                account.income(instrumentId, period::covers), date -> account.position(instrumentId, date) != null);
-    }
-
-    //Nothing held is worth 0, while something held without a price is unknown
-    private static BigDecimal valueOf(Position position) {
-        return position == null ? BigDecimal.ZERO : position.value();
-    }
-
-    private static BigDecimal dividends(List<AccountHistory> accounts, Period period) {
-        return sum(accounts, account -> account.importing() ? null : account.income(null, period::covers));
-    }
-
     //Helpers
 
     private static List<String> trend(Period period, LocalDate notBefore, Function<LocalDate, BigDecimal> value) {
@@ -207,18 +186,6 @@ public class PortfolioService {
             if (amount != null) trend.add(money(amount));
         }
         return trend;
-    }
-
-    private static PerformanceResponseDTO toResponseDTO(Performance performance, BigDecimal dividends) {
-        PerformanceResponseDTO response = new PerformanceResponseDTO();
-        response.setValue(money(performance.value()));
-        response.setChange(money(performance.change()));
-        response.setChangePct(Objects.toString(performance.changePct(), null));
-        response.setPutIn(money(performance.putIn()));
-        response.setEarned(money(performance.earned()));
-        response.setReturnPct(Objects.toString(performance.returnPct(), null));
-        response.setDividends(money(dividends));
-        return response;
     }
 
     private static boolean isZero(BigDecimal amount) {
