@@ -14,6 +14,14 @@ public interface LotRepository extends JpaRepository<Lot, UUID> {
 
     List<Lot> findByAccount_IdOrderByOpenedOnAsc(UUID accountId);
 
+    //Open accounts that still have some of it
+    @Query("""
+            SELECT DISTINCT l.account.id FROM Lot l
+            WHERE l.account.userId = :userId AND l.account.closedAt IS NULL
+              AND l.instrument.id = :instrumentId AND l.remaining > 0
+            """)
+    List<UUID> findAccountsHolding(UUID userId, UUID instrumentId);
+
     @Modifying(flushAutomatically = true)
     @Query("DELETE FROM Lot l WHERE l.account.id = :accountId")
     void deleteForAccount(UUID accountId);
