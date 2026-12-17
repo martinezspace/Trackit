@@ -42,20 +42,21 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/price-history": {
+    "/api/price-updates": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Save new price
-         * @description Internal only - requires X-Internal-Key header
+         * Get the instruments that need prices
+         * @description The most important first. Held ones are due every day, the others every week.
          */
-        post: operations["savePrice"];
+        get: operations["getDue"];
+        put?: never;
+        /** Save what the provider answered about one instrument */
+        post: operations["save"];
         delete?: never;
         options?: never;
         head?: never;
@@ -421,23 +422,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/instruments/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get instruments with active holdings - internal use by PriceWorker */
-        get: operations["getActiveHoldingInstruments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/import-batches/{id}": {
         parameters: {
             query?: never;
@@ -629,25 +613,26 @@ export interface components {
             /** Format: uuid */
             intoInstrumentId: string;
         };
-        PriceHistoryCreateDTO: {
+        Price: {
+            /** Format: date */
+            date: string;
+            close: number;
+        };
+        PriceUpdateDTO: {
             /** Format: uuid */
             instrumentId: string;
-            /** Format: date */
-            priceDate: string;
-            closePrice: number;
+            provider: string;
+            symbol?: string;
+            symbolCurrency?: string;
             currency?: string;
-            source?: string;
+            prices: components["schemas"]["Price"][];
+            splits: components["schemas"]["StockSplitCreateDTO"][];
         };
-        PriceHistoryResponseDTO: {
-            id: string;
-            instrumentId: string;
-            instrumentTicker: string | null;
-            instrumentName: string;
-            priceDate: string;
-            closePrice: string;
-            currency: string;
-            source: string | null;
-            createdAt: string;
+        StockSplitCreateDTO: {
+            /** Format: date */
+            splitDate: string;
+            sharesBefore: number;
+            sharesAfter: number;
         };
         InvestmentAccountCreateDTO: {
             /** @enum {string} */
@@ -691,12 +676,6 @@ export interface components {
             exchange: string | null;
             country: string | null;
             createdAt: string;
-        };
-        StockSplitCreateDTO: {
-            /** Format: date */
-            splitDate: string;
-            sharesBefore: number;
-            sharesAfter: number;
         };
         StockSplitResponseDTO: {
             id: string;
@@ -759,6 +738,26 @@ export interface components {
             displayName?: string;
             accountNumber?: string;
             notes?: string;
+        };
+        PriceRequestDTO: {
+            instrumentId?: string;
+            ticker?: string | null;
+            isin?: string | null;
+            currency?: string | null;
+            symbol?: string | null;
+            symbolCurrency?: string | null;
+            from?: string;
+        };
+        PriceHistoryResponseDTO: {
+            id: string;
+            instrumentId: string;
+            instrumentTicker: string | null;
+            instrumentName: string;
+            priceDate: string;
+            closePrice: string;
+            currency: string;
+            source: string | null;
+            createdAt: string;
         };
         PerformanceResponseDTO: {
             value: string | null;
@@ -1006,7 +1005,31 @@ export interface operations {
             };
         };
     };
-    savePrice: {
+    getDue: {
+        parameters: {
+            query: {
+                provider: string;
+            };
+            header: {
+                "X-Internal-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceRequestDTO"][];
+                };
+            };
+        };
+    };
+    save: {
         parameters: {
             query?: never;
             header: {
@@ -1017,7 +1040,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PriceHistoryCreateDTO"];
+                "application/json": components["schemas"]["PriceUpdateDTO"];
             };
         };
         responses: {
@@ -1026,9 +1049,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["PriceHistoryResponseDTO"];
-                };
+                content?: never;
             };
         };
     };
@@ -1603,28 +1624,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InstrumentResponseDTO"];
-                };
-            };
-        };
-    };
-    getActiveHoldingInstruments: {
-        parameters: {
-            query?: never;
-            header: {
-                "X-Internal-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InstrumentResponseDTO"][];
                 };
             };
         };
