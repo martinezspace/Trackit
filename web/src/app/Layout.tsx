@@ -2,6 +2,7 @@ import { Eye, EyeOff, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useAccounts } from '@/api/accounts'
+import { pageWithAccounts } from '@/lib/choices'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { setTheme, useTheme } from '@/lib/theme'
 import { AccountChooser } from './AccountChooser'
@@ -81,7 +82,7 @@ export const Layout = () => {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-sidebar px-3 py-2 desktop:hidden">
-        {pathname === '/investments' ? <PhoneAccounts /> : <Logo />}
+        {pageWithAccounts(pathname) ? <PhoneAccounts /> : <Logo />}
         <div className="flex">
           <button
             type="button"

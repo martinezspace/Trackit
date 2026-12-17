@@ -1,6 +1,10 @@
 import type { RouteObject } from 'react-router'
 import { ImportPage } from '@/features/imports/ImportPage'
 import { ImportWindow } from '@/features/imports/ImportWindow'
+import { CheckWindow } from '@/features/instruments/CheckWindow'
+import { InstrumentPage } from '@/features/instruments/InstrumentPage'
+import { InstrumentWindow } from '@/features/instruments/InstrumentWindow'
+import { TransactionPanel } from '@/features/instruments/TransactionPanel'
 import { AccountPage } from '@/features/investments/AccountPage'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
@@ -24,6 +28,15 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'accounts/new', element: <NewAccountWindow /> },
               { path: 'import', element: <ImportWindow /> },
+              { path: 'check', element: <CheckWindow /> },
+            ],
+          },
+          {
+            path: '/investments/instruments/:instrumentId',
+            element: <InstrumentPage />,
+            children: [
+              { path: 'edit', element: <InstrumentWindow /> },
+              { path: 'transactions/:transactionId', element: <TransactionPanel /> },
             ],
           },
           { path: '/investments/accounts/:accountId', element: <AccountPage /> },

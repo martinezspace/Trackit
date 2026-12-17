@@ -6,6 +6,14 @@ const polish: Record<string, string> = {
   "Moves inside the same account don't change it": 'Przesunięcia w ramach jednego konta niczego nie zmieniają',
   "The total isn't a transaction": 'Wiersz z sumą to nie transakcja',
   "{} isn't supported yet": '{} nie jest jeszcze obsługiwane',
+  "These have different ISINs, so they aren't the same instrument":
+    'Mają różne numery ISIN, więc to nie jest ten sam instrument',
+  'Merge the other way round, so that the one with an ISIN stays':
+    'Połącz je odwrotnie, żeby został ten z numerem ISIN',
+  'The instrument that stays is missing a share split of the other one':
+    'Instrument, który zostaje, nie zna podziału akcji tego drugiego',
+  'The instrument that stays is already merged into another one':
+    'Instrument, który zostaje, jest już połączony z innym',
   'The trade has no ISIN': 'Transakcja nie ma numeru ISIN',
   'The trade has no ticker': 'Transakcja nie ma symbolu spółki',
   'The trade has no quantity or price': 'Transakcja nie ma liczby akcji lub ceny',

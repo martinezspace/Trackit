@@ -2,7 +2,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 type Props<Value extends string> = {
   label: string
-  options: { value: Value; text: string }[]
+  options: { value: Value; text: string; count?: number }[]
   /** Nothing is chosen when it's missing */
   value?: Value
   onChange: (value: Value) => void
@@ -28,6 +28,7 @@ export const SegmentedControl = <Value extends string>({ label, options, value, 
           className="h-11 min-w-9 rounded-md px-2 text-muted-foreground aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background desktop:h-8.5 desktop:px-3.25"
         >
           {option.text}
+          {option.count !== undefined && <span className="font-normal opacity-65">{option.count}</span>}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

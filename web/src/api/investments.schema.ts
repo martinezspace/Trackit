@@ -361,6 +361,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/instruments/{instrumentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one instrument on the chosen accounts
+         * @description The dates only choose the prices. The position and the transactions always cover everything.
+         */
+        get: operations["getInstrument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments/{id}": {
         parameters: {
             query?: never;
@@ -783,6 +803,62 @@ export interface components {
             performance: components["schemas"]["PerformanceResponseDTO"];
             days: components["schemas"]["PortfolioDayResponseDTO"][];
             accounts: components["schemas"]["PortfolioAccountResponseDTO"][];
+        };
+        InstrumentDayResponseDTO: {
+            date: string;
+            price: string | null;
+            averagePrice: string | null;
+        };
+        InstrumentPositionResponseDTO: {
+            instrumentId: string;
+            name: string;
+            ticker: string | null;
+            /** @enum {string} */
+            type: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            confirmed: boolean;
+            importing: boolean;
+            heldByAccountIds: string[];
+            price: string | null;
+            priceCurrency: string | null;
+            priceDate: string | null;
+            /** @enum {string|null} */
+            priceSource: "MARKET" | "TRADE" | null;
+            priceChangePct: string | null;
+            days: components["schemas"]["InstrumentDayResponseDTO"][];
+            position: components["schemas"]["PositionResponseDTO"];
+            transactions: components["schemas"]["InstrumentTransactionResponseDTO"][];
+        };
+        InstrumentTransactionResponseDTO: {
+            id: string;
+            accountId: string;
+            /** @enum {string} */
+            type: "BUY" | "SELL" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            date: string;
+            quantity: string | null;
+            price: string | null;
+            priceCurrency: string | null;
+            amount: string;
+            currency: string;
+            amountPln: string | null;
+            exchangeRate: string | null;
+            fee: string | null;
+            tax: string | null;
+            taxCurrency: string | null;
+            priceChangePct: string | null;
+            importId: string | null;
+        };
+        PositionResponseDTO: {
+            quantity: string;
+            value: string | null;
+            cost: string | null;
+            profit: string | null;
+            profitPct: string | null;
+            realisedProfit: string | null;
+            dividends: string | null;
+            totalProfit: string | null;
+            averagePrice: string | null;
+            sharePct: string | null;
+            soldWithoutPurchase: string;
         };
         ImportIssueResponseDTO: {
             /** Format: int32 */
@@ -1455,6 +1531,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PortfolioResponseDTO"];
+                };
+            };
+        };
+    };
+    getInstrument: {
+        parameters: {
+            query?: {
+                accountIds?: string[];
+                from?: string;
+                to?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                instrumentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstrumentPositionResponseDTO"];
                 };
             };
         };

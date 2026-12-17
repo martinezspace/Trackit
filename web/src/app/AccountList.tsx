@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { useAccounts } from '@/api/accounts'
 import { usePortfolio } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
-import { useChosenAccounts } from '@/lib/choices'
+import { pageWithAccounts, useChosenAccounts } from '@/lib/choices'
 import { useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
 
@@ -15,7 +15,7 @@ export const AccountList = ({ onChoose }: { onChoose?: () => void }) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const format = useFormat()
-  const onPage = useLocation().pathname === '/investments'
+  const onPage = pageWithAccounts(useLocation().pathname) !== undefined
 
   const accounts = useAccounts().data ?? []
   const { chosen, all, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))

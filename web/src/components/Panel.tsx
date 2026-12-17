@@ -1,9 +1,19 @@
 import type { ReactNode } from 'react'
 
-export const Panel = ({ title, children }: { title: string; children: ReactNode }) => {
+type Props = {
+  title: string
+  /** Next to the title, or under it on a phone */
+  action?: ReactNode
+  children: ReactNode
+}
+
+export const Panel = ({ title, action, children }: Props) => {
   return (
     <section className="grid gap-2.5 rounded-xl bg-card px-4 py-4.5 desktop:px-6 desktop:py-5.5">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {action}
+      </div>
       {children}
     </section>
   )

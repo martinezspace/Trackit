@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import type { Portfolio } from '@/api/portfolio'
-import { usePeriod } from '@/lib/choices'
-import { useFormat } from '@/lib/format'
+import { usePeriod } from './choices'
+import { useFormat } from './format'
 
 /** The chosen period in words, such as "This year" or "Since March 2022". */
-export const usePeriodName = ({ days }: Portfolio) => {
+export const usePeriodName = (days: { date: string }[]) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { period } = usePeriod()

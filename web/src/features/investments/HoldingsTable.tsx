@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronDown } from 'lucide-react'
+import { ArrowDown, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -20,13 +20,15 @@ type Props = {
   highlighted?: string
   onHighlight: (id?: string) => void
   linkToAccount: (id: string) => string
+  linkToInstrument: (id: string) => string
 }
 
 const hiddenOnPhone = 'hidden desktop:table-cell'
 
 /** Accounts that open to what's inside them. With one account, only what's inside. */
 export const HoldingsTable = (props: Props) => {
-  const { accounts, total, periodName, sorting, onSort, colours, highlighted, onHighlight, linkToAccount } = props
+  const { accounts, total, periodName, sorting, onSort, colours, highlighted, onHighlight } = props
+  const { linkToAccount, linkToInstrument } = props
   const { t } = useTranslation()
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
 
@@ -67,11 +69,9 @@ export const HoldingsTable = (props: Props) => {
           >
             <SortButton name="return" sorting={sorting} onSort={onSort} />
           </th>
-          {!only && (
-            <th className="w-8 desktop:w-11">
-              <span className="sr-only">{t('investments.open')}</span>
-            </th>
-          )}
+          <th className="w-8 desktop:w-11">
+            <span className="sr-only">{t('investments.open')}</span>
+          </th>
         </tr>
       </thead>
       {only ? (
@@ -83,6 +83,7 @@ export const HoldingsTable = (props: Props) => {
             colours={colours}
             highlighted={highlighted}
             onHighlight={onHighlight}
+            linkToInstrument={linkToInstrument}
           />
         </tbody>
       ) : (
@@ -124,7 +125,16 @@ export const HoldingsTable = (props: Props) => {
                   <ChevronDown className={`transition-transform ${open ? 'rotate-180' : ''}`} size={20} aria-hidden />
                 </button>
               </Row>
-              {open && <Contents account={each} total={total} sorting={sorting} colours={colours} inside />}
+              {open && (
+                <Contents
+                  account={each}
+                  total={total}
+                  sorting={sorting}
+                  colours={colours}
+                  linkToInstrument={linkToInstrument}
+                  inside
+                />
+              )}
             </tbody>
           )
         })
@@ -168,11 +178,13 @@ type ContentsProps = {
   colours: Map<string, string>
   highlighted?: string
   onHighlight?: (id?: string) => void
+  linkToInstrument: (id: string) => string
   /** Under its account's row */
   inside?: boolean
 }
 
-const Contents = ({ account, total, sorting, colours, highlighted, onHighlight, inside = false }: ContentsProps) => {
+const Contents = (props: ContentsProps) => {
+  const { account, total, sorting, colours, highlighted, onHighlight, linkToInstrument, inside = false } = props
   const { t } = useTranslation()
   const { holdings, cash } = account
   return (
@@ -187,7 +199,12 @@ const Contents = ({ account, total, sorting, colours, highlighted, onHighlight, 
             <>
               <InstrumentTile name={holding.name} colour={colours.get(holding.instrumentId)} />
               <span className="min-w-0">
-                <span className="block font-semibold break-words">{holding.name}</span>
+                <Link
+                  className="block font-semibold break-words after:absolute after:inset-0"
+                  to={linkToInstrument(holding.instrumentId)}
+                >
+                  {holding.name}
+                </Link>
                 <HoldingDetails holding={holding} />
               </span>
             </>
@@ -195,7 +212,10 @@ const Contents = ({ account, total, sorting, colours, highlighted, onHighlight, 
           trend={holding.trend}
           performance={holding.performance}
           total={total}
-        />
+          clickable
+        >
+          <ChevronRight className="ml-auto text-muted-foreground desktop:mr-3" size={18} aria-hidden />
+        </Row>
       ))}
       {(cash === null || Number(cash) !== 0) && (
         <Row
@@ -299,7 +319,7 @@ const Row = (props: RowProps) => {
           </span>
         )}
       </td>
-      {(children || inside) && <td className="text-right">{children}</td>}
+      <td className="text-right">{children}</td>
     </tr>
   )
 }

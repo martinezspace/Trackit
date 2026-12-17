@@ -1,0 +1,85 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Dates } from '@/lib/period'
+import { investmentsApi } from './client'
+import type { components } from './investments.schema'
+import { portfolioKey } from './portfolio'
+
+/** An instrument the user traded, and what they said about it. */
+export type Instrument = components['schemas']['UserInstrumentResponseDTO']
+export type InstrumentType = Instrument['type']
+export type InstrumentPosition = components['schemas']['InstrumentPositionResponseDTO']
+export type Transaction = components['schemas']['InstrumentTransactionResponseDTO']
+
+// Under the portfolio's key, so that whatever changes the portfolio refreshes these too
+const instrumentsKey = [...portfolioKey, 'instruments']
+
+export const useInstruments = () => {
+  return useQuery({
+    queryKey: instrumentsKey,
+    queryFn: async () => {
+      const { data = [] } = await investmentsApi.GET('/api/user-instruments')
+      return data
+    },
+  })
+}
+
+/** One instrument on the given accounts. The dates only choose the prices. No accounts means all of them. */
+export const useInstrumentPosition = (instrumentId: string, accountIds: string[], dates: Partial<Dates>) => {
+  return useQuery({
+    queryKey: [...instrumentsKey, instrumentId, accountIds, dates],
+    queryFn: async () => {
+      const { data } = await investmentsApi.GET('/api/portfolio/instruments/{instrumentId}', {
+        params: { path: { instrumentId }, query: { accountIds, ...dates } },
+      })
+      return data!
+    },
+    // The earlier numbers stay until the new ones arrive, but never those of another instrument
+    placeholderData: (previous) => (previous?.instrumentId === instrumentId ? previous : undefined),
+    refetchInterval: ({ state }) => (state.data?.importing ? 2000 : false),
+  })
+}
+
+type Answer = {
+  instrument: Instrument
+  type: InstrumentType
+  country: string | null
+  /** The same share under another name */
+  sameAs?: Instrument
+}
+
+/** Saves what an instrument is. Gives back the id that stays, which is another one after a merge. */
+export const useConfirmInstrument = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ instrument, type, country, sameAs }: Answer) => {
+      let stays = instrument
+      if (sameAs) {
+        // The one with an ISIN has to stay
+        const goes = instrument.isin ? sameAs : instrument
+        stays = instrument.isin ? instrument : sameAs
+        await investmentsApi.POST('/api/user-instruments/{instrumentId}/merge', {
+          params: { path: { instrumentId: goes.id } },
+          body: { intoInstrumentId: stays.id },
+        })
+        // It keeps the answer it already has
+        if (stays.confirmed) return stays.id
+      }
+      await investmentsApi.PUT('/api/user-instruments/{instrumentId}', {
+        params: { path: { instrumentId: stays.id } },
+        body: { type, country: country ?? undefined },
+      })
+      return stays.id
+    },
+    // Also after a failure, because the merge may have worked
+    onSettled: () => queryClient.invalidateQueries({ queryKey: portfolioKey }),
+  })
+}
+
+export const useUndoMerge = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (instrumentId: string) =>
+      investmentsApi.DELETE('/api/user-instruments/{instrumentId}/merge', { params: { path: { instrumentId } } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: portfolioKey }),
+  })
+}

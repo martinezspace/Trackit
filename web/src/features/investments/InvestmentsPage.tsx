@@ -6,17 +6,17 @@ import { useAccounts, type Account } from '@/api/accounts'
 import { usePortfolio, type Performance, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
 import { Page } from '@/components/Page'
+import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
-import { useChosenAccounts, usePeriod } from '@/lib/choices'
+import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
+import { usePeriodName } from '@/lib/usePeriodName'
 import { HoldingsTable } from './HoldingsTable'
 import { Notices } from './Notices'
 import { accountParts, holdingParts } from './parts'
-import { PeriodPicker } from './PeriodPicker'
 import { accountRows, type Sorting } from './rows'
 import { SplitCircle } from './SplitCircle'
-import { usePeriodName } from './usePeriodName'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const ValueChart = lazy(() => import('./ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
@@ -89,7 +89,7 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
 /** The main number, and how much it changed. */
 const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
   const format = useFormat()
-  const periodName = usePeriodName(portfolio)
+  const periodName = usePeriodName(portfolio.days)
   const { value, change, changePct } = portfolio.performance
 
   return (
@@ -115,9 +115,9 @@ type NumbersProps = { header: ReactNode; portfolio: Portfolio; accounts: Account
 const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const periodName = usePeriodName(portfolio)
+  const periodName = usePeriodName(portfolio.days)
   const allIds = accounts.map(({ id }) => id)
-  const { linkTo, linkToToggled } = useChosenAccounts(allIds)
+  const { chosen, linkTo, linkToToggled } = useChosenAccounts(allIds)
   const [highlighted, setHighlighted] = useState<string>()
   const [sorting, setSorting] = useState<Sorting>('value')
 
@@ -176,6 +176,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
               highlighted={highlighted}
               onHighlight={setHighlighted}
               linkToAccount={(id) => linkTo([id])}
+              linkToInstrument={(id) => linkTo(chosen, instrumentPage(id))}
             />
           )}
           {only && (

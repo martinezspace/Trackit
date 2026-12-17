@@ -1,6 +1,7 @@
-import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { useLocation } from 'react-router'
+import { useInstruments } from '@/api/instruments'
+import { NoticeList, type Notice } from '@/components/NoticeList'
 import { isHeld, type AccountRow } from './rows'
 
 type Props = {
@@ -9,9 +10,10 @@ type Props = {
   linkWithout?: (id: string) => string
 }
 
-/** Why some numbers are missing or only an estimate, and what to do about it. */
 export const Notices = ({ accounts, linkWithout }: Props) => {
   const { t } = useTranslation()
+  const { search } = useLocation()
+  const unconfirmed = (useInstruments().data ?? []).filter(({ confirmed }) => !confirmed).length
 
   const holdings = accounts.flatMap((account) => account.holdings).filter(isHeld)
   const withoutPrice = [...new Set(holdings.filter(({ price }) => price === null).map(({ name }) => name))]
@@ -19,13 +21,12 @@ export const Notices = ({ accounts, linkWithout }: Props) => {
     holdings.filter(({ priceSource }) => priceSource === 'TRADE').map(({ instrumentId }) => instrumentId),
   ).size
 
-  const notices = [
+  const notices: Notice[] = [
     ...accounts
       .filter(({ importing }) => importing)
       .map(({ accountId, account }) => ({
         key: accountId,
         text: t('investments.importing', { account: account.displayName }),
-        links: [],
       })),
     ...accounts
       .filter(({ missingOlderTransactions }) => missingOlderTransactions)
@@ -37,35 +38,19 @@ export const Notices = ({ accounts, linkWithout }: Props) => {
           ...(linkWithout ? [{ to: linkWithout(accountId), text: t('investments.leaveOut') }] : []),
         ],
       })),
-    ...(withoutPrice.length > 0
-      ? [{ key: 'prices', text: t('investments.missingPrices', { names: withoutPrice.join(', ') }), links: [] }]
-      : []),
-    ...(fromTrades > 0
-      ? [{ key: 'trades', text: t('investments.pricesFromTrades', { count: fromTrades }), links: [] }]
-      : []),
   ]
-  if (notices.length === 0) return null
-
-  return (
-    <ul className="grid gap-2">
-      {notices.map(({ key, text, links }) => (
-        <li key={key} className="flex items-start gap-3 rounded-xl bg-card px-4 py-3 desktop:px-6">
-          <Info className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden />
-          <p>
-            {text}
-            {links.map((link) => (
-              <Link
-                key={link.to}
-                className="ml-2.5 font-semibold text-primary hover:underline"
-                to={link.to}
-                preventScrollReset
-              >
-                {link.text}
-              </Link>
-            ))}
-          </p>
-        </li>
-      ))}
-    </ul>
-  )
+  if (withoutPrice.length > 0) {
+    notices.push({ key: 'prices', text: t('investments.missingPrices', { names: withoutPrice.join(', ') }) })
+  }
+  if (fromTrades > 0) {
+    notices.push({ key: 'trades', text: t('investments.pricesFromTrades', { count: fromTrades }) })
+  }
+  if (unconfirmed > 0) {
+    notices.push({
+      key: 'instruments',
+      text: t('instruments.unconfirmed', { count: unconfirmed }),
+      links: [{ to: `/investments/check${search}`, text: t('instruments.check') }],
+    })
+  }
+  return <NoticeList notices={notices} />
 }

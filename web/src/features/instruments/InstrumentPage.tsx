@@ -1,0 +1,247 @@
+import { ChevronLeft, Pencil } from 'lucide-react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, Outlet, useNavigate, useParams } from 'react-router'
+import { useAccounts, type Account } from '@/api/accounts'
+import { ApiError } from '@/api/client'
+import { useInstrumentPosition, type InstrumentPosition } from '@/api/instruments'
+import { ButtonLink } from '@/components/ButtonLink'
+import { InstrumentTile } from '@/components/InstrumentTile'
+import { NoticeList, type Notice } from '@/components/NoticeList'
+import { PeriodPicker } from '@/components/PeriodPicker'
+import { QueryState } from '@/components/QueryState'
+import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
+import { toneOf, useFormat } from '@/lib/format'
+import { datesOf } from '@/lib/period'
+import { usePeriodName } from '@/lib/usePeriodName'
+import { PositionPanel } from './PositionPanel'
+import { TransactionHistory } from './TransactionHistory'
+import type { InstrumentContext } from './TransactionPanel'
+import { filterTransactions, type Filter } from './transactions'
+
+// The chart library is bigger than the rest of the page, so the numbers don't wait for it
+const PriceChart = lazy(() => import('./PriceChart').then(({ PriceChart }) => ({ default: PriceChart })))
+
+export const InstrumentPage = () => {
+  const accounts = useAccounts()
+  if (accounts.data) return <Instrument accounts={accounts.data} />
+  return (
+    <div className="p-4 desktop:px-9 desktop:py-7">
+      <QueryState query={accounts}>{() => null}</QueryState>
+    </div>
+  )
+}
+
+const Instrument = ({ accounts }: { accounts: Account[] }) => {
+  const { t } = useTranslation()
+  const instrumentId = useParams().instrumentId!
+  const { period } = usePeriod()
+  const { chosen, all, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
+  const position = useInstrumentPosition(instrumentId, all ? [] : chosen, datesOf(period))
+
+  const back = (
+    <Link
+      className="inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-primary hover:underline desktop:min-h-0"
+      to={linkTo(chosen, '/investments')}
+    >
+      <ChevronLeft size={17} aria-hidden />
+      {t('nav.investments')}
+    </Link>
+  )
+
+  if (position.error instanceof ApiError && position.error.status === 404) {
+    return (
+      <Message back={back} title={t('instruments.notFoundTitle')}>
+        <p className="text-muted-foreground">{t('instruments.notFound')}</p>
+      </Message>
+    )
+  }
+  if (!position.data) {
+    return (
+      <div className="grid gap-5 p-4 desktop:px-9 desktop:py-7">
+        {back}
+        <QueryState query={position}>{() => null}</QueryState>
+      </div>
+    )
+  }
+
+  const accountName = (id: string) => accounts.find((account) => account.id === id)?.displayName ?? ''
+  const { name, transactions, heldByAccountIds } = position.data
+  if (transactions.length === 0) {
+    return (
+      <Message back={back} title={name} tile={<InstrumentTile name={name} large />}>
+        <p className="text-muted-foreground">
+          {heldByAccountIds.length > 0
+            ? t('instruments.heldElsewhere', { accounts: heldByAccountIds.map(accountName), count: heldByAccountIds.length })
+            : t('instruments.notHere')}
+        </p>
+        <ButtonLink to={linkTo([])}>{t('instruments.showAllAccounts')}</ButtonLink>
+      </Message>
+    )
+  }
+
+  const context: InstrumentContext = { position: position.data, accountName, linkBack: linkTo(chosen) }
+  return (
+    <>
+      <title>{`${name} | TrackIt`}</title>
+      <div className={`transition-opacity ${position.isPlaceholderData ? 'opacity-60' : ''}`}>
+        <Details
+          key={instrumentId}
+          back={back}
+          position={position.data}
+          chosen={chosen}
+          accountName={accountName}
+          linkToWindow={(path) => linkTo(chosen, `${instrumentPage(instrumentId)}/${path}`)}
+        />
+      </div>
+      {/* The windows with one transaction, and for saying what the instrument is */}
+      <Outlet context={context} />
+    </>
+  )
+}
+
+type MessageProps = { back: ReactNode; title: string; tile?: ReactNode; children: ReactNode }
+
+const Message = ({ back, title, tile, children }: MessageProps) => (
+  <div className="p-4 desktop:px-9 desktop:py-7">
+    <title>{`${title} | TrackIt`}</title>
+    {back}
+    <div className="grid justify-items-center gap-3 pt-24 text-center">
+      {tile}
+      <h1 className="text-2xl font-medium tracking-tight desktop:text-3xl">{title}</h1>
+      {children}
+    </div>
+  </div>
+)
+
+type DetailsProps = {
+  back: ReactNode
+  position: InstrumentPosition
+  chosen: string[]
+  accountName: (id: string) => string
+  linkToWindow: (path: string) => string
+}
+
+const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsProps) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const navigate = useNavigate()
+  const periodName = usePeriodName(position.days)
+  const [filter, setFilter] = useState<Filter>('ALL')
+  const [highlighted, setHighlighted] = useState<string>()
+
+  const { name, ticker, type, price, priceCurrency, priceChangePct, days, transactions, heldByAccountIds } = position
+  const holders = heldByAccountIds.filter((id) => chosen.includes(id)).map(accountName)
+  const linkToTransaction = (id: string) => linkToWindow(`transactions/${id}`)
+
+  return (
+    <>
+      <section className={`bg-(image:--sky) pt-2 desktop:pt-7 ${days.length > 1 ? '' : 'pb-6'}`}>
+        <div className="grid gap-x-5 gap-y-3 px-4 desktop:grid-cols-[1fr_auto] desktop:px-9">
+          <div className="grid gap-1.5 desktop:row-span-2 desktop:content-start">
+            {back}
+            <div className="flex items-center gap-4">
+              <InstrumentTile name={name} large />
+              <div className="min-w-0">
+                <h1 className="text-2xl font-medium tracking-tight break-words desktop:text-3xl">{name}</h1>
+                <p className="text-foreground/75">
+                  {[
+                    ticker,
+                    t(`instruments.kind_lower.${type}`),
+                    holders.length > 0 && t('instruments.heldAt', { accounts: format.list(holders) }),
+                    holders.length === 0 && t(heldByAccountIds.length > 0 ? 'instruments.notHeldHere' : 'instruments.notHeld'),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                  <Link
+                    className="-my-3 ml-1 inline-grid size-11 place-items-center rounded-lg align-middle text-foreground/75 hover:bg-accent hover:text-foreground desktop:my-0 desktop:size-8"
+                    to={linkToWindow('edit')}
+                    aria-label={t('instruments.editTitle')}
+                    preventScrollReset
+                  >
+                    <Pencil size={15} aria-hidden />
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="order-1 justify-self-start desktop:order-none desktop:justify-self-end">
+            <PeriodPicker />
+          </div>
+          {price !== null && priceCurrency !== null && (
+            <p className="desktop:text-right">
+              <span className="mr-1 text-[2rem] leading-tight font-light tracking-tight">
+                {format.price(price, priceCurrency)}
+              </span>{' '}
+              {priceChangePct !== null && (
+                <span className={`text-lg font-semibold ${toneOf(priceChangePct)}`}>
+                  {format.percentChange(priceChangePct)}
+                </span>
+              )}{' '}
+              <span className="text-foreground/75">{periodName}</span>
+            </p>
+          )}
+        </div>
+        {days.length > 1 && priceCurrency !== null && (
+          <Suspense fallback={<div className="h-65 desktop:h-82.5" />}>
+            <PriceChart
+              name={name}
+              days={days}
+              currency={priceCurrency}
+              transactions={filterTransactions(transactions, filter)}
+              highlighted={highlighted}
+              onHighlight={setHighlighted}
+              onOpen={(id) => navigate(linkToTransaction(id), { preventScrollReset: true })}
+            />
+          </Suspense>
+        )}
+      </section>
+
+      <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-4.5 desktop:px-9 desktop:py-6.5">
+        <Notices position={position} linkToEdit={linkToWindow('edit')} />
+        <div className="grid items-start gap-3.5 desktop:grid-cols-[minmax(0,400px)_minmax(0,1fr)] desktop:gap-4.5">
+          <PositionPanel position={position.position} priceCurrency={priceCurrency} />
+          <TransactionHistory
+            transactions={transactions}
+            accountName={accountName}
+            filter={filter}
+            onFilter={setFilter}
+            highlighted={highlighted}
+            onHighlight={setHighlighted}
+            linkTo={({ id }) => linkToTransaction(id)}
+          />
+        </div>
+      </div>
+    </>
+  )
+}
+
+const Notices = ({ position, linkToEdit }: { position: InstrumentPosition; linkToEdit: string }) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const { type, confirmed, importing, price, priceDate, priceSource } = position
+  const { quantity, soldWithoutPurchase } = position.position
+  const isHeld = Number(quantity) > 0
+
+  const notices: Notice[] = []
+  if (importing) notices.push({ key: 'importing', text: t('instruments.importing') })
+  if (Number(soldWithoutPurchase) > 0) {
+    notices.push({
+      key: 'older',
+      text: t('instruments.missingPurchase'),
+      links: [{ to: '/investments/import', text: t('investments.importOlder') }],
+    })
+  }
+  if (isHeld && price === null) notices.push({ key: 'price', text: t('instruments.missingPrice') })
+  if (isHeld && priceSource === 'TRADE' && priceDate !== null) {
+    notices.push({ key: 'trade', text: t('instruments.priceFromTrade', { day: format.date(priceDate) }) })
+  }
+  if (!confirmed) {
+    notices.push({
+      key: 'confirm',
+      text: t('instruments.guess', { type: t(`instruments.kind_lower.${type}`) }),
+      links: [{ to: linkToEdit, text: t('instruments.check') }],
+    })
+  }
+  return <NoticeList notices={notices} />
+}

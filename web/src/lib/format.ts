@@ -36,11 +36,22 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
     change: (value: Amount, decimals = 2) => amount(value, { ...digits(decimals), signDisplay: 'exceptZero' }),
     /** 12.5k, for the side of a chart */
     short: (value: number) => (hidden ? '••' : number(value, { notation: 'compact', maximumFractionDigits: 3 })),
+    /** 238 or 0.25, for the side of a price chart. Not hidden either. */
+    axisPrice: (value: number) => number(value, { maximumFractionDigits: 4 }),
     /** 12.345, without zeros at the end */
     quantity: (value: string) => amount(value, { maximumFractionDigits: 4 }),
     /** What one share costs. Not hidden, because it's public. */
-    price: (value: string, currency: string) =>
-      number(Number(value), { style: 'currency', currency, currencyDisplay: language === 'pl' ? 'symbol' : 'code' }),
+    price: (value: string | number, currency: string) =>
+      number(Number(value), {
+        style: 'currency',
+        currency,
+        currencyDisplay: language === 'pl' ? 'symbol' : 'code',
+        minimumFractionDigits: 2,
+        // Units of a fund can cost a fraction of a złoty
+        maximumFractionDigits: Math.abs(Number(value)) < 1 ? 4 : 2,
+      }),
+    /** 4.2712 */
+    rate: (value: string) => number(Number(value), { maximumFractionDigits: 4 }),
     /** +5.4%, from 5.4 */
     percentChange: (value: Amount) =>
       value === null ? unknown : number(Number(value) / 100, { style: 'percent', ...digits(1), signDisplay: 'exceptZero' }),
@@ -48,9 +59,13 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
     share: (value: number) => number(value, { style: 'percent', ...digits(1) }),
     /** 5 Mar 2026 */
     date: (iso: string) => date(iso, { day: 'numeric', month: 'short', year: 'numeric' }),
+    /** Thursday, 5 March 2026 */
+    longDate: (iso: string) => date(iso, { dateStyle: 'full' }),
     dayAndMonth: (iso: string) => date(iso, { day: 'numeric', month: 'short' }),
     month: (iso: string) => date(iso, { month: 'short' }),
     monthAndYear: (iso: string) => date(iso, { month: 'long', year: 'numeric' }),
+    /** XTB and Trading 212 */
+    list: (names: string[]) => new Intl.ListFormat(language).format(names),
     dateTime: (iso: string) => date(iso, { dateStyle: 'medium', timeStyle: 'short' }),
   }
 }
@@ -69,3 +84,6 @@ export const toneOf = (value: Amount) => {
   if (value === null || Number(value) === 0) return 'text-muted-foreground'
   return Number(value) > 0 ? 'text-profit' : 'text-loss'
 }
+
+/** The backend sends amounts as text. An unknown one stays null. */
+export const toNumber = (amount: string | null) => (amount === null ? null : Number(amount))
