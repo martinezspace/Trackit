@@ -1,93 +1,53 @@
 package com.trackit.priceworker;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.LocalDate;
-import java.util.ArrayList;
+import java.time.Duration;
 import java.util.List;
 
+/** Asks investment-service which prices it needs, and hands them over. */
 public class InvestmentServiceClient {
 
-    private final String baseUrl;
-    private final HttpClient httpClient;
-    private final ObjectMapper objectMapper;
+    private final String address;
     private final String internalKey;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-    public InvestmentServiceClient(String baseUrl) {
-        this.baseUrl = baseUrl;
-        this.httpClient = HttpClient.newHttpClient();
-        this.objectMapper = new ObjectMapper();
-        this.internalKey = System.getenv("INTERNAL_SERVICE_KEY") != null
-                ? System.getenv("INTERNAL_SERVICE_KEY")
-                : "internal-service-key";
+    public InvestmentServiceClient(String baseUrl, String internalKey) {
+        this.address = baseUrl + "/api/price-updates";
+        this.internalKey = internalKey;
     }
 
-    //GET /api/instruments/active
-    //Returns list of InstrumentInfo - only id and ticker extracted from full response
-    public List<InstrumentInfo> getActiveHoldingInstruments() throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + "/api/instruments/active"))
-                .header("X-Internal-Key", internalKey)
-                .GET()
-                .build();
-
-        HttpResponse<String> response = httpClient.send(
-                request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new RuntimeException(
-                    "Failed to get instruments - HTTP " + response.statusCode());
-        }
-
-        List<InstrumentInfo> result = new ArrayList<>();
-        JsonNode root = objectMapper.readTree(response.body());
-        if (root.isArray()) {
-            root.forEach(node -> {
-                //InstrumentResponseDTO has fields: id, ticker
-                String id = node.path("id").asText();
-                String ticker = node.path("ticker").asText();
-                if (!id.isEmpty() && !ticker.isEmpty()) {
-                    result.add(new InstrumentInfo(id, ticker));
-                }
-            });
-        }
-        return result;
+    /** The most important ones first. */
+    public List<PriceRequest> getDue(String provider) throws IOException, InterruptedException {
+        String body = send(request("?provider=" + provider).GET());
+        return json.readValue(body, new TypeReference<>() {});
     }
 
-    //POST /api/price-history
-    //Sends instrumentId + closePrice + priceDate + source
-    //currency is omitted - InvestmentService reads it from the instrument record
-    public void savePriceHistory(String instrumentId, Double price) throws Exception {
-        ObjectNode body = objectMapper.createObjectNode();
-        body.put("instrumentId", instrumentId);
-        body.put("closePrice", price);
-        body.put("priceDate", LocalDate.now().toString());
-        body.put("source", "ALPHA_VANTAGE");
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + "/api/price-history"))
-                .header("Content-Type", "application/json")
-                .header("X-Internal-Key", internalKey)
-                .POST(HttpRequest.BodyPublishers.ofString(
-                        objectMapper.writeValueAsString(body)))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(
-                request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200 && response.statusCode() != 201) {
-            throw new RuntimeException(
-                    "Failed to save price for " + instrumentId +
-                    " - HTTP" + response.statusCode());
-        }
+    public void save(PriceUpdate update) throws IOException, InterruptedException {
+        send(request("").header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(update))));
     }
 
-    //Holds just what PriceWorker needs - id and ticker extracted from InstrumentResponseDTO
-    public record InstrumentInfo(String instrumentId, String ticker) {}
+    private HttpRequest.Builder request(String query) {
+        return HttpRequest.newBuilder(URI.create(address + query)).header("X-Internal-Key", internalKey)
+                .timeout(Duration.ofSeconds(60));
+    }
+
+    private String send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() >= 300) {
+            throw new IOException("investment-service answered " + response.statusCode());
+        }
+        return response.body();
+    }
 }

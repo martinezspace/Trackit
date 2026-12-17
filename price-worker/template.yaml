@@ -17,13 +17,14 @@ Resources:
       CodeUri: target/price-worker-1.0-SNAPSHOT.jar
       Environment:
         Variables:
-          ALPHA_VANTAGE_API_KEY: demo
+          EODHD_API_KEY: set-in-env-json
           INVESTMENT_SERVICE_URL: http://host.docker.internal:8080
           INTERNAL_SERVICE_KEY: internal-service-key
       Events:
         ScheduledPriceUpdate:
           Type: Schedule
           Properties:
-            Schedule: cron(0 16 ? * MON-FRI *)
-            Description: Update prices on weekdays at 18:00 Warsaw time
+            # The evening's prices from New York are complete by the next morning
+            Schedule: cron(0 5 ? * TUE-SAT *)
+            Description: Update prices on the morning after each trading day
             Enabled: true
