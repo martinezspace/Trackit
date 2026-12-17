@@ -1,0 +1,194 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { open } from '@/test/app'
+import { account, backend, instrument, instrumentPosition, portfolioAccount, transaction } from '@/test/backend'
+
+const page = '/investments/instruments/n1'
+const fact = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling
+const heading = (name = 'Some Company') => screen.findByRole('heading', { name })
+
+test('the table leads to the instrument, with the same period and accounts', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Other' })]
+  backend.portfolio = [portfolioAccount()]
+  backend.positions = [instrumentPosition()]
+  open('/investments?period=3M&accounts=a1')
+  await userEvent.click(await screen.findByRole('link', { name: 'Some Company' }))
+
+  expect(await heading()).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '3M' })).toHaveAttribute('aria-pressed', 'true')
+  const back = within(screen.getByRole('main')).getByRole('link', { name: 'Investments' })
+  expect(back).toHaveAttribute('href', '/investments?period=3M&accounts=a1')
+})
+
+test('shows the position and leaves out what does not matter', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition()]
+  open(page)
+  await heading()
+
+  expect(screen.getByText(/held at My XTB/)).toBeInTheDocument()
+  expect(fact('You paid')).toHaveTextContent('501.00')
+  expect(fact('Average price')).toHaveTextContent('PLN 50.00')
+  expect(fact('Dividends received')).toHaveTextContent('none')
+  expect(screen.queryByText('Profit from sales')).not.toBeInTheDocument()
+})
+
+test('an unknown profit is never shown as 0', async () => {
+  backend.accounts = [account()]
+  backend.positions = [
+    instrumentPosition({ position: { realisedProfit: null, totalProfit: null, soldWithoutPurchase: '8' } }),
+  ]
+  open(page)
+  await heading()
+
+  expect(fact('Profit from sales')).toHaveTextContent('–')
+  expect(fact('All together')).toHaveTextContent('–')
+  expect(screen.getByText(/You sold more than TrackIt knows you bought/)).toBeInTheDocument()
+})
+
+test('the history can be narrowed down', async () => {
+  backend.accounts = [account()]
+  backend.positions = [
+    instrumentPosition({
+      transactions: [
+        transaction({ id: 't3', type: 'TAX', amountPln: '2.00', quantity: null, price: null }),
+        transaction({ id: 't2', type: 'DIVIDEND', amountPln: '10.00', quantity: null, price: null }),
+        transaction(),
+      ],
+    }),
+  ]
+  open(page)
+  expect(await screen.findByRole('link', { name: 'Bought 10' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Tax' })).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: /Dividends/ }))
+  expect(screen.getByRole('link', { name: 'Dividend' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Bought 10' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Tax' })).not.toBeInTheDocument()
+})
+
+test('a long history opens in two steps', async () => {
+  backend.accounts = [account()]
+  const transactions = Array.from({ length: 13 }, (_, index) => transaction({ id: `t${index}` }))
+  backend.positions = [instrumentPosition({ transactions })]
+  open(page)
+  await heading()
+
+  expect(screen.getAllByRole('link', { name: 'Bought 10' })).toHaveLength(10)
+  await userEvent.click(screen.getByRole('button', { name: 'Show 3 more' }))
+  expect(screen.getAllByRole('link', { name: 'Bought 10' })).toHaveLength(13)
+})
+
+test('a transaction opens with its details', async () => {
+  backend.accounts = [account({ currency: 'EUR' })]
+  backend.positions = [
+    instrumentPosition({
+      transactions: [transaction({ currency: 'EUR', amount: '100.00', amountPln: '427.12', exchangeRate: '4.2712' })],
+    }),
+  ]
+  open(page)
+  await userEvent.click(await screen.findByRole('link', { name: 'Bought 10' }))
+
+  const panel = within(await screen.findByRole('dialog', { name: 'Bought 10 SOME' }))
+  expect(panel.getByText(/427\.12/)).toBeInTheDocument()
+  expect(panel.getByText('1 EUR = 4.2712 PLN')).toBeInTheDocument()
+  expect(panel.getByRole('link', { name: 'imported file' })).toHaveAttribute(
+    'href',
+    '/investments/accounts/a1/imports/i1',
+  )
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('hiding amounts hides the number of shares but not the prices', async () => {
+  localStorage.setItem('hideAmounts', 'true')
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition()]
+  open(page)
+  await heading()
+
+  expect(screen.getByRole('link', { name: 'Bought' })).toBeInTheDocument()
+  expect(fact('Shares')).not.toHaveTextContent('10')
+  expect(fact('Average price')).toHaveTextContent('PLN 50.00')
+})
+
+test('says who holds it when the chosen account does not', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Other' })]
+  backend.positions = [instrumentPosition()]
+  open(`${page}?accounts=a2`)
+
+  expect(await screen.findByText(/It's held at My XTB/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Show all accounts' }))
+  expect(await screen.findByRole('link', { name: 'Bought 10' })).toBeInTheDocument()
+})
+
+test('something the user never had says so', async () => {
+  backend.accounts = [account()]
+  open(page)
+
+  expect(await heading("You don't own this")).toBeInTheDocument()
+})
+
+test('a guess can be corrected', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition({ confirmed: false })]
+  backend.instruments = [instrument({ confirmed: false })]
+  open(page)
+  await userEvent.click(await screen.findByRole('link', { name: 'Check now' }))
+  await userEvent.selectOptions(await screen.findByLabelText('Kind'), 'ETF')
+  await userEvent.selectOptions(screen.getByLabelText('Country'), "I don't know")
+  await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+  await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
+  expect(backend.instruments).toMatchObject([{ type: 'ETF', country: null, confirmed: true }])
+})
+
+const twoApples = () => {
+  const xtb = { id: 'n1', name: 'Apple', ticker: 'AAPL.US', isin: null }
+  const other = { id: 'n2', name: 'Apple Inc', ticker: 'AAPL', isin: 'US0378331005' }
+  backend.accounts = [account()]
+  backend.portfolio = [portfolioAccount()]
+  backend.instruments = [
+    instrument({ ...xtb, confirmed: false, possibleDuplicates: [other] }),
+    instrument({ ...other, confirmed: false, possibleDuplicates: [xtb] }),
+  ]
+}
+
+test('the same share under two names is answered once, and the one with an ISIN stays', async () => {
+  twoApples()
+  open('/investments')
+  await userEvent.click(await screen.findByRole('link', { name: 'Check now' }))
+  expect(await screen.findByText('2 left')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('radio', { name: /The same as Apple Inc/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+  expect(await screen.findByText(/That's all of them/)).toBeInTheDocument()
+  expect(backend.merges).toEqual([{ from: 'n1', into: 'n2' }])
+  expect(backend.instruments).toMatchObject([{ id: 'n2', confirmed: true }])
+})
+
+test('two different shares are compared only once', async () => {
+  twoApples()
+  open('/investments/check')
+  await userEvent.click(await screen.findByRole('radio', { name: "No, it's a different one" }))
+  await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+  expect(await screen.findByText('1 left')).toBeInTheDocument()
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+  expect(await screen.findByText(/That's all of them/)).toBeInTheDocument()
+  expect(backend.merges).toEqual([])
+})
+
+test('merged instruments can be separated again', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition()]
+  backend.merges = [{ from: 'n2', into: 'n1' }]
+  backend.instruments = [instrument({ merged: [{ id: 'n2', name: 'Some Co', ticker: null, isin: null }] })]
+  open(`${page}/edit`)
+  await userEvent.click(await screen.findByRole('button', { name: 'Separate' }))
+
+  await expect.poll(() => screen.queryByText('Some Co')).toBeNull()
+  expect(backend.merges).toEqual([])
+})

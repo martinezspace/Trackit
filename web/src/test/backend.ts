@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import type { Account, NewAccount } from '@/api/accounts'
+import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
 import type { Import, ImportIssue } from '@/api/imports'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 
@@ -16,6 +17,9 @@ export const backend = {
   /** Which accounts and dates the page asked for, the newest last */
   portfolioRequests: [] as { accountIds: string[]; from: string | null; to: string | null }[],
   uploads: [] as { accountId: string | null; format: string | null }[],
+  instruments: [] as Instrument[],
+  positions: [] as InstrumentPosition[],
+  merges: [] as { from: string; into: string }[],
 }
 
 export const resetBackend = () => {
@@ -25,6 +29,9 @@ export const resetBackend = () => {
   backend.portfolio = []
   backend.portfolioRequests = []
   backend.uploads = []
+  backend.instruments = []
+  backend.positions = []
+  backend.merges = []
 }
 
 export const account = (changes: Partial<Account> = {}): Account => {
@@ -102,6 +109,81 @@ export const portfolioAccount = (changes: Partial<PortfolioAccount> = {}): Portf
   }
 }
 
+export const instrument = (changes: Partial<Instrument> = {}): Instrument => {
+  return {
+    id: 'n1',
+    name: 'Some Company',
+    ticker: 'SOME',
+    isin: null,
+    type: 'STOCK',
+    country: 'PL',
+    confirmed: true,
+    possibleDuplicates: [],
+    merged: [],
+    ...changes,
+  }
+}
+
+export const transaction = (changes: Partial<Transaction> = {}): Transaction => {
+  return {
+    id: 't1',
+    accountId: 'a1',
+    type: 'BUY',
+    date: '2026-03-02',
+    quantity: '10',
+    price: '50',
+    priceCurrency: 'PLN',
+    amount: '501.00',
+    currency: 'PLN',
+    amountPln: '501.00',
+    exchangeRate: null,
+    fee: '1.00',
+    tax: null,
+    taxCurrency: null,
+    priceChangePct: '60.00',
+    importId: 'i1',
+    ...changes,
+  }
+}
+
+type PositionChanges = Partial<Omit<InstrumentPosition, 'position'>> & {
+  position?: Partial<InstrumentPosition['position']>
+}
+
+export const instrumentPosition = ({ position, ...changes }: PositionChanges = {}): InstrumentPosition => {
+  return {
+    instrumentId: 'n1',
+    name: 'Some Company',
+    ticker: 'SOME',
+    type: 'STOCK',
+    confirmed: true,
+    importing: false,
+    heldByAccountIds: ['a1'],
+    price: '80',
+    priceCurrency: 'PLN',
+    priceDate: '2026-03-05',
+    priceSource: 'MARKET',
+    priceChangePct: '60.00',
+    days: [],
+    position: {
+      quantity: '10',
+      value: '800.00',
+      cost: '501.00',
+      profit: '299.00',
+      profitPct: '59.68',
+      realisedProfit: '0.00',
+      dividends: '0.00',
+      totalProfit: '299.00',
+      averagePrice: '50',
+      sharePct: '12.50',
+      soldWithoutPurchase: '0',
+      ...position,
+    },
+    transactions: [transaction()],
+    ...changes,
+  }
+}
+
 const addUp = (accounts: PortfolioAccount[]) => {
   const values = accounts.map((each) => each.performance.value)
   return values.includes(null) ? null : values.reduce((sum, value) => sum + Number(value), 0).toFixed(2)
@@ -141,6 +223,40 @@ export const server = setupServer(
     const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))
     backend.portfolioRequests.push({ accountIds, from: query.get('from'), to: query.get('to') })
     return HttpResponse.json(portfolio(accountIds))
+  }),
+  http.get(`${api}/portfolio/instruments/:id`, ({ params, request }) => {
+    const found = backend.positions.find(({ instrumentId }) => instrumentId === params.id)
+    if (!found) return HttpResponse.json({ error: 'Instrument Not Found' }, { status: 404 })
+    const accountIds = new URL(request.url).searchParams.getAll('accountIds').flatMap((ids) => ids.split(','))
+    const transactions = found.transactions.filter(
+      ({ accountId }) => accountIds.length === 0 || accountIds.includes(accountId),
+    )
+    return HttpResponse.json({ ...found, transactions })
+  }),
+  http.get(`${api}/user-instruments`, () => HttpResponse.json(backend.instruments)),
+  http.put(`${api}/user-instruments/:id`, async ({ params, request }) => {
+    const found = backend.instruments.find(({ id }) => id === params.id)!
+    Object.assign(found, { country: null }, await request.json(), { confirmed: true })
+    return HttpResponse.json(found)
+  }),
+  http.post(`${api}/user-instruments/:id/merge`, async ({ params, request }) => {
+    const { intoInstrumentId } = (await request.json()) as { intoInstrumentId: string }
+    const from = String(params.id)
+    backend.merges.push({ from, into: intoInstrumentId })
+    const { name, ticker, isin } = backend.instruments.find(({ id }) => id === from)!
+    backend.instruments = backend.instruments
+      .filter(({ id }) => id !== from)
+      .map((each) => ({
+        ...each,
+        possibleDuplicates: each.possibleDuplicates.filter(({ id }) => id !== from),
+        merged: each.id === intoInstrumentId ? [{ id: from, name, ticker, isin }] : each.merged,
+      }))
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.delete(`${api}/user-instruments/:id/merge`, ({ params }) => {
+    backend.merges = backend.merges.filter(({ from }) => from !== params.id)
+    for (const each of backend.instruments) each.merged = each.merged.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.post(`${api}/import`, ({ request }) => {
     const query = new URL(request.url).searchParams
