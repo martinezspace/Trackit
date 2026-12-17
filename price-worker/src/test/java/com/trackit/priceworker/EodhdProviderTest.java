@@ -10,11 +10,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,11 +36,13 @@ class EodhdProviderTest {
     //Answers by the part of the address between the server and the question mark
     private final Map<String, String> answers = new LinkedHashMap<>();
     private final List<String> asked = new ArrayList<>();
+    private final List<String> queries = new ArrayList<>();
     private int status = 200;
 
     private final EodhdProvider provider = new EodhdProvider("secret-key", address -> {
         String path = address.getPath().replace("/api", "");
         asked.add(path);
+        queries.add(address.getQuery());
         String answer = answers.get(path);
         return response(status != 200 ? status : answer == null ? 404 : 200, answer == null ? "" : answer);
     });
@@ -154,6 +158,20 @@ class EodhdProviderTest {
         assertFalse(error.getMessage().contains("secret-key"));
     }
 
+    @Test
+    void fetchLogo_alsoTriesSmallLetters_withoutSendingTheKey() throws Exception {
+        answers.put("/img/logos/US/shr.png", "image");
+
+        assertEquals("image", new String(provider.fetchLogo("SHR.US"), StandardCharsets.UTF_8));
+        assertEquals(List.of("/img/logos/US/SHR.png", "/img/logos/US/shr.png"), asked);
+        assertTrue(queries.stream().allMatch(Objects::isNull));
+    }
+
+    @Test
+    void fetchLogo_isNull_whenThereIsNone() throws Exception {
+        assertNull(provider.fetchLogo("SHR.US"));
+    }
+
     private static PriceRequest request(String ticker, String isin, String currency) {
         return new PriceRequest("id", ticker, isin, currency, null, null, FROM);
     }
@@ -162,12 +180,12 @@ class EodhdProviderTest {
         return new PriceRequest("id", "SHR.US", null, "USD", symbol, "USD", FROM);
     }
 
-    private static HttpResponse<String> response(int status, String body) {
+    private static HttpResponse<byte[]> response(int status, String text) {
         return new HttpResponse<>() {
             public int statusCode() { return status; }
-            public String body() { return body; }
+            public byte[] body() { return text.getBytes(StandardCharsets.UTF_8); }
             public HttpRequest request() { return null; }
-            public Optional<HttpResponse<String>> previousResponse() { return Optional.empty(); }
+            public Optional<HttpResponse<byte[]>> previousResponse() { return Optional.empty(); }
             public HttpHeaders headers() { return HttpHeaders.of(Map.of(), (name, value) -> true); }
             public Optional<SSLSession> sslSession() { return Optional.empty(); }
             public URI uri() { return null; }
