@@ -186,7 +186,6 @@
     "cash": "Gotówka",
     "atBroker": "Czeka u brokera",
     "rest": "Pozostałe",
-    "sold": "sprzedane",
     "noPrice": "brak ceny",
     "priceFromTrade": "cena z {{day}}",
     "pastImports": "Poprzednie importy",
@@ -222,7 +221,9 @@
       "ALL": "Wszystko",
       "BUY": "Kupno",
       "SELL": "Sprzedaż",
-      "DIVIDEND": "Dywidendy"
+      "DIVIDEND": "Dywidendy",
+      "MONEY": "Wpłaty",
+      "OTHER": "Inne"
     },
     "noneOfKind": "Jeszcze nic takiego tu nie ma.",
     "showMore": "Pokaż jeszcze {{count}}",
@@ -231,6 +232,7 @@
       "BUY": "K",
       "SELL": "S",
       "DIVIDEND": "D",
+      "MONEY": "W",
       "OTHER": "–"
     },
     "type": {
@@ -241,7 +243,8 @@
       "TAX": "Podatek",
       "FEE": "Opłata",
       "DEPOSIT": "Wpłata",
-      "WITHDRAWAL": "Wypłata"
+      "WITHDRAWAL": "Wypłata",
+      "TRANSFER_IN": "Przeniesione"
     },
     "details": "Szczegóły",
     "sharesHeld": "Liczba posiadanych",
@@ -306,5 +309,12 @@
     "allChecked": "To już wszystkie. Odpowiedź możesz zmienić później na stronie instrumentu.",
     "close": "Zamknij",
     "notHeldHere": "już sprzedane na tych kontach"
+  },
+  "transactions": {
+    "title": "Transakcje",
+    "all": "Wszystkie transakcje",
+    "find": "Znajdź akcje lub fundusz",
+    "none": "W tym okresie nic się nie działo. Wybierz dłuższy.",
+    "noneFound": "Nic nie pasuje. Wybierz dłuższy okres albo inną nazwę."
   }
 }

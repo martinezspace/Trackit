@@ -13,6 +13,9 @@ export type Transaction = components['schemas']['InstrumentTransactionResponseDT
 // Under the portfolio's key, so that whatever changes the portfolio refreshes these too
 const instrumentsKey = [...portfolioKey, 'instruments']
 
+/** Where the browser gets an instrument's logo. Only some have one, see hasLogo. */
+export const logoAddress = (id: string) => `/api/investments/api/instruments/${id}/logo`
+
 export const useInstruments = () => {
   return useQuery({
     queryKey: instrumentsKey,
@@ -23,7 +26,7 @@ export const useInstruments = () => {
   })
 }
 
-/** One instrument on the given accounts. The dates only choose the prices. No accounts means all of them. */
+/** One instrument on the given accounts. The dates choose the prices and what was earned. No accounts means all of them. */
 export const useInstrumentPosition = (instrumentId: string, accountIds: string[], dates: Partial<Dates>) => {
   return useQuery({
     queryKey: [...instrumentsKey, instrumentId, accountIds, dates],

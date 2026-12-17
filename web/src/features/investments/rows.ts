@@ -15,11 +15,8 @@ const byPerformance =
     return first === second ? 0 : second - first
   }
 
-export const isHeld = ({ quantity }: Holding) => Number(quantity) > 0
-
-/** Highest first. What was already sold comes last. */
-export const sortHoldings = (holdings: Holding[], sorting: Sorting) =>
-  holdings.toSorted((a, b) => Number(isHeld(b)) - Number(isHeld(a)) || byPerformance(sorting)(a, b))
+/** Highest first. */
+export const sortHoldings = (holdings: Holding[], sorting: Sorting) => holdings.toSorted(byPerformance(sorting))
 
 export type AccountRow = PortfolioAccount & { account: Account }
 

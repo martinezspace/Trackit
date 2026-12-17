@@ -1,6 +1,7 @@
 import type { Holding } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
-import { isHeld, type AccountRow } from './rows'
+import { InstrumentTile } from '@/components/InstrumentTile'
+import type { AccountRow } from './rows'
 import type { Part } from './SplitCircle'
 
 const colours = [1, 2, 3, 4, 5, 6].map((number) => `var(--chart-${number})`)
@@ -28,11 +29,12 @@ const holdingPart = ({ instrumentId, name, ticker, performance }: Holding): Part
   shortName: ticker ?? name,
   value: Number(performance.value),
   colour: rest,
+  logo: <InstrumentTile id={instrumentId} name={name} size="small" />,
 })
 
 /** One slice per instrument. With many of them, the smallest ones share a slice. */
 export const holdingParts = ({ holdings, cash }: AccountRow, names: { rest: string; cash: string }): Part[] => {
-  const parts = holdings.filter(isHeld).map(holdingPart).filter(({ value }) => value > 0).sort(highestFirst)
+  const parts = holdings.map(holdingPart).filter(({ value }) => value > 0).sort(highestFirst)
   const most = parts.length > colours.length ? colours.length - 1 : colours.length
   const small = parts.slice(most)
 

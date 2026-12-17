@@ -4,20 +4,14 @@ import { Link } from 'react-router'
 import type { Transaction } from '@/api/instruments'
 import { Panel } from '@/components/Panel'
 import { SegmentedControl } from '@/components/SegmentedControl'
+import { TransactionBadge } from '@/components/TransactionBadge'
 import { Button } from '@/components/ui/button'
 import { useFormat } from '@/lib/format'
-import { useTransactionName } from './useTransactionName'
-import {
-  amountTone,
-  filters,
-  filterTransactions,
-  kindColour,
-  kindOf,
-  signedAmount,
-  type Filter,
-  type Kind,
-} from './transactions'
+import { amountTone, filterTransactions, kindOf, signedAmount, type Filter } from '@/lib/transactions'
+import { useTransactionName } from '@/lib/useTransactionName'
 
+// Deposits never belong to an instrument, and its taxes and fees are only in the full list
+const filters = ['ALL', 'BUY', 'SELL', 'DIVIDEND'] as const
 const shownAtFirst = 10
 
 type Props = {
@@ -92,7 +86,7 @@ const Row = ({ transaction, account, to }: { transaction: Transaction; account: 
 
   return (
     <>
-      <Badge kind={kind} />
+      <TransactionBadge kind={kind} />
       <span className="min-w-0 flex-1">
         {/* The whole row can be clicked */}
         <Link className="block font-semibold after:absolute after:inset-0" to={to} preventScrollReset>
@@ -107,18 +101,5 @@ const Row = ({ transaction, account, to }: { transaction: Transaction; account: 
         {format.change(signedAmount(transaction))}
       </span>
     </>
-  )
-}
-
-const Badge = ({ kind }: { kind: Kind }) => {
-  const { t } = useTranslation()
-  return (
-    <span
-      className="grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-bold"
-      style={{ borderColor: kindColour[kind] }}
-      aria-hidden
-    >
-      {t(`instruments.letter.${kind}`)}
-    </span>
   )
 }

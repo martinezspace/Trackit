@@ -9,6 +9,7 @@ import { AccountPage } from '@/features/investments/AccountPage'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { Layout } from './Layout'
 import { ErrorPage, NotBuiltPage, NotFoundPage } from './pages'
 
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
               { path: 'transactions/:transactionId', element: <TransactionPanel /> },
             ],
           },
+          { path: '/investments/transactions', element: <TransactionsPage /> },
           { path: '/investments/accounts/:accountId', element: <AccountPage /> },
           { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
           { path: '/banking', element: <NotBuiltPage name="banking" /> },

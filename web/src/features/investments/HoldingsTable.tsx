@@ -6,7 +6,7 @@ import type { Holding, Performance } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { toneOf, useFormat } from '@/lib/format'
-import { isHeld, sortHoldings, type AccountRow, type Sorting } from './rows'
+import { sortHoldings, type AccountRow, type Sorting } from './rows'
 import { Sparkline } from './Sparkline'
 
 type Props = {
@@ -147,7 +147,7 @@ type Translate = ReturnType<typeof useTranslation>['t']
 
 const describeContents = ({ holdings, cash, importing }: AccountRow, t: Translate) => {
   if (importing) return t('investments.importingShort')
-  const count = holdings.filter(isHeld).length
+  const count = holdings.length
   const hasCash = cash !== null && Number(cash) > 0
   if (count === 0) return t(hasCash ? 'investments.onlyCash' : 'investments.nothingHeld')
   return t(hasCash ? 'investments.instrumentsAndCash' : 'investments.instruments', { count })
@@ -197,7 +197,7 @@ const Contents = (props: ContentsProps) => {
           onHighlight={onHighlight && ((on) => onHighlight(on ? holding.instrumentId : undefined))}
           name={
             <>
-              <InstrumentTile name={holding.name} colour={colours.get(holding.instrumentId)} />
+              <InstrumentTile id={holding.instrumentId} name={holding.name} colour={colours.get(holding.instrumentId)} />
               <span className="min-w-0">
                 <Link
                   className="block font-semibold break-words after:absolute after:inset-0"
@@ -250,7 +250,6 @@ const HoldingDetails = ({ holding }: { holding: Holding }) => {
   const { ticker, quantity, price, priceCurrency, priceDate, priceSource } = holding
 
   const priceText = () => {
-    if (!isHeld(holding)) return t('investments.sold')
     if (price === null || priceCurrency === null) return t('investments.noPrice')
     const each = format.price(price, priceCurrency)
     // The number of shares would give the hidden amount away
@@ -260,7 +259,7 @@ const HoldingDetails = ({ holding }: { holding: Holding }) => {
   return (
     <span className="block text-sm text-muted-foreground">
       {[ticker, priceText()].filter(Boolean).join(', ')}
-      {isHeld(holding) && priceSource === 'TRADE' && priceDate && (
+      {priceSource === 'TRADE' && priceDate && (
         <span className="block">{t('investments.priceFromTrade', { day: format.date(priceDate) })}</span>
       )}
     </span>

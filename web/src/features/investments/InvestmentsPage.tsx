@@ -49,7 +49,7 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const names = all ? [] : accounts.filter(({ id }) => chosen.includes(id)).map(({ displayName }) => displayName)
 
   const header = (
-    <div className="relative grid items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
+    <div className="relative grid grid-cols-1 items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
       <div className="min-w-0">
         <h1 className="pr-32 text-foreground/75 desktop:pr-0">{[t('nav.investments'), ...names, t('investments.currency')].join(', ')}</h1>
         {portfolio.data && <Headline portfolio={portfolio.data} />}
@@ -179,14 +179,10 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
               linkToInstrument={(id) => linkTo(chosen, instrumentPage(id))}
             />
           )}
-          {only && (
-            <Link
-              className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
-              to={`/investments/accounts/${only.accountId}`}
-            >
-              {t('investments.pastImports')}
-            </Link>
-          )}
+          <div className="mt-2 flex flex-wrap gap-x-6 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:hover:underline">
+            <Link to={linkTo(chosen, '/investments/transactions')}>{t('transactions.all')}</Link>
+            {only && <Link to={`/investments/accounts/${only.accountId}`}>{t('investments.pastImports')}</Link>}
+          </div>
         </section>
       </div>
     </>

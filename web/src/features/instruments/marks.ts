@@ -1,5 +1,5 @@
 import type { Transaction } from '@/api/instruments'
-import { kindOf, type Kind } from './transactions'
+import { kindOf, type Kind } from '@/lib/transactions'
 
 /** Trades or dividends of one day, as one mark on the chart. */
 export type Mark = {
@@ -17,7 +17,7 @@ export const marksFor = (transactions: Transaction[]): Mark[] => {
   const marks = new Map<string, Mark>()
   for (const transaction of transactions) {
     const kind = kindOf(transaction)
-    if (kind === 'OTHER') continue
+    if (kind === 'OTHER' || kind === 'MONEY') continue
     const key = `${transaction.date} ${kind}`
     const mark = marks.get(key)
     if (mark) mark.transactions.push(transaction)

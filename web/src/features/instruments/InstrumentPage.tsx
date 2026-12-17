@@ -17,7 +17,7 @@ import { usePeriodName } from '@/lib/usePeriodName'
 import { PositionPanel } from './PositionPanel'
 import { TransactionHistory } from './TransactionHistory'
 import type { InstrumentContext } from './TransactionPanel'
-import { filterTransactions, type Filter } from './transactions'
+import { filterTransactions, type Filter } from '@/lib/transactions'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const PriceChart = lazy(() => import('./PriceChart').then(({ PriceChart }) => ({ default: PriceChart })))
@@ -69,7 +69,7 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
   const { name, transactions, heldByAccountIds } = position.data
   if (transactions.length === 0) {
     return (
-      <Message back={back} title={name} tile={<InstrumentTile name={name} large />}>
+      <Message back={back} title={name} tile={<InstrumentTile id={instrumentId} name={name} size="large" />}>
         <p className="text-muted-foreground">
           {heldByAccountIds.length > 0
             ? t('instruments.heldElsewhere', { accounts: heldByAccountIds.map(accountName), count: heldByAccountIds.length })
@@ -137,11 +137,11 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
   return (
     <>
       <section className={`bg-(image:--sky) pt-2 desktop:pt-7 ${days.length > 1 ? '' : 'pb-6'}`}>
-        <div className="grid gap-x-5 gap-y-3 px-4 desktop:grid-cols-[1fr_auto] desktop:px-9">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-3 px-4 desktop:grid-cols-[1fr_auto] desktop:px-9">
           <div className="grid gap-1.5 desktop:row-span-2 desktop:content-start">
             {back}
             <div className="flex items-center gap-4">
-              <InstrumentTile name={name} large />
+              <InstrumentTile id={position.instrumentId} name={name} size="large" />
               <div className="min-w-0">
                 <h1 className="text-2xl font-medium tracking-tight break-words desktop:text-3xl">{name}</h1>
                 <p className="text-foreground/75">
@@ -165,11 +165,13 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
               </div>
             </div>
           </div>
-          <div className="order-1 justify-self-start desktop:order-none desktop:justify-self-end">
+          <div className="order-1 max-w-full justify-self-start desktop:order-none desktop:justify-self-end">
             <PeriodPicker />
           </div>
           {price !== null && priceCurrency !== null && (
             <p className="desktop:text-right">
+              {/* The share's own price, so it isn't mistaken for what the user earned */}
+              <span className="block text-sm text-foreground/75">{t('instruments.price')}</span>
               <span className="mr-1 text-[2rem] leading-tight font-light tracking-tight">
                 {format.price(price, priceCurrency)}
               </span>{' '}
@@ -199,8 +201,8 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
 
       <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-4.5 desktop:px-9 desktop:py-6.5">
         <Notices position={position} linkToEdit={linkToWindow('edit')} />
-        <div className="grid items-start gap-3.5 desktop:grid-cols-[minmax(0,400px)_minmax(0,1fr)] desktop:gap-4.5">
-          <PositionPanel position={position.position} priceCurrency={priceCurrency} />
+        <div className="grid grid-cols-1 items-start gap-3.5 desktop:grid-cols-[minmax(0,400px)_minmax(0,1fr)] desktop:gap-4.5">
+          <PositionPanel {...position} periodName={periodName} />
           <TransactionHistory
             transactions={transactions}
             accountName={accountName}

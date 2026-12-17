@@ -48,7 +48,7 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
   return (
     <form className="grid gap-5" onSubmit={save}>
       <div className="flex items-center gap-3">
-        <InstrumentTile name={name} />
+        <InstrumentTile id={instrument.id} name={name} />
         <div className="min-w-0">
           <p className="font-semibold break-words">{name}</p>
           <p className="text-sm text-muted-foreground">{describe(instrument)}</p>
@@ -96,7 +96,7 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
                 key={other.id}
                 name="same"
                 required
-                icon={<InstrumentTile name={other.name} />}
+                icon={<InstrumentTile id={other.id} name={other.name} />}
                 title={t('instruments.same', { name: other.name })}
                 subtitle={describe(other)}
                 checked={same === other.id}

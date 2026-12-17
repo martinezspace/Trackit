@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useInstruments } from '@/api/instruments'
 import { NoticeList, type Notice } from '@/components/NoticeList'
-import { isHeld, type AccountRow } from './rows'
+import type { AccountRow } from './rows'
 
 type Props = {
   accounts: AccountRow[]
@@ -15,7 +15,7 @@ export const Notices = ({ accounts, linkWithout }: Props) => {
   const { search } = useLocation()
   const unconfirmed = (useInstruments().data ?? []).filter(({ confirmed }) => !confirmed).length
 
-  const holdings = accounts.flatMap((account) => account.holdings).filter(isHeld)
+  const holdings = accounts.flatMap((account) => account.holdings)
   const withoutPrice = [...new Set(holdings.filter(({ price }) => price === null).map(({ name }) => name))]
   const fromTrades = new Set(
     holdings.filter(({ priceSource }) => priceSource === 'TRADE').map(({ instrumentId }) => instrumentId),

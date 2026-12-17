@@ -5,7 +5,7 @@ import { TimeChart, type Point } from '@/components/TimeChart'
 import { toneOf, toNumber, useFormat } from '@/lib/format'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { marksFor, type Mark } from './marks'
-import { kindColour } from './transactions'
+import { kindColour } from '@/lib/transactions'
 
 type Props = {
   name: string

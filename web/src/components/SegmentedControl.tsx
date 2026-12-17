@@ -8,12 +8,12 @@ type Props<Value extends string> = {
   onChange: (value: Value) => void
 }
 
-/** A few choices in one row, where one is chosen. */
+/** A few choices in one row, where one is chosen. On a phone the row scrolls when they don't all fit. */
 export const SegmentedControl = <Value extends string>({ label, options, value, onChange }: Props<Value>) => {
   return (
     <ToggleGroup
       aria-label={label}
-      className="gap-0.5 bg-muted/60 p-[3px]"
+      className="max-w-full gap-0.5 bg-muted/60 p-[3px] max-desktop:overflow-x-auto"
       value={value === undefined ? [] : [value]}
       // Pressing the chosen one again would leave nothing chosen, so that does nothing
       onValueChange={([chosen]) => {
@@ -25,7 +25,7 @@ export const SegmentedControl = <Value extends string>({ label, options, value, 
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className="h-11 min-w-9 rounded-md px-2 text-muted-foreground aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background desktop:h-8.5 desktop:px-3.25"
+          className="h-11 min-w-8 shrink-0 rounded-md px-1.75 text-muted-foreground aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background desktop:h-8.5 desktop:min-w-9 desktop:px-3.25"
         >
           {option.text}
           {option.count !== undefined && <span className="font-normal opacity-65">{option.count}</span>}

@@ -19,6 +19,7 @@ const polish: Record<string, string> = {
   'The trade has no quantity or price': 'Transakcja nie ma liczby akcji lub ceny',
   'The trade has no price currency': 'Transakcja nie ma waluty ceny',
   'The comment has no quantity and price': 'W komentarzu brakuje liczby akcji i ceny',
+  'The shares moved from another broker have no quantity': 'Akcje przeniesione od innego brokera nie mają liczby',
   'The row has no total': 'Wiersz nie ma kwoty',
   "The fund's name is empty": 'Brakuje nazwy funduszu',
   'The unit price or number of units is zero': 'Cena lub liczba jednostek wynosi zero',

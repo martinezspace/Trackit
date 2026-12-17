@@ -6,8 +6,8 @@ import { InstrumentTile } from '@/components/InstrumentTile'
 import { SidePanel } from '@/components/SidePanel'
 import { DialogTitle } from '@/components/ui/dialog'
 import { toneOf, useFormat } from '@/lib/format'
-import { amountTone, signedAmount } from './transactions'
-import { useTransactionName } from './useTransactionName'
+import { amountTone, signedAmount } from '@/lib/transactions'
+import { useTransactionName } from '@/lib/useTransactionName'
 
 /** What the instrument's page gives to the windows over it. */
 export type InstrumentContext = {
@@ -35,7 +35,7 @@ export const TransactionPanel = () => {
 
   return (
     <SidePanel onClose={() => navigate(linkBack, { replace: true, preventScrollReset: true })}>
-      <InstrumentTile name={position.name} large />
+      <InstrumentTile id={position.instrumentId} name={position.name} size="large" />
       <div>
         <DialogTitle>
           {name(transaction)} {position.ticker ?? position.name}

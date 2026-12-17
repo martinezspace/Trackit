@@ -15,7 +15,7 @@ type Props = {
 /** The heading, the browser tab's title and the space around a page. */
 export const Page = ({ title, subtitle, back, actions, children }: Props) => {
   return (
-    <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-7">
+    <div className="grid max-w-[1560px] grid-cols-1 gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-7">
       <title>{`${title} | TrackIt`}</title>
       {back && (
         <Link className="-mb-2 inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-primary hover:underline" to={back.to}>
@@ -28,7 +28,7 @@ export const Page = ({ title, subtitle, back, actions, children }: Props) => {
           <h1 className="text-2xl font-medium tracking-tight desktop:text-3xl">{title}</h1>
           {subtitle && <p className="break-words text-muted-foreground">{subtitle}</p>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap gap-2.5">{actions}</div>}
       </div>
       {children}
     </div>

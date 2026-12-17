@@ -18,7 +18,7 @@ export const PeriodPicker = () => {
   const dates = typeof period === 'string' ? undefined : period
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex max-w-full min-w-0 items-center gap-0.5 desktop:gap-1">
       <SegmentedControl
         label={t('period.label')}
         options={presets.map((preset) => ({ value: preset, text: t(`period.short.${preset}`) }))}
