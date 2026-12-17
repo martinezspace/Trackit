@@ -38,8 +38,18 @@ public class InvestmentServiceClient {
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(update))));
     }
 
-    private HttpRequest.Builder request(String query) {
-        return HttpRequest.newBuilder(URI.create(address + query)).header("X-Internal-Key", internalKey)
+    public List<LogoRequest> getDueLogos(String provider) throws IOException, InterruptedException {
+        return json.readValue(send(request("/logos?provider=" + provider).GET()), new TypeReference<>() {});
+    }
+
+    /** Null remembers that there is none. */
+    public void saveLogo(String instrumentId, byte[] image) throws IOException, InterruptedException {
+        send(request("/logos/" + instrumentId).header("Content-Type", "image/png")
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(image == null ? new byte[0] : image)));
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create(address + path)).header("X-Internal-Key", internalKey)
                 .timeout(Duration.ofSeconds(60));
     }
 

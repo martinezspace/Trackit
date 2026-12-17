@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 
@@ -28,6 +29,7 @@ import java.util.stream.StreamSupport;
 public class EodhdProvider implements MarketDataProvider {
 
     private static final String BASE_URL = "https://eodhd.com/api";
+    private static final String LOGO_URL = "https://eodhd.com/img/logos/";
 
     /** The end of XTB's tickers: where the share trades and in what. London is missing, because it has several currencies. */
     private static final Map<String, Market> MARKETS = Map.ofEntries(
@@ -62,7 +64,7 @@ public class EodhdProvider implements MarketDataProvider {
 
     /** Sends a request for an address and gives back the answer. Replaced in tests. */
     interface Http {
-        HttpResponse<String> get(URI address) throws IOException, InterruptedException;
+        HttpResponse<byte[]> get(URI address) throws IOException, InterruptedException;
     }
 
     private final String apiKey;
@@ -94,6 +96,21 @@ public class EodhdProvider implements MarketDataProvider {
         boolean pence = "GBX".equals(symbol.currency());
         return new PriceUpdate(request.instrumentId(), name(), symbol.code(), symbol.currency(),
                 pence ? "GBP" : symbol.currency(), prices(days, pence), splits);
+    }
+
+    /** Needs no key and isn't counted as a call. Some names are only there in small letters. */
+    @Override
+    public byte[] fetchLogo(String symbol) throws IOException, InterruptedException {
+        int dot = symbol.lastIndexOf('.');
+        String exchange = symbol.substring(dot + 1);
+        String code = symbol.substring(0, dot);
+        for (String name : List.of(code, code.toLowerCase(Locale.ROOT))) {
+            HttpResponse<byte[]> response =
+                    http.get(URI.create(LOGO_URL + exchange + "/" + URLEncoder.encode(name, StandardCharsets.UTF_8) + ".png"));
+            if (response.statusCode() == 200) return response.body();
+            if (response.statusCode() != 404) throw new IOException("EODHD answered " + response.statusCode());
+        }
+        return null;
     }
 
     /** Null when it can't be found. */
@@ -177,7 +194,7 @@ public class EodhdProvider implements MarketDataProvider {
     /** Null when EODHD doesn't know it. Errors never contain the address, because the key is in it. */
     private JsonNode get(String path, String query) throws IOException, InterruptedException, LimitReachedException {
         URI address = URI.create(BASE_URL + path + "?api_token=" + apiKey + "&fmt=json" + query);
-        HttpResponse<String> response = http.get(address);
+        HttpResponse<byte[]> response = http.get(address);
         return switch (response.statusCode()) {
             case 200 -> json.readerFor(JsonNode.class)
                     .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
@@ -191,6 +208,6 @@ public class EodhdProvider implements MarketDataProvider {
     private static Http overTheInternet() {
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         return address -> client.send(HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(30)).build(),
-                HttpResponse.BodyHandlers.ofString());
+                HttpResponse.BodyHandlers.ofByteArray());
     }
 }
