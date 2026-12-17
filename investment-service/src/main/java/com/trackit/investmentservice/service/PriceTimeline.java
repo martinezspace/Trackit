@@ -28,6 +28,8 @@ class PriceTimeline {
         this.splits = new SplitHistory(splits);
         //The last trade of a day wins, and a market price wins over any trade
         trades.stream()
+                //What was once paid for moved shares isn't what they cost that day
+                .filter(trade -> !trade.isMovedIn())
                 .filter(trade -> trade.getPrice() != null && trade.getPrice().signum() > 0)
                 .filter(trade -> trade.getPriceCurrency() != null)
                 .sorted(Comparator.comparing(InvestmentTransaction::getTransactionTime,

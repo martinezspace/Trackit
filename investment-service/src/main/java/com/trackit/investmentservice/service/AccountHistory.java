@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.service;
 
+import java.util.Comparator;
 import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
@@ -20,6 +21,12 @@ import static com.trackit.investmentservice.service.Amounts.sum;
 
 //One account with everything its numbers are worked out from, in PLN
 record AccountHistory(InvestmentAccount account, History history, List<LotSale> sales, boolean importing) {
+
+    static final Comparator<InvestmentTransaction> NEWEST_FIRST =
+            Comparator.comparing(InvestmentTransaction::getTransactionDate)
+                    .thenComparing(InvestmentTransaction::getTransactionTime,
+                            Comparator.nullsFirst(Comparator.naturalOrder()))
+                    .reversed();
 
     //Null on days before the first transaction
     Day on(LocalDate date) {
@@ -76,7 +83,7 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
     BigDecimal inPln(InvestmentTransaction transaction) {
         boolean negative = switch (transaction.getTransactionType()) {
             case SELL, FEE, TAX, WITHDRAWAL -> true;
-            case BUY, DIVIDEND, INTEREST, DEPOSIT -> false;
+            case BUY, TRANSFER_IN, DIVIDEND, INTEREST, DEPOSIT -> false;
         };
         return history.rates().convertTrade(transaction.getAmount(), transaction.getCurrency(), FxRates.PLN,
                         transaction.getTransactionDate())

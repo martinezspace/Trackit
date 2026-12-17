@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.csv;
 
+import java.util.Optional;
 import org.apache.poi.ss.usermodel.*;
 
 import java.math.BigDecimal;
@@ -28,6 +29,13 @@ class ExcelTable {
     }
 
     static ExcelTable find(Sheet sheet, String... requiredColumns) {
+        return findOptional(sheet, requiredColumns).orElseThrow(() -> new FileFormatException(
+                "Couldn't find a table with the columns " + String.join(", ", requiredColumns)));
+    }
+
+    //For sheets that not every export has
+    static Optional<ExcelTable> findOptional(Sheet sheet, String... requiredColumns) {
+        if (sheet == null) return Optional.empty();
         List<String> required = Arrays.asList(requiredColumns);
         for (Row row : sheet) {
             Map<String, Integer> columns = new HashMap<>();
@@ -37,10 +45,10 @@ class ExcelTable {
                 }
             }
             if (columns.keySet().containsAll(required)) {
-                return new ExcelTable(sheet, row.getRowNum(), columns);
+                return Optional.of(new ExcelTable(sheet, row.getRowNum(), columns));
             }
         }
-        throw new FileFormatException("Couldn't find a table with the columns " + String.join(", ", required));
+        return Optional.empty();
     }
 
     void forEachRow(Consumer<TableRow> action) {

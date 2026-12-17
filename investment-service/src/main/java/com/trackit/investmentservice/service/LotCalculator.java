@@ -6,7 +6,6 @@ import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.StockSplit;
-import com.trackit.investmentservice.model.TransactionType;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -35,7 +34,7 @@ class LotCalculator {
     private static final Comparator<InvestmentTransaction> TRADE_ORDER = Comparator
             .comparing(InvestmentTransaction::getTransactionDate)
             .thenComparing(LotCalculator::timeOf)
-            .thenComparing(trade -> trade.getTransactionType() == TransactionType.BUY ? 0 : 1)
+            .thenComparing(trade -> trade.isPurchase() ? 0 : 1)
             //Only to get the same result every time
             .thenComparing(InvestmentTransaction::getExternalId, Comparator.nullsLast(Comparator.naturalOrder()));
 
@@ -61,7 +60,7 @@ class LotCalculator {
         LotCalculator calculator = new LotCalculator(account, splits, rates);
         trades.stream().sorted(TRADE_ORDER).forEach(trade -> {
             calculator.applySplitsUntil(trade.getTransactionDate());
-            if (trade.getTransactionType() == TransactionType.BUY) {
+            if (trade.isPurchase()) {
                 calculator.buy(trade);
             } else {
                 calculator.sell(trade);
@@ -207,6 +206,6 @@ class LotCalculator {
 
     private static LocalTime timeOf(InvestmentTransaction trade) {
         if (trade.getTransactionTime() != null) return trade.getTransactionTime();
-        return trade.getTransactionType() == TransactionType.BUY ? LocalTime.MIN : LocalTime.MAX;
+        return trade.isPurchase() ? LocalTime.MIN : LocalTime.MAX;
     }
 }

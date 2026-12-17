@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.service;
 
+import java.util.EnumSet;
 import com.trackit.investmentservice.csv.ParsedTransaction;
 import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.Instrument;
@@ -23,6 +24,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class InstrumentMatcher {
 
+    private static final Set<TransactionType> TRADES =
+            EnumSet.of(TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.SELL);
     private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
     //Most funds are registered here, whatever they invest in, so these say nothing
     private static final Set<String> FUND_COUNTRIES = Set.of("IE", "LU");
@@ -37,7 +40,7 @@ public class InstrumentMatcher {
         Instrument instrument = find(parsed, source).orElseGet(() -> create(parsed, source));
 
         //Dividends can be paid in another currency than the share trades in, so only trades tell us about listings
-        if (parsed.getTransactionType() == TransactionType.BUY || parsed.getTransactionType() == TransactionType.SELL) {
+        if (TRADES.contains(parsed.getTransactionType())) {
             addListing(instrument, parsed.getTicker(), parsed.getPriceCurrency());
         }
         return instrument;

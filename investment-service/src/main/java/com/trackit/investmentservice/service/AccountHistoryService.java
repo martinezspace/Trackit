@@ -234,6 +234,7 @@ public class AccountHistoryService {
         return switch (transaction.getTransactionType()) {
             case DEPOSIT, SELL, DIVIDEND, INTEREST -> amount;
             case WITHDRAWAL, BUY, FEE, TAX -> amount.negate();
+            case TRANSFER_IN -> BigDecimal.ZERO;
         };
     }
 

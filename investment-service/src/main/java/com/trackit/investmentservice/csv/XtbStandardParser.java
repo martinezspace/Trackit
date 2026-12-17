@@ -31,8 +31,11 @@ public class XtbStandardParser implements CsvParser {
                 throw new FileFormatException("This file has no 'Cash Operations' sheet");
             }
             ParsedFile file = new ParsedFile();
-            ExcelTable.find(sheet, "Type", "Ticker", "Instrument", "Time", "Amount", "ID", "Comment")
-                    .forEachRow(row -> file.addRow(row.number(), () -> parseRow(row, file)));
+            ExcelTable operations =
+                    ExcelTable.find(sheet, "Type", "Ticker", "Instrument", "Time", "Amount", "ID", "Comment");
+            operations.forEachRow(row -> file.addRow(row.number(), () -> parseRow(row, file)));
+            XtbMovedShares.find(workbook, operations)
+                    .forEach(position -> file.addRow(position.rowNumber(), () -> parseMovedShares(position)));
             return file;
         } catch (FileFormatException e) {
             throw e;
@@ -85,6 +88,26 @@ public class XtbStandardParser implements CsvParser {
                     .priceCurrency(currencyOf(ticker));
         }
         return transaction.build();
+    }
+
+    private ParsedTransaction parseMovedShares(XtbMovedShares.Position position) {
+        BigDecimal quantity = position.quantity();
+        if (quantity.signum() <= 0) throw RowException.failed("The shares moved from another broker have no quantity");
+        LocalDateTime polishTime = PolishTime.fromUtc(position.openedAt());
+        return ParsedTransaction.builder()
+                .externalId("position-" + position.id())
+                .transactionType(TransactionType.TRANSFER_IN)
+                .transactionDate(polishTime.toLocalDate())
+                .transactionTime(polishTime.toLocalTime())
+                .ticker(position.ticker())
+                .instrumentName(position.instrument())
+                .instrumentType("ETF".equals(position.category()) ? InstrumentType.ETF : null)
+                .positionId(position.id())
+                .quantity(quantity)
+                .price(position.openPrice())
+                .priceCurrency(currencyOf(position.ticker()))
+                .amount(position.paid())
+                .build();
     }
 
     private TransactionType toType(String type, BigDecimal amount) {

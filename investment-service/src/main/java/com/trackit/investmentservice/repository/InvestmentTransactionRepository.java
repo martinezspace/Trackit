@@ -49,7 +49,7 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     @Query("""
             SELECT DISTINCT t.account.id FROM InvestmentTransaction t
             WHERE t.instrument.id = :instrumentId AND t.cancelledAt IS NULL
-              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.SELL)
             ORDER BY t.account.id
             """)
     List<UUID> findAccountsTrading(UUID instrumentId);
@@ -58,7 +58,7 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     @Query("""
             SELECT DISTINCT t.account.id FROM InvestmentTransaction t
             WHERE t.cancelledAt IS NULL
-              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.SELL)
               AND NOT EXISTS (SELECT 1 FROM Lot l WHERE l.account = t.account)
               AND NOT EXISTS (SELECT 1 FROM LotSale s WHERE s.account = t.account)
             """)
