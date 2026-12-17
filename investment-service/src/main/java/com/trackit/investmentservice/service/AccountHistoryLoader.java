@@ -1,0 +1,53 @@
+package com.trackit.investmentservice.service;
+
+import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.fx.FxRates;
+import com.trackit.investmentservice.model.ImportStatus;
+import com.trackit.investmentservice.model.InvestmentAccount;
+import com.trackit.investmentservice.repository.ImportBatchRepository;
+import com.trackit.investmentservice.repository.InvestmentAccountRepository;
+import com.trackit.investmentservice.repository.LotSaleRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+//Finds the accounts a page is about and works out their days
+@Component
+@RequiredArgsConstructor
+class AccountHistoryLoader {
+
+    private final InvestmentAccountRepository accountRepository;
+    private final LotSaleRepository lotSaleRepository;
+    private final ImportBatchRepository importBatchRepository;
+    private final AccountHistoryService accountHistoryService;
+
+    //No accounts means all open ones. Part of the caller's database transaction.
+    List<AccountHistory> load(UUID userId, Collection<UUID> accountIds) {
+        return findAccounts(userId, accountIds).stream().map(this::load).toList();
+    }
+
+    //An import saves its rows one by one and works out lots at the end. In between they don't fit together.
+    private AccountHistory load(InvestmentAccount account) {
+        return new AccountHistory(account, accountHistoryService.calculate(account, FxRates.PLN),
+                lotSaleRepository.findByAccount_Id(account.getId()),
+                importBatchRepository.existsByAccount_IdAndStatusIn(
+                        account.getId(), List.of(ImportStatus.PENDING, ImportStatus.PROCESSING)));
+    }
+
+    private List<InvestmentAccount> findAccounts(UUID userId, Collection<UUID> accountIds) {
+        List<InvestmentAccount> open = accountRepository.findByUserIdAndClosedAtIsNull(userId).stream()
+                .sorted(Comparator.comparing(InvestmentAccount::getCreatedAt)).toList();
+        if (accountIds == null || accountIds.isEmpty()) return open;
+
+        Set<UUID> missing = new HashSet<>(accountIds);
+        open.forEach(account -> missing.remove(account.getId()));
+        if (!missing.isEmpty()) throw new ResourceNotFoundException("Account Not Found: " + missing.iterator().next());
+        return open.stream().filter(account -> accountIds.contains(account.getId())).toList();
+    }
+}

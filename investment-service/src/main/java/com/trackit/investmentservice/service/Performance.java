@@ -9,6 +9,8 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
+import static com.trackit.investmentservice.service.Amounts.minus;
+import static com.trackit.investmentservice.service.Amounts.percent;
 
 //How much something earned between the end of one day and the end of another
 //Null amounts are unknown
@@ -64,15 +66,5 @@ record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDec
             days++;
         }
         return days == 0 ? BigDecimal.ZERO : sum.divide(BigDecimal.valueOf(days), 4, RoundingMode.HALF_UP);
-    }
-
-    //A share of next to nothing would be a huge number that says nothing
-    private static BigDecimal percent(BigDecimal part, BigDecimal whole) {
-        if (part == null || whole == null || whole.compareTo(BigDecimal.ONE) < 0) return null;
-        return part.multiply(BigDecimal.valueOf(100)).divide(whole, 2, RoundingMode.HALF_UP);
-    }
-
-    private static BigDecimal minus(BigDecimal a, BigDecimal b) {
-        return a == null || b == null ? null : a.subtract(b);
     }
 }
