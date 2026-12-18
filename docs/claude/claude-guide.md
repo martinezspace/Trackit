@@ -78,7 +78,7 @@ Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET
 ### Investment flow
 
 1. `POST /api/import` → `ImportService` uploads the file to S3, saves a `PENDING` `ImportBatch` and returns 202. Clients poll `/api/import-batches/{id}`.
-2. `ImportProcessingService` runs `@Async`. It is a separate bean on purpose, since self-invocation would bypass the async proxy. It picks a `CsvParser` by `BrokerFormat`, and `TransactionImporter` saves each row in its own database transaction, skipping an `externalId` the account already has (cancelled rows don't count). `InstrumentMatcher` finds the instrument by ISIN, then by that broker's alias.
+2. `ImportProcessingService` runs `@Async`. It is a separate bean on purpose, since self-invocation would bypass the async proxy. It picks a `CsvParser` by `BrokerFormat`, and `TransactionImporter` saves each row in its own database transaction, skipping an `externalId` the account already has (cancelled rows don't count). `InstrumentMatcher` finds the instrument by ISIN, then by that broker's alias, then by a ticker with its market (`UBER.US`).
    - Parsers never drop a row silently: throw `RowException.skipped` or `.failed` with a reason, which is saved as an `ImportIssue` (`GET /api/import-batches/{id}/issues`). Reasons and logs must not contain the row's values.
    - `price`/`priceCurrency` is what the share trades in, `amount`/`currency` is what moved on the account. A null `currency` from a parser means the account's own.
    - Shares moved in from another broker are `TRANSFER_IN`. They count as a purchase (`isPurchase`) paid from outside the account (`isPaidDirectly`), so use those methods instead of comparing with `BUY`.
@@ -98,7 +98,7 @@ Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET
    - The free plan has 20 calls a day and the last year of prices. The API key is part of EODHD's addresses, so never log or throw one.
    - It only runs when started by hand. The schedule in `template.yaml` needs AWS.
 
-To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows by column name) and wire it into `ImportProcessingService.selectParser`. `MBANK_STANDARD` and `BOSSA_STANDARD` exist in the enum but have no parser.
+To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows by column name) and wire it into `ImportProcessingService.selectParser`. `BOSSA_STANDARD` exists in the enum but has no parser. `MBANK_STANDARD` reads both of eMakler's files, and a share it should know by name goes into `EmaklerNames`.
 
 ### Bank flow
 

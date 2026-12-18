@@ -48,7 +48,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Shares moved between brokers | Moved in: counted at what was paid at the other broker, from XTB's lists of positions. Moved out: later. | Done |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
-| mBank and BOSSA | Presets when a sample export is available, "Other" until then | Proposed |
+| mBank and BOSSA | Presets when a sample export is available, "Other" until then. mBank's eMakler is built from Marcin's IKE files, with a list of eMakler's share names, because its files have no tickers. | mBank asked for by Marcin, 18 Dec 2026. BOSSA proposed |
 | Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Done |
 | Rate for a trade | The last one published before the trade date. I believe Polish tax uses the same rule, but that isn't confirmed yet. | Proposed |
 

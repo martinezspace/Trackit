@@ -35,6 +35,8 @@ Two tracks that run side by side.
 - [x] Re-import after cancelling (D3)
 - [x] Cancel finished imports, and recover stuck ones (D9)
 - [x] Try the parsers on real files from XTB, Trading 212 and PPK (15 December 2026)
+- [x] mBank eMakler, from its transaction and financial histories, tried on a real IKE (18 December 2026)
+- [ ] eMakler dividends, tax and withdrawals, once a file has some
 - [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
 - [x] Confirm new instruments with their type and country, and merge the same share from two brokers
 - [ ] Look instruments up at OpenFIGI first, and ask the user only when that finds nothing

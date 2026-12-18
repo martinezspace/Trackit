@@ -48,7 +48,9 @@ Banking uses the same mapping code for statements. Later, AI only fills in steps
 
 ## Recognising instruments
 
-The same share has different names at each broker (`AAPL`, `AAPL.US`, "Apple"). Each broker's name is saved as an alias of one instrument. Matching goes in this order: ISIN, then the alias for that broker. Never the ticker alone, because different companies share tickers.
+The same share has different names at each broker (`AAPL`, `AAPL.US`, "Apple"). Each broker's name is saved as an alias of one instrument. Matching goes in this order: ISIN, then the alias for that broker, then a ticker that names its market, such as `UBER.US`, on an instrument without another ISIN. Never a bare ticker, because different companies share tickers on different exchanges.
+
+mBank's eMakler names a share only by mBank's own name, such as "NETFLIX INC". `EmaklerNames` gives the ticker and ISIN of the names it knows. A share that isn't there is imported by its name, without market prices, so it's valued at its last trade until it's added. eMakler gives two files, both read as `MBANK_STANDARD`: the transaction history has the trades, with the commission in the PLN value, and the financial history the money paid in. The rest of the financial history is money set aside for orders, which is skipped. The order history is refused, because market orders have no price in it.
 
 If nothing matches with certainty, the trade is saved against a new instrument and the user is asked about it. A wrong automatic match is worse than a question.
 
