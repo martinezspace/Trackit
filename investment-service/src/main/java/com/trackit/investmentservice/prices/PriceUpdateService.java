@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 
 //Says which instruments need prices, and saves what price-worker found out about them
@@ -31,8 +32,10 @@ public class PriceUpdateService {
     //A bit less than a day and a week, so that a daily run doesn't miss one by a few minutes
     private static final Duration HELD = Duration.ofHours(20);
     private static final Duration OTHERS = Duration.ofDays(6);
-    //The chart of an instrument starts this much before the first trade
-    private static final int DAYS_BEFORE_FIRST_TRADE = 30;
+    //So that the chart of something bought yesterday also shows a whole year. The extra days are for weekends and holidays.
+    private static final Period AT_LEAST = Period.ofYears(1).plusDays(10);
+    //The first trade needs an earlier price too
+    private static final int DAYS_BEFORE_FIRST_TRADE = 10;
 
     private final PriceUpdateRepository repository;
     private final InstrumentRepository instrumentRepository;
@@ -44,7 +47,7 @@ public class PriceUpdateService {
     public List<PriceRequestDTO> getDue(String provider) {
         Instant now = clock.instant();
         return repository.findDue(provider, now.minus(HELD), now.minus(OTHERS)).stream()
-                .map(PriceUpdateService::toDTO).toList();
+                .map(this::toDTO).toList();
     }
 
     //Prices and splits together, because either one alone would make the value wrong after a split
@@ -79,7 +82,7 @@ public class PriceUpdateService {
         return true;
     }
 
-    private static PriceRequestDTO toDTO(PriceRequest request) {
+    private PriceRequestDTO toDTO(PriceRequest request) {
         PriceRequestDTO response = new PriceRequestDTO();
         response.setInstrumentId(request.instrumentId().toString());
         response.setTicker(request.ticker());
@@ -87,7 +90,9 @@ public class PriceUpdateService {
         response.setCurrency(request.currency());
         response.setSymbol(request.symbol());
         response.setSymbolCurrency(request.symbolCurrency());
-        response.setFrom(request.from().minusDays(DAYS_BEFORE_FIRST_TRADE).toString());
+        LocalDate firstTrade = request.from().minusDays(DAYS_BEFORE_FIRST_TRADE);
+        LocalDate yearAgo = LocalDate.now(clock).minus(AT_LEAST);
+        response.setFrom((firstTrade.isBefore(yearAgo) ? firstTrade : yearAgo).toString());
         return response;
     }
 }

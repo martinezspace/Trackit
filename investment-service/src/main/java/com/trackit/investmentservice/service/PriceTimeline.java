@@ -44,6 +44,10 @@ class PriceTimeline {
         return Optional.ofNullable(prices.floorEntry(date)).map(NavigableMap.Entry::getValue);
     }
 
+    Optional<InstrumentPrice> first() {
+        return Optional.ofNullable(prices.firstEntry()).map(NavigableMap.Entry::getValue);
+    }
+
     Optional<InstrumentPrice> latest() {
         return Optional.ofNullable(prices.lastEntry()).map(NavigableMap.Entry::getValue);
     }

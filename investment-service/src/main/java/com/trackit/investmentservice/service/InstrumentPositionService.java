@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.minus;
@@ -45,9 +46,6 @@ import static com.trackit.investmentservice.service.Amounts.sum;
 @RequiredArgsConstructor
 public class InstrumentPositionService {
 
-    //Without dates, the chart starts a bit before the first purchase
-    private static final int DAYS_BEFORE_FIRST_TRADE = 30;
-
     private final InstrumentRepository instrumentRepository;
     private final UserInstrumentRepository userInstrumentRepository;
     private final LotRepository lotRepository;
@@ -56,7 +54,7 @@ public class InstrumentPositionService {
     private final AccountHistoryLoader accountHistoryLoader;
     private final Clock clock;
 
-    //No accounts means all open ones. from and to can be null: since before the first trade, and until today.
+    //No accounts means all open ones. from and to can be null: since the first known price, and until today.
     @Transactional(readOnly = true)
     public InstrumentPositionResponseDTO getPosition(UUID userId, UUID instrumentId, Collection<UUID> accountIds,
                                                      LocalDate from, LocalDate to) {
@@ -83,7 +81,7 @@ public class InstrumentPositionService {
         InstrumentPrice newest = prices.on(end).orElse(null);
         String currency = newest == null ? null : newest.currency();
         AveragePrice average = AveragePrice.of(lots, sales, splits, currency);
-        LocalDate start = start(from, transactions, end);
+        LocalDate start = start(from, transactions, prices, end);
         Period period = new Period(start, end);
         List<InstrumentDayResponseDTO> days = days(prices, average, currency, start, end);
         InstrumentDetails details = InstrumentDetails.of(instrument,
@@ -123,10 +121,14 @@ public class InstrumentPositionService {
 
     //Prices
 
-    private static LocalDate start(LocalDate from, List<InvestmentTransaction> transactions, LocalDate end) {
+    //The day before the first trade, so that it counts as put in. Prices often go back further.
+    private static LocalDate start(LocalDate from, List<InvestmentTransaction> transactions, PriceTimeline prices,
+                                   LocalDate end) {
         if (from != null) return from;
-        return transactions.stream().map(InvestmentTransaction::getTransactionDate).min(Comparator.naturalOrder())
-                .map(first -> first.minusDays(DAYS_BEFORE_FIRST_TRADE)).orElse(end);
+        return Stream.concat(
+                        transactions.stream().map(transaction -> transaction.getTransactionDate().minusDays(1)),
+                        prices.first().map(InstrumentPrice::date).stream())
+                .filter(first -> first.isBefore(end)).min(Comparator.naturalOrder()).orElse(end);
     }
 
     private static List<InstrumentDayResponseDTO> days(PriceTimeline prices, AveragePrice average, String currency,
