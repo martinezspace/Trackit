@@ -786,6 +786,8 @@ export interface components {
             earned: string | null;
             returnPct: string | null;
             priceReturnPct: string | null;
+            moneyWeightedPct: string | null;
+            investedFrom: string | null;
             dividends: string | null;
             taxes: string | null;
         };
@@ -823,6 +825,7 @@ export interface components {
             from: string | null;
             to: string;
             performance: components["schemas"]["PerformanceResponseDTO"];
+            taxToPay: string | null;
             days: components["schemas"]["PortfolioDayResponseDTO"][];
             accounts: components["schemas"]["PortfolioAccountResponseDTO"][];
         };
