@@ -11,10 +11,8 @@ import lombok.Setter;
 public class PerformanceResponseDTO {
 
     @Nullable private String value;
-    @Nullable private String change;      //putIn and earned together
-    @Nullable private String changePct;   //Also null when it was worth nothing at the start
     @Nullable private String putIn;       //Minus what was taken out. For an instrument: bought, minus sold.
-    @Nullable private String earned;
+    @Nullable private String earned;      //How much the value changed, without putIn
     @Nullable private String returnPct;   //earned, as a share of the most money that was in it at once
     @Nullable private String dividends;   //After tax, already included in earned
 }

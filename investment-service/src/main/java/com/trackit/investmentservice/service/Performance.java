@@ -16,7 +16,7 @@ import static com.trackit.investmentservice.service.Amounts.percent;
 
 //How much something earned between the end of one day and the end of another
 //Null amounts are unknown. invested is the most of the user's own money that was in it at once.
-record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDecimal earned, BigDecimal invested) {
+record Performance(BigDecimal value, BigDecimal putIn, BigDecimal earned, BigDecimal invested) {
 
     //Money put in, or taken out when negative. A null amount is unknown.
     record Flow(LocalDate date, BigDecimal amount) {}
@@ -28,18 +28,13 @@ record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDec
         BigDecimal putIn = BigDecimal.ZERO;
         for (Flow flow : flows) putIn = addUnlessUnknown(putIn, flow.amount());
 
-        BigDecimal change = minus(value, valueBefore);
-        BigDecimal earned = addUnlessUnknown(minus(change, putIn), income);
+        BigDecimal earned = addUnlessUnknown(minus(minus(value, valueBefore), putIn), income);
         BigDecimal invested = valueBefore == null || putIn == null ? null : mostInvested(from, to, valueBefore, flows, held);
-        return new Performance(value, change, putIn, earned, invested);
+        return new Performance(value, putIn, earned, invested);
     }
 
     static Performance unknown(BigDecimal value) {
-        return new Performance(value, null, null, null, null);
-    }
-
-    BigDecimal changePct() {
-        return percent(change, minus(value, change));
+        return new Performance(value, null, null, null);
     }
 
     BigDecimal returnPct() {
@@ -49,8 +44,6 @@ record Performance(BigDecimal value, BigDecimal change, BigDecimal putIn, BigDec
     PerformanceResponseDTO toDTO(BigDecimal dividends) {
         PerformanceResponseDTO response = new PerformanceResponseDTO();
         response.setValue(money(value));
-        response.setChange(money(change));
-        response.setChangePct(Objects.toString(changePct(), null));
         response.setPutIn(money(putIn));
         response.setEarned(money(earned));
         response.setReturnPct(Objects.toString(returnPct(), null));
