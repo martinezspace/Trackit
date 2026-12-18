@@ -37,6 +37,10 @@ test('shows the value of all accounts, with the biggest one open', async () => {
   open('/investments')
   await loaded()
 
+  // What was earned, not what was added
+  expect(main().getByText((_, element) => element?.textContent === '+5.4% +50.00 This year', { selector: 'p' }))
+    .toBeInTheDocument()
+
   expect(main().getAllByText('4,000.00')[0]).toBeInTheDocument()
   expect(rowNames()).toEqual(['My XTB', 'Big', 'Small', 'Cash', 'Trading'])
 })
@@ -129,7 +133,7 @@ test('hiding amounts leaves percentages and prices', async () => {
 test('an unknown value is never shown as 0, and the account can be left out', async () => {
   backend.portfolio[1] = portfolioAccount({
     accountId: 'a2',
-    performance: performance({ value: null, change: null, changePct: null, putIn: null, earned: null, returnPct: null }),
+    performance: performance({ value: null, putIn: null, earned: null, returnPct: null }),
     cash: null,
     missingOlderTransactions: true,
     holdings: [],

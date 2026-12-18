@@ -73,8 +73,6 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
 export const performance = (changes: Partial<Performance> = {}): Performance => {
   return {
     value: '1000.00',
-    change: '150.00',
-    changePct: '17.65',
     putIn: '100.00',
     earned: '50.00',
     returnPct: '5.40',
@@ -120,7 +118,7 @@ export const instrument = (changes: Partial<Instrument> = {}): Instrument => {
     isin: null,
     type: 'STOCK',
     country: 'PL',
-    hasLogo: false,
+    logoUrl: null,
     confirmed: true,
     possibleDuplicates: [],
     merged: [],

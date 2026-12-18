@@ -44,13 +44,13 @@ test('shows the return of the period, the same as in the table', async () => {
   await heading()
 
   expect(screen.getByText('+5.4%')).toBeInTheDocument()
-  expect(fact('Profit so far')).toHaveTextContent('+299.00 (+59.7%)')
+  expect(fact('Profit so far')).toHaveTextContent('+299.00')
 })
 
-test('a logo replaces the letter, until it turns out to be broken', async () => {
+test('a logo replaces the letter until it turns out to be missing, and its source is named', async () => {
   backend.accounts = [account()]
   backend.positions = [instrumentPosition()]
-  backend.instruments = [instrument({ hasLogo: true })]
+  backend.instruments = [instrument({ logoUrl: 'https://logos.example/some.png' })]
   open(page)
   await heading()
   // Decoration, so it has no name to find it by
@@ -59,10 +59,20 @@ test('a logo replaces the letter, until it turns out to be broken', async () => 
     expect(image).not.toBeNull()
     return image!
   })
-  expect(logo).toHaveAttribute('src', '/api/investments/api/instruments/n1/logo')
+  expect(logo).toHaveAttribute('src', 'https://logos.example/some.png')
+  expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toBeInTheDocument()
 
   fireEvent.error(logo)
   expect(document.querySelector('main img')).toBeNull()
+})
+
+test('the return covers only the time since the first purchase', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition({ days: [{ date: '2025-12-17', price: '40.00', averagePrice: null }] })]
+  open(page)
+  await heading()
+
+  expect(screen.getByText('Since 2 Mar 2026')).toBeInTheDocument()
 })
 
 test('an unknown profit is never shown as 0', async () => {
