@@ -1,6 +1,5 @@
 package com.trackit.investmentservice.service;
 
-import com.trackit.investmentservice.prices.InstrumentLogoRepository;
 import com.trackit.investmentservice.dto.InstrumentConfirmDTO;
 import com.trackit.investmentservice.dto.UserInstrumentResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
@@ -12,6 +11,8 @@ import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Listing;
 import com.trackit.investmentservice.model.StockSplit;
 import com.trackit.investmentservice.model.UserInstrument;
+import com.trackit.investmentservice.prices.LogoAddress;
+import com.trackit.investmentservice.prices.PriceUpdateRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
@@ -43,7 +44,7 @@ public class UserInstrumentService {
     private final StockSplitRepository stockSplitRepository;
     private final HoldingService holdingService;
     private final UserInstrumentMapper mapper;
-    private final InstrumentLogoRepository logoRepository;
+    private final PriceUpdateRepository priceUpdateRepository;
 
     //Queries
 
@@ -51,11 +52,11 @@ public class UserInstrumentService {
     public List<UserInstrumentResponseDTO> getAll(UUID userId) {
         List<Instrument> instruments = instrumentRepository.findTradedBy(userId);
         Map<UUID, UserInstrument> choices = findChoices(userId);
-        Set<UUID> withLogo = logoRepository.findInstrumentsWithLogo(instruments.stream().map(Instrument::getId).toList());
+        Map<UUID, String> symbols = priceUpdateRepository.findSymbols(instruments.stream().map(Instrument::getId).toList());
         return instruments.stream()
                 .map(instrument -> {
                     UserInstrumentResponseDTO response = toResponseDTO(instrument, instruments, choices);
-                    response.setHasLogo(withLogo.contains(instrument.getId()));
+                    response.setLogoUrl(LogoAddress.of(instrument.getIsin(), symbols.get(instrument.getId())).orElse(null));
                     return response;
                 })
                 .toList();

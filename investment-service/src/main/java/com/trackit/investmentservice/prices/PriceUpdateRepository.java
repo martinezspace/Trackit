@@ -10,8 +10,11 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 //Plain SQL instead of JPA: thousands of rows at once, and "add or correct" in one statement
 @Repository
@@ -66,6 +69,19 @@ public class PriceUpdateRepository {
                     statement.setString(5, provider);
                 });
         return Arrays.stream(counts).flatMapToInt(Arrays::stream).sum();
+    }
+
+    //What the provider calls these instruments. Those it doesn't know are missing.
+    public Map<UUID, String> findSymbols(Collection<UUID> instrumentIds) {
+        if (instrumentIds.isEmpty()) return Map.of();
+        return jdbcClient.sql("""
+                        SELECT l.instrument_id, s.symbol FROM provider_symbols s
+                        JOIN listings l ON l.id = s.listing_id AND l.is_primary
+                        WHERE s.symbol IS NOT NULL AND l.instrument_id IN (:ids)
+                        """)
+                .param("ids", instrumentIds)
+                .query((row, i) -> Map.entry(row.getObject(1, UUID.class), row.getString(2)))
+                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public void saveSymbol(UUID listingId, String provider, String symbol, String symbolCurrency, Instant checkedAt) {

@@ -20,7 +20,7 @@ public class UserInstrumentResponseDTO {
     @Schema(implementation = InstrumentType.class)
     private String type;
     @Nullable private String country;         //Null when unknown
-    private boolean hasLogo;        //From /api/instruments/{id}/logo
+    @Nullable private String logoUrl;         //For the browser. Can still be a 404 when there is no logo.
     private boolean confirmed;      //False while type and country are only a guess
 
     //Same ticker at another broker. Only a question for the user, because different companies share tickers.
