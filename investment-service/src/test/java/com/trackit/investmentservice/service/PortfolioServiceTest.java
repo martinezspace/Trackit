@@ -107,10 +107,9 @@ class PortfolioServiceTest {
         assertThat(result.getFrom()).isEqualTo("2026-01-01");
         assertThat(result.getTo()).isEqualTo("2026-01-10");
         assertThat(result.getPerformance()).extracting(PerformanceResponseDTO::getValue,
-                        PerformanceResponseDTO::getChange, PerformanceResponseDTO::getChangePct,
                         PerformanceResponseDTO::getPutIn, PerformanceResponseDTO::getEarned,
                         PerformanceResponseDTO::getReturnPct)
-                .containsExactly("1060.00", "1060.00", null, "1000.00", "60.00", "6.00");
+                .containsExactly("1060.00", "1000.00", "60.00", "6.00");
         assertThat(result.getDays()).hasSize(9);
         assertThat(result.getDays().getFirst().getDate()).isEqualTo("2026-01-02");
         assertThat(result.getDays().getFirst().getWithoutEarnings()).isEqualTo("1000.00");
@@ -129,7 +128,6 @@ class PortfolioServiceTest {
         PortfolioResponseDTO result = portfolio(day(5), day(9));
 
         assertThat(result.getPerformance().getValue()).isEqualTo("1470.00");
-        assertThat(result.getPerformance().getChange()).isEqualTo("170.00");
         assertThat(result.getPerformance().getPutIn()).isEqualTo("100.00");
         assertThat(result.getPerformance().getEarned()).isEqualTo("70.00");
         assertThat(result.getDays()).extracting(PortfolioDayResponseDTO::getWithoutEarnings)

@@ -165,6 +165,22 @@ class InstrumentPositionServiceTest {
     }
 
     @Test
+    void getPosition_showsPricesFromBeforeThePurchase() {
+        price(share, 2, "40");
+        trade(xtb, share, BUY, 8, "10", "50", "500");
+        price(share, 9, "60");
+
+        for (InstrumentPositionResponseDTO result : List.of(position(null, null), position(day(2), null))) {
+            assertThat(result.getDays().getFirst()).extracting(InstrumentDayResponseDTO::getDate,
+                    InstrumentDayResponseDTO::getPrice, InstrumentDayResponseDTO::getAveragePrice)
+                    .containsExactly("2026-01-02", "40", null);
+            //The price rose by half, but the user was there for less of it
+            assertThat(result.getPriceChangePct()).isEqualTo("50.00");
+            assertThat(result.getPerformance().getReturnPct()).isEqualTo("20.00");
+        }
+    }
+
+    @Test
     void getPosition_usesThePeriodOnlyForPrices() {
         trade(xtb, share, BUY, 2, "10", "50", "500");
         price(share, 4, "60");

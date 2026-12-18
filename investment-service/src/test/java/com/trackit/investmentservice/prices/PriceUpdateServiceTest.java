@@ -91,13 +91,19 @@ class PriceUpdateServiceTest {
     }
 
     @Test
-    void getDue_putsHeldOnesFirst_andAsksSinceBeforeTheFirstTrade() {
+    void getDue_putsHeldOnesFirst_andAsksForAWholeYear() {
         Instrument sold = instrument("Sold", "SLD.US");
         trade(sold, BUY, 2, "1");
         trade(sold, SELL, 3, "1");
 
         assertThat(due(NOW)).extracting(PriceRequestDTO::getTicker, PriceRequestDTO::getFrom)
-                .containsExactly(tuple("HLD.US", "2025-12-06"), tuple("SLD.US", "2025-12-03"));
+                .containsExactly(tuple("HLD.US", "2024-12-31"), tuple("SLD.US", "2024-12-31"));
+    }
+
+    @Test
+    void getDue_asksSinceBeforeTheFirstTrade_whenThatIsOlder() {
+        assertThat(due(NOW.plus(Duration.ofDays(500)))).extracting(PriceRequestDTO::getFrom)
+                .containsExactly("2025-12-26");
     }
 
     @Test

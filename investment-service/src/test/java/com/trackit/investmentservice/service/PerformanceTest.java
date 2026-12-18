@@ -18,8 +18,6 @@ class PerformanceTest {
     void between_separatesDepositsFromEarnings() {
         Performance result = between("1000", "1650", List.of(flow(START.plusDays(1), "500")), "0");
 
-        assertThat(result.change()).isEqualByComparingTo("650");
-        assertThat(result.changePct()).isEqualByComparingTo("65");
         assertThat(result.putIn()).isEqualByComparingTo("500");
         assertThat(result.earned()).isEqualByComparingTo("150");
         //150 on 1500
@@ -41,17 +39,15 @@ class PerformanceTest {
     void between_addsIncomeToEarnings() {
         Performance result = between("1000", "980", List.of(), "50");
 
-        assertThat(result.change()).isEqualByComparingTo("-20");
         assertThat(result.earned()).isEqualByComparingTo("30");
         assertThat(result.returnPct()).isEqualByComparingTo("3");
     }
 
     @Test
-    void between_hasNoChangePercentage_whenThereWasNothingBefore() {
+    void between_comparesWithWhatWasPaid_whenThereWasNothingBefore() {
         Performance boughtToday = between("0", "990", List.of(flow(END, "1000")), "0");
 
         assertThat(boughtToday.earned()).isEqualByComparingTo("-10");
-        assertThat(boughtToday.changePct()).isNull();
         assertThat(boughtToday.returnPct()).isEqualByComparingTo("-1");
     }
 

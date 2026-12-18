@@ -1,6 +1,5 @@
 package com.trackit.investmentservice.service;
 
-import com.trackit.investmentservice.prices.InstrumentLogoRepository;
 import com.trackit.investmentservice.dto.HoldingResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentConfirmDTO;
 import com.trackit.investmentservice.dto.UserInstrumentResponseDTO;
@@ -16,6 +15,7 @@ import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.StockSplit;
 import com.trackit.investmentservice.model.TransactionType;
+import com.trackit.investmentservice.prices.PriceUpdateRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
@@ -41,7 +41,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest
 @Import({UserInstrumentService.class, UserInstrumentMapper.class, HoldingService.class, HoldingMapper.class,
-        InstrumentLogoRepository.class})
+        PriceUpdateRepository.class})
 class UserInstrumentServiceTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 1, 5);
@@ -58,6 +58,8 @@ class UserInstrumentServiceTest {
     private InvestmentTransactionRepository transactionRepository;
     @Autowired
     private StockSplitRepository stockSplitRepository;
+    @Autowired
+    private PriceUpdateRepository priceUpdateRepository;
     @Autowired
     private EntityManager entityManager;
 
@@ -93,6 +95,16 @@ class UserInstrumentServiceTest {
                 .containsExactly("S&P 500 ETF", "iShares Core");
         assertThat(service.getAll(otherUserId)).extracting(UserInstrumentResponseDTO::getName)
                 .containsExactly("S&P 500 ETF");
+    }
+
+    @Test
+    void getAll_findsLogosByIsinOrByThePriceProvidersSymbol() {
+        assertThat(find(userId, atT212).getLogoUrl()).contains("/isin/IE00B5BMR087?");
+        assertThat(find(userId, atXtb).getLogoUrl()).isNull();
+
+        priceUpdateRepository.saveSymbol(atXtb.getPrimaryListing().getId(), "EODHD", "SXR8.XETRA", "EUR", Instant.now());
+
+        assertThat(find(userId, atXtb).getLogoUrl()).contains("/symbol/SXR8.DE?");
     }
 
     @Test
