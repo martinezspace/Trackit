@@ -71,8 +71,10 @@ class PerformanceTest {
         assertThat(result.earned()).isEqualByComparingTo("150");
         //+10% and then +5%
         assertThat(result.returnPct()).isEqualByComparingTo("15.5");
-        //Money put in counts from the end of the day before, as in the time-weighted return
-        assertThat(result.investedFrom()).isEqualTo(START.plusDays(4));
+        //Only the 16 days with money in count: 5 to 9 and 20 to 30. Close to the time-weighted one, because the
+        //10 days with nothing in don't count as days on which the money earned nothing.
+        assertThat(result.investedDays()).isEqualTo(16);
+        assertThat(result.moneyWeightedPct()).isEqualByComparingTo("16.08");
     }
 
     @Test
@@ -88,6 +90,8 @@ class PerformanceTest {
         assertThat(result.returnPct()).isEqualByComparingTo("13.3");
         //-2%, then +10%
         assertThat(result.priceReturnPct()).isEqualByComparingTo("7.8");
+        //Nothing else was put in, so the money-weighted one is the same without the dividend
+        assertThat(result.priceMoneyWeightedPct()).isEqualByComparingTo("7.8");
     }
 
     @Test
@@ -98,6 +102,8 @@ class PerformanceTest {
 
         assertThat(result.returnPct()).isEqualByComparingTo("5");
         assertThat(result.priceReturnPct()).isEqualByComparingTo("0");
+        assertThat(result.moneyWeightedPct()).isEqualByComparingTo("5");
+        assertThat(result.priceMoneyWeightedPct()).isEqualByComparingTo("0");
     }
 
     @Test
