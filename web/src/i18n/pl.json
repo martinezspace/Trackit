@@ -105,7 +105,8 @@
     "hint": {
       "TRADING212_STANDARD": "Eksport CSV z Trading 212. Jeden plik obejmuje najwyżej 12 miesięcy, więc starsze lata importuj po kolei.",
       "XTB_STANDARD": "Eksport historii konta z XTB w pliku Excel.",
-      "NATIONALE_NEDERLANDEN_PPK": "Eksport historii PPK w pliku Excel."
+      "NATIONALE_NEDERLANDEN_PPK": "Eksport historii PPK w pliku Excel.",
+      "MBANK_STANDARD": "Historia transakcji i historia finansowa z eMaklera, obie w CSV. Zaimportuj obie: pierwsza ma transakcje, druga wpłaty."
     },
     "drop": "Upuść plik tutaj",
     "or": "lub",

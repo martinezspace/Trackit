@@ -17,6 +17,7 @@ export type Broker = {
 export const brokers: Broker[] = [
   { name: 'Trading 212', letters: 'T', colour: 'bg-trading212', format: 'TRADING212_STANDARD', files: '.csv', types: ['BROKERAGE'] },
   { name: 'XTB', letters: 'X', colour: 'bg-xtb', format: 'XTB_STANDARD', files: '.xlsx,.xls', types: ['BROKERAGE', 'IKE', 'IKZE'] },
+  { name: 'mBank', letters: 'm', colour: 'bg-mbank', format: 'MBANK_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
   {
     name: 'Nationale-Nederlanden',
     letters: 'NN',

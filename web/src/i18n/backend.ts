@@ -33,6 +33,18 @@ const polish: Record<string, string> = {
   "This doesn't look like a Trading 212 export: it has no {} and {} columns":
     'To nie wygląda na eksport z Trading 212: brakuje kolumn {} i {}',
   "Files from this broker aren't supported yet": 'Pliki od tego brokera nie są jeszcze obsługiwane',
+  "Money set aside for an order isn't a transaction": 'Środki zablokowane pod zlecenie to nie transakcja',
+  "This kind of operation isn't supported yet": 'Ten rodzaj operacji nie jest jeszcze obsługiwany',
+  'The row has too few columns': 'Wiersz ma za mało kolumn',
+  'The trade has no name': 'Transakcja nie ma nazwy papieru',
+  'The trade is neither a buy nor a sale': 'Transakcja nie jest ani kupnem, ani sprzedażą',
+  'The commission is in another currency than the value': 'Prowizja jest w innej walucie niż wartość',
+  "The time isn't a date": 'Czas transakcji nie jest datą',
+  "This row couldn't be read": 'Nie udało się odczytać tego wiersza',
+  'This is the order history, which has no prices for market orders. Import the transaction history and the financial history instead':
+    'To historia zleceń, w której zlecenia PKC nie mają ceny. Zaimportuj zamiast niej historię transakcji i historię finansową',
+  "This doesn't look like a transaction or financial history from eMakler":
+    'To nie wygląda na historię transakcji ani historię finansową z eMaklera',
   'File is empty': 'Plik jest pusty',
   'Something went wrong on our side': 'Coś poszło nie tak po naszej stronie',
   "The import was interrupted. Import the file again, rows that were already saved won't be doubled.":

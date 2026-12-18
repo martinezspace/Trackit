@@ -103,7 +103,8 @@
     "hint": {
       "TRADING212_STANDARD": "The CSV export from Trading 212. One file covers at most 12 months, so import older years one after another.",
       "XTB_STANDARD": "The Excel export of your account history from XTB.",
-      "NATIONALE_NEDERLANDEN_PPK": "The Excel export of your PPK history."
+      "NATIONALE_NEDERLANDEN_PPK": "The Excel export of your PPK history.",
+      "MBANK_STANDARD": "eMakler's transaction history and its financial history, both as CSV. Import both: the first has the trades, the second the money paid in."
     },
     "drop": "Drop the file here",
     "or": "or",
