@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { logoAddress, useInstruments } from '@/api/instruments'
+import { useInstruments } from '@/api/instruments'
 
 type Props = { id: string; name: string; colour?: string; size?: 'small' | 'normal' | 'large' }
 
@@ -9,21 +9,31 @@ const sizes = {
   large: 'size-13.5 rounded-xl border-2 text-2xl',
 }
 
-/** The company's logo, or its first letter when there is none. The colour is the one it has in the circle chart. */
+/**
+ * The company's logo, or its first letter when there is none. The colour is the one it has in the circle chart.
+ * A page with logos has to end with a LogoCredit.
+ */
 export const InstrumentTile = ({ id, name, colour, size = 'normal' }: Props) => {
   const instruments = useInstruments()
-  const [broken, setBroken] = useState(false)
-  const hasLogo = !broken && instruments.data?.some((each) => each.id === id && each.hasLogo)
+  const [missing, setMissing] = useState<string>()
+  const logoUrl = instruments.data?.find((each) => each.id === id)?.logoUrl ?? undefined
+  const hasLogo = logoUrl !== undefined && logoUrl !== missing
 
   return (
     <span
-      // Logos are made for a white background, and some can't be seen on a dark one
-      className={`grid shrink-0 place-items-center overflow-hidden border-transparent font-semibold ${sizes[size]} ${hasLogo ? 'bg-white' : 'bg-secondary text-secondary-foreground'}`}
+      className={`grid shrink-0 place-items-center overflow-hidden border-transparent font-semibold ${sizes[size]} ${hasLogo ? '' : 'bg-secondary text-secondary-foreground'}`}
       style={{ borderColor: colour }}
       aria-hidden
     >
       {hasLogo ? (
-        <img className="size-full object-contain" src={logoAddress(id)} alt="" onError={() => setBroken(true)} />
+        <img
+          className={`size-full object-cover ${size === 'large' ? 'rounded-[10px]' : 'rounded-[5px]'}`}
+          src={logoUrl}
+          alt=""
+          // Elbstream doesn't need to know which page it's on
+          referrerPolicy="no-referrer"
+          onError={() => setMissing(logoUrl)}
+        />
       ) : (
         name.charAt(0).toUpperCase()
       )}

@@ -5,6 +5,7 @@ import { Link, Outlet, useNavigate } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { usePortfolio, type Performance, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
@@ -86,24 +87,21 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   )
 }
 
-/** The main number, and how much it changed. */
+/** The main number, and what was earned. Money the user added or took out isn't part of that. */
 const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
   const format = useFormat()
   const periodName = usePeriodName(portfolio.days)
-  const { value, change, changePct } = portfolio.performance
+  const { value, earned, returnPct } = portfolio.performance
 
   return (
     <>
       <p className="text-5xl leading-tight font-light tracking-tighter desktop:text-[4.25rem]">{format.money(value)}</p>
       <p className="text-lg">
-        {/* Compared with nothing, the whole value would be a change */}
-        {changePct !== null && (
-          <>
-            <span className={`text-xl font-semibold ${toneOf(changePct)}`}>{format.percentChange(changePct)}</span>{' '}
-            {format.change(change)}{' '}
-          </>
-        )}
-        <span className="text-base text-foreground/75">{periodName}</span>
+        {/* An empty account has nothing to compare with */}
+        {returnPct !== null && (
+          <span className={`text-xl font-semibold ${toneOf(returnPct)}`}>{format.percentChange(returnPct)}</span>
+        )}{' '}
+        {format.change(earned)} <span className="text-base text-foreground/75">{periodName}</span>
       </p>
     </>
   )
@@ -184,29 +182,26 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
             {only && <Link to={`/investments/accounts/${only.accountId}`}>{t('investments.pastImports')}</Link>}
           </div>
         </section>
+        <LogoCredit />
       </div>
     </>
   )
 }
 
+/** The user's own money, apart from what it earned. */
 const Summary = ({ performance }: { performance: Performance }) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const { returnPct, earned, putIn, dividends } = performance
+  const { putIn, dividends } = performance
   return (
-    <dl className="flex justify-between gap-4 px-4 pt-3.5 desktop:justify-start desktop:gap-11 desktop:px-9 [&_dt]:text-sm [&_dt]:text-foreground/75">
-      <div>
-        <dt>{t('investments.return')}</dt>
-        <dd className={`text-xl font-semibold ${toneOf(returnPct)}`}>{format.percentChange(returnPct)}</dd>
-        <dd className="text-sm text-foreground/75">{format.change(earned)}</dd>
-      </div>
+    <dl className="flex gap-11 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
       <div>
         <dt>{t('investments.putIn')}</dt>
-        <dd className="text-xl font-semibold">{format.change(putIn)}</dd>
+        <dd>{format.change(putIn)}</dd>
       </div>
       <div>
         <dt>{t('investments.dividends')}</dt>
-        <dd className="text-xl font-semibold">{format.money(dividends)}</dd>
+        <dd>{format.money(dividends)}</dd>
       </div>
     </dl>
   )

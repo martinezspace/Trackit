@@ -308,7 +308,8 @@
     "left_other": "Pozostało {{count}}",
     "allChecked": "To już wszystkie. Odpowiedź możesz zmienić później na stronie instrumentu.",
     "close": "Zamknij",
-    "notHeldHere": "już sprzedane na tych kontach"
+    "notHeldHere": "już sprzedane na tych kontach",
+    "sinceFirstPurchase": "Od {{date}}"
   },
   "transactions": {
     "title": "Transakcje",
@@ -316,5 +317,6 @@
     "find": "Znajdź akcje lub fundusz",
     "none": "W tym okresie nic się nie działo. Wybierz dłuższy.",
     "noneFound": "Nic nie pasuje. Wybierz dłuższy okres albo inną nazwę."
-  }
+  },
+  "logoCredit": "Logotypy: Elbstream"
 }

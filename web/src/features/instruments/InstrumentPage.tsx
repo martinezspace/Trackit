@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { useInstrumentPosition, type InstrumentPosition } from '@/api/instruments'
 import { ButtonLink } from '@/components/ButtonLink'
 import { InstrumentTile } from '@/components/InstrumentTile'
+import { LogoCredit } from '@/components/LogoCredit'
 import { NoticeList, type Notice } from '@/components/NoticeList'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
@@ -17,7 +18,7 @@ import { usePeriodName } from '@/lib/usePeriodName'
 import { PositionPanel } from './PositionPanel'
 import { TransactionHistory } from './TransactionHistory'
 import type { InstrumentContext } from './TransactionPanel'
-import { filterTransactions, type Filter } from '@/lib/transactions'
+import { filterTransactions, kindOf, type Filter } from '@/lib/transactions'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const PriceChart = lazy(() => import('./PriceChart').then(({ PriceChart }) => ({ default: PriceChart })))
@@ -110,6 +111,7 @@ const Message = ({ back, title, tile, children }: MessageProps) => (
       {tile}
       <h1 className="text-2xl font-medium tracking-tight desktop:text-3xl">{title}</h1>
       {children}
+      <LogoCredit />
     </div>
   </div>
 )
@@ -133,6 +135,12 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
   const { name, ticker, type, price, priceCurrency, priceChangePct, days, transactions, heldByAccountIds } = position
   const holders = heldByAccountIds.filter((id) => chosen.includes(id)).map(accountName)
   const linkToTransaction = (id: string) => linkToWindow(`transactions/${id}`)
+  // The chart can start long before the user bought it, and their return can't
+  const firstPurchase = transactions.findLast((each) => kindOf(each) === 'BUY')?.date
+  const positionPeriod =
+    firstPurchase !== undefined && days[0] !== undefined && firstPurchase > days[0].date
+      ? t('instruments.sinceFirstPurchase', { date: format.date(firstPurchase) })
+      : periodName
 
   return (
     <>
@@ -202,7 +210,7 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
       <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-4.5 desktop:px-9 desktop:py-6.5">
         <Notices position={position} linkToEdit={linkToWindow('edit')} />
         <div className="grid grid-cols-1 items-start gap-3.5 desktop:grid-cols-[minmax(0,400px)_minmax(0,1fr)] desktop:gap-4.5">
-          <PositionPanel {...position} periodName={periodName} />
+          <PositionPanel {...position} periodName={positionPeriod} />
           <TransactionHistory
             transactions={transactions}
             accountName={accountName}
@@ -213,6 +221,7 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
             linkTo={({ id }) => linkToTransaction(id)}
           />
         </div>
+        <LogoCredit />
       </div>
     </>
   )

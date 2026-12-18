@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { useTransactions, type AccountTransaction } from '@/api/transactions'
 import { InstrumentTile } from '@/components/InstrumentTile'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
@@ -33,6 +34,7 @@ export const TransactionsPage = () => {
       actions={<PeriodPicker />}
     >
       <QueryState query={accounts}>{(loaded) => <Transactions accounts={loaded} />}</QueryState>
+      <LogoCredit />
     </Page>
   )
 }

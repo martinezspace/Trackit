@@ -290,7 +290,8 @@
     "left_other": "{{count}} left",
     "allChecked": "That's all of them. You can change an answer later on the instrument's page.",
     "close": "Close",
-    "notHeldHere": "not held at these accounts any more"
+    "notHeldHere": "not held at these accounts any more",
+    "sinceFirstPurchase": "Since {{date}}"
   },
   "transactions": {
     "title": "Transactions",
@@ -298,5 +299,6 @@
     "find": "Find a share or fund",
     "none": "Nothing happened in this period. Try a longer one.",
     "noneFound": "Nothing matches. Try a longer period or another name."
-  }
+  },
+  "logoCredit": "Logos by Elbstream"
 }

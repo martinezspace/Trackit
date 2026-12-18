@@ -10,7 +10,7 @@ type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrenc
 export const PositionPanel = ({ position, performance, priceCurrency, periodName }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const { quantity, value, cost, profit, profitPct, realisedProfit, dividends, totalProfit } = position
+  const { quantity, value, cost, profit, realisedProfit, dividends, totalProfit } = position
   const isHeld = Number(quantity) > 0
   const everSold = realisedProfit === null || Number(realisedProfit) !== 0
 
@@ -29,7 +29,7 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
           <>
             <Fact name={t('instruments.paid')}>{format.money(cost)}</Fact>
             <Fact name={t('instruments.profit')} className={toneOf(profit)}>
-              {format.change(profit)} ({format.percentChange(profitPct)})
+              {format.change(profit)}
             </Fact>
           </>
         )}
