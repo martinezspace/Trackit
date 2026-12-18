@@ -205,6 +205,21 @@ class PortfolioServiceTest {
     }
 
     @Test
+    void getPortfolio_saysWhatTheSharesStillHeldCost() {
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "500").setPrice(new BigDecimal("50"));
+        trade(xtb, share, BUY, 3, "10", "700").setPrice(new BigDecimal("70"));
+        trade(xtb, share, SELL, 5, "10", "800").setPrice(new BigDecimal("80"));
+        price(share, 9, "90");
+
+        PortfolioHoldingResponseDTO holding = portfolio(null, null).getAccounts().getFirst().getHoldings().getFirst();
+
+        //The cheaper ones were sold first
+        assertThat(holding.getAveragePrice()).isEqualTo("70");
+        assertThat(holding.getPrice()).isEqualTo("90");
+    }
+
+    @Test
     void getPortfolio_leavesValueUnknown_whenAPriceIsMissing() {
         money(xtb, DEPOSIT, 1, "1000");
         trade(xtb, share, BUY, 2, "10", "600");

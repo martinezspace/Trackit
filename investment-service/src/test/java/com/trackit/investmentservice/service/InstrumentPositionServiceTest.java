@@ -139,6 +139,28 @@ class InstrumentPositionServiceTest {
     }
 
     @Test
+    void getPosition_estimatesBelkaTax_onlyOnAccountsTaxedEachYear() {
+        InvestmentAccount ike = account("PLN");
+        ike.setAccountType(AccountType.IKE);
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+        trade(xtb, share, SELL, 5, "5", "80", "400");
+        //100 before the 15 taken abroad, which counts towards the 19
+        transaction(xtb, share, DIVIDEND, 6, "85").setTax(new BigDecimal("15"));
+        money(ike, DEPOSIT, 1, "1000");
+        trade(ike, share, BUY, 2, "10", "50", "500");
+        trade(ike, share, SELL, 5, "10", "80", "800");
+        price(share, 9, "90");
+
+        PositionResponseDTO result = position(null, null).getPosition();
+
+        //19% of the 150 from the sale, and 4 more on the dividend
+        assertThat(result.getTaxThisYear()).isEqualTo("32.50");
+        //19% of the 200 the 5 shares left have earned
+        assertThat(result.getTaxIfSold()).isEqualTo("38.00");
+    }
+
+    @Test
     void getPosition_earnedTheSameAsInThePortfolio() {
         money(xtb, DEPOSIT, 1, "2000");
         trade(xtb, share, BUY, 2, "10", "50", "505");
@@ -210,6 +232,8 @@ class InstrumentPositionServiceTest {
         assertThat(result.getPrice()).isEqualTo("75");
         assertThat(result.getPriceChangePct()).isEqualTo("25.00");
         assertThat(result.getPosition().getValue()).isEqualTo("900.00");
+        //What the user has is today's, whatever the period
+        assertThat(result.getPosition().getPrice()).isEqualTo("90");
         assertThat(result.getTransactions()).hasSize(1);
     }
 
