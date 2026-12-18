@@ -71,11 +71,35 @@ class InstrumentMatcherTest {
     void findOrCreate_matchesByAlias_onlyWithinTheSameBroker() {
         Instrument xtb = matcher.findOrCreate(row(TransactionType.BUY, null, "CDR.PL", "CD Projekt", "PLN"), XTB);
         Instrument renamed = matcher.findOrCreate(row(TransactionType.BUY, null, "CDR.PL", "CD PROJEKT SA", "PLN"), XTB);
-        Instrument otherBroker = matcher.findOrCreate(row(TransactionType.BUY, "US0000000001", "CDR.PL", "Cedar", "USD"), T212);
+        Instrument otherBroker = matcher.findOrCreate(row(TransactionType.BUY, null, "CDR", "CD Projekt", "PLN"), T212);
 
         assertThat(renamed).isSameAs(xtb);
         assertThat(xtb.isConfirmed()).isFalse();
         assertThat(otherBroker).isNotSameAs(xtb);
+    }
+
+    @Test
+    void findOrCreate_matchesATickerThatNamesItsMarket_acrossBrokers() {
+        Instrument xtb = matcher.findOrCreate(row(TransactionType.BUY, null, "UBER.US", "Uber", "USD"), XTB);
+        Instrument emakler = matcher.findOrCreate(
+                row(TransactionType.BUY, "US90353T1007", "UBER.US", "UBER", "USD"), BrokerFormat.MBANK_STANDARD);
+        //And the other way round
+        Instrument xtbAgain = matcher.findOrCreate(row(TransactionType.BUY, null, "NOW.US", "ServiceNow", "USD"), XTB);
+        Instrument first = matcher.findOrCreate(
+                row(TransactionType.BUY, "US81762P1021", "NOW.US", "SERVICENOW", "USD"), BrokerFormat.MBANK_STANDARD);
+
+        assertThat(emakler).isSameAs(xtb);
+        //Shared by every user, so one file doesn't give it an ISIN
+        assertThat(xtb.getIsin()).isNull();
+        assertThat(xtbAgain).isSameAs(first);
+    }
+
+    @Test
+    void findOrCreate_keepsSharesWithTheSameTickerApart_whenTheirIsinsDiffer() {
+        Instrument one = matcher.findOrCreate(row(TransactionType.BUY, "US0000000001", "ABC.US", "One", "USD"), T212);
+        Instrument other = matcher.findOrCreate(row(TransactionType.BUY, "US0000000002", "ABC.US", "Other", "USD"), T212);
+
+        assertThat(other).isNotSameAs(one);
     }
 
     @Test
