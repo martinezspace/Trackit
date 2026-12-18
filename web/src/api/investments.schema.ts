@@ -815,6 +815,7 @@ export interface components {
             priceDate: string | null;
             /** @enum {string|null} */
             priceSource: "MARKET" | "TRADE" | null;
+            averagePrice: string | null;
             trend: string[];
         };
         PortfolioResponseDTO: {
@@ -896,7 +897,10 @@ export interface components {
             dividends: string | null;
             realised: string | null;
             totalProfit: string | null;
+            taxThisYear: string | null;
+            taxIfSold: string | null;
             averagePrice: string | null;
+            price: string | null;
             sharePct: string | null;
             soldWithoutPurchase: string;
         };
