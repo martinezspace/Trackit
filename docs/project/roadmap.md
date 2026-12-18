@@ -91,8 +91,10 @@ Two tracks that run side by side.
 - [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
 - [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
 - [ ] Choose the currency amounts are shown in, in Settings. Returns differ by currency, so they would be worked out in it too
-- [x] Belka tax estimate for one instrument: this year's, and if sold today
-- [ ] Belka tax for the whole year over every instrument, as in PIT-38, with losses from earlier years, once the rules are confirmed (see decisions)
+- [x] Belka tax estimate for one instrument (this year's, and if sold today) and for the whole year over every instrument
+- [x] Money-weighted return, and both returns per year (XIRR and CAGR)
+- [ ] Losses from earlier years in the Belka estimate, entered by the user or worked out from older years
+- [ ] A PIT-38 summary per year, once the rules are confirmed (see decisions)
 - [ ] PPK unit prices from an outside source (see decisions)
 - [ ] Dashboard: net worth over time, allocation, per account or merged
 - [ ] Zooming into a chart by dragging across it

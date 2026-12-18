@@ -54,7 +54,8 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
 - All accounts: circle by account, and rows that expand to their instruments. A switch above the circle shows what all accounts hold together instead, with the same share on two accounts as one slice. One account: circle by instrument, with logo and ticker.
 - On a wide screen, instruments have columns for shares, average price and current price. On a phone the number of shares and the current price are under the name.
-- Returns are time-weighted, and leave dividends out unless the user counts them in Settings.
+- Returns are time-weighted, and leave dividends out unless the user counts them in Settings. Below the chart, the money-weighted return shows how the user's own money did, counting when it went in. For a year or more it's per year (XIRR), next to the time-weighted return per year (CAGR). Below the chart there's also tax withheld by the broker and an estimate of the Belka tax to pay for the year.
+- Names that need explaining have an "i" next to them. Pointing at it, or pressing it on a phone, shows what the name means.
 - The calendar for two dates has lists of months and years, so a long period is a few clicks. It opens on the period chosen before, with its days marked, and the first click starts a new one.
 - When something is missing (older files, a price) the page says what, and offers to import the older files or to leave that account out. Until market prices are connected, it says that the value is an estimate.
 - The table lists only what's held at the end of the period. Sold shares are under "All transactions", which follows the same period and accounts, and can be narrowed down by kind and name.
