@@ -212,7 +212,7 @@ public class InstrumentPositionService {
         BigDecimal cost = sum(lots.stream().filter(lot -> taxedIds.contains(lot.getAccount().getId())).toList(),
                 Lot::getRemainingCostPln);
 
-        response.setTaxThisYear(money(BelkaTax.thisYear(saleProfit, dividends, taxTaken)));
+        response.setTaxThisYear(money(BelkaTax.of(saleProfit, dividends, taxTaken)));
         response.setTaxIfSold(money(BelkaTax.ifSold(minus(value, cost))));
     }
 

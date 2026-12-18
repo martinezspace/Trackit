@@ -16,6 +16,8 @@ public class PortfolioResponseDTO {
     @Nullable private String from;
     private String to;
     private PerformanceResponseDTO performance;
+    //An estimate of Belka tax for the calendar year of to, on accounts taxed each year (BelkaTax)
+    @Nullable private String taxToPay;
     private List<PortfolioDayResponseDTO> days;
     private List<PortfolioAccountResponseDTO> accounts;
 }
