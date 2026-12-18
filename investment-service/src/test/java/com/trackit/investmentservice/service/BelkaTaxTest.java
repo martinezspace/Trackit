@@ -9,29 +9,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BelkaTaxTest {
 
     @Test
-    void thisYear_takesNineteenPercentOfSalesAndDividends() {
-        assertThat(BelkaTax.thisYear(amount("1000"), amount("100"), BigDecimal.ZERO)).isEqualTo(amount("209.00"));
+    void of_takesNineteenPercentOfSalesAndDividends() {
+        assertThat(BelkaTax.of(amount("1000"), amount("100"), BigDecimal.ZERO)).isEqualTo(amount("209.00"));
     }
 
     @Test
-    void thisYear_countsTaxTakenAbroad_whenItIsLessThanNineteenPercent() {
+    void of_countsTaxTakenAbroad_whenItIsLessThanNineteenPercent() {
         //15 of 100 was taken in America, so 4 is left
-        assertThat(BelkaTax.thisYear(BigDecimal.ZERO, amount("85"), amount("15"))).isEqualTo(amount("4.00"));
+        assertThat(BelkaTax.of(BigDecimal.ZERO, amount("85"), amount("15"))).isEqualTo(amount("4.00"));
     }
 
     @Test
-    void thisYear_addsNothing_whenMoreWasTakenAbroad() {
-        assertThat(BelkaTax.thisYear(BigDecimal.ZERO, amount("70"), amount("30"))).isEqualTo(amount("0.00"));
+    void of_addsNothing_whenMoreWasTakenAbroad() {
+        assertThat(BelkaTax.of(BigDecimal.ZERO, amount("70"), amount("30"))).isEqualTo(amount("0.00"));
     }
 
     @Test
-    void thisYear_isZero_whenSalesLostMoney() {
-        assertThat(BelkaTax.thisYear(amount("-500"), BigDecimal.ZERO, BigDecimal.ZERO)).isEqualTo(amount("0.00"));
+    void of_isZero_whenSalesLostMoney() {
+        assertThat(BelkaTax.of(amount("-500"), BigDecimal.ZERO, BigDecimal.ZERO)).isEqualTo(amount("0.00"));
     }
 
     @Test
-    void thisYear_isUnknown_whenAnAmountIs() {
-        assertThat(BelkaTax.thisYear(null, BigDecimal.ZERO, BigDecimal.ZERO)).isNull();
+    void of_isUnknown_whenAnAmountIs() {
+        assertThat(BelkaTax.of(null, BigDecimal.ZERO, BigDecimal.ZERO)).isNull();
     }
 
     @Test

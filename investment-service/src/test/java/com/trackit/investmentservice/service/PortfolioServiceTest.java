@@ -110,6 +110,8 @@ class PortfolioServiceTest {
                         PerformanceResponseDTO::getPutIn, PerformanceResponseDTO::getEarned,
                         PerformanceResponseDTO::getReturnPct)
                 .containsExactly("1060.00", "1000.00", "60.00", "6.00");
+        //All the money went in on the first day, so when it went in doesn't matter
+        assertThat(result.getPerformance().getMoneyWeightedPct()).isEqualTo("6.00");
         assertThat(result.getDays()).hasSize(9);
         assertThat(result.getDays().getFirst().getDate()).isEqualTo("2026-01-02");
         assertThat(result.getDays().getFirst().getWithoutEarnings()).isEqualTo("1000.00");
@@ -299,6 +301,27 @@ class PortfolioServiceTest {
         payout(xtb, share, TAX, 8, "5");
 
         assertThat(portfolio(null, null).getPerformance().getTaxes()).isEqualTo("9.00");
+    }
+
+    @Test
+    void getPortfolio_estimatesBelkaTaxForTheYear_overEveryInstrument() {
+        Instrument other = instrument("Other", "OTH");
+        InvestmentAccount ike = account("PLN");
+        ike.setAccountType(AccountType.IKE);
+        money(xtb, DEPOSIT, 1, "5000");
+        trade(xtb, share, BUY, 2, "10", "1000");
+        trade(xtb, share, SELL, 5, "5", "700");
+        trade(xtb, other, BUY, 3, "5", "500");
+        trade(xtb, other, SELL, 6, "5", "450");
+        //100 before the 15 taken abroad
+        payout(xtb, share, DIVIDEND, 7, "85").setTax(new BigDecimal("15"));
+        money(ike, DEPOSIT, 1, "1000");
+        trade(ike, share, BUY, 2, "10", "1000");
+        trade(ike, share, SELL, 5, "10", "1500");
+        price(share, 9, "120");
+
+        //19% of 200 earned on one sale less 50 lost on the other, and 4 more on the dividend. The IKE doesn't count.
+        assertThat(portfolio(null, null).getTaxToPay()).isEqualTo("32.50");
     }
 
     @Test

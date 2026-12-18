@@ -43,6 +43,25 @@ class PerformanceTest {
     }
 
     @Test
+    void between_countsWhenMoneyWentIn_onlyInTheMoneyWeightedReturn() {
+        Values small = new Values("1000").on(3, "1100").on(6, "990");
+        Values big = new Values("1000").on(3, "1100").on(4, "11100").on(6, "9990");
+
+        //Without money put in, both are the same
+        assertThat(between(small, List.of(), List.of(), List.of()).moneyWeightedPct()).isEqualByComparingTo("-1");
+        //Most of the money was in for the fall
+        assertThat(between(big, List.of(flow(4, "10000")), List.of(), List.of()).moneyWeightedPct())
+                .isEqualByComparingTo("-12.41");
+    }
+
+    @Test
+    void between_hasNoMoneyWeightedReturn_whenNothingWasEverIn() {
+        Values values = new Values("0");
+
+        assertThat(between(values, List.of(), List.of(), List.of()).moneyWeightedPct()).isNull();
+    }
+
+    @Test
     void between_countsReinvestedMoneyOnce() {
         //1000 was put in, sold for 1100 and taken out, and the same 1000 was put in again and ended at 1050
         Values values = new Values("0").on(5, "1000").on(8, "1100").on(9, "0").on(20, "1000").on(30, "1050");
@@ -52,6 +71,8 @@ class PerformanceTest {
         assertThat(result.earned()).isEqualByComparingTo("150");
         //+10% and then +5%
         assertThat(result.returnPct()).isEqualByComparingTo("15.5");
+        //Money put in counts from the end of the day before, as in the time-weighted return
+        assertThat(result.investedFrom()).isEqualTo(START.plusDays(4));
     }
 
     @Test
