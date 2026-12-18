@@ -108,12 +108,12 @@ A PPK file also gives the account's value after each payment. With two funds, th
 
 - **What is due**: instruments somebody holds every day, and sold ones every week. Held ones come first, because the free plan may run out halfway. The rest is due again in the next run.
 - **What isn't**: anything without a ticker and an ISIN, such as PPK funds.
-- Every request covers the whole time since 30 days before the first trade, so gaps and corrections by the provider sort themselves out. The free plan only gives the last year of it. Before that, your own trade prices count.
+- Every request covers at least the last year, or since 10 days before the first trade when that's earlier, so a chart of something bought yesterday still shows a year, and gaps and corrections by the provider sort themselves out. The free plan only gives the last year of it. Before that, your own trade prices count.
 - `provider_symbols` remembers what the provider calls each instrument. XTB's tickers are translated (`.DE` is `.XETRA`), everything else is searched by ISIN in the currency it trades in. What isn't found is tried again every week.
 - Prices are stored as they were on their day. Splits come separately and are saved in the same step, which recalculates every account with that share.
 - A price from elsewhere, such as one typed in, is never overwritten. One in another currency than the instrument trades in is refused.
 
-**Logos** come from the same provider. After the prices, the worker asks `GET /api/price-updates/logos` which instruments need one and sends each PNG to `PUT /api/price-updates/logos/{id}`, or nothing when there is none. They are kept in `instrument_logos` and asked for again after 30 days. The web app gets them from `GET /api/instruments/{id}/logo`, so the provider never sees who looks at what. EODHD doesn't count them as calls, and has them for 17 of the 22 instruments. Most ETFs have none.
+**Logos** come from [Elbstream](https://elbstream.com/logos), by ISIN or else by the provider's symbol (`LogoAddress`), and `GET /api/user-instruments` gives each instrument's `logoUrl`. The browser loads them from there: the free plan doesn't allow storing them, and needs a visible link to Elbstream on every page with a logo. It had all 22 instruments from real files, ETFs included.
 
 To change the provider, write another `MarketDataProvider` in `price-worker` and choose it in `PriceUpdater.fromEnvironment`. Earlier prices stay.
 
@@ -155,7 +155,7 @@ Checked with real files in December 2026: for all four accounts, the flows and t
 `GET /api/portfolio?accountIds=&from=&to=` is everything the Investments page shows: the value on each day, and the value, change and earnings of each account and instrument over a period. All amounts are in PLN. It's worked out on request from the same daily values as the history.
 
 - No `accountIds` means all open accounts. `from` is the day the period is compared with, so its value is the one at the end of that day. Without it, the period starts before the first transaction.
-- **Earned** is how much the value changed, minus the money put in, plus income. Dividends are after tax and already in it.
+- **Earned** is how much the value changed, minus the money put in, plus income. Dividends are after tax and already in it. Selling something only moves money into cash, and buying something with cash moves it back, so neither is earned or put in.
 - **Return** is what was earned, divided by the most of the user's own money that was in it at once during the period. For shares that were only bought, that's exactly what was paid. Money that was taken out and put in again counts once.
 - An account's return includes its cash, an instrument's doesn't.
 - Only what's held at the end of the period is listed. Sold instruments are in the list of transactions.
@@ -185,7 +185,7 @@ This service keeps the NBP rates for everyone. Analytics copies them through `GE
 
 `GET /api/portfolio/instruments/{id}?accountIds=&from=&to=` is everything the page of one instrument shows. It's a 404 when the user never traded it.
 
-- **The dates choose the prices and `performance`**, which is the same calculation as in the portfolio (`InstrumentPerformance`), so both pages always show the same return. The position and the transactions always cover everything until today. Without `from`, the prices start 30 days before the first trade.
+- **The dates choose the prices and `performance`**, which is the same calculation as in the portfolio (`InstrumentPerformance`), so both pages always show the same return. The position and the transactions always cover everything until today. Without `from`, it starts with the first known price, or the day before the first trade if that is earlier.
 - Prices are in what the instrument trades in, split-adjusted. A day whose price is in another currency is null, so the line doesn't jump.
 - `averagePrice` is what one held share cost, without fees, so it can be compared with the price. Only trades change it (`AveragePrice`). `cost` is the real amount paid in PLN, with fees.
 - `totalProfit` is the profit on what is held, the profit from sales, and dividends after tax. One unknown part makes it null, for example when shares without a known purchase were sold (`soldWithoutPurchase`).

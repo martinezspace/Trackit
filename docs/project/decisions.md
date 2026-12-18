@@ -106,6 +106,12 @@ Their closing prices differed by more than 0.5% on 141 of 4,098 days, and on alm
 
 **PPK funds aren't covered by these providers.** Until a source is found, use the latest unit price from the imported file and let the user enter one.
 
+### Logos: Elbstream
+
+Free for every stock, ETF and fund, by ISIN or ticker, with no key. In exchange, every page with a logo links to Elbstream, and the browser loads the images from them, so they see which logos a user looks at, but not who the user is. EODHD's own logos were older, cropped and missed most ETFs. *(proposed)*
+
+Its terms describe the free plan as for websites and small projects, and the API as for business customers, so a public launch needs a licence or another source.
+
 ### Instrument lookup: OpenFIGI
 
 **Proposed**: look up every new instrument before asking the user about it. It's free, and finds a share by ISIN or by ticker and exchange, which matters because XTB's files have no ISIN.
@@ -164,6 +170,7 @@ None of this blocks 1.0, which is invite-only. All of it blocks opening to every
 - [ ] Company registered, if the contracts need one
 - [ ] Enable Banking contract, or banking limited to file import
 - [ ] Price licence that allows public display
+- [ ] Logo licence, or another source (Elbstream's free plan is for small projects)
 - [ ] Legal check of GDPR documents and terms of service
 - [ ] Legal check that trade posts don't count as investment recommendations
 - [ ] AWS account on the paid plan. AWS says free plan accounts shouldn't process sensitive data, so this is needed as soon as real users' data is stored.

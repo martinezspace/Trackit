@@ -94,7 +94,7 @@ Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` asks `GET /api/price-updates` what needs prices, fetches them from EODHD and posts each answer back. `PriceUpdateService` saves prices and splits in one database transaction.
    - The provider is behind `MarketDataProvider`, so only `EodhdProvider` knows how EODHD works. XTB tickers that differ from the exchange's go into its `DIFFERENT_AT_XTB`.
-   - After the prices it also fetches missing logos, which `InstrumentLogoService` keeps. In the web app, `InstrumentTile` shows them.
+   - Logos come from Elbstream and are loaded by the browser, through `logoUrl` (`LogoAddress`). Their free plan requires that every page showing one has a `LogoCredit`, and that they aren't stored.
    - The free plan has 20 calls a day and the last year of prices. The API key is part of EODHD's addresses, so never log or throw one.
    - It only runs when started by hand. The schedule in `template.yaml` needs AWS.
 

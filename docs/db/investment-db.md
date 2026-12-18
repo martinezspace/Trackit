@@ -2,7 +2,7 @@
 
 Target schema for [investment-service](../architecture/investment-service.md).
 
-**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits, user instruments and logos. Other tables and columns arrive in their own migration, with the feature that uses them.
+**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits and user instruments. Other tables and columns arrive in their own migration, with the feature that uses them.
 
 Change the schema by adding a file with the next number, such as `V8__...sql`. Never edit a migration that has already run anywhere.
 
@@ -118,10 +118,6 @@ prices
 fx_rates
   currency, date, pln_rate
   key (currency, date)
-
-instrument_logos            PNG from the price provider
-  instrument_id, image?, checked_at
-  image            empty when the provider has none
 
 stock_splits                the same for everyone who holds the share
   instrument_id, split_date, shares_before, shares_after
