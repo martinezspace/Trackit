@@ -25,12 +25,7 @@ class PriceUpdaterTest {
              {"instrumentId":"3","ticker":"THREE.US","from":"2026-01-01","addedLater":true}]
             """;
 
-    private static final String DUE_LOGOS = """
-            [{"instrumentId":"1","symbol":"ONE.US"},{"instrumentId":"2","symbol":"TWO.US"}]
-            """;
-
     private final List<String> saved = new ArrayList<>();
-    private final List<String> logos = new ArrayList<>();
     private final List<String> log = new ArrayList<>();
     private HttpServer investmentService;
 
@@ -46,14 +41,6 @@ class PriceUpdaterTest {
             exchange.getResponseBody().write(body);
             exchange.close();
         });
-        investmentService.createContext("/api/price-updates/logos", exchange -> {
-            boolean put = exchange.getRequestMethod().equals("PUT");
-            if (put) logos.add(exchange.getRequestURI().getPath() + " " + exchange.getRequestBody().readAllBytes().length);
-            byte[] body = put ? new byte[0] : DUE_LOGOS.getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(put ? 204 : 200, put ? -1 : body.length);
-            exchange.getResponseBody().write(body);
-            exchange.close();
-        });
         investmentService.start();
     }
 
@@ -64,18 +51,10 @@ class PriceUpdaterTest {
 
     @Test
     void run_savesWhatTheProviderAnswered() throws Exception {
-        assertEquals("3 of 3 updated, 0 unknown, 0 failed, 1 logos found", updater("key", PriceUpdaterTest::answer).run());
+        assertEquals("3 of 3 updated, 0 unknown, 0 failed", updater("key", PriceUpdaterTest::answer).run());
 
         assertEquals(3, saved.size());
-        assertEquals(List.of(), log.stream().filter(line -> line.startsWith("Logos")).toList());
         assertTrue(saved.getFirst().contains("\"prices\":[{\"date\":\"2026-01-05\",\"close\":12.5}]"), saved.getFirst());
-    }
-
-    @Test
-    void run_savesLogos_alsoThatThereIsNone() throws Exception {
-        updater("key", PriceUpdaterTest::answer).run();
-
-        assertEquals(List.of("/api/price-updates/logos/1 2", "/api/price-updates/logos/2 0"), logos);
     }
 
     @Test
@@ -85,7 +64,7 @@ class PriceUpdaterTest {
             return answer(request);
         }).run();
 
-        assertEquals("2 of 3 updated, 0 unknown, 1 failed, 1 logos found", result);
+        assertEquals("2 of 3 updated, 0 unknown, 1 failed", result);
     }
 
     @Test
@@ -95,7 +74,7 @@ class PriceUpdaterTest {
             return answer(request);
         }).run();
 
-        assertEquals("1 of 3 updated, 0 unknown, 0 failed, 1 logos found", result);
+        assertEquals("1 of 3 updated, 0 unknown, 0 failed", result);
         assertEquals(1, saved.size());
     }
 
@@ -111,7 +90,6 @@ class PriceUpdaterTest {
     private PriceUpdater updater(String key, Answer answer) {
         MarketDataProvider provider = new MarketDataProvider() {
             public String name() { return "TEST"; }
-            public byte[] fetchLogo(String symbol) { return symbol.equals("ONE.US") ? new byte[]{1, 2} : null; }
             public PriceUpdate fetch(PriceRequest request) throws IOException, LimitReachedException { return answer.to(request); }
         };
         String address = "http://localhost:" + investmentService.getAddress().getPort();

@@ -53,21 +53,6 @@ public class PriceUpdater {
                 log.accept(name + ": " + e.getMessage());
             }
         }
-        return "%d of %d updated, %d unknown, %d failed".formatted(updated, due.size(), unknown, failed) + updateLogos();
-    }
-
-    /** After the prices, because those find out what the provider calls a new instrument. A missing logo is no failure. */
-    private String updateLogos() throws InterruptedException {
-        int found = 0;
-        try {
-            for (LogoRequest request : investments.getDueLogos(provider.name())) {
-                byte[] logo = provider.fetchLogo(request.symbol());
-                investments.saveLogo(request.instrumentId(), logo);
-                if (logo != null) found++;
-            }
-        } catch (IOException | RuntimeException e) {
-            log.accept("Logos: " + e.getMessage());
-        }
-        return found == 0 ? "" : ", %d logos found".formatted(found);
+        return "%d of %d updated, %d unknown, %d failed".formatted(updated, due.size(), unknown, failed);
     }
 }
