@@ -225,13 +225,21 @@
     "importing": "Trwa import pliku na konto {{account}}. Kwoty pojawią się po jego zakończeniu.",
     "importingShort": "trwa import",
     "leaveOut": "Pomiń to konto",
-    "taxes": "Pobrany podatek",
+    "taxes": "Podatek pobrany u źródła",
     "shares": "Liczba",
     "price": "Aktualna cena",
     "averagePrice": "Średnia cena",
     "split": "Co pokazuje koło",
     "byAccount": "Konta",
-    "byInstrument": "Walory"
+    "byInstrument": "Walory",
+    "taxesHint": "To, co broker potrącił z dywidend przed wypłatą, najczęściej 15% w USA. Jest już zapłacony i zalicza się na poczet podatku Belki, więc podatek do zapłaty jest o niego niższy.",
+    "taxToPay": "Podatek do zapłaty za {{year}}",
+    "taxToPayHint": "Szacunek 19% podatku Belki, który rozliczasz w PIT-38 za ten rok: od zysku ze wszystkich tegorocznych sprzedaży, który straty pomniejszają, i od dywidend, minus to, co już pobrano. Bez IKE, IKZE i PPK. Straty z poprzednich lat mogą go jeszcze obniżyć, a TrackIt ich nie zna.",
+    "moneyWeighted": "Ważona kapitałem",
+    "moneyWeightedHint": "Uwzględnia też, kiedy pieniądze trafiły do inwestycji. Stopa zwrotu na górze jest ważona czasem: pokazuje, jak radziły sobie inwestycje, tak jakby każdego dnia była w nich ta sama kwota, więc wpłata tuż przed wzrostem lub spadkiem jej nie zmienia. Ta pokazuje, jak poradziły sobie Twoje pieniądze: duża wpłata tuż przed wzrostem ją podnosi, a tuż przed spadkiem obniża. Dlatego konto może być na minusie według czasu, a mimo to zarobić, gdy większość wpłat przyszła po spadku. Dla roku lub dłużej jest podana na rok i nazywa się XIRR.",
+    "perYear": "Na rok (CAGR)",
+    "perYearHint": "Stopa zwrotu ważona czasem z góry, rozłożona równo na każdy rok, żeby można było porównać okresy różnej długości. Tylko dla roku lub dłużej, bo rozciąganie zysku z kilku miesięcy na rok niewiele mówi.",
+    "aYear": "{{pct}} rocznie"
   },
   "instruments": {
     "chart": "Cena: {{name}}",
@@ -342,9 +350,9 @@
     "notHeldHere": "już sprzedane na tych kontach",
     "sinceFirstPurchase": "Od {{date}}",
     "unrealised": "Niezrealizowany zysk",
-    "unrealisedHint": "Gdybyś dziś sprzedał to, co masz",
+    "unrealisedHint": "Ile zarobiłyby akcje, które wciąż są w portfelu, ponad to, co za nie zapłacono, gdyby sprzedać je dziś po aktualnej cenie. Podatek pojawia się dopiero przy sprzedaży.",
     "realised": "Zrealizowany zysk",
-    "realisedHint": "Sprzedaże i dywidendy, opodatkowane w roku, w którym nastąpiły",
+    "realisedHint": "Zysk z już sprzedanych akcji oraz dywidendy. Podatek Belki należy się od niego za rok, w którym powstał, więc jest częścią podatku do zapłaty.",
     "saleProfit": "Zysk na tej sprzedaży",
     "saleProfitUnknown": "Nieznany, bo zakup nie został zaimportowany",
     "merged_one": "{{count}} transakcja",
@@ -355,7 +363,7 @@
     "taxThisYear": "Podatek do zapłaty za {{year}}",
     "taxThisYearHint": "Szacunek 19% podatku Belki od tegorocznej sprzedaży i dywidend, pomniejszony o podatek pobrany za granicą. Bez IKE, IKZE i PPK. Straty na innych akcjach w tym roku go obniżają.",
     "taxIfSold": "Podatek przy sprzedaży dziś",
-    "taxIfSoldHint": "19% niezrealizowanego zysku, poza IKE, IKZE i PPK"
+    "taxIfSoldHint": "19% podatku Belki od niezrealizowanego zysku, gdyby dziś sprzedać wszystko. Bez IKE, IKZE i PPK. Nic nie jest należne przed sprzedażą."
   },
   "transactions": {
     "title": "Transakcje",
@@ -364,5 +372,6 @@
     "none": "W tym okresie nic się nie działo. Wybierz dłuższy.",
     "noneFound": "Nic nie pasuje. Wybierz dłuższy okres albo inną nazwę."
   },
-  "logoCredit": "Logotypy: Elbstream"
+  "logoCredit": "Logotypy: Elbstream",
+  "info": "Co oznacza: {{name}}"
 }

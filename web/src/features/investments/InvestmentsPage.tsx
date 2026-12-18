@@ -3,8 +3,9 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useNavigate } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
-import { usePortfolio, type Performance, type Portfolio } from '@/api/portfolio'
+import { usePortfolio, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
+import { InfoTip } from '@/components/InfoTip'
 import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
@@ -18,7 +19,7 @@ import { HoldingsTable } from './HoldingsTable'
 import { Notices } from './Notices'
 import { accountParts, combinedContents, holdingParts } from './parts'
 import { yearlyLimit } from '@/lib/accountTypes'
-import { useReturnOf } from '@/lib/returns'
+import { perYear, useReturnOf } from '@/lib/returns'
 import { accountRows, type AccountRow, type Sorting } from './rows'
 import { SplitCircle } from './SplitCircle'
 
@@ -150,7 +151,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
                 <ValueChart days={days} />
               </Suspense>
             )}
-            <Summary performance={performance} account={only} year={Number(portfolio.to.slice(0, 4))} />
+            <Summary portfolio={portfolio} account={only} />
           </div>
           <div className="grid place-items-center gap-2">
             {hasCircle && !only && (
@@ -207,19 +208,25 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   )
 }
 
-/** The user's own money, apart from what it earned, and what the broker paid out or took. */
+/** The user's own money apart from what it earned, what the broker paid out or took, tax, and other returns. */
 type SummaryProps = {
-  performance: Performance
+  portfolio: Portfolio
   /** When only one account is shown, its yearly limit is next to what was put in */
   account?: AccountRow
-  year: number
 }
 
-const Summary = ({ performance, account, year }: SummaryProps) => {
+const Summary = ({ portfolio, account }: SummaryProps) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const { putIn, dividends, taxes } = performance
+  const returnOf = useReturnOf()
+  const { performance, taxToPay, to } = portfolio
+  const { putIn, dividends, taxes, moneyWeightedPct, investedFrom } = performance
+  const year = Number(to.slice(0, 4))
   const limit = account && yearlyLimit(account.account.accountType, year)
+  // Over a year or more, both are per year
+  const xirr = perYear(moneyWeightedPct, investedFrom, to)
+  const cagr = perYear(returnOf(performance), investedFrom, to)
+  const moneyWeighted = xirr ?? moneyWeightedPct
   return (
     <dl className="flex flex-wrap gap-x-11 gap-y-2 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
       <div>
@@ -231,14 +238,38 @@ const Summary = ({ performance, account, year }: SummaryProps) => {
         <dt>{t('investments.dividends')}</dt>
         <dd>{format.money(dividends)}</dd>
       </div>
-      <div>
-        <dt>{t('investments.taxes')}</dt>
-        <dd>{format.money(taxes)}</dd>
-      </div>
+      <SummaryFact name={t('investments.taxes')} hint={t('investments.taxesHint')}>
+        {format.money(taxes)}
+      </SummaryFact>
+      <SummaryFact name={t('investments.taxToPay', { year })} hint={t('investments.taxToPayHint')}>
+        {format.money(taxToPay)}
+      </SummaryFact>
+      <SummaryFact name={t('investments.moneyWeighted')} hint={t('investments.moneyWeightedHint')}>
+        <span className={toneOf(moneyWeighted)}>
+          {xirr === null
+            ? format.percentChange(moneyWeighted)
+            : t('investments.aYear', { pct: format.percentChange(xirr) })}
+        </span>
+      </SummaryFact>
+      {cagr !== null && (
+        <SummaryFact name={t('investments.perYear')} hint={t('investments.perYearHint')}>
+          <span className={toneOf(cagr)}>{t('investments.aYear', { pct: format.percentChange(cagr) })}</span>
+        </SummaryFact>
+      )}
       {limit && account && <YearlyLimit paidIn={account.paidInThisYear} limit={limit.limit} year={year} />}
     </dl>
   )
 }
+
+const SummaryFact = ({ name, hint, children }: { name: string; hint: string; children: ReactNode }) => (
+  <div>
+    <dt>
+      <span>{name}</span>
+      <InfoTip name={name}>{hint}</InfoTip>
+    </dt>
+    <dd>{children}</dd>
+  </div>
+)
 
 type YearlyLimitProps = { paidIn: string | null; limit: number; year: number }
 

@@ -211,13 +211,21 @@
     "importing": "A file is being imported into {{account}}. Its amounts appear when that's done.",
     "importingShort": "importing",
     "leaveOut": "Leave it out",
-    "taxes": "Tax taken",
+    "taxes": "Tax withheld",
     "shares": "Shares",
     "price": "Current price",
     "averagePrice": "Average price",
     "split": "What the circle shows",
     "byAccount": "Accounts",
-    "byInstrument": "Holdings"
+    "byInstrument": "Holdings",
+    "taxesHint": "What the broker took off dividends before paying them, mostly 15% in the US. It's already paid, and it counts towards Belka tax, so the tax to pay is lower by it.",
+    "taxToPay": "Tax to pay for {{year}}",
+    "taxToPayHint": "An estimate of the 19% Belka tax you settle in PIT-38 for this year: on the profit from all of this year's sales, which losses lower, and on dividends, less what was already withheld. IKE, IKZE and PPK are left out. Losses from earlier years can lower it further, and TrackIt doesn't know them.",
+    "moneyWeighted": "Money-weighted",
+    "moneyWeightedHint": "Also counts when your money went in. The return at the top is time-weighted: it shows how your investments did, as if the same amount was in them every day, so a deposit just before a rise or a fall doesn't change it. This one shows how your own money did: putting a lot in just before a rise makes it higher, just before a fall lower. So an account can be down time-weighted and still have earned money, when most of it went in after a drop. Over a year or more it's per year, which is called XIRR.",
+    "perYear": "Per year (CAGR)",
+    "perYearHint": "The time-weighted return at the top, spread evenly over each year, so that periods of different lengths can be compared. Only for a year or more, because stretching a few months' gain to a year says little.",
+    "aYear": "{{pct}} a year"
   },
   "instruments": {
     "chart": "Price of {{name}}",
@@ -324,9 +332,9 @@
     "notHeldHere": "not held at these accounts any more",
     "sinceFirstPurchase": "Since {{date}}",
     "unrealised": "Unrealised profit",
-    "unrealisedHint": "If you sold what you hold today",
+    "unrealisedHint": "What the shares still held would earn over what was paid for them, if they were all sold today at the current price. It isn't taxed until they're sold.",
     "realised": "Realised profit",
-    "realisedHint": "Sales and dividends, taxed in the year they happen",
+    "realisedHint": "Profit from shares already sold, plus dividends. Belka tax is due on it for the year it happened, so it's part of the tax to pay.",
     "saleProfit": "Profit on this sale",
     "saleProfitUnknown": "Unknown, because the purchase isn't imported",
     "merged_one": "{{count}} transaction",
@@ -335,7 +343,7 @@
     "taxThisYear": "Tax to pay for {{year}}",
     "taxThisYearHint": "An estimate of the 19% Belka tax on this year's sales and dividends, less what was already taken abroad. IKE, IKZE and PPK are left out. Losses on other stocks this year lower it.",
     "taxIfSold": "Tax if sold today",
-    "taxIfSoldHint": "19% of the unrealised profit, outside IKE, IKZE and PPK"
+    "taxIfSoldHint": "19% Belka tax on the unrealised profit, if everything was sold today. IKE, IKZE and PPK are left out. Nothing is due until you sell."
   },
   "transactions": {
     "title": "Transactions",
@@ -344,5 +352,6 @@
     "none": "Nothing happened in this period. Try a longer one.",
     "noneFound": "Nothing matches. Try a longer period or another name."
   },
-  "logoCredit": "Logos by Elbstream"
+  "logoCredit": "Logos by Elbstream",
+  "info": "What {{name}} means"
 }
