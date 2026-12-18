@@ -21,7 +21,10 @@
     "dividendsInReturns": "Dividends",
     "priceOnly": "Leave out",
     "withDividends": "Count them",
-    "returnsHint": "Returns are time-weighted: how each złoty did while it was invested. Adding or taking out money never changes them, so a return and the money earned can differ in sign."
+    "returnsHint": "Of your money: how much your own money earned, counting when you put it in, so it has the same sign as the money earned (money-weighted, XIRR). Of your investments: how the investments did whenever money was in them, which is what funds and indexes report (time-weighted, CAGR). The other one is below the chart. With a year or more of money in, both are per year.",
+    "returnKind": "Return",
+    "moneyWeightedReturns": "Of my money",
+    "timeWeightedReturns": "Of my investments"
   },
   "page": {
     "notBuilt": "This page isn't ready yet.",
@@ -222,10 +225,11 @@
     "taxToPay": "Tax to pay for {{year}}",
     "taxToPayHint": "An estimate of the 19% Belka tax you settle in PIT-38 for this year: on the profit from all of this year's sales, which losses lower, and on dividends, less what was already withheld. IKE, IKZE and PPK are left out. Losses from earlier years can lower it further, and TrackIt doesn't know them.",
     "moneyWeighted": "Money-weighted",
-    "moneyWeightedHint": "Also counts when your money went in. The return at the top is time-weighted: it shows how your investments did, as if the same amount was in them every day, so a deposit just before a rise or a fall doesn't change it. This one shows how your own money did: putting a lot in just before a rise makes it higher, just before a fall lower. So an account can be down time-weighted and still have earned money, when most of it went in after a drop. Over a year or more it's per year, which is called XIRR.",
-    "perYear": "Per year (CAGR)",
-    "perYearHint": "The time-weighted return at the top, spread evenly over each year, so that periods of different lengths can be compared. Only for a year or more, because stretching a few months' gain to a year says little.",
-    "aYear": "{{pct}} a year"
+    "moneyWeightedHint": "How your own money did, counting when it went in: a lot put in just before a rise makes it higher, just before a fall lower. So it always has the same sign as the money earned. With a year or more of money in, it's per year, which is called XIRR.",
+    "aYear": "{{pct}} a year",
+    "timeWeighted": "Time-weighted",
+    "timeWeightedHint": "How your investments did, as if the same amount was in them every day, so when you put money in doesn't change it. Funds and indexes report this one, so it's the one to compare with them. An account can be down by it and still have earned money, when most of the money went in after a drop. With a year or more of money in, it's per year, which is called CAGR.",
+    "aYearShort": "{{pct}}/yr"
   },
   "instruments": {
     "chart": "Price of {{name}}",

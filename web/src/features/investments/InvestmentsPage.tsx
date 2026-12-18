@@ -19,7 +19,15 @@ import { HoldingsTable } from './HoldingsTable'
 import { Notices } from './Notices'
 import { accountParts, combinedContents, holdingParts } from './parts'
 import { yearlyLimit } from '@/lib/accountTypes'
-import { perYear, useReturnOf } from '@/lib/returns'
+import {
+  moneyWeightedOf,
+  perYearOf,
+  timeWeightedOf,
+  useDividendsInReturns,
+  useReturnOf,
+  useReturnText,
+  useTimeWeightedReturns,
+} from '@/lib/returns'
 import { accountRows, type AccountRow, type Sorting } from './rows'
 import { SplitCircle } from './SplitCircle'
 
@@ -96,8 +104,10 @@ const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
   const format = useFormat()
   const periodName = usePeriodName(portfolio.days)
   const returnOf = useReturnOf()
+  const returnText = useReturnText()
   const { value, earned } = portfolio.performance
-  const returnPct = returnOf(portfolio.performance)
+  const shown = returnOf(portfolio.performance)
+  const returnPct = shown.pct
 
   return (
     <>
@@ -105,7 +115,7 @@ const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
       <p className="text-lg">
         {/* An empty account has nothing to compare with */}
         {returnPct !== null && (
-          <span className={`text-xl font-semibold ${toneOf(returnPct)}`}>{format.percentChange(returnPct)}</span>
+          <span className={`text-xl font-semibold ${toneOf(returnPct)}`}>{returnText(shown)}</span>
         )}{' '}
         {format.change(earned)} <span className="text-base text-foreground/75">{periodName}</span>
       </p>
@@ -208,7 +218,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   )
 }
 
-/** The user's own money apart from what it earned, what the broker paid out or took, tax, and other returns. */
+/** The user's own money apart from what it earned, what the broker paid out or took, tax, and the other kind of return. */
 type SummaryProps = {
   portfolio: Portfolio
   /** When only one account is shown, its yearly limit is next to what was put in */
@@ -218,15 +228,18 @@ type SummaryProps = {
 const Summary = ({ portfolio, account }: SummaryProps) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const returnOf = useReturnOf()
+  const returnText = useReturnText()
+  const withDividends = useDividendsInReturns()
+  const timeWeightedAtTop = useTimeWeightedReturns()
   const { performance, taxToPay, to } = portfolio
-  const { putIn, dividends, taxes, moneyWeightedPct, investedFrom } = performance
+  const { putIn, dividends, taxes } = performance
   const year = Number(to.slice(0, 4))
   const limit = account && yearlyLimit(account.account.accountType, year)
-  // Over a year or more, both are per year
-  const xirr = perYear(moneyWeightedPct, investedFrom, to)
-  const cagr = perYear(returnOf(performance), investedFrom, to)
-  const moneyWeighted = xirr ?? moneyWeightedPct
+  // Next to the top one, the other kind. The time-weighted one is per year (CAGR) for a year or more.
+  const cagr = perYearOf(performance, withDividends)
+  const other = timeWeightedAtTop
+    ? moneyWeightedOf(performance, withDividends)
+    : { pct: cagr ?? timeWeightedOf(performance, withDividends), perYear: cagr !== null }
   return (
     <dl className="flex flex-wrap gap-x-11 gap-y-2 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
       <div>
@@ -244,16 +257,13 @@ const Summary = ({ portfolio, account }: SummaryProps) => {
       <SummaryFact name={t('investments.taxToPay', { year })} hint={t('investments.taxToPayHint')}>
         {format.money(taxToPay)}
       </SummaryFact>
-      <SummaryFact name={t('investments.moneyWeighted')} hint={t('investments.moneyWeightedHint')}>
-        <span className={toneOf(moneyWeighted)}>
-          {xirr === null
-            ? format.percentChange(moneyWeighted)
-            : t('investments.aYear', { pct: format.percentChange(xirr) })}
-        </span>
-      </SummaryFact>
-      {cagr !== null && (
-        <SummaryFact name={t('investments.perYear')} hint={t('investments.perYearHint')}>
-          <span className={toneOf(cagr)}>{t('investments.aYear', { pct: format.percentChange(cagr) })}</span>
+      {timeWeightedAtTop ? (
+        <SummaryFact name={t('investments.moneyWeighted')} hint={t('investments.moneyWeightedHint')}>
+          <span className={toneOf(other.pct)}>{returnText(other)}</span>
+        </SummaryFact>
+      ) : (
+        <SummaryFact name={t('investments.timeWeighted')} hint={t('investments.timeWeightedHint')}>
+          <span className={toneOf(other.pct)}>{returnText(other)}</span>
         </SummaryFact>
       )}
       {limit && account && <YearlyLimit paidIn={account.paidInThisYear} limit={limit.limit} year={year} />}

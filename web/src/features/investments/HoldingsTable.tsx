@@ -6,7 +6,7 @@ import type { Holding, Performance } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { toneOf, unknown, useFormat } from '@/lib/format'
-import { useReturnOf } from '@/lib/returns'
+import { useReturnOf, useReturnText } from '@/lib/returns'
 import { sortHoldings, type AccountRow, type Sorting } from './rows'
 import { Sparkline } from './Sparkline'
 
@@ -319,7 +319,9 @@ const Row = (props: RowProps) => {
   const { name, total, trend, shares, averagePrice, price, performance, highlighted, onHighlight, inside, clickable } = props
   const format = useFormat()
   const returnOf = useReturnOf()
-  const returnPct = performance ? returnOf(performance) : null
+  const returnText = useReturnText()
+  const shown = performance ? returnOf(performance) : null
+  const returnPct = shown?.pct ?? null
   const value = performance ? performance.value : (props.value ?? null)
   const share = value !== null && Number(total) > 0 ? Number(value) / Number(total) : null
 
@@ -346,15 +348,15 @@ const Row = (props: RowProps) => {
         {/* There's no room for the last column on a phone */}
         {performance && (
           <span className={`block text-sm font-semibold desktop:hidden ${toneOf(returnPct)}`}>
-            {format.percentChange(returnPct)}
+            {shown && returnText(shown, 'short')}
           </span>
         )}
       </td>
       <td className={`${hiddenOnPhone} text-right whitespace-nowrap`}>
         {performance && (
-          // The return and the money can have different signs, when money was added before a rise or a fall
+          // A time-weighted return and the money can have different signs, when money was added before a rise or a fall
           <>
-            <span className={`block font-semibold ${toneOf(returnPct)}`}>{format.percentChange(returnPct)}</span>
+            <span className={`block font-semibold ${toneOf(returnPct)}`}>{shown && returnText(shown, 'short')}</span>
             <span className={`block text-sm ${toneOf(performance.earned)}`}>{format.change(performance.earned)}</span>
           </>
         )}

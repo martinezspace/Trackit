@@ -21,7 +21,10 @@
     "dividendsInReturns": "Dywidendy",
     "priceOnly": "Pomijaj",
     "withDividends": "Wliczaj",
-    "returnsHint": "Zwroty są ważone czasem: pokazują, jak radził sobie każdy złoty, gdy był zainwestowany. Wpłaty i wypłaty ich nie zmieniają, więc zwrot i zarobione pieniądze mogą mieć różne znaki."
+    "returnsHint": "Moich pieniędzy: ile zarobiły Twoje pieniądze, z uwzględnieniem tego, kiedy je wpłacono, więc ma ten sam znak co zarobiona kwota (ważona kapitałem, XIRR). Moich inwestycji: jak radziły sobie inwestycje, gdy były w nich pieniądze, czyli to, co podają fundusze i indeksy (ważona czasem, CAGR). Druga z nich jest pod wykresem. Gdy pieniądze były zainwestowane rok lub dłużej, obie są podane na rok.",
+    "returnKind": "Stopa zwrotu",
+    "moneyWeightedReturns": "Moich pieniędzy",
+    "timeWeightedReturns": "Moich inwestycji"
   },
   "page": {
     "notBuilt": "Ta strona nie jest jeszcze gotowa.",
@@ -236,10 +239,11 @@
     "taxToPay": "Podatek do zapłaty za {{year}}",
     "taxToPayHint": "Szacunek 19% podatku Belki, który rozliczasz w PIT-38 za ten rok: od zysku ze wszystkich tegorocznych sprzedaży, który straty pomniejszają, i od dywidend, minus to, co już pobrano. Bez IKE, IKZE i PPK. Straty z poprzednich lat mogą go jeszcze obniżyć, a TrackIt ich nie zna.",
     "moneyWeighted": "Ważona kapitałem",
-    "moneyWeightedHint": "Uwzględnia też, kiedy pieniądze trafiły do inwestycji. Stopa zwrotu na górze jest ważona czasem: pokazuje, jak radziły sobie inwestycje, tak jakby każdego dnia była w nich ta sama kwota, więc wpłata tuż przed wzrostem lub spadkiem jej nie zmienia. Ta pokazuje, jak poradziły sobie Twoje pieniądze: duża wpłata tuż przed wzrostem ją podnosi, a tuż przed spadkiem obniża. Dlatego konto może być na minusie według czasu, a mimo to zarobić, gdy większość wpłat przyszła po spadku. Dla roku lub dłużej jest podana na rok i nazywa się XIRR.",
-    "perYear": "Na rok (CAGR)",
-    "perYearHint": "Stopa zwrotu ważona czasem z góry, rozłożona równo na każdy rok, żeby można było porównać okresy różnej długości. Tylko dla roku lub dłużej, bo rozciąganie zysku z kilku miesięcy na rok niewiele mówi.",
-    "aYear": "{{pct}} rocznie"
+    "moneyWeightedHint": "Jak poradziły sobie Twoje pieniądze, z uwzględnieniem tego, kiedy trafiły do inwestycji: duża wpłata tuż przed wzrostem ją podnosi, a tuż przed spadkiem obniża. Dlatego zawsze ma ten sam znak co zarobione pieniądze. Gdy pieniądze były zainwestowane rok lub dłużej, jest podana na rok i nazywa się XIRR.",
+    "aYear": "{{pct}} rocznie",
+    "timeWeighted": "Ważona czasem",
+    "timeWeightedHint": "Jak radziły sobie inwestycje, tak jakby każdego dnia była w nich ta sama kwota, więc moment wpłaty jej nie zmienia. Taką podają fundusze i indeksy, więc to z nią można je porównać. Konto może być według niej na minusie, a mimo to zarobić, gdy większość wpłat przyszła po spadku. Gdy pieniądze były zainwestowane rok lub dłużej, jest podana na rok i nazywa się CAGR.",
+    "aYearShort": "{{pct}}/rok"
   },
   "instruments": {
     "chart": "Cena: {{name}}",

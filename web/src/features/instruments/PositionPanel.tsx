@@ -4,7 +4,7 @@ import type { InstrumentPosition } from '@/api/instruments'
 import { Fact, Facts } from '@/components/Facts'
 import { Panel } from '@/components/Panel'
 import { toneOf, unknown, useFormat } from '@/lib/format'
-import { useReturnOf } from '@/lib/returns'
+import { useReturnOf, useReturnText } from '@/lib/returns'
 
 type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrency'> & { periodName: string }
 
@@ -15,7 +15,9 @@ type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrenc
 export const PositionPanel = ({ position, performance, priceCurrency, periodName }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const returnPct = useReturnOf()(performance)
+  const shown = useReturnOf()(performance)
+  const returnText = useReturnText()
+  const returnPct = shown.pct
   const { quantity, value, cost, profit, realisedProfit, dividends, realised, taxThisYear, taxIfSold } = position
   // Tax is settled for each calendar year, and the server counts this one
   const [year] = useState(() => new Date().getFullYear())
@@ -28,7 +30,7 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
         {format.money(value)}{' '}
         {/* The same number as in the table on the Investments page */}
         <span className={`text-xl font-semibold tracking-normal ${toneOf(returnPct)}`}>
-          {format.percentChange(returnPct)}
+          {returnText(shown)}
         </span>{' '}
         <span className="inline-block text-base font-normal tracking-normal text-muted-foreground">{periodName}</span>
       </p>

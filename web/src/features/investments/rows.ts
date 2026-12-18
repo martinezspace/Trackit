@@ -1,13 +1,14 @@
 import type { Account } from '@/api/accounts'
 import type { Holding, Performance, PortfolioAccount } from '@/api/portfolio'
+import type { ShownReturn } from '@/lib/returns'
 
 export type Sorting = 'value' | 'return'
 
-/** The return to sort by, with or without dividends as the user chose */
-type ReturnOf = (performance: Performance) => string | null
+/** The return to sort by, the kind the user chose */
+type ReturnOf = (performance: Performance) => ShownReturn
 
 const sortValue = (performance: Performance, sorting: Sorting, returnOf: ReturnOf) => {
-  const amount = sorting === 'value' ? performance.value : returnOf(performance)
+  const amount = sorting === 'value' ? performance.value : returnOf(performance).pct
   return amount === null ? -Infinity : Number(amount)
 }
 
