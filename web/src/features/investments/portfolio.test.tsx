@@ -45,6 +45,54 @@ test('shows the value of all accounts, with the biggest one open', async () => {
   expect(rowNames()).toEqual(['My XTB', 'Big', 'Small', 'Cash', 'Trading'])
 })
 
+test('a holding shows what a share cost on average and what it costs now', async () => {
+  open('/investments')
+  await loaded()
+
+  const big = main().getByRole('row', { name: /^Big/ })
+  expect(within(big).getByText('PLN 60.00')).toBeInTheDocument()
+  expect(within(big).getByText('PLN 80.00')).toBeInTheDocument()
+  expect(main().getByRole('columnheader', { name: 'Average price' })).toBeInTheDocument()
+  expect(main().getByRole('columnheader', { name: 'Current price' })).toBeInTheDocument()
+})
+
+test('with several accounts, the circle shows them or what they hold together', async () => {
+  backend.portfolio = [
+    portfolioAccount({
+      performance: performance({ value: '3000.00' }),
+      cash: '500.00',
+      holdings: [
+        holding({ instrumentId: 'n1', ticker: 'BIG', performance: performance({ value: '2000.00' }) }),
+        holding({ instrumentId: 'n2', ticker: 'SML', performance: performance({ value: '500.00' }) }),
+      ],
+    }),
+    portfolioAccount({
+      accountId: 'a2',
+      performance: performance({ value: '1000.00' }),
+      holdings: [holding({ instrumentId: 'n1', ticker: 'BIG', performance: performance({ value: '1000.00' }) })],
+    }),
+  ]
+  open('/investments')
+  await loaded()
+  const label = (name: string) => main().queryByText(name, { selector: 'p' })
+  expect(label('My XTB')).toBeInTheDocument()
+  expect(label('BIG')).not.toBeInTheDocument()
+
+  await userEvent.click(main().getByRole('button', { name: 'Holdings' }))
+
+  // The same share on both accounts is one slice
+  expect(label('BIG')?.nextElementSibling).toHaveTextContent('75')
+  expect(label('SML')).toBeInTheDocument()
+  expect(label('My XTB')).not.toBeInTheDocument()
+})
+
+test('with one account, the circle shows only what it holds', async () => {
+  open('/investments?accounts=a1')
+  await loaded()
+
+  expect(main().queryByRole('button', { name: 'Holdings' })).not.toBeInTheDocument()
+})
+
 test('an account opens and closes', async () => {
   open('/investments')
   await loaded()
@@ -109,14 +157,25 @@ test('two days in the calendar become the period', async () => {
   open('/investments?period=2026-01-05_2026-02-10')
   await loaded()
   await userEvent.click(screen.getByRole('button', { name: 'Choose two dates' }))
-  await userEvent.click(await screen.findByRole('button', { name: / 3 February 2026/ }))
-  expect(screen.getByText('From 3 Feb 2026. Now choose the last day.')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: / 20 February 2026/ }))
+  await userEvent.click(await screen.findByRole('button', { name: / 12 January 2026/ }))
+  expect(screen.getByText('From 12 Jan 2026. Now choose the last day.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: / 20 January 2026/ }))
 
   await waitFor(() =>
-    expect(backend.portfolioRequests.at(-1)).toMatchObject({ from: '2026-02-03', to: '2026-02-20' }),
+    expect(backend.portfolioRequests.at(-1)).toMatchObject({ from: '2026-01-12', to: '2026-01-20' }),
   )
   expect(screen.queryByText('Choose the first day')).not.toBeInTheDocument()
+})
+
+test('the calendar opens on the chosen period, with its days marked', async () => {
+  open('/investments?period=2026-01-05_2026-02-10')
+  await loaded()
+  await userEvent.click(screen.getByRole('button', { name: 'Choose two dates' }))
+
+  const first = await screen.findByRole('button', { name: / 5 January 2026/ })
+  expect(first.closest('[aria-selected]')).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('button', { name: / 4 January 2026/ }).closest('td')).not.toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByText('Choose the first day')).toBeInTheDocument()
 })
 
 test('a month and a year can be picked from a list, for a long period', async () => {

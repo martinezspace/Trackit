@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { open } from '@/test/app'
 import { account, accountTransaction, backend, instrumentPosition, portfolioAccount, transaction } from '@/test/backend'
 
@@ -63,4 +63,29 @@ test('a trade opens with its details, and a deposit has none', async () => {
   await userEvent.click(main().getByRole('link', { name: 'Gone, Sold 10' }))
 
   expect(await screen.findByRole('dialog', { name: /Sold 10/ })).toBeInTheDocument()
+})
+
+test('the stock page leads back to the same place in the list', async () => {
+  backend.transactions = Array.from({ length: 60 }, (_, index) =>
+    accountTransaction({ id: `t${index}`, instrumentId: 'n2', instrumentName: `Company ${index}` }),
+  )
+  backend.positions = [
+    instrumentPosition({ instrumentId: 'n2', name: 'Company 55', transactions: [transaction({ id: 't55' })] }),
+  ]
+  const scrollTo = vi.spyOn(window, 'scrollTo')
+  open(`${page}?find=company`)
+  await loaded()
+  await userEvent.click(main().getByRole('button', { name: /Show 10 more/ }))
+  window.scrollY = 1234
+  await userEvent.click(main().getByRole('link', { name: /^Company 55,/ }))
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }))
+
+  const back = await main().findByRole('link', { name: 'Transactions' })
+  expect(back).toHaveAttribute('href', `${page}?find=company`)
+  window.scrollY = 0
+  await userEvent.click(back)
+
+  // As long as it was, and where it was
+  expect(await main().findByRole('link', { name: /^Company 59,/ })).toBeInTheDocument()
+  expect(scrollTo).toHaveBeenLastCalledWith(0, 1234)
 })

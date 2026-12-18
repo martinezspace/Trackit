@@ -31,6 +31,7 @@ test('shows the position and leaves out what does not matter', async () => {
   expect(screen.getByText(/held at My XTB/)).toBeInTheDocument()
   expect(fact('You paid')).toHaveTextContent('501.00')
   expect(fact('Average price')).toHaveTextContent('PLN 50.00')
+  expect(fact('Current price')).toHaveTextContent('PLN 80.00')
   expect(fact('Dividends received')).toHaveTextContent('none')
   expect(screen.queryByText('Profit from sales')).not.toBeInTheDocument()
 })
@@ -130,6 +131,17 @@ test('trades of one day are one row, as on the chart', async () => {
   const panel = within(await screen.findByRole('dialog', { name: 'Bought 20 SOME' }))
   expect(panel.getByText(/2 transactions on this day/)).toBeInTheDocument()
   expect(panel.getByText('Average price', { selector: 'dt' }).nextElementSibling).toHaveTextContent('PLN 55.00')
+})
+
+test('says roughly how much tax there is to pay', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition({ position: { taxThisYear: '32.50' } })]
+  open(page)
+  await heading()
+
+  expect(fact(`Tax to pay for ${new Date().getFullYear()}`)).toHaveTextContent('32.50')
+  expect(fact('Tax if sold today')).toHaveTextContent('56.81')
+  expect(screen.getByText(/19% Belka tax/)).toBeInTheDocument()
 })
 
 test('a sale says what it earned', async () => {

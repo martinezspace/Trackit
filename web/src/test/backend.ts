@@ -96,6 +96,7 @@ export const holding = (changes: Partial<Holding> = {}): Holding => {
     priceCurrency: 'PLN',
     priceDate: '2026-03-05',
     priceSource: 'MARKET',
+    averagePrice: '60.00',
     trend: ['900.00', '1000.00'],
     ...changes,
   }
@@ -195,7 +196,10 @@ export const instrumentPosition = ({ position, ...changes }: PositionChanges = {
       dividends: '0.00',
       realised: '0.00',
       totalProfit: '299.00',
+      taxThisYear: '0.00',
+      taxIfSold: '56.81',
       averagePrice: '50',
+      price: '80',
       sharePct: '12.50',
       soldWithoutPurchase: '0',
       ...position,
