@@ -17,6 +17,14 @@ public interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
     //Files without one go through InstrumentAliasRepository instead
     Optional<Instrument> findByIsin(String isin);
 
+    //Instruments listed under this ticker whose ISIN, if known, is this one. Oldest first.
+    @Query("""
+            SELECT DISTINCT i FROM Instrument i JOIN i.listings l
+            WHERE l.ticker = :ticker AND (i.isin IS NULL OR i.isin = :isin)
+            ORDER BY i.createdAt, i.id
+            """)
+    List<Instrument> findByTickerAndIsinOrNone(String ticker, String isin);
+
     //Filter by type
     List<Instrument> findByInstrumentType(InstrumentType instrumentType);
 

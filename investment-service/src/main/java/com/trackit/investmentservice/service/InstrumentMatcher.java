@@ -18,8 +18,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-//Finds the instrument a file row is about: by ISIN, then by the name this broker uses for it
-//Never by ticker alone, because different companies share tickers on different exchanges
+//Finds the instrument a file row is about: by ISIN, then by the name this broker uses for it, then by a ticker
+//that names its market, such as UBER.US, so that two brokers' files lead to the same share.
+//Never by a bare ticker, because different companies share tickers on different exchanges.
 @Service
 @RequiredArgsConstructor
 public class InstrumentMatcher {
@@ -47,12 +48,23 @@ public class InstrumentMatcher {
     }
 
     private Optional<Instrument> find(ParsedTransaction parsed, BrokerFormat source) {
-        if (parsed.getIsin() != null) return instrumentRepository.findByIsin(parsed.getIsin());
+        Optional<Instrument> found;
+        if (parsed.getIsin() != null) {
+            found = instrumentRepository.findByIsin(parsed.getIsin());
+        } else {
+            Optional<InstrumentAlias> alias = parsed.getTicker() != null
+                    ? aliasRepository.findBySourceAndRawTicker(source, parsed.getTicker())
+                    : aliasRepository.findBySourceAndRawTickerIsNullAndRawName(source, parsed.getInstrumentName());
+            found = alias.map(InstrumentAlias::getInstrument);
+        }
+        return found.or(() -> byTickerWithMarket(parsed));
+    }
 
-        Optional<InstrumentAlias> alias = parsed.getTicker() != null
-                ? aliasRepository.findBySourceAndRawTicker(source, parsed.getTicker())
-                : aliasRepository.findBySourceAndRawTickerIsNullAndRawName(source, parsed.getInstrumentName());
-        return alias.map(InstrumentAlias::getInstrument);
+    //Never one with another ISIN, which is another share
+    private Optional<Instrument> byTickerWithMarket(ParsedTransaction parsed) {
+        String ticker = parsed.getTicker();
+        if (ticker == null || ticker.indexOf('.') <= 0) return Optional.empty();
+        return instrumentRepository.findByTickerAndIsinOrNone(ticker, parsed.getIsin()).stream().findFirst();
     }
 
     private Instrument create(ParsedTransaction parsed, BrokerFormat source) {

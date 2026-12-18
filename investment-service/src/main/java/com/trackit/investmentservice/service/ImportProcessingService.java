@@ -7,6 +7,7 @@ import com.trackit.investmentservice.csv.ParsedFile;
 import com.trackit.investmentservice.csv.ParsedFile.RowIssue;
 import com.trackit.investmentservice.csv.ParsedTransaction;
 import com.trackit.investmentservice.csv.Trading212StandardParser;
+import com.trackit.investmentservice.csv.MbankEmaklerParser;
 import com.trackit.investmentservice.csv.XtbStandardParser;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.model.BrokerFormat;
@@ -48,6 +49,7 @@ public class ImportProcessingService {
     private final Trading212StandardParser trading212StandardParser;
     private final NationaleNederlandenPpkParser nationaleNederlandenPpkParser;
     private final XtbStandardParser xtbStandardParser;
+    private final MbankEmaklerParser mbankEmaklerParser;
 
     //Runs in background thread - called from ImportService
     //@Async works correctly because it's called outside the class
@@ -142,6 +144,7 @@ public class ImportProcessingService {
             case TRADING212_STANDARD -> trading212StandardParser;
             case NATIONALE_NEDERLANDEN_PPK -> nationaleNederlandenPpkParser;
             case XTB_STANDARD -> xtbStandardParser;
+            case MBANK_STANDARD -> mbankEmaklerParser;
             default -> throw new FileFormatException("Files from this broker aren't supported yet");
         };
     }
