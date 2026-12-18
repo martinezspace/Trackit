@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,10 +24,10 @@ import static com.trackit.investmentservice.service.Amounts.money;
 //and putting money in just before a fall or a rise doesn't change them.
 //The money-weighted return does count when money went in: it's the one steady rate that would have turned
 //the same payments into the same value (XIRR), for the whole period.
-//investedFrom: the day the money-weighted return counts from, the first one with money in it. Returns per year
-//are worked out from it.
+//investedDays: how many days of the period had money in them. Only those count for returns per year.
 record Performance(BigDecimal value, BigDecimal putIn, BigDecimal earned, BigDecimal returnPct,
-                   BigDecimal priceReturnPct, BigDecimal moneyWeightedPct, LocalDate investedFrom,
+                   BigDecimal priceReturnPct, BigDecimal moneyWeightedPct, BigDecimal priceMoneyWeightedPct,
+                   Long investedDays,
                    BigDecimal dividends, BigDecimal taxes) {
 
     private static final MathContext PRECISION = MathContext.DECIMAL64;
@@ -50,22 +50,29 @@ record Performance(BigDecimal value, BigDecimal putIn, BigDecimal earned, BigDec
 
         BigDecimal returnPct = null;
         BigDecimal priceReturnPct = null;
-        MoneyWeighted moneyWeighted = null;
+        BigDecimal moneyWeightedPct = null;
+        BigDecimal priceMoneyWeightedPct = null;
+        Long investedDays = null;
         if (earned != null && dividendsTotal != null) {
             Growth growth = chained(from, to, valueOn, byDate(flows), byDate(paidOut), byDate(dividends));
             if (growth != null) {
                 returnPct = percent(growth.total());
                 priceReturnPct = percent(growth.priceOnly());
             }
-            moneyWeighted = moneyWeighted(from, to, valueBefore, value, flows, paidOut);
+            Map<LocalDate, Long> clock = clock(from, to, valueOn, byDate(flows));
+            investedDays = clock.get(to);
+            moneyWeightedPct = moneyWeighted(from, to, clock, valueBefore, value, flows, paidOut);
+            //Without dividends: as if each had been money put in, so it isn't earned
+            List<Flow> withoutDividends = new ArrayList<>(paidOut);
+            dividends.forEach(dividend -> withoutDividends.add(new Flow(dividend.date(), dividend.amount().negate())));
+            priceMoneyWeightedPct = moneyWeighted(from, to, clock, valueBefore, value, flows, withoutDividends);
         }
-        return new Performance(value, putIn, earned, returnPct, priceReturnPct,
-                moneyWeighted == null ? null : moneyWeighted.pct(), moneyWeighted == null ? null : moneyWeighted.from(),
-                dividendsTotal, taxes);
+        return new Performance(value, putIn, earned, returnPct, priceReturnPct, moneyWeightedPct,
+                priceMoneyWeightedPct, investedDays, dividendsTotal, taxes);
     }
 
     static Performance unknown(BigDecimal value) {
-        return new Performance(value, null, null, null, null, null, null, null, null);
+        return new Performance(value, null, null, null, null, null, null, null, null, null);
     }
 
     PerformanceResponseDTO toDTO() {
@@ -76,7 +83,8 @@ record Performance(BigDecimal value, BigDecimal putIn, BigDecimal earned, BigDec
         response.setReturnPct(Objects.toString(returnPct, null));
         response.setPriceReturnPct(Objects.toString(priceReturnPct, null));
         response.setMoneyWeightedPct(Objects.toString(moneyWeightedPct, null));
-        response.setInvestedFrom(Objects.toString(investedFrom, null));
+        response.setPriceMoneyWeightedPct(Objects.toString(priceMoneyWeightedPct, null));
+        response.setInvestedDays(investedDays);
         response.setDividends(money(dividends));
         response.setTaxes(money(taxes));
         return response;
@@ -118,35 +126,48 @@ record Performance(BigDecimal value, BigDecimal putIn, BigDecimal earned, BigDec
 
     private record Payment(double amount, long day) {}
 
-    private record MoneyWeighted(BigDecimal pct, LocalDate from) {}
+    //The number of days with money in, from the start of the period until the end of each day. A day counts when
+    //something was in at the start of it or was put in during it, as in the time-weighted return.
+    //Time with nothing in doesn't pass for the money-weighted return, so a few months with almost nothing in,
+    //a year before most of the money came, don't make it far too big.
+    private static Map<LocalDate, Long> clock(LocalDate from, LocalDate to, Function<LocalDate, BigDecimal> valueOn,
+                                              Map<LocalDate, List<Flow>> flows) {
+        Map<LocalDate, Long> clock = new HashMap<>();
+        long days = 0;
+        clock.put(from, days);
+        BigDecimal before = valueOn.apply(from);
+        for (LocalDate date = from.plusDays(1); !date.isAfter(to); date = date.plusDays(1)) {
+            boolean putIn = flows.getOrDefault(date, List.of()).stream().anyMatch(flow -> flow.amount().signum() > 0);
+            //An unknown value may have been something
+            if (before == null || before.compareTo(BigDecimal.ONE) >= 0 || putIn) days++;
+            clock.put(date, days);
+            before = valueOn.apply(date);
+        }
+        return clock;
+    }
 
-    //The growth over the whole period at which the value before, plus everything put in and minus everything
-    //taken out, each from its own day, would add up to the value at the end. Put in counts from the start of
-    //its day and taken out from the end, as in the time-weighted return. Only called with known amounts.
-    private static MoneyWeighted moneyWeighted(LocalDate from, LocalDate to, BigDecimal valueBefore, BigDecimal value,
-                                            List<Flow> flows, List<Flow> paidOut) {
-        long days = ChronoUnit.DAYS.between(from, to);
-        if (days <= 0) return null;
+    //The growth over the days with money in at which the value before, plus everything put in and minus everything
+    //taken out, each from its own day, would add up to the value at the end (XIRR, before it's made per year).
+    //Put in counts from the start of its day and taken out from the end. Only called with known amounts.
+    private static BigDecimal moneyWeighted(LocalDate from, LocalDate to, Map<LocalDate, Long> clock,
+                                            BigDecimal valueBefore, BigDecimal value, List<Flow> flows,
+                                            List<Flow> paidOut) {
+        long length = clock.get(to);
+        if (length <= 0) return null;
         List<Payment> payments = new ArrayList<>();
         //From the owner's side: what goes in is negative, what comes back positive
         payments.add(new Payment(-valueBefore.doubleValue(), 0));
         for (Flow flow : flows) {
-            long day = ChronoUnit.DAYS.between(from, flow.date());
-            payments.add(new Payment(-flow.amount().doubleValue(), flow.amount().signum() > 0 ? day - 1 : day));
+            LocalDate counted = flow.amount().signum() > 0 ? flow.date().minusDays(1) : flow.date();
+            payments.add(new Payment(-flow.amount().doubleValue(), clock.getOrDefault(counted, 0L)));
         }
-        paidOut.forEach(flow -> payments.add(new Payment(flow.amount().doubleValue(),
-                ChronoUnit.DAYS.between(from, flow.date()))));
-        payments.add(new Payment(value.doubleValue(), days));
-        //Days before any money was in don't count, so pages starting on different days agree
-        long first = payments.stream().filter(payment -> payment.amount() <= -1).mapToLong(Payment::day).min()
-                .orElse(days);
-        long length = days - first;
-        if (length <= 0) return null;
+        paidOut.forEach(flow -> payments.add(new Payment(flow.amount().doubleValue(), clock.get(flow.date()))));
+        payments.add(new Payment(value.doubleValue(), length));
+        if (payments.stream().noneMatch(payment -> payment.amount() <= -1)) return null;
 
-        //Solved for the logarithm of the growth over those days, by halving the range where the answer is
+        //Solved for the logarithm of the growth, by halving the range where the answer is
         DoubleUnaryOperator worthAtStart = logGrowth -> payments.stream()
-                .mapToDouble(payment -> payment.amount() * Math.exp(-logGrowth * (payment.day() - first) / length))
-                .sum();
+                .mapToDouble(payment -> payment.amount() * Math.exp(-logGrowth * payment.day() / length)).sum();
         double low = -10;
         double high = 10;
         if (Math.signum(worthAtStart.applyAsDouble(low)) == Math.signum(worthAtStart.applyAsDouble(high))) return null;
@@ -158,8 +179,7 @@ record Performance(BigDecimal value, BigDecimal putIn, BigDecimal earned, BigDec
                 high = middle;
             }
         }
-        return new MoneyWeighted(BigDecimal.valueOf(Math.expm1((low + high) / 2) * 100).setScale(2, RoundingMode.HALF_UP),
-                from.plusDays(first));
+        return BigDecimal.valueOf(Math.expm1((low + high) / 2) * 100).setScale(2, RoundingMode.HALF_UP);
     }
 
     //12.34 for 12.34%

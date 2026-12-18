@@ -15,8 +15,9 @@ public class PerformanceResponseDTO {
     @Nullable private String earned;      //How much the value changed, without putIn
     @Nullable private String returnPct;   //Time-weighted, with dividends
     @Nullable private String priceReturnPct;  //Time-weighted, as if the dividends had never been paid
-    @Nullable private String moneyWeightedPct;   //Counting when money went in (XIRR), from investedFrom to the end
-    @Nullable private String investedFrom;   //The first day with money in it, for returns per year
+    @Nullable private String moneyWeightedPct;   //Counting when money went in (XIRR), over the days with money in
+    @Nullable private String priceMoneyWeightedPct;  //The same, as if the dividends had never been paid
+    @Nullable private Long investedDays;   //How many days of the period had money in them, for returns per year
     @Nullable private String dividends;   //After tax, already included in earned
     @Nullable private String taxes;       //Taken by the broker, such as tax withheld from dividends
 }
