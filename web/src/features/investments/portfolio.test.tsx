@@ -7,6 +7,9 @@ import { account, backend, holding, performance, portfolioAccount } from '@/test
 
 const main = () => within(screen.getByRole('main'))
 const loaded = () => screen.findByRole('table')
+// The value under a name in the row below the chart
+const summary = (name: string) =>
+  main().getByText(name, { selector: 'dt, dt > span' }).closest('div')!.querySelector('dd')
 const rowNames = () =>
   main()
     .getAllByRole('row')
@@ -193,9 +196,45 @@ test('what was put in has no plus, because it is not a gain, and taxes are next 
   open('/investments')
   await loaded()
 
-  const summary = (name: string) => main().getByText(name, { selector: 'dt' }).nextElementSibling
   expect(summary('Put in')).toHaveTextContent(/^100\.00$/)
-  expect(summary('Tax taken')).toHaveTextContent('1.50')
+  expect(summary('Tax withheld')).toHaveTextContent('1.50')
+  expect(summary('Tax to pay for 2026')).toHaveTextContent('120.00')
+})
+
+test('the hard words have an explanation behind an i', async () => {
+  open('/investments')
+  await loaded()
+  expect(screen.queryByText(/PIT-38/)).not.toBeInTheDocument()
+
+  await userEvent.hover(main().getByRole('button', { name: 'What Tax to pay for 2026 means' }))
+  expect(await screen.findByText(/PIT-38/)).toBeInTheDocument()
+  await userEvent.unhover(main().getByRole('button', { name: 'What Tax to pay for 2026 means' }))
+  await waitFor(() => expect(screen.queryByText(/PIT-38/)).not.toBeInTheDocument())
+
+  // A phone has nothing to point with
+  await userEvent.click(main().getByRole('button', { name: 'What Money-weighted means' }))
+  expect(await screen.findByText(/called XIRR/)).toBeInTheDocument()
+})
+
+test('a period shorter than a year shows the money-weighted return for it, and nothing per year', async () => {
+  open('/investments')
+  await loaded()
+
+  expect(summary('Money-weighted')).toHaveTextContent(/^\+3\.1%$/)
+  expect(main().queryByText('Per year (CAGR)')).not.toBeInTheDocument()
+})
+
+test('over two years, both returns are per year', async () => {
+  backend.together = {
+    to: '2026-01-01',
+    performance: performance({ value: '1000.00', returnPct: '21.00', moneyWeightedPct: '44.00', investedFrom: '2024-01-02' }),
+  }
+  open('/investments?period=ALL')
+  await loaded()
+
+  // 1.44 over two years is 1.2 a year
+  expect(summary('Money-weighted')).toHaveTextContent('+20.0% a year')
+  expect(summary('Per year (CAGR)')).toHaveTextContent('+10.0% a year')
 })
 
 test("an IKE shows how much of the year's limit was paid in", async () => {

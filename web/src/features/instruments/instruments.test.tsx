@@ -5,7 +5,7 @@ import { open } from '@/test/app'
 import { account, backend, instrument, instrumentPosition, performance, portfolioAccount, transaction } from '@/test/backend'
 
 const page = '/investments/instruments/n1'
-// The name can have a hint under it
+// The name can have an explanation next to it
 const fact = (name: string) => screen.getByText(name, { selector: 'dt, dt > span' }).closest('div')!.querySelector('dd')
 const heading = (name = 'Some Company') => screen.findByRole('heading', { name })
 
@@ -130,7 +130,8 @@ test('trades of one day are one row, as on the chart', async () => {
 
   const panel = within(await screen.findByRole('dialog', { name: 'Bought 20 SOME' }))
   expect(panel.getByText(/2 transactions on this day/)).toBeInTheDocument()
-  expect(panel.getByText('Average price', { selector: 'dt' }).nextElementSibling).toHaveTextContent('PLN 55.00')
+  expect(panel.getByText('Average price', { selector: 'dt > span' }).closest('div')!.querySelector('dd'))
+    .toHaveTextContent('PLN 55.00')
 })
 
 test('says roughly how much tax there is to pay', async () => {
@@ -141,7 +142,8 @@ test('says roughly how much tax there is to pay', async () => {
 
   expect(fact(`Tax to pay for ${new Date().getFullYear()}`)).toHaveTextContent('32.50')
   expect(fact('Tax if sold today')).toHaveTextContent('56.81')
-  expect(screen.getByText(/19% Belka tax/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: `What Tax to pay for ${new Date().getFullYear()} means` }))
+  expect(await screen.findByText(/19% Belka tax/)).toBeInTheDocument()
 })
 
 test('a sale says what it earned', async () => {
@@ -155,7 +157,8 @@ test('a sale says what it earned', async () => {
   await userEvent.click(await screen.findByRole('link', { name: 'Sold 10' }))
 
   const panel = within(await screen.findByRole('dialog', { name: 'Sold 10 SOME' }))
-  expect(panel.getByText('Profit on this sale', { selector: 'dt' }).nextElementSibling).toHaveTextContent('+120.50')
+  expect(panel.getByText('Profit on this sale', { selector: 'dt > span' }).closest('div')!.querySelector('dd'))
+    .toHaveTextContent('+120.50')
 })
 
 test('a long history opens in two steps', async () => {

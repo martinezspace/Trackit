@@ -17,6 +17,8 @@ export const backend = {
   portfolio: [] as PortfolioAccount[],
   /** Which accounts and dates the page asked for, the newest last */
   portfolioRequests: [] as { accountIds: string[]; from: string | null; to: string | null }[],
+  /** Changes to the numbers of the chosen accounts together, which add up the values of each */
+  together: {} as Partial<Portfolio>,
   uploads: [] as { accountId: string | null; format: string | null }[],
   instruments: [] as Instrument[],
   positions: [] as InstrumentPosition[],
@@ -30,6 +32,7 @@ export const resetBackend = () => {
   backend.issues = []
   backend.portfolio = []
   backend.portfolioRequests = []
+  backend.together = {}
   backend.uploads = []
   backend.instruments = []
   backend.positions = []
@@ -79,6 +82,8 @@ export const performance = (changes: Partial<Performance> = {}): Performance => 
     earned: '50.00',
     returnPct,
     priceReturnPct: returnPct,
+    moneyWeightedPct: '3.10',
+    investedFrom: '2025-12-31',
     dividends: '7.00',
     taxes: '1.50',
     ...changes,
@@ -227,8 +232,10 @@ const portfolio = (accountIds: string[]): Portfolio => {
     from: '2025-12-31',
     to: '2026-03-05',
     performance: performance({ value: addUp(accounts) }),
+    taxToPay: '120.00',
     days: [],
     accounts,
+    ...backend.together,
   }
 }
 
