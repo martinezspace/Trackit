@@ -5,15 +5,20 @@ export const Facts = ({ children }: { children: ReactNode }) => <dl className="g
 
 type FactProps = {
   name: string
+  /** A few words under the name, about what the number means */
+  hint?: string
   children: ReactNode
   /** A line above, where a new group starts */
   separate?: boolean
   className?: string
 }
 
-export const Fact = ({ name, children, separate = false, className = '' }: FactProps) => (
+export const Fact = ({ name, hint, children, separate = false, className = '' }: FactProps) => (
   <div className={`flex justify-between gap-3.5 py-2 ${separate ? 'mt-2 border-t pt-3.25' : ''}`}>
-    <dt className="text-muted-foreground">{name}</dt>
+    <dt className="text-muted-foreground">
+      {name}
+      {hint && <span className="block text-sm">{hint}</span>}
+    </dt>
     <dd className={`text-right font-semibold ${className}`}>{children}</dd>
   </div>
 )

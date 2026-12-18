@@ -1,18 +1,8 @@
-import { useSyncExternalStore } from 'react'
+import { storedFlag } from './storedFlag'
 
-const listeners = new Set<() => void>()
-
-const areHidden = () => localStorage.getItem('hideAmounts') === 'true'
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
+const hideAmounts = storedFlag('hideAmounts', false)
 
 /** For using the app around other people. Percentages stay visible. */
-export const setAmountsHidden = (hidden: boolean) => {
-  localStorage.setItem('hideAmounts', String(hidden))
-  listeners.forEach((listener) => listener())
-}
+export const setAmountsHidden = hideAmounts.set
 
-export const useAmountsHidden = () => useSyncExternalStore(subscribe, areHidden)
+export const useAmountsHidden = hideAmounts.use

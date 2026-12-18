@@ -16,7 +16,9 @@ import { usePeriodName } from '@/lib/usePeriodName'
 import { HoldingsTable } from './HoldingsTable'
 import { Notices } from './Notices'
 import { accountParts, holdingParts } from './parts'
-import { accountRows, type Sorting } from './rows'
+import { yearlyLimit } from '@/lib/accountTypes'
+import { useReturnOf } from '@/lib/returns'
+import { accountRows, type AccountRow, type Sorting } from './rows'
 import { SplitCircle } from './SplitCircle'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
@@ -91,7 +93,9 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
 const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
   const format = useFormat()
   const periodName = usePeriodName(portfolio.days)
-  const { value, earned, returnPct } = portfolio.performance
+  const returnOf = useReturnOf()
+  const { value, earned } = portfolio.performance
+  const returnPct = returnOf(portfolio.performance)
 
   return (
     <>
@@ -119,7 +123,8 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   const [highlighted, setHighlighted] = useState<string>()
   const [sorting, setSorting] = useState<Sorting>('value')
 
-  const rows = accountRows(portfolio.accounts, accounts, sorting)
+  const returnOf = useReturnOf()
+  const rows = accountRows(portfolio.accounts, accounts, sorting, returnOf)
   const only = rows.length === 1 ? rows[0] : undefined
   const isEmpty = only?.holdings.length === 0 && Number(only.cash) === 0
   const { performance, days } = portfolio
@@ -142,7 +147,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
                 <ValueChart days={days} />
               </Suspense>
             )}
-            <Summary performance={performance} />
+            <Summary performance={performance} account={only} year={Number(portfolio.to.slice(0, 4))} />
           </div>
           <div className="grid place-items-center">
             {hasCircle && (
@@ -188,22 +193,67 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   )
 }
 
-/** The user's own money, apart from what it earned. */
-const Summary = ({ performance }: { performance: Performance }) => {
+/** The user's own money, apart from what it earned, and what the broker paid out or took. */
+type SummaryProps = {
+  performance: Performance
+  /** When only one account is shown, its yearly limit is next to what was put in */
+  account?: AccountRow
+  year: number
+}
+
+const Summary = ({ performance, account, year }: SummaryProps) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const { putIn, dividends } = performance
+  const { putIn, dividends, taxes } = performance
+  const limit = account && yearlyLimit(account.account.accountType, year)
   return (
-    <dl className="flex gap-11 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
+    <dl className="flex flex-wrap gap-x-11 gap-y-2 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
       <div>
+        {/* Minus when more was taken out than put in, but no plus: adding your own money isn't a gain */}
         <dt>{t('investments.putIn')}</dt>
-        <dd>{format.change(putIn)}</dd>
+        <dd>{format.money(putIn)}</dd>
       </div>
       <div>
         <dt>{t('investments.dividends')}</dt>
         <dd>{format.money(dividends)}</dd>
       </div>
+      <div>
+        <dt>{t('investments.taxes')}</dt>
+        <dd>{format.money(taxes)}</dd>
+      </div>
+      {limit && account && <YearlyLimit paidIn={account.paidInThisYear} limit={limit.limit} year={year} />}
     </dl>
+  )
+}
+
+type YearlyLimitProps = { paidIn: string | null; limit: number; year: number }
+
+/** How much of this year's limit, such as IKE's, was used. */
+const YearlyLimit = ({ paidIn, limit, year }: YearlyLimitProps) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const used = paidIn === null ? null : Math.min(Number(paidIn) / limit, 1)
+  const left = paidIn === null ? null : Math.max(limit - Number(paidIn), 0)
+  return (
+    <div className="min-w-48">
+      <dt>{t('accounts.paidIn', { year })}</dt>
+      <dd>
+        {format.money(paidIn)}{' '}
+        <span className="text-sm font-normal text-foreground/75">
+          {t('accounts.ofLimit', { limit: format.price(limit, 'PLN') })}
+        </span>
+        {used !== null && (
+          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/15" aria-hidden>
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${used * 100}%` }} />
+          </span>
+        )}
+        {left !== null && (
+          <span className="mt-1 block text-sm font-normal text-foreground/75">
+            {left === 0 ? t('accounts.limitReached') : t('accounts.limitLeft', { left: format.money(left) })}
+          </span>
+        )}
+      </dd>
+    </div>
   )
 }
 

@@ -5,7 +5,8 @@ import { Link } from 'react-router'
 import type { Holding, Performance } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { InstrumentTile } from '@/components/InstrumentTile'
-import { toneOf, useFormat } from '@/lib/format'
+import { toneOf, unknown, useFormat } from '@/lib/format'
+import { useReturnOf } from '@/lib/returns'
 import { sortHoldings, type AccountRow, type Sorting } from './rows'
 import { Sparkline } from './Sparkline'
 
@@ -52,6 +53,12 @@ export const HoldingsTable = (props: Props) => {
           </th>
           <th className={`${hiddenOnPhone} w-42.5 text-center`} scope="col">
             {periodName}
+          </th>
+          <th className={`${hiddenOnPhone} w-28 text-right`} scope="col">
+            {t('investments.shares')}
+          </th>
+          <th className={`${hiddenOnPhone} w-32 text-right`} scope="col">
+            {t('investments.price')}
           </th>
           <th className="relative text-right desktop:w-34" scope="col" aria-sort={sorting === 'value' ? 'descending' : undefined}>
             {/* On a phone, the return is under the value. Both names together may be wider than the column. */}
@@ -186,10 +193,12 @@ type ContentsProps = {
 const Contents = (props: ContentsProps) => {
   const { account, total, sorting, colours, highlighted, onHighlight, linkToInstrument, inside = false } = props
   const { t } = useTranslation()
+  const format = useFormat()
+  const returnOf = useReturnOf()
   const { holdings, cash } = account
   return (
     <>
-      {sortHoldings(holdings, sorting).map((holding) => (
+      {sortHoldings(holdings, sorting, returnOf).map((holding) => (
         <Row
           key={holding.instrumentId}
           inside={inside}
@@ -210,6 +219,13 @@ const Contents = (props: ContentsProps) => {
             </>
           }
           trend={holding.trend}
+          // The number of shares would give the hidden amount away
+          shares={format.hidden ? null : format.quantity(holding.quantity)}
+          price={
+            holding.price === null || holding.priceCurrency === null
+              ? unknown
+              : format.price(holding.price, holding.priceCurrency)
+          }
           performance={holding.performance}
           total={total}
           clickable
@@ -258,7 +274,12 @@ const HoldingDetails = ({ holding }: { holding: Holding }) => {
 
   return (
     <span className="block text-sm text-muted-foreground">
-      {[ticker, priceText()].filter(Boolean).join(', ')}
+      {ticker}
+      {/* On a wide screen they have columns of their own */}
+      <span className="desktop:hidden">
+        {ticker && ', '}
+        {priceText()}
+      </span>
       {priceSource === 'TRADE' && priceDate && (
         <span className="block">{t('investments.priceFromTrade', { day: format.date(priceDate) })}</span>
       )}
@@ -270,6 +291,8 @@ type RowProps = {
   name: ReactNode
   total: string | null
   trend?: string[]
+  shares?: ReactNode
+  price?: ReactNode
   performance?: Performance
   /** For cash, which has a value but doesn't earn anything by itself */
   value?: string | null
@@ -281,8 +304,10 @@ type RowProps = {
 }
 
 const Row = (props: RowProps) => {
-  const { name, total, trend, performance, highlighted, onHighlight, inside, clickable, children } = props
+  const { name, total, trend, shares, price, performance, highlighted, onHighlight, inside, clickable, children } = props
   const format = useFormat()
+  const returnOf = useReturnOf()
+  const returnPct = performance ? returnOf(performance) : null
   const value = performance ? performance.value : (props.value ?? null)
   const share = value !== null && Number(total) > 0 ? Number(value) / Number(total) : null
 
@@ -298,6 +323,8 @@ const Row = (props: RowProps) => {
         </div>
       </td>
       <td className={`${hiddenOnPhone} text-center`}>{trend && <Sparkline values={trend} />}</td>
+      <td className={`${hiddenOnPhone} pl-2 text-right whitespace-nowrap`}>{shares}</td>
+      <td className={`${hiddenOnPhone} pl-2 text-right whitespace-nowrap`}>{price}</td>
       <td className="pl-2 text-right align-middle whitespace-nowrap">
         <span className="block font-semibold">{format.money(value)}</span>
         <span className="hidden text-sm text-muted-foreground desktop:block">
@@ -305,17 +332,18 @@ const Row = (props: RowProps) => {
         </span>
         {/* There's no room for the last column on a phone */}
         {performance && (
-          <span className={`block text-sm font-semibold desktop:hidden ${toneOf(performance.returnPct)}`}>
-            {format.percentChange(performance.returnPct)}
+          <span className={`block text-sm font-semibold desktop:hidden ${toneOf(returnPct)}`}>
+            {format.percentChange(returnPct)}
           </span>
         )}
       </td>
       <td className={`${hiddenOnPhone} text-right whitespace-nowrap`}>
         {performance && (
-          <span className={toneOf(performance.earned)}>
-            <span className="block font-semibold">{format.percentChange(performance.returnPct)}</span>
-            <span className="block text-sm">{format.change(performance.earned)}</span>
-          </span>
+          // The return and the money can have different signs, when money was added before a rise or a fall
+          <>
+            <span className={`block font-semibold ${toneOf(returnPct)}`}>{format.percentChange(returnPct)}</span>
+            <span className={`block text-sm ${toneOf(performance.earned)}`}>{format.change(performance.earned)}</span>
+          </>
         )}
       </td>
       <td className="text-right">{children}</td>

@@ -16,7 +16,12 @@
     "light": "Jasny",
     "language": "Język",
     "switchToDark": "Ciemny motyw",
-    "switchToLight": "Jasny motyw"
+    "switchToLight": "Jasny motyw",
+    "returns": "Zwroty",
+    "dividendsInReturns": "Dywidendy",
+    "priceOnly": "Pomijaj",
+    "withDividends": "Wliczaj",
+    "returnsHint": "Zwroty są ważone czasem: pokazują, jak radził sobie każdy złoty, gdy był zainwestowany. Wpłaty i wypłaty ich nie zmieniają, więc zwrot i zarobione pieniądze mogą mieć różne znaki."
   },
   "page": {
     "notBuilt": "Ta strona nie jest jeszcze gotowa.",
@@ -42,10 +47,13 @@
     "emptyTitle": "Dodaj pierwsze konto",
     "empty": "TrackIt czyta pliki, które pobierzesz od swojego brokera. Nigdy nie prosi o hasło do konta u brokera.",
     "type": {
-      "BROKERAGE": "Zwykły rachunek",
+      "BROKERAGE": "Zwykłe konto",
       "IKE": "IKE",
       "IKZE": "IKZE",
+      "OKI": "OKI",
       "PPK": "PPK",
+      "PPE": "PPE",
+      "EMPLOYEE_PLAN": "Akcje od pracodawcy",
       "OTHER": "Inne"
     },
     "broker": "Gdzie masz to konto?",
@@ -65,7 +73,25 @@
     "some_few": "{{count}} konta",
     "some_many": "{{count}} kont",
     "some_other": "{{count}} konta",
-    "include": "Uwzględnij {{account}}"
+    "include": "Uwzględnij {{account}}",
+    "about": {
+      "BROKERAGE": "Podatek przy sprzedaży i dywidendach",
+      "IKE": "Bez podatku przy wypłacie po 60. roku życia",
+      "IKZE": "Co roku obniża podatek dochodowy",
+      "OKI": "Od 2027 roku. Bez limitu wpłat, do 100 000 zł aktywów bez podatku",
+      "PPK": "Wpłacasz Ty, pracodawca i państwo",
+      "PPE": "Program emerytalny pracodawcy",
+      "EMPLOYEE_PLAN": "Na przykład ESPP albo RSU w Fidelity",
+      "OTHER": "Coś innego"
+    },
+    "limit": "Limit na {{year}} r.: {{limit}}",
+    "limitForBusiness": "Limit na {{year}} r.: {{limit}}, a przy działalności {{forBusiness}}",
+    "typeQuestion": "Jakie to konto?",
+    "noBrokerForType": "TrackIt nie czyta jeszcze plików dla takiego konta, ale możesz je dodać i widzieć tutaj.",
+    "paidIn": "Wpłacono w {{year}} r.",
+    "ofLimit": "z {{limit}}",
+    "limitLeft": "Zostało {{left}}",
+    "limitReached": "Limit wykorzystany"
   },
   "import": {
     "action": "Importuj",
@@ -198,7 +224,10 @@
     "pricesFromTrades_other": "{{count}} ceny pochodzi z Twoich ostatnich transakcji, bo nie ma cen rynkowych. Wartość jest szacunkowa.",
     "importing": "Trwa import pliku na konto {{account}}. Kwoty pojawią się po jego zakończeniu.",
     "importingShort": "trwa import",
-    "leaveOut": "Pomiń to konto"
+    "leaveOut": "Pomiń to konto",
+    "taxes": "Pobrany podatek",
+    "shares": "Liczba",
+    "price": "Cena"
   },
   "instruments": {
     "chart": "Cena: {{name}}",
@@ -207,11 +236,9 @@
     "difference": "Różnica",
     "position": "Twoja pozycja",
     "paid": "Zapłacono",
-    "profit": "Zysk do tej pory",
     "realisedProfit": "Zysk ze sprzedaży",
     "dividends": "Otrzymane dywidendy",
     "none": "brak",
-    "totalProfit": "Razem",
     "shares": "Liczba",
     "averagePrice": "Średnia cena",
     "share": "Udział w inwestycjach",
@@ -309,7 +336,17 @@
     "allChecked": "To już wszystkie. Odpowiedź możesz zmienić później na stronie instrumentu.",
     "close": "Zamknij",
     "notHeldHere": "już sprzedane na tych kontach",
-    "sinceFirstPurchase": "Od {{date}}"
+    "sinceFirstPurchase": "Od {{date}}",
+    "unrealised": "Niezrealizowany zysk",
+    "unrealisedHint": "Gdybyś dziś sprzedał to, co masz",
+    "realised": "Zrealizowany zysk",
+    "realisedHint": "Sprzedaże i dywidendy, opodatkowane w roku, w którym nastąpiły",
+    "saleProfit": "Zysk na tej sprzedaży",
+    "saleProfitUnknown": "Nieznany, bo zakup nie został zaimportowany",
+    "merged_one": "{{count}} transakcja",
+    "merged_few": "{{count}} transakcje tego dnia",
+    "merged_many": "{{count}} transakcji tego dnia",
+    "merged_other": "{{count}} transakcji tego dnia"
   },
   "transactions": {
     "title": "Transakcje",

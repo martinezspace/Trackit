@@ -17,6 +17,7 @@ import { datesOf } from '@/lib/period'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { PositionPanel } from './PositionPanel'
 import { TransactionHistory } from './TransactionHistory'
+import { mergeSameDay, type Merged } from './sameDay'
 import type { InstrumentContext } from './TransactionPanel'
 import { filterTransactions, kindOf, type Filter } from '@/lib/transactions'
 
@@ -81,7 +82,8 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
     )
   }
 
-  const context: InstrumentContext = { position: position.data, accountName, linkBack: linkTo(chosen) }
+  const merged = mergeSameDay(transactions)
+  const context: InstrumentContext = { position: position.data, transactions: merged, accountName, linkBack: linkTo(chosen) }
   return (
     <>
       <title>{`${name} | TrackIt`}</title>
@@ -90,6 +92,7 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
           key={instrumentId}
           back={back}
           position={position.data}
+          transactions={merged}
           chosen={chosen}
           accountName={accountName}
           linkToWindow={(path) => linkTo(chosen, `${instrumentPage(instrumentId)}/${path}`)}
@@ -119,12 +122,14 @@ const Message = ({ back, title, tile, children }: MessageProps) => (
 type DetailsProps = {
   back: ReactNode
   position: InstrumentPosition
+  /** One per day, kind and account, as on the chart */
+  transactions: Merged[]
   chosen: string[]
   accountName: (id: string) => string
   linkToWindow: (path: string) => string
 }
 
-const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsProps) => {
+const Details = ({ back, position, transactions, chosen, accountName, linkToWindow }: DetailsProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const navigate = useNavigate()
@@ -132,7 +137,7 @@ const Details = ({ back, position, chosen, accountName, linkToWindow }: DetailsP
   const [filter, setFilter] = useState<Filter>('ALL')
   const [highlighted, setHighlighted] = useState<string>()
 
-  const { name, ticker, type, price, priceCurrency, priceChangePct, days, transactions, heldByAccountIds } = position
+  const { name, ticker, type, price, priceCurrency, priceChangePct, days, heldByAccountIds } = position
   const holders = heldByAccountIds.filter((id) => chosen.includes(id)).map(accountName)
   const linkToTransaction = (id: string) => linkToWindow(`transactions/${id}`)
   // The chart can start long before the user bought it, and their return can't

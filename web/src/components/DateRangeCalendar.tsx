@@ -1,4 +1,4 @@
-import { parseISO, subMonths } from 'date-fns'
+import { parseISO, subMonths, subYears } from 'date-fns'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DateRange } from 'react-day-picker'
@@ -13,7 +13,7 @@ type Props = {
   onChoose: (dates: Dates) => void
 }
 
-/** Choosing the first day and then the last one. */
+/** Choosing the first day and then the last one. The month and year of each can be picked from a list. */
 export const DateRangeCalendar = ({ current, onChoose }: Props) => {
   const { t, i18n } = useTranslation()
   const format = useFormat()
@@ -41,6 +41,9 @@ export const DateRangeCalendar = ({ current, onChoose }: Props) => {
         min={1}
         numberOfMonths={isDesktop ? 2 : 1}
         defaultMonth={isDesktop ? subMonths(shownUntil, 1) : shownUntil}
+        // Months and years can be chosen from a list, so a long period is a few clicks
+        captionLayout="dropdown"
+        startMonth={subYears(today, 20)}
         endMonth={today}
         disabled={{ after: today }}
         showOutsideDays={false}

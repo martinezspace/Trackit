@@ -8,10 +8,12 @@ import { DialogTitle } from '@/components/ui/dialog'
 import { toneOf, useFormat } from '@/lib/format'
 import { amountTone, signedAmount } from '@/lib/transactions'
 import { useTransactionName } from '@/lib/useTransactionName'
+import { findMerged, type Merged } from './sameDay'
 
 /** What the instrument's page gives to the windows over it. */
 export type InstrumentContext = {
   position: InstrumentPosition
+  transactions: Merged[]
   accountName: (id: string) => string
   linkBack: string
 }
@@ -23,15 +25,16 @@ export const TransactionPanel = () => {
   const name = useTransactionName()
   const navigate = useNavigate()
   const { transactionId } = useParams()
-  const { position, accountName, linkBack } = useOutletContext<InstrumentContext>()
+  const { position, transactions, accountName, linkBack } = useOutletContext<InstrumentContext>()
 
-  const transaction = position.transactions.find(({ id }) => id === transactionId)
+  const transaction = findMerged(transactions, transactionId)
   // For example when its account was just left out
   if (!transaction) return null
 
   const { type, date, accountId, importId, quantity, price, priceCurrency, currency, amount, priceChangePct } = transaction
-  const { exchangeRate, fee, tax, taxCurrency } = transaction
+  const { exchangeRate, fee, tax, taxCurrency, saleProfit, parts } = transaction
   const isDividend = type === 'DIVIDEND'
+  const isMerged = parts.length > 1
 
   return (
     <SidePanel onClose={() => navigate(linkBack, { replace: true, preventScrollReset: true })}>
@@ -44,7 +47,10 @@ export const TransactionPanel = () => {
           {format.change(signedAmount(transaction))}{' '}
           <span className="text-base font-normal tracking-normal text-muted-foreground">{t('investments.currency')}</span>
         </p>
-        <p className="mt-2 text-muted-foreground">{format.longDate(date)}</p>
+        <p className="mt-2 text-muted-foreground">
+          {format.longDate(date)}
+          {isMerged && `, ${t('instruments.merged', { count: parts.length })}`}
+        </p>
       </div>
       <div>
         <h3 className="mb-1 text-sm font-semibold">{t('instruments.details')}</h3>
@@ -53,8 +59,13 @@ export const TransactionPanel = () => {
             <Fact name={t(isDividend ? 'instruments.sharesHeld' : 'instruments.shares')}>{format.quantity(quantity)}</Fact>
           )}
           {price !== null && priceCurrency !== null && (
-            <Fact name={t(isDividend ? 'instruments.perShare' : 'instruments.price')}>
+            <Fact name={t(isDividend ? 'instruments.perShare' : isMerged ? 'instruments.averagePrice' : 'instruments.price')}>
               {format.price(price, priceCurrency)}
+            </Fact>
+          )}
+          {type === 'SELL' && (
+            <Fact name={t('instruments.saleProfit')} className={toneOf(saleProfit)}>
+              {saleProfit === null ? t('instruments.saleProfitUnknown') : format.change(saleProfit)}
             </Fact>
           )}
           {priceChangePct !== null && (

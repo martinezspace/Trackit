@@ -3,6 +3,7 @@ import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { setLanguage, type Language } from '@/i18n'
+import { setDividendsInReturns, useDividendsInReturns } from '@/lib/returns'
 import { setTheme, useTheme } from '@/lib/theme'
 
 const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
@@ -10,10 +11,11 @@ const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
 export const SettingsPage = () => {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
+  const withDividends = useDividendsInReturns()
 
   return (
     <Page title={t('nav.settings')}>
-      <div className="max-w-[860px]">
+      <div className="grid max-w-[860px] gap-4">
         <Panel title={t('settings.appearance')}>
           <div className={row}>
             <span>{t('settings.theme')}</span>
@@ -40,6 +42,21 @@ export const SettingsPage = () => {
               onChange={setLanguage}
             />
           </div>
+        </Panel>
+        <Panel title={t('settings.returns')}>
+          <div className={row}>
+            <span>{t('settings.dividendsInReturns')}</span>
+            <SegmentedControl
+              label={t('settings.dividendsInReturns')}
+              options={[
+                { value: 'no', text: t('settings.priceOnly') },
+                { value: 'yes', text: t('settings.withDividends') },
+              ]}
+              value={withDividends ? 'yes' : 'no'}
+              onChange={(value) => setDividendsInReturns(value === 'yes')}
+            />
+          </div>
+          <p className="text-sm text-muted-foreground">{t('settings.returnsHint')}</p>
         </Panel>
       </div>
     </Page>

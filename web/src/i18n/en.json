@@ -16,7 +16,12 @@
     "light": "Light",
     "language": "Language",
     "switchToDark": "Dark theme",
-    "switchToLight": "Light theme"
+    "switchToLight": "Light theme",
+    "returns": "Returns",
+    "dividendsInReturns": "Dividends",
+    "priceOnly": "Leave out",
+    "withDividends": "Count them",
+    "returnsHint": "Returns are time-weighted: how each złoty did while it was invested. Adding or taking out money never changes them, so a return and the money earned can differ in sign."
   },
   "page": {
     "notBuilt": "This page isn't ready yet.",
@@ -45,7 +50,10 @@
       "BROKERAGE": "Regular account",
       "IKE": "IKE",
       "IKZE": "IKZE",
+      "OKI": "OKI",
       "PPK": "PPK",
+      "PPE": "PPE",
+      "EMPLOYEE_PLAN": "Shares from your employer",
       "OTHER": "Other"
     },
     "broker": "Where is it?",
@@ -63,7 +71,25 @@
     "all": "All accounts",
     "some_one": "{{count}} account",
     "some_other": "{{count}} accounts",
-    "include": "Include {{account}}"
+    "include": "Include {{account}}",
+    "about": {
+      "BROKERAGE": "Taxed when you sell or receive dividends",
+      "IKE": "No tax when you take it out after 60",
+      "IKZE": "Lowers your income tax every year",
+      "OKI": "From 2027. No limit on payments, and up to 100,000 zł of assets is tax-free",
+      "PPK": "Paid in by you, your employer and the state",
+      "PPE": "Your employer's pension programme",
+      "EMPLOYEE_PLAN": "Such as ESPP or RSUs at Fidelity",
+      "OTHER": "Anything else"
+    },
+    "limit": "Limit for {{year}}: {{limit}}",
+    "limitForBusiness": "Limit for {{year}}: {{limit}}, or {{forBusiness}} if you run a business",
+    "typeQuestion": "What kind of account is it?",
+    "noBrokerForType": "TrackIt can't read files for this kind of account yet, but you can still add it and see it here.",
+    "paidIn": "Paid in during {{year}}",
+    "ofLimit": "of {{limit}}",
+    "limitLeft": "{{left}} left",
+    "limitReached": "Limit reached"
   },
   "import": {
     "action": "Import",
@@ -184,7 +210,10 @@
     "pricesFromTrades_other": "{{count}} prices come from your own last trades, because there are no market prices. The value is an estimate.",
     "importing": "A file is being imported into {{account}}. Its amounts appear when that's done.",
     "importingShort": "importing",
-    "leaveOut": "Leave it out"
+    "leaveOut": "Leave it out",
+    "taxes": "Tax taken",
+    "shares": "Shares",
+    "price": "Price"
   },
   "instruments": {
     "chart": "Price of {{name}}",
@@ -193,11 +222,9 @@
     "difference": "Difference",
     "position": "Your position",
     "paid": "You paid",
-    "profit": "Profit so far",
     "realisedProfit": "Profit from sales",
     "dividends": "Dividends received",
     "none": "none",
-    "totalProfit": "All together",
     "shares": "Shares",
     "averagePrice": "Average price",
     "share": "Share of investments",
@@ -291,7 +318,15 @@
     "allChecked": "That's all of them. You can change an answer later on the instrument's page.",
     "close": "Close",
     "notHeldHere": "not held at these accounts any more",
-    "sinceFirstPurchase": "Since {{date}}"
+    "sinceFirstPurchase": "Since {{date}}",
+    "unrealised": "Unrealised profit",
+    "unrealisedHint": "If you sold what you hold today",
+    "realised": "Realised profit",
+    "realisedHint": "Sales and dividends, taxed in the year they happen",
+    "saleProfit": "Profit on this sale",
+    "saleProfitUnknown": "Unknown, because the purchase isn't imported",
+    "merged_one": "{{count}} transaction",
+    "merged_other": "{{count}} transactions on this day"
   },
   "transactions": {
     "title": "Transactions",
