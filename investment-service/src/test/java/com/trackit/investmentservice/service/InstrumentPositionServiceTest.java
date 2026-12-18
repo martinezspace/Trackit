@@ -120,6 +120,22 @@ class InstrumentPositionServiceTest {
                 .containsExactly("10", "900.00", "700.00", "200.00", "28.57", "295.00", "25.00", "520.00", "70", "0");
         //900 in shares and 1620 in cash
         assertThat(position.getSharePct()).isEqualTo("35.71");
+        //Taxed as it happens, unlike the 200 on what is still held
+        assertThat(position.getRealised()).isEqualTo("320.00");
+    }
+
+    @Test
+    void getPosition_saysWhatEachSaleEarned() {
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "50", "505");
+        trade(xtb, share, BUY, 3, "10", "70", "700");
+        trade(xtb, share, SELL, 5, "15", "80", "1200");
+        price(share, 9, "90");
+
+        //The oldest purchase first: 1200 for the 505 and half of the 700
+        assertThat(position(null, null).getTransactions())
+                .extracting(InstrumentTransactionResponseDTO::getType, InstrumentTransactionResponseDTO::getSaleProfit)
+                .containsExactly(tuple("SELL", "345.00"), tuple("BUY", null), tuple("BUY", null));
     }
 
     @Test
@@ -138,8 +154,9 @@ class InstrumentPositionServiceTest {
 
             assertThat(here).usingRecursiveComparison().isEqualTo(inPortfolio);
         }
-        //525 on the 1205 that was paid
-        assertThat(position(null, null).getPerformance().getReturnPct()).isEqualTo("43.57");
+        //Each day on what was in it then: -1%, +16.7%, +14.3%, +3.75% from the dividend and +12.5%
+        assertThat(position(null, null).getPerformance().getReturnPct()).isEqualTo("54.08");
+        assertThat(position(null, null).getPerformance().getPriceReturnPct()).isEqualTo("48.51");
     }
 
     @Test

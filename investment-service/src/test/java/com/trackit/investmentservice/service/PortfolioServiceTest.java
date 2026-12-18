@@ -181,9 +181,11 @@ class PortfolioServiceTest {
                         holding -> holding.getPerformance().getValue(),
                         holding -> holding.getPerformance().getEarned(),
                         holding -> holding.getPerformance().getReturnPct(),
-                        holding -> holding.getPerformance().getDividends())
-                //What was sold is only in the list of transactions
-                .containsExactly(tuple("Share", "10", "1100.00", "125.00", "12.50", "25.00"));
+                        holding -> holding.getPerformance().getPriceReturnPct(),
+                        holding -> holding.getPerformance().getDividends(),
+                        holding -> holding.getPerformance().getTaxes())
+                //What was sold is only in the list of transactions. 2.5% from the dividend, then 10% from the price.
+                .containsExactly(tuple("Share", "10", "1100.00", "125.00", "12.75", "10.00", "25.00", "5.00"));
         assertThat(account.getCash()).isEqualTo("3975.00");
         //Together with the 50 lost on the one that was sold
         assertThat(account.getPerformance().getEarned()).isEqualTo("75.00");
@@ -247,7 +249,7 @@ class PortfolioServiceTest {
     }
 
     @Test
-    void getPortfolio_countsSharesFromAnotherBrokerAsPutIn() {
+    void getPortfolio_countsSharesFromAnotherBrokerAsPutIn_atWhatTheyWereWorthThatDay() {
         trade(xtb, share, TRANSFER_IN, 3, "10", "600").setPrice(new BigDecimal("60"));
         price(share, 3, "90");
         trade(xtb, share, SELL, 5, "10", "1000");
@@ -255,11 +257,33 @@ class PortfolioServiceTest {
         PortfolioResponseDTO result = portfolio(null, null);
 
         assertThat(result.getPerformance()).extracting(PerformanceResponseDTO::getValue, PerformanceResponseDTO::getPutIn,
-                PerformanceResponseDTO::getEarned).containsExactly("1000.00", "600.00", "400.00");
-        assertThat(result.getDays()).extracting(PortfolioDayResponseDTO::getWithoutEarnings).containsOnly("600.00");
+                PerformanceResponseDTO::getEarned).containsExactly("1000.00", "900.00", "100.00");
+        //What they gained before they came isn't known to have happened in any period here
+        assertThat(result.getDays()).extracting(PortfolioDayResponseDTO::getWithoutEarnings).containsOnly("900.00");
         //The price they were taken over at isn't what they were worth that day
         assertThat(result.getDays().getFirst().getValue()).isEqualTo("900.00");
         assertThat(result.getAccounts().getFirst().isMissingOlderTransactions()).isFalse();
+    }
+
+    @Test
+    void getPortfolio_addsUpWhatWasPaidInThisYear_forYearlyLimits() {
+        money(xtb, DEPOSIT, 1, "1000");
+        money(xtb, DEPOSIT, 3, "500");
+        //Taking money out doesn't give the limit back
+        money(xtb, WITHDRAWAL, 4, "200");
+
+        assertThat(portfolio(null, null).getAccounts().getFirst().getPaidInThisYear()).isEqualTo("1500.00");
+    }
+
+    @Test
+    void getPortfolio_addsUpTaxesTheBrokerTook() {
+        money(xtb, DEPOSIT, 1, "1000");
+        trade(xtb, share, BUY, 2, "10", "1000");
+        price(share, 2, "100");
+        payout(xtb, share, DIVIDEND, 7, "30").setTax(new BigDecimal("4"));
+        payout(xtb, share, TAX, 8, "5");
+
+        assertThat(portfolio(null, null).getPerformance().getTaxes()).isEqualTo("9.00");
     }
 
     @Test
@@ -362,8 +386,9 @@ class PortfolioServiceTest {
         transaction(account, null, type, day, amount);
     }
 
-    private void payout(InvestmentAccount account, Instrument instrument, TransactionType type, int day, String amount) {
-        transaction(account, instrument, type, day, amount);
+    private InvestmentTransaction payout(InvestmentAccount account, Instrument instrument, TransactionType type, int day,
+                                         String amount) {
+        return transaction(account, instrument, type, day, amount);
     }
 
     private InvestmentTransaction trade(InvestmentAccount account, Instrument instrument, TransactionType type, int day,
