@@ -19,8 +19,14 @@ public class PositionResponseDTO {
     @Nullable private String realised;          //Sales and dividends, which are taxed as they happen
     @Nullable private String totalProfit;       //profit, realisedProfit and dividends together
 
+    //Estimates of Belka tax on accounts taxed each year, see BelkaTax
+    @Nullable private String taxThisYear;       //On this year's sales and dividends
+    @Nullable private String taxIfSold;         //On the profit, if everything was sold at the newest price
+
     //Without fees, in the currency the instrument trades in
     @Nullable private String averagePrice;
+    //The newest one, in the same currency as averagePrice
+    @Nullable private String price;
 
     //Of the chosen accounts together, with their cash
     @Nullable private String sharePct;

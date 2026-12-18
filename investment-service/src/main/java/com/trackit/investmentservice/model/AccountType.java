@@ -9,5 +9,11 @@ public enum AccountType {
     PPK,
     PPE,
     EMPLOYEE_PLAN,  //Shares from an employer, such as an ESPP or RSUs at Fidelity
-    OTHER
+    OTHER;
+
+    //Whether profits from sales and dividends are taxed in the year they happen (Belka, 19%).
+    //The others are taxed later, such as IKZE when paid out, or not at all.
+    public boolean taxedEachYear() {
+        return this == BROKERAGE || this == EMPLOYEE_PLAN || this == OTHER;
+    }
 }

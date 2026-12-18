@@ -7,6 +7,8 @@ import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.Lot;
+import com.trackit.investmentservice.repository.LotRepository;
 import com.trackit.investmentservice.service.AccountHistoryService.Day;
 import com.trackit.investmentservice.service.AccountHistoryService.Position;
 import com.trackit.investmentservice.service.Performance.Flow;
@@ -31,6 +33,7 @@ import static com.trackit.investmentservice.service.AccountHistoryService.addUnl
 import static com.trackit.investmentservice.service.Amounts.minus;
 import static com.trackit.investmentservice.service.Amounts.money;
 import static com.trackit.investmentservice.service.Amounts.plain;
+import static com.trackit.investmentservice.service.Amounts.plainOrNull;
 import static com.trackit.investmentservice.service.Amounts.sum;
 
 //Several accounts together over a period, in PLN. Worked out on request from the same days as the account history.
@@ -41,6 +44,7 @@ public class PortfolioService {
     private static final int TREND_POINTS = 60;
 
     private final AccountHistoryLoader accountHistoryLoader;
+    private final LotRepository lotRepository;
     private final Clock clock;
 
     //No accounts means all open ones. from and to can be null: since the first transaction, and until today.
@@ -63,7 +67,8 @@ public class PortfolioService {
         response.setTo(end.toString());
         response.setPerformance(accountsPerformance(accounts, period).toDTO());
         response.setDays(nothingYet ? List.of() : days(accounts, period, first));
-        response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period)).toList());
+        response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period,
+                lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.account().getId()))).toList());
         return response;
     }
 
@@ -109,7 +114,7 @@ public class PortfolioService {
         }).toList();
     }
 
-    private static PortfolioAccountResponseDTO toAccountDTO(AccountHistory account, Period period) {
+    private static PortfolioAccountResponseDTO toAccountDTO(AccountHistory account, Period period, List<Lot> lots) {
         LocalDate firstDay = account.history().days().isEmpty()
                 ? period.to() : account.history().days().getFirst().date();
 
@@ -121,14 +126,14 @@ public class PortfolioService {
         response.setImporting(account.importing());
         response.setMissingOlderTransactions(!account.importing() && (!account.history().cashIsComplete() || account.soldUnknownShares(period, null)));
         response.setTrend(trend(period, firstDay, account::value));
-        response.setHoldings(account.importing() ? List.of() : holdings(account, period));
+        response.setHoldings(account.importing() ? List.of() : holdings(account, period, lots));
         return response;
     }
 
     //Instruments
 
     //Only what is held at the end. What was sold is in the list of transactions.
-    private static List<PortfolioHoldingResponseDTO> holdings(AccountHistory account, Period period) {
+    private static List<PortfolioHoldingResponseDTO> holdings(AccountHistory account, Period period, List<Lot> lots) {
         Day lastDay = account.on(period.to());
         if (lastDay == null) return List.of();
         Map<UUID, Instrument> instruments = new LinkedHashMap<>();
@@ -137,12 +142,12 @@ public class PortfolioService {
                 .forEach(instrument -> instruments.putIfAbsent(instrument.getId(), instrument));
         return instruments.values().stream()
                 .sorted(Comparator.comparing(Instrument::getName))
-                .map(instrument -> toHoldingDTO(account, instrument, period))
+                .map(instrument -> toHoldingDTO(account, instrument, period, lots))
                 .toList();
     }
 
     private static PortfolioHoldingResponseDTO toHoldingDTO(AccountHistory account, Instrument instrument,
-                                                            Period period) {
+                                                            Period period, List<Lot> lots) {
         Position position = account.position(instrument.getId(), period.to());
 
         PortfolioHoldingResponseDTO response = new PortfolioHoldingResponseDTO();
@@ -162,6 +167,10 @@ public class PortfolioService {
             response.setPriceCurrency(price.currency());
             response.setPriceDate(price.date().toString());
             response.setPriceSource(price.source().name());
+            response.setAveragePrice(plainOrNull(AveragePrice.of(
+                    lots.stream().filter(lot -> lot.getInstrument().getId().equals(instrument.getId())).toList(),
+                    account.sales().stream().filter(sale -> sale.getInstrument().getId().equals(instrument.getId())).toList(),
+                    prices.splits(), price.currency()).on(period.to())));
         });
         response.setTrend(trend(period, period.from(), date -> prices.on(date)
                 .flatMap(price -> account.history().rates()

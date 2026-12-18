@@ -35,6 +35,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
@@ -42,6 +44,7 @@ import static com.trackit.investmentservice.service.Amounts.minus;
 import static com.trackit.investmentservice.service.Amounts.money;
 import static com.trackit.investmentservice.service.Amounts.percent;
 import static com.trackit.investmentservice.service.Amounts.plain;
+import static com.trackit.investmentservice.service.Amounts.plainOrNull;
 import static com.trackit.investmentservice.service.Amounts.sum;
 
 //One instrument on the chosen accounts: its price over a period, and what the user has in it
@@ -109,7 +112,8 @@ public class InstrumentPositionService {
         }
         response.setDays(days);
         response.setPerformance(InstrumentPerformance.of(accounts, instrumentId, period).toDTO());
-        response.setPosition(position(accounts, instrumentId, lots, sales, average.on(today), today));
+        InstrumentPrice latest = prices.latest().filter(price -> price.currency().equals(currency)).orElse(null);
+        response.setPosition(position(accounts, instrumentId, lots, sales, average.on(today), latest, today));
         response.setTransactions(accounts.stream()
                 .flatMap(account -> account.transactions(instrumentId, date -> true)
                         .map(transaction -> new Entry(account, transaction)))
@@ -152,7 +156,8 @@ public class InstrumentPositionService {
     //Position
 
     private static PositionResponseDTO position(List<AccountHistory> accounts, UUID instrumentId, List<Lot> lots,
-                                                List<LotSale> sales, BigDecimal averagePrice, LocalDate today) {
+                                                List<LotSale> sales, BigDecimal averagePrice, InstrumentPrice latest,
+                                                LocalDate today) {
         BigDecimal value = sum(accounts, account -> {
             if (account.importing()) return null;
             Position position = account.position(instrumentId, today);
@@ -176,10 +181,39 @@ public class InstrumentPositionService {
         response.setDividends(money(dividends));
         response.setRealised(money(addUnlessUnknown(realised, dividends)));
         response.setTotalProfit(money(addUnlessUnknown(addUnlessUnknown(profit, realised), dividends)));
+        taxes(response, accounts, instrumentId, lots, sales, today);
         response.setAveragePrice(plainOrNull(averagePrice));
+        response.setPrice(latest == null ? null : plain(latest.amount()));
         response.setSharePct(Objects.toString(percent(value, sum(accounts, account -> account.value(today))), null));
         response.setSoldWithoutPurchase(plain(sum(unknown, LotSale::getQuantity)));
         return response;
+    }
+
+    //Only on accounts taxed each year, and only this calendar year's sales and dividends
+    private static void taxes(PositionResponseDTO response, List<AccountHistory> accounts, UUID instrumentId,
+                              List<Lot> lots, List<LotSale> sales, LocalDate today) {
+        List<AccountHistory> taxed = accounts.stream()
+                .filter(account -> account.account().getAccountType().taxedEachYear()).toList();
+        Set<UUID> taxedIds = taxed.stream().map(account -> account.account().getId()).collect(Collectors.toSet());
+        Predicate<LocalDate> thisYear = date -> date.getYear() == today.getYear();
+
+        BigDecimal saleProfit = sum(sales.stream()
+                        .filter(sale -> taxedIds.contains(sale.getAccount().getId()) && thisYear.test(sale.getSoldOn()))
+                        .toList(),
+                sale -> sale.getLot() == null ? null : sale.getProfitPln());
+        BigDecimal dividends = sum(taxed, account -> account.importing() ? null
+                : sum(account.income(instrumentId, thisYear), Flow::amount));
+        BigDecimal taxTaken = sum(taxed, account -> account.taxes(instrumentId, thisYear));
+        BigDecimal value = sum(taxed, account -> {
+            if (account.importing()) return null;
+            Position position = account.position(instrumentId, today);
+            return position == null ? BigDecimal.ZERO : position.value();
+        });
+        BigDecimal cost = sum(lots.stream().filter(lot -> taxedIds.contains(lot.getAccount().getId())).toList(),
+                Lot::getRemainingCostPln);
+
+        response.setTaxThisYear(money(BelkaTax.thisYear(saleProfit, dividends, taxTaken)));
+        response.setTaxIfSold(money(BelkaTax.ifSold(minus(value, cost))));
     }
 
     //Transactions
@@ -235,9 +269,5 @@ public class InstrumentPositionService {
     private static String changePct(BigDecimal before, BigDecimal now) {
         return before.signum() <= 0 ? null : now.subtract(before).multiply(BigDecimal.valueOf(100))
                 .divide(before, 2, RoundingMode.HALF_UP).toPlainString();
-    }
-
-    private static String plainOrNull(BigDecimal amount) {
-        return amount == null ? null : plain(amount);
     }
 }

@@ -40,6 +40,11 @@ class PriceTimeline {
                 InstrumentPrice.Source.MARKET));
     }
 
+    //The prices here are in shares of today, after these splits
+    SplitHistory splits() {
+        return splits;
+    }
+
     Optional<InstrumentPrice> on(LocalDate date) {
         return Optional.ofNullable(prices.floorEntry(date)).map(NavigableMap.Entry::getValue);
     }

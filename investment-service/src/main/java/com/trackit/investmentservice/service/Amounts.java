@@ -31,6 +31,10 @@ final class Amounts {
         return amount.signum() == 0 ? "0" : amount.stripTrailingZeros().toPlainString();
     }
 
+    static String plainOrNull(BigDecimal amount) {
+        return amount == null ? null : plain(amount);
+    }
+
     //12.34 for 12.34%. A share of next to nothing would be a huge number that says nothing.
     static BigDecimal percent(BigDecimal part, BigDecimal whole) {
         if (part == null || whole == null || whole.compareTo(BigDecimal.ONE) < 0) return null;

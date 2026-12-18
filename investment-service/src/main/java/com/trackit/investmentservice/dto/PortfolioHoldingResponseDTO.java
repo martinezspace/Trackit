@@ -26,6 +26,8 @@ public class PortfolioHoldingResponseDTO {
     //MARKET, or TRADE when the newest known price is from your own last trade
     @Schema(implementation = InstrumentPrice.Source.class)
     @Nullable private String priceSource;
+    //What one share that is still held cost, without fees, in the same currency as price
+    @Nullable private String averagePrice;
 
     //The price of one share in PLN on evenly spread days, for a small chart
     private List<String> trend;
