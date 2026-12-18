@@ -31,7 +31,7 @@ flowchart LR
 - **XTB currency conversions** between your EUR and USD accounts are saved as a withdrawal from one and a deposit to the other. Moves between subaccounts are skipped, because they stay inside the account.
 - **A PPK payment into two funds** has a second row with only the fund filled in. Each fund is saved as its own purchase, worth the value of its units.
 - **A Trading 212 export may cover only part of the history** (the one tested covers a year). Several files can be imported into one account, and they can overlap.
-- **Shares moved in from another broker** (`TRANSFER_IN`) count like a purchase at the price they were bought for there, which is money put in. XTB's "Cash Operations" sheet leaves them out, so `XtbMovedShares` finds them in "Closed Positions" and "Open Positions": positions that were opened after the file starts, but have no purchase. That price matched the average cost at Trading 212 within 0.03% for three moved shares.
+- **Shares moved in from another broker** (`TRANSFER_IN`) count like a purchase at the price they were bought for there, so their lots and profit use what was really paid. For performance and the money put in, they count at what they were worth on the day they arrived (`worthOnArrival`), because nobody knows when they gained what they gained before, so it can't belong to any period. Without a price that day, the purchase price counts. XTB's "Cash Operations" sheet leaves them out, so `XtbMovedShares` finds them in "Closed Positions" and "Open Positions": positions that were opened after the file starts, but have no purchase. That price matched the average cost at Trading 212 within 0.03% for three moved shares.
 - **Shares moved out to another broker** are still skipped with a reason, so the old account keeps showing them. Importing both brokers would count such shares twice.
 - **An import that makes no progress for 10 minutes** is marked as failed. Importing the file again continues where it stopped (D9).
 - **Any import can be undone**, also after it finished.
@@ -156,8 +156,11 @@ Checked with real files in December 2026: for all four accounts, the flows and t
 
 - No `accountIds` means all open accounts. `from` is the day the period is compared with, so its value is the one at the end of that day. Without it, the period starts before the first transaction.
 - **Earned** is how much the value changed, minus the money put in, plus income. Dividends are after tax and already in it. Selling something only moves money into cash, and buying something with cash moves it back, so neither is earned or put in.
-- **Return** is what was earned, divided by the most of the user's own money that was in it at once during the period. For shares that were only bought, that's exactly what was paid. Money that was taken out and put in again counts once.
-- An account's return includes its cash, an instrument's doesn't.
+- **Return** is time-weighted (`Performance`): each day's gain as a share of what was in it that day, multiplied together. Money put in counts from the day it arrives, money taken out until the day it leaves, and days with nothing in it don't change anything. So adding money before a fall or a rise never changes the return, and a return and the money earned can have different signs.
+- `returnPct` counts dividends, `priceReturnPct` leaves them out. The web app shows one of them, as the user chose in Settings, without dividends unless they ask.
+- An account's return includes its cash, an instrument's doesn't. An instrument's dividends leave it for the account's cash.
+- `taxes` is what the broker took in the period: rows of their own, and what was taken off other rows before they arrived, such as tax withheld from dividends. It isn't Belka tax, which nobody withholds on a regular account.
+- `paidInThisYear` of an account is what was deposited in the calendar year of the period's end, in PLN, for yearly limits such as IKE's. Withdrawals don't give any of it back.
 - Only what's held at the end of the period is listed. Sold instruments are in the list of transactions.
 - `withoutEarnings` is the value at the start plus the money put in since, the grey line on the chart. It's null on every day when shares without a known purchase were sold, because nobody knows what was paid for them.
 - `GET /api/portfolio/transactions` takes the same accounts and dates, and lists everything that happened on them, the newest first.
@@ -188,7 +191,8 @@ This service keeps the NBP rates for everyone. Analytics copies them through `GE
 - **The dates choose the prices and `performance`**, which is the same calculation as in the portfolio (`InstrumentPerformance`), so both pages always show the same return. The position and the transactions always cover everything until today. Without `from`, it starts with the first known price, or the day before the first trade if that is earlier.
 - Prices are in what the instrument trades in, split-adjusted. A day whose price is in another currency is null, so the line doesn't jump.
 - `averagePrice` is what one held share cost, without fees, so it can be compared with the price. Only trades change it (`AveragePrice`). `cost` is the real amount paid in PLN, with fees.
-- `totalProfit` is the profit on what is held, the profit from sales, and dividends after tax. One unknown part makes it null, for example when shares without a known purchase were sold (`soldWithoutPurchase`).
+- `totalProfit` is the profit on what is held, the profit from sales, and dividends after tax. One unknown part makes it null, for example when shares without a known purchase were sold (`soldWithoutPurchase`). `realised` is sales and dividends together, the part that is taxed when it happens.
+- `saleProfit` of a sale is what it earned over what was paid for those shares, in PLN, from the lots it sold. Null when one of them is unknown.
 - Transactions stay as they were on their day, before later splits. `priceChangePct` of a purchase does count splits.
 - `heldByAccountIds` names all open accounts that hold it, so the page can say where it is when the chosen ones don't.
 

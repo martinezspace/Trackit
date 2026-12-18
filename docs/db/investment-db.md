@@ -40,7 +40,7 @@ Never changed to correct a total.
 ```
 accounts
   user_id, name?, broker, type, currency, account_number?, notes?
-  type             BROKERAGE | IKE | IKZE | PPK | OTHER
+  type             BROKERAGE | IKE | IKZE | OKI | PPK | PPE | EMPLOYEE_PLAN | OTHER
   is_household     visible to the partner
   closed_at
 

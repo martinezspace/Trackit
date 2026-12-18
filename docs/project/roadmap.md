@@ -88,6 +88,10 @@ Two tracks that run side by side.
 - [x] Single instrument view, transactions, confirming new instruments
 - [x] All transactions with filters, shares moved in from another broker, and logos
 - [ ] Manual assets: cash, treasury bonds, property and debts
+- [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
+- [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
+- [ ] Choose the currency amounts are shown in, in Settings. Returns differ by currency, so they would be worked out in it too
+- [ ] Belka tax for the year, once the rules are confirmed (see decisions)
 - [ ] Dashboard: net worth over time, allocation, per account or merged
 - [ ] Zooming into a chart by dragging across it
 - [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
