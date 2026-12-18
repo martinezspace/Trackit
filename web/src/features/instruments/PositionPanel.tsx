@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { InstrumentPosition } from '@/api/instruments'
 import { Fact, Facts } from '@/components/Facts'
@@ -15,7 +16,9 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
   const { t } = useTranslation()
   const format = useFormat()
   const returnPct = useReturnOf()(performance)
-  const { quantity, value, cost, profit, realisedProfit, dividends, realised } = position
+  const { quantity, value, cost, profit, realisedProfit, dividends, realised, taxThisYear, taxIfSold } = position
+  // Tax is settled for each calendar year, and the server counts this one
+  const [year] = useState(() => new Date().getFullYear())
   const isHeld = Number(quantity) > 0
   const everSold = realisedProfit === null || Number(realisedProfit) !== 0
 
@@ -42,10 +45,18 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
         <Fact name={t('instruments.realised')} hint={t('instruments.realisedHint')} className={toneOf(realised)} separate>
           {format.change(realised)}
         </Fact>
+        <Fact name={t('instruments.taxThisYear', { year })} hint={t('instruments.taxThisYearHint')}>
+          {format.money(taxThisYear)}
+        </Fact>
         {isHeld && (
-          <Fact name={t('instruments.unrealised')} hint={t('instruments.unrealisedHint')} className={toneOf(profit)}>
-            {format.change(profit)}
-          </Fact>
+          <>
+            <Fact name={t('instruments.unrealised')} hint={t('instruments.unrealisedHint')} className={toneOf(profit)}>
+              {format.change(profit)}
+            </Fact>
+            <Fact name={t('instruments.taxIfSold')} hint={t('instruments.taxIfSoldHint')}>
+              {format.money(taxIfSold)}
+            </Fact>
+          </>
         )}
         <Fact name={t('instruments.shares')} separate>
           {format.quantity(quantity)}
@@ -56,6 +67,9 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
               {position.averagePrice === null || priceCurrency === null
                 ? unknown
                 : format.price(position.averagePrice, priceCurrency)}
+            </Fact>
+            <Fact name={t('instruments.currentPrice')}>
+              {position.price === null || priceCurrency === null ? unknown : format.price(position.price, priceCurrency)}
             </Fact>
             <Fact name={t('instruments.share')}>
               {position.sharePct === null ? unknown : format.share(Number(position.sharePct) / 100)}

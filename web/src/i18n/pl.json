@@ -227,7 +227,11 @@
     "leaveOut": "Pomiń to konto",
     "taxes": "Pobrany podatek",
     "shares": "Liczba",
-    "price": "Cena"
+    "price": "Aktualna cena",
+    "averagePrice": "Średnia cena",
+    "split": "Co pokazuje koło",
+    "byAccount": "Konta",
+    "byInstrument": "Walory"
   },
   "instruments": {
     "chart": "Cena: {{name}}",
@@ -346,7 +350,12 @@
     "merged_one": "{{count}} transakcja",
     "merged_few": "{{count}} transakcje tego dnia",
     "merged_many": "{{count}} transakcji tego dnia",
-    "merged_other": "{{count}} transakcji tego dnia"
+    "merged_other": "{{count}} transakcji tego dnia",
+    "currentPrice": "Aktualna cena",
+    "taxThisYear": "Podatek do zapłaty za {{year}}",
+    "taxThisYearHint": "Szacunek 19% podatku Belki od tegorocznej sprzedaży i dywidend, pomniejszony o podatek pobrany za granicą. Bez IKE, IKZE i PPK. Straty na innych akcjach w tym roku go obniżają.",
+    "taxIfSold": "Podatek przy sprzedaży dziś",
+    "taxIfSoldHint": "19% niezrealizowanego zysku, poza IKE, IKZE i PPK"
   },
   "transactions": {
     "title": "Transakcje",

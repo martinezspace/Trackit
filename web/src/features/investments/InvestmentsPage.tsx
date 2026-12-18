@@ -8,6 +8,7 @@ import { ButtonLink } from '@/components/ButtonLink'
 import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
+import { SegmentedControl } from '@/components/SegmentedControl'
 import { QueryState } from '@/components/QueryState'
 import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
 import { toneOf, useFormat } from '@/lib/format'
@@ -15,7 +16,7 @@ import { datesOf } from '@/lib/period'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { HoldingsTable } from './HoldingsTable'
 import { Notices } from './Notices'
-import { accountParts, holdingParts } from './parts'
+import { accountParts, combinedContents, holdingParts } from './parts'
 import { yearlyLimit } from '@/lib/accountTypes'
 import { useReturnOf } from '@/lib/returns'
 import { accountRows, type AccountRow, type Sorting } from './rows'
@@ -122,6 +123,8 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   const { chosen, linkTo, linkToToggled } = useChosenAccounts(allIds)
   const [highlighted, setHighlighted] = useState<string>()
   const [sorting, setSorting] = useState<Sorting>('value')
+  // With several accounts, the circle shows how the money is split between them, or between what they hold
+  const [split, setSplit] = useState<'account' | 'instrument'>('account')
 
   const returnOf = useReturnOf()
   const rows = accountRows(portfolio.accounts, accounts, sorting, returnOf)
@@ -129,10 +132,10 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   const isEmpty = only?.holdings.length === 0 && Number(only.cash) === 0
   const { performance, days } = portfolio
 
-  const parts = only
-    ? holdingParts(only, { rest: t('investments.rest'), cash: t('investments.cash') })
-    : accountParts(rows, allIds)
-  const colours = new Map(only ? parts.map(({ id, colour }) => [id, colour]) : [])
+  const byInstrument = only !== undefined || split === 'instrument'
+  const names = { rest: t('investments.rest'), cash: t('investments.cash') }
+  const parts = byInstrument ? holdingParts(only ?? combinedContents(rows), names) : accountParts(rows, allIds)
+  const colours = new Map(byInstrument ? parts.map(({ id, colour }) => [id, colour]) : [])
   // Shares of an unknown total would be wrong
   const hasCircle = performance.value !== null && parts.length > 0
 
@@ -149,14 +152,25 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
             )}
             <Summary performance={performance} account={only} year={Number(portfolio.to.slice(0, 4))} />
           </div>
-          <div className="grid place-items-center">
+          <div className="grid place-items-center gap-2">
+            {hasCircle && !only && (
+              <SegmentedControl
+                label={t('investments.split')}
+                options={[
+                  { value: 'account', text: t('investments.byAccount') },
+                  { value: 'instrument', text: t('investments.byInstrument') },
+                ]}
+                value={split}
+                onChange={setSplit}
+              />
+            )}
             {hasCircle && (
               <SplitCircle
                 parts={parts}
                 total={performance.value}
                 highlighted={highlighted}
                 onHighlight={setHighlighted}
-                onSelect={only ? undefined : (id) => navigate(linkTo([id]), { preventScrollReset: true })}
+                onSelect={byInstrument ? undefined : (id) => navigate(linkTo([id]), { preventScrollReset: true })}
               />
             )}
           </div>

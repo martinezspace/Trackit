@@ -58,6 +58,9 @@ export const HoldingsTable = (props: Props) => {
             {t('investments.shares')}
           </th>
           <th className={`${hiddenOnPhone} w-32 text-right`} scope="col">
+            {t('investments.averagePrice')}
+          </th>
+          <th className={`${hiddenOnPhone} w-32 text-right`} scope="col">
             {t('investments.price')}
           </th>
           <th className="relative text-right desktop:w-34" scope="col" aria-sort={sorting === 'value' ? 'descending' : undefined}>
@@ -138,6 +141,8 @@ export const HoldingsTable = (props: Props) => {
                   total={total}
                   sorting={sorting}
                   colours={colours}
+                  // While the circle shows instruments, pointing at one there marks it here
+                  highlighted={highlighted}
                   linkToInstrument={linkToInstrument}
                   inside
                 />
@@ -221,6 +226,12 @@ const Contents = (props: ContentsProps) => {
           trend={holding.trend}
           // The number of shares would give the hidden amount away
           shares={format.hidden ? null : format.quantity(holding.quantity)}
+          // Both are in the currency the instrument trades in
+          averagePrice={
+            holding.averagePrice === null || holding.priceCurrency === null
+              ? unknown
+              : format.price(holding.averagePrice, holding.priceCurrency)
+          }
           price={
             holding.price === null || holding.priceCurrency === null
               ? unknown
@@ -292,6 +303,7 @@ type RowProps = {
   total: string | null
   trend?: string[]
   shares?: ReactNode
+  averagePrice?: ReactNode
   price?: ReactNode
   performance?: Performance
   /** For cash, which has a value but doesn't earn anything by itself */
@@ -304,7 +316,7 @@ type RowProps = {
 }
 
 const Row = (props: RowProps) => {
-  const { name, total, trend, shares, price, performance, highlighted, onHighlight, inside, clickable, children } = props
+  const { name, total, trend, shares, averagePrice, price, performance, highlighted, onHighlight, inside, clickable } = props
   const format = useFormat()
   const returnOf = useReturnOf()
   const returnPct = performance ? returnOf(performance) : null
@@ -324,6 +336,7 @@ const Row = (props: RowProps) => {
       </td>
       <td className={`${hiddenOnPhone} text-center`}>{trend && <Sparkline values={trend} />}</td>
       <td className={`${hiddenOnPhone} pl-2 text-right whitespace-nowrap`}>{shares}</td>
+      <td className={`${hiddenOnPhone} pl-2 text-right whitespace-nowrap text-muted-foreground`}>{averagePrice}</td>
       <td className={`${hiddenOnPhone} pl-2 text-right whitespace-nowrap`}>{price}</td>
       <td className="pl-2 text-right align-middle whitespace-nowrap">
         <span className="block font-semibold">{format.money(value)}</span>
@@ -346,7 +359,7 @@ const Row = (props: RowProps) => {
           </>
         )}
       </td>
-      <td className="text-right">{children}</td>
+      <td className="text-right">{props.children}</td>
     </tr>
   )
 }

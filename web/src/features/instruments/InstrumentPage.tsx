@@ -1,7 +1,7 @@
 import { ChevronLeft, Pencil } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useNavigate, useParams } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { ApiError } from '@/api/client'
 import { useInstrumentPosition, type InstrumentPosition } from '@/api/instruments'
@@ -13,6 +13,7 @@ import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
 import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
 import { toneOf, useFormat } from '@/lib/format'
+import { openedFromOf, type BackToList } from '@/lib/listPlace'
 import { datesOf } from '@/lib/period'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { PositionPanel } from './PositionPanel'
@@ -40,14 +41,19 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
   const { period } = usePeriod()
   const { chosen, all, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
   const position = useInstrumentPosition(instrumentId, all ? [] : chosen, datesOf(period))
+  // Opened from the list of all transactions, it leads back there. It stays while windows open and close here.
+  const location = useLocation()
+  const [openedFrom] = useState(() => openedFromOf(location.state))
+  const backToList: BackToList = { restore: true }
 
   const back = (
     <Link
       className="inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-primary hover:underline desktop:min-h-0"
-      to={linkTo(chosen, '/investments')}
+      to={openedFrom ? openedFrom.address : linkTo(chosen, '/investments')}
+      state={openedFrom ? backToList : undefined}
     >
       <ChevronLeft size={17} aria-hidden />
-      {t('nav.investments')}
+      {openedFrom ? t('transactions.title') : t('nav.investments')}
     </Link>
   )
 

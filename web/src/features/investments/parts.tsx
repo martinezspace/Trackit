@@ -32,8 +32,25 @@ const holdingPart = ({ instrumentId, name, ticker, performance }: Holding): Part
   logo: <InstrumentTile id={instrumentId} name={name} size="small" />,
 })
 
+type Contents = Pick<AccountRow, 'holdings' | 'cash'>
+
+/** What several accounts hold together, with one entry per instrument. Only the value is added up. */
+export const combinedContents = (accounts: AccountRow[]): Contents => {
+  const byInstrument = new Map<string, Holding>()
+  for (const holding of accounts.flatMap(({ holdings }) => holdings)) {
+    const earlier = byInstrument.get(holding.instrumentId)
+    const value = earlier ? Number(earlier.performance.value) + Number(holding.performance.value) : undefined
+    byInstrument.set(
+      holding.instrumentId,
+      earlier ? { ...earlier, performance: { ...earlier.performance, value: String(value) } } : holding,
+    )
+  }
+  const cash = accounts.reduce((sum, { cash }) => sum + Number(cash), 0)
+  return { holdings: [...byInstrument.values()], cash: String(cash) }
+}
+
 /** One slice per instrument. With many of them, the smallest ones share a slice. */
-export const holdingParts = ({ holdings, cash }: AccountRow, names: { rest: string; cash: string }): Part[] => {
+export const holdingParts = ({ holdings, cash }: Contents, names: { rest: string; cash: string }): Part[] => {
   const parts = holdings.map(holdingPart).filter(({ value }) => value > 0).sort(highestFirst)
   const most = parts.length > colours.length ? colours.length - 1 : colours.length
   const small = parts.slice(most)

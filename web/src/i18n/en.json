@@ -213,7 +213,11 @@
     "leaveOut": "Leave it out",
     "taxes": "Tax taken",
     "shares": "Shares",
-    "price": "Price"
+    "price": "Current price",
+    "averagePrice": "Average price",
+    "split": "What the circle shows",
+    "byAccount": "Accounts",
+    "byInstrument": "Holdings"
   },
   "instruments": {
     "chart": "Price of {{name}}",
@@ -326,7 +330,12 @@
     "saleProfit": "Profit on this sale",
     "saleProfitUnknown": "Unknown, because the purchase isn't imported",
     "merged_one": "{{count}} transaction",
-    "merged_other": "{{count}} transactions on this day"
+    "merged_other": "{{count}} transactions on this day",
+    "currentPrice": "Current price",
+    "taxThisYear": "Tax to pay for {{year}}",
+    "taxThisYearHint": "An estimate of the 19% Belka tax on this year's sales and dividends, less what was already taken abroad. IKE, IKZE and PPK are left out. Losses on other stocks this year lower it.",
+    "taxIfSold": "Tax if sold today",
+    "taxIfSoldHint": "19% of the unrealised profit, outside IKE, IKZE and PPK"
   },
   "transactions": {
     "title": "Transactions",

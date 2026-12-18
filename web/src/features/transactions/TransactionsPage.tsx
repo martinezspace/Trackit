@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { useTransactions, type AccountTransaction } from '@/api/transactions'
 import { InstrumentTile } from '@/components/InstrumentTile'
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
 import { useFormat } from '@/lib/format'
+import { isBackToList, rememberPlace, takePlace, type OpenedFrom } from '@/lib/listPlace'
 import { datesOf } from '@/lib/period'
 import { amountTone, filterTransactions, kindOf, signedAmount, type Filter } from '@/lib/transactions'
 import { useTransactionName } from '@/lib/useTransactionName'
@@ -69,7 +70,20 @@ const Transactions = ({ accounts }: { accounts: Account[] }) => {
   const { chosen, all, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
   const transactions = useTransactions(all ? [] : chosen, datesOf(period))
   const { filter, text, setFilter, setText } = useFilters()
-  const [count, setCount] = useState(shownAtOnce)
+  const location = useLocation()
+  // Coming back from a transaction, the list is as long as it was and scrolled to the same place
+  const [place] = useState(() => (isBackToList(location.state) ? takePlace() : undefined))
+  const [count, setCount] = useState(place?.shown ?? shownAtOnce)
+  const restored = useRef(false)
+  const loaded = transactions.data !== undefined
+
+  useEffect(() => {
+    if (!place || !loaded || restored.current) return
+    restored.current = true
+    window.scrollTo(0, place.scrollY)
+  }, [place, loaded])
+
+  const openedFrom: OpenedFrom = { list: 'transactions', address: location.pathname + location.search }
 
   return (
     <section className="grid grid-cols-1 gap-3 rounded-xl bg-card px-4 py-4.5 desktop:px-6 desktop:py-5.5">
@@ -115,6 +129,8 @@ const Transactions = ({ accounts }: { accounts: Account[] }) => {
                         ? undefined
                         : linkTo(chosen, `${instrumentPage(each.instrumentId)}/transactions/${each.id}`)
                     }
+                    openedFrom={openedFrom}
+                    onOpen={() => rememberPlace({ scrollY: window.scrollY, shown: count })}
                   />
                 ))}
               </ul>
@@ -135,7 +151,15 @@ const Transactions = ({ accounts }: { accounts: Account[] }) => {
   )
 }
 
-const Row = ({ transaction, account, to }: { transaction: AccountTransaction; account: string; to?: string }) => {
+type RowProps = {
+  transaction: AccountTransaction
+  account: string
+  to?: string
+  openedFrom: OpenedFrom
+  onOpen: () => void
+}
+
+const Row = ({ transaction, account, to, openedFrom, onOpen }: RowProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const name = useTransactionName()
@@ -151,7 +175,12 @@ const Row = ({ transaction, account, to }: { transaction: AccountTransaction; ac
       <span className="min-w-0 flex-1">
         {to ? (
           // The whole row can be clicked
-          <Link className="block font-semibold break-words after:absolute after:inset-0" to={to}>
+          <Link
+            className="block font-semibold break-words after:absolute after:inset-0"
+            to={to}
+            state={{ openedFrom }}
+            onClick={onOpen}
+          >
             {title}
           </Link>
         ) : (
