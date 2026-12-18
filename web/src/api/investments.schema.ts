@@ -787,7 +787,9 @@ export interface components {
             returnPct: string | null;
             priceReturnPct: string | null;
             moneyWeightedPct: string | null;
-            investedFrom: string | null;
+            priceMoneyWeightedPct: string | null;
+            /** Format: int64 */
+            investedDays: number | null;
             dividends: string | null;
             taxes: string | null;
         };
