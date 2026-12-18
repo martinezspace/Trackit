@@ -52,10 +52,10 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Same periods as the Dashboard, plus an Import button.
 - Under the value is what was earned during the period, as a percentage and an amount, not how much the value changed. Money added or taken out isn't earned, and selling or buying only moves money between shares and cash. Below the chart: money put in (never with a plus, because it isn't a gain), dividends and tax the broker took. With one IKE, IKZE or PPE account, also how much of this year's limit was paid in.
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
-- All accounts: circle by account, and rows that expand to their instruments. One account: circle by instrument, with logo and ticker.
-- On a wide screen, instruments have columns for shares and price. On a phone they're under the name.
+- All accounts: circle by account, and rows that expand to their instruments. A switch above the circle shows what all accounts hold together instead, with the same share on two accounts as one slice. One account: circle by instrument, with logo and ticker.
+- On a wide screen, instruments have columns for shares, average price and current price. On a phone the number of shares and the current price are under the name.
 - Returns are time-weighted, and leave dividends out unless the user counts them in Settings.
-- The calendar for two dates has lists of months and years, so a long period is a few clicks.
+- The calendar for two dates has lists of months and years, so a long period is a few clicks. It opens on the period chosen before, with its days marked, and the first click starts a new one.
 - When something is missing (older files, a price) the page says what, and offers to import the older files or to leave that account out. Until market prices are connected, it says that the value is an estimate.
 - The table lists only what's held at the end of the period. Sold shares are under "All transactions", which follows the same period and accounts, and can be narrowed down by kind and name.
 - Instruments show the company's logo, or their first letter when there is none. Pages with logos end with "Logos by Elbstream".
@@ -70,7 +70,8 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - **Transaction history** with a filter: all, buys, sells, dividends. It replaces "Purchases".
 - Hovering a row highlights its mark on the chart, and the other way round. Clicking opens the details in a panel on the right, or from the bottom on a phone. Trades and dividends of one kind, day and account are one row and one mark, such as an order filled in parts, so the counts match. With many marks they're small dots.
 - A sale's panel says what it earned over what was paid for those shares.
-- **Your position** starts with the value and the return for the chosen period, the same one as in the table on Investments. When the first purchase was later than the period's start, it says since when. Everything below it covers the time until today: what was paid, profit from sales, dividends, then realised profit (sales and dividends, taxed in the year they happen) apart from unrealised profit on what is held. The percentage next to the price is how much the price changed.
+- Opened from All transactions, the link back says Transactions and leads to the same place in that list, with the same filters and as many rows shown. It stays while panels open and close.
+- **Your position** starts with the value and the return for the chosen period, the same one as in the table on Investments. When the first purchase was later than the period's start, it says since when. Everything below it covers the time until today: what was paid, profit from sales, dividends, then realised profit (sales and dividends, taxed in the year they happen) with an estimate of this year's Belka tax, apart from unrealised profit on what is held with the tax if it was sold today. The average price and the current price are next to each other. The percentage next to the price is how much the price changed.
 - The chart shows the whole period, also before the first purchase. Prices go back at least a year.
 - A tax or fee on its own is listed under All, without a mark.
 - TrackIt says when it only guesses what an instrument is. The user confirms its kind and country, and whether it's the same as one at another broker. The notice on the Investments page goes through all of them, one by one. A merge can be undone.

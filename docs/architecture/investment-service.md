@@ -162,6 +162,7 @@ Checked with real files in December 2026: for all four accounts, the flows and t
 - `taxes` is what the broker took in the period: rows of their own, and what was taken off other rows before they arrived, such as tax withheld from dividends. It isn't Belka tax, which nobody withholds on a regular account.
 - `paidInThisYear` of an account is what was deposited in the calendar year of the period's end, in PLN, for yearly limits such as IKE's. Withdrawals don't give any of it back.
 - Only what's held at the end of the period is listed. Sold instruments are in the list of transactions.
+- A holding's `averagePrice` is what one share still held at the end of the period cost, without fees, in the same currency as its `price` (`AveragePrice`).
 - `withoutEarnings` is the value at the start plus the money put in since, the grey line on the chart. It's null on every day when shares without a known purchase were sold, because nobody knows what was paid for them.
 - `GET /api/portfolio/transactions` takes the same accounts and dates, and lists everything that happened on them, the newest first.
 - **While an import runs, the account's amounts are unknown** (`importing`). Its rows are saved one by one and lots are worked out at the end, so in between they don't fit together.
@@ -192,6 +193,8 @@ This service keeps the NBP rates for everyone. Analytics copies them through `GE
 - Prices are in what the instrument trades in, split-adjusted. A day whose price is in another currency is null, so the line doesn't jump.
 - `averagePrice` is what one held share cost, without fees, so it can be compared with the price. Only trades change it (`AveragePrice`). `cost` is the real amount paid in PLN, with fees.
 - `totalProfit` is the profit on what is held, the profit from sales, and dividends after tax. One unknown part makes it null, for example when shares without a known purchase were sold (`soldWithoutPurchase`). `realised` is sales and dividends together, the part that is taxed when it happens.
+- The position's `price` is the newest one, whatever the period, in the same currency as `averagePrice`.
+- `taxThisYear` and `taxIfSold` are estimates of Belka tax (`BelkaTax`), only on accounts taxed each year (`AccountType.taxedEachYear`: regular, employer and other). `taxThisYear` is 19% of the profit from this calendar year's sales, never below 0, plus 19% of this year's dividends before tax less the tax already taken on them, also never below 0. `taxIfSold` is 19% of the profit on what is held. Trades already use the NBP rate of the day before, as the tax office does.
 - `saleProfit` of a sale is what it earned over what was paid for those shares, in PLN, from the lots it sold. Null when one of them is unknown.
 - Transactions stay as they were on their day, before later splits. `priceChangePct` of a purchase does count splits.
 - `heldByAccountIds` names all open accounts that hold it, so the page can say where it is when the chosen ones don't.

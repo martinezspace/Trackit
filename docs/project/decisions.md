@@ -106,6 +106,8 @@ Their closing prices differed by more than 0.5% on 141 of 4,098 days, and on alm
 
 **PPK funds aren't covered by these providers.** Until a source is found, use the latest unit price from the imported file and let the user enter one.
 
+Checked in December 2026: KNF, the financial regulator, has a free public API with daily unit prices of investment funds (`wybieramfundusze-api.knf.gov.pl`, `/v1/valuations/units`). It covers PPK funds run by investment fund companies, such as ING, PKO or Millennium Emerytura 2050, about two weeks late. It doesn't cover PPK run by pension companies (PTE), such as Nationale-Nederlanden's "DFE Nasze Jutro" funds, which publish their prices only on their own website. Sites such as analizy.pl and bankier.pl buy their data from Analizy Online.
+
 ### Logos: Elbstream
 
 Free for every stock, ETF and fund, by ISIN or ticker, with no key. In exchange, every page with a logo links to Elbstream, and the browser loads the images from them, so they see which logos a user looks at, but not who the user is. EODHD's own logos were older, cropped and missed most ETFs. *(proposed)*
@@ -141,6 +143,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Web app libraries | React Router for pages, TanStack Query for loading data, i18next for languages, Vitest with Testing Library for tests, oxlint as the linter, openapi-typescript and openapi-fetch for calling the backend with exact types, msw as the stand-in backend in tests | Decided |
 | Charts and calendar | Recharts for charts with axes, React DayPicker for choosing dates. Both are what shadcn uses. The circle and the small lines in tables are a few lines of our own SVG. | Decided |
 | Return | Time-weighted, chained day by day, the same everywhere. Without dividends unless the user counts them in Settings. Shares moved in from another broker count at what they were worth on arrival. It replaced earned divided by the most of your own money in it at once, which depended on when money was added. Counting moved shares at their old price would have added about 11 points to this year. | Asked for by Marcin, 18 Dec 2026 |
+| Belka tax | An estimate per instrument on its page: 19% of this year's profit from sales and of dividends, less tax taken abroad, and what selling today would add. Only regular, employer and other accounts. The yearly total over every instrument, as in PIT-38, isn't built. | Asked for by Marcin, 18 Dec 2026 |
 | Yearly limits | Shown when one account is chosen: IKE, IKZE and PPE, from the minister's yearly notices, kept in `web/src/lib/accountTypes.ts`. OKI starts in 2027 with no limit on payments. Its 100,000 zł is a tax-free amount of assets, which needs checking against the act before TrackIt calculates anything with it. | Proposed |
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
