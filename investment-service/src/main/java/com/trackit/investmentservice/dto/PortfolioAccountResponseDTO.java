@@ -12,6 +12,7 @@ public class PortfolioAccountResponseDTO {
 
     private String accountId;
     private PerformanceResponseDTO performance;
+    @Nullable private String paidInThisYear;    //In the calendar year of the period's end, in PLN, for yearly limits
     @Nullable private String cash;
     //Amounts are unknown until the import is done
     private boolean importing;

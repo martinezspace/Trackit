@@ -44,6 +44,13 @@ class PriceTimeline {
         return Optional.ofNullable(prices.floorEntry(date)).map(NavigableMap.Entry::getValue);
     }
 
+    //What shares traded on a day were worth at that day's price, in the price's currency
+    record Worth(BigDecimal amount, String currency) {}
+
+    Optional<Worth> worth(BigDecimal quantity, LocalDate date) {
+        return on(date).map(price -> new Worth(splits.quantityToday(quantity, date).multiply(price.amount()), price.currency()));
+    }
+
     Optional<InstrumentPrice> first() {
         return Optional.ofNullable(prices.firstEntry()).map(NavigableMap.Entry::getValue);
     }

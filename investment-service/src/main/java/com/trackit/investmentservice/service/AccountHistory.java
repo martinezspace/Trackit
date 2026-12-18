@@ -8,6 +8,8 @@ import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.service.AccountHistoryService.Day;
 import com.trackit.investmentservice.service.AccountHistoryService.History;
 import com.trackit.investmentservice.service.AccountHistoryService.Position;
+import com.trackit.investmentservice.service.Performance.Flow;
+import com.trackit.investmentservice.model.TransactionType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +19,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.sum;
 
 //One account with everything its numbers are worked out from, in PLN
@@ -65,10 +68,42 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
                 && (instrumentId == null || sale.getInstrument().getId().equals(instrumentId)));
     }
 
-    //What instruments paid out, after tax. Brokers write the tax in the same row or in one of its own.
-    BigDecimal income(UUID instrumentId, Predicate<LocalDate> dates) {
-        return sum(transactions(instrumentId, dates)
-                .filter(transaction -> transaction.getInstrument() != null && !transaction.isTrade()).toList(), this::inPln);
+    //What instruments paid out, after tax, on the day it came. Brokers write the tax in the same row or in one of its own.
+    List<Flow> income(UUID instrumentId, Predicate<LocalDate> dates) {
+        return transactions(instrumentId, dates)
+                .filter(transaction -> transaction.getInstrument() != null && !transaction.isTrade())
+                .map(transaction -> new Flow(transaction.getTransactionDate(), inPln(transaction)))
+                .toList();
+    }
+
+    //Money put into an instrument, or taken out of it when negative
+    Flow trade(InvestmentTransaction trade) {
+        BigDecimal amount = trade.isMovedIn()
+                ? AccountHistoryService.worthOnArrival(trade, history.prices(), FxRates.PLN, history.rates())
+                : null;
+        return new Flow(trade.getTransactionDate(), amount != null ? amount : inPln(trade));
+    }
+
+    //Money paid into the account in one calendar year, which yearly limits such as IKE's count. In PLN.
+    BigDecimal paidIn(int year) {
+        if (importing) return null;
+        return sum(transactions(null, date -> date.getYear() == year)
+                .filter(transaction -> transaction.getTransactionType() == TransactionType.DEPOSIT).toList(), this::inPln);
+    }
+
+    //Taken by the broker: rows of their own, and what was taken off other rows before they arrived
+    BigDecimal taxes(UUID instrumentId, Predicate<LocalDate> dates) {
+        if (importing) return null;
+        return sum(transactions(instrumentId, dates).toList(), transaction -> {
+            BigDecimal taxed = transaction.getTax() == null || transaction.getTax().signum() == 0
+                    ? BigDecimal.ZERO
+                    : history.rates().convertTrade(transaction.getTax(), transaction.getTaxCurrency() != null
+                            ? transaction.getTaxCurrency() : transaction.getCurrency(), FxRates.PLN,
+                            transaction.getTransactionDate()).orElse(null);
+            if (transaction.getTransactionType() != TransactionType.TAX) return taxed;
+            BigDecimal row = inPln(transaction);
+            return row == null ? null : addUnlessUnknown(taxed, row.negate());
+        });
     }
 
     //Of one instrument, or all of them when it's null

@@ -117,7 +117,7 @@ public class AccountHistoryService {
                     .forEach((instrument, change) -> held.merge(instrument, change, BigDecimal::add));
             for (InvestmentTransaction transaction : byDate.getOrDefault(date, List.of())) {
                 cash.merge(transaction.getCurrency(), cashChange(transaction), BigDecimal::add);
-                netDeposits = addUnlessUnknown(netDeposits, depositIn(currency, transaction, rates));
+                netDeposits = addUnlessUnknown(netDeposits, depositIn(currency, transaction, prices, rates));
             }
 
             BigDecimal cashValue = cashValue(cash, currency, date, rates);
@@ -191,7 +191,10 @@ public class AccountHistoryService {
                               Map<UUID, PriceTimeline> prices) {
         Set<String> currencies = new HashSet<>();
         currencies.add(currency);
-        transactions.forEach(transaction -> currencies.add(transaction.getCurrency()));
+        transactions.forEach(transaction -> {
+            currencies.add(transaction.getCurrency());
+            if (transaction.getTaxCurrency() != null) currencies.add(transaction.getTaxCurrency());
+        });
         prices.values().forEach(timeline -> currencies.addAll(timeline.currencies()));
         currencies.remove(FxRates.PLN);
         return fxRateService.load(currencies);
@@ -239,12 +242,30 @@ public class AccountHistoryService {
     }
 
     //Zero for anything that isn't money paid in or taken out, null when the rate is missing
-    private BigDecimal depositIn(String currency, InvestmentTransaction transaction, FxRates rates) {
+    private BigDecimal depositIn(String currency, InvestmentTransaction transaction, Map<UUID, PriceTimeline> prices,
+                                 FxRates rates) {
         if (!transaction.isDeposit() && !transaction.isWithdrawal()) return BigDecimal.ZERO;
+        if (transaction.isMovedIn()) {
+            BigDecimal worth = worthOnArrival(transaction, prices, currency, rates);
+            if (worth != null) return worth;
+        }
 
         return rates.convertTrade(transaction.getAmount(), transaction.getCurrency(), currency,
                         transaction.getTransactionDate())
                 .map(amount -> transaction.isDeposit() ? amount : amount.negate())
+                .orElse(null);
+    }
+
+    //Shares from another broker count at what they were worth on the day they arrived, so what they gained before
+    //isn't earned in any period here: when that happened isn't known. What was paid for them stays in their lots.
+    //Null without a price.
+    static BigDecimal worthOnArrival(InvestmentTransaction transaction, Map<UUID, PriceTimeline> prices,
+                                     String currency, FxRates rates) {
+        PriceTimeline timeline = prices.get(transaction.getInstrument().getId());
+        if (timeline == null) return null;
+        return timeline.worth(transaction.getQuantity(), transaction.getTransactionDate())
+                .flatMap(worth -> rates.convertOn(worth.amount(), worth.currency(), currency,
+                        transaction.getTransactionDate()))
                 .orElse(null);
     }
 

@@ -13,6 +13,8 @@ public class PerformanceResponseDTO {
     @Nullable private String value;
     @Nullable private String putIn;       //Minus what was taken out. For an instrument: bought, minus sold.
     @Nullable private String earned;      //How much the value changed, without putIn
-    @Nullable private String returnPct;   //earned, as a share of the most money that was in it at once
+    @Nullable private String returnPct;   //Time-weighted, with dividends
+    @Nullable private String priceReturnPct;  //Time-weighted, as if the dividends had never been paid
     @Nullable private String dividends;   //After tax, already included in earned
+    @Nullable private String taxes;       //Taken by the broker, such as tax withheld from dividends
 }

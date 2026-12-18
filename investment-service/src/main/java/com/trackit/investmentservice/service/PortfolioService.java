@@ -61,7 +61,7 @@ public class PortfolioService {
         response.setCurrency(FxRates.PLN);
         response.setFrom(nothingYet ? null : start.toString());
         response.setTo(end.toString());
-        response.setPerformance(accountsPerformance(accounts, period).toDTO(InstrumentPerformance.income(accounts, null, period)));
+        response.setPerformance(accountsPerformance(accounts, period).toDTO());
         response.setDays(nothingYet ? List.of() : days(accounts, period, first));
         response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period)).toList());
         return response;
@@ -70,14 +70,13 @@ public class PortfolioService {
     //Accounts
 
     private static Performance accountsPerformance(List<AccountHistory> accounts, Period period) {
-        BigDecimal value = sum(accounts, account -> account.value(period.to()));
         if (soldUnknownShares(accounts, period)) {
-            return Performance.unknown(value);
+            return Performance.unknown(sum(accounts, account -> account.value(period.to())));
         }
-        return Performance.between(period.from(), period.to(),
-                sum(accounts, account -> account.value(period.from())), value,
-                deposits(accounts, period), BigDecimal.ZERO,
-                date -> accounts.stream().anyMatch(account -> !isZero(account.value(date))));
+        //Dividends stay on the account as cash, so they are part of its value and nothing is paid out
+        return Performance.between(period.from(), period.to(), date -> sum(accounts, account -> account.value(date)),
+                deposits(accounts, period), List.of(), InstrumentPerformance.income(accounts, null, period),
+                sum(accounts, account -> account.taxes(null, period::covers)));
     }
 
     //Per day, so that money moved from one account to another isn't counted as new
@@ -116,8 +115,8 @@ public class PortfolioService {
 
         PortfolioAccountResponseDTO response = new PortfolioAccountResponseDTO();
         response.setAccountId(account.account().getId().toString());
-        response.setPerformance(accountsPerformance(List.of(account), period)
-                .toDTO(InstrumentPerformance.income(List.of(account), null, period)));
+        response.setPerformance(accountsPerformance(List.of(account), period).toDTO());
+        response.setPaidInThisYear(money(account.paidIn(period.to().getYear())));
         response.setCash(money(account.cash(period.to())));
         response.setImporting(account.importing());
         response.setMissingOlderTransactions(!account.importing() && (!account.history().cashIsComplete() || account.soldUnknownShares(period, null)));
@@ -151,8 +150,7 @@ public class PortfolioService {
         response.setName(instrument.getName());
         response.setTicker(instrument.getTicker());
         response.setQuantity(plain(position.quantity()));
-        response.setPerformance(InstrumentPerformance.of(List.of(account), instrument.getId(), period)
-                .toDTO(InstrumentPerformance.income(List.of(account), instrument.getId(), period)));
+        response.setPerformance(InstrumentPerformance.of(List.of(account), instrument.getId(), period).toDTO());
 
         PriceTimeline prices = account.history().prices().get(instrument.getId());
         if (prices == null) {
@@ -186,9 +184,5 @@ public class PortfolioService {
             if (amount != null) trend.add(money(amount));
         }
         return trend;
-    }
-
-    private static boolean isZero(BigDecimal amount) {
-        return amount != null && amount.signum() == 0;
     }
 }

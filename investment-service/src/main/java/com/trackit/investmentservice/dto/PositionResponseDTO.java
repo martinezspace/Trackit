@@ -16,7 +16,8 @@ public class PositionResponseDTO {
     @Nullable private String profitPct;
     @Nullable private String realisedProfit;    //From earlier sales
     @Nullable private String dividends;         //After tax
-    @Nullable private String totalProfit;       //All three together
+    @Nullable private String realised;          //Sales and dividends, which are taxed as they happen
+    @Nullable private String totalProfit;       //profit, realisedProfit and dividends together
 
     //Without fees, in the currency the instrument trades in
     @Nullable private String averagePrice;

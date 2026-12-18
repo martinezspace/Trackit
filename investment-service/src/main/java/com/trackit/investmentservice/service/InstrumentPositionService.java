@@ -18,6 +18,7 @@ import com.trackit.investmentservice.repository.PriceHistoryRepository;
 import com.trackit.investmentservice.repository.StockSplitRepository;
 import com.trackit.investmentservice.repository.UserInstrumentRepository;
 import com.trackit.investmentservice.service.AccountHistoryService.Position;
+import com.trackit.investmentservice.service.Performance.Flow;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
@@ -105,14 +108,13 @@ public class InstrumentPositionService {
                     : changePct(new BigDecimal(days.getFirst().getPrice()), newest.amount()));
         }
         response.setDays(days);
-        response.setPerformance(InstrumentPerformance.of(accounts, instrumentId, period)
-                .toDTO(InstrumentPerformance.income(accounts, instrumentId, period)));
+        response.setPerformance(InstrumentPerformance.of(accounts, instrumentId, period).toDTO());
         response.setPosition(position(accounts, instrumentId, lots, sales, average.on(today), today));
         response.setTransactions(accounts.stream()
                 .flatMap(account -> account.transactions(instrumentId, date -> true)
                         .map(transaction -> new Entry(account, transaction)))
                 .sorted(Comparator.comparing(Entry::transaction, AccountHistory.NEWEST_FIRST))
-                .map(entry -> toDTO(entry, splits, prices.latest().orElse(null)))
+                .map(entry -> toDTO(entry, splits, prices.latest().orElse(null), saleProfits(sales)))
                 .toList());
         return response;
     }
@@ -160,8 +162,8 @@ public class InstrumentPositionService {
         BigDecimal profit = minus(value, cost);
         //The profit of shares without a known purchase can't be known either
         BigDecimal realised = sum(sales, sale -> sale.getLot() == null ? null : sale.getProfitPln());
-        BigDecimal dividends = sum(accounts,
-                account -> account.importing() ? null : account.income(instrumentId, date -> true));
+        BigDecimal dividends = sum(accounts, account -> account.importing() ? null
+                : sum(account.income(instrumentId, date -> true), Flow::amount));
         List<LotSale> unknown = sales.stream().filter(sale -> sale.getLot() == null).toList();
 
         PositionResponseDTO response = new PositionResponseDTO();
@@ -172,6 +174,7 @@ public class InstrumentPositionService {
         response.setProfitPct(Objects.toString(percent(profit, cost), null));
         response.setRealisedProfit(money(realised));
         response.setDividends(money(dividends));
+        response.setRealised(money(addUnlessUnknown(realised, dividends)));
         response.setTotalProfit(money(addUnlessUnknown(addUnlessUnknown(profit, realised), dividends)));
         response.setAveragePrice(plainOrNull(averagePrice));
         response.setSharePct(Objects.toString(percent(value, sum(accounts, account -> account.value(today))), null));
@@ -181,7 +184,20 @@ public class InstrumentPositionService {
 
     //Transactions
 
-    private static InstrumentTransactionResponseDTO toDTO(Entry entry, SplitHistory splits, InstrumentPrice newest) {
+    //Per sale transaction. A sale is split over every purchase it sold from.
+    private static Map<UUID, BigDecimal> saleProfits(List<LotSale> sales) {
+        Map<UUID, BigDecimal> profits = new HashMap<>();
+        for (LotSale sale : sales) {
+            if (sale.getSaleTransaction() == null) continue;
+            UUID id = sale.getSaleTransaction().getId();
+            BigDecimal profit = sale.getLot() == null ? null : sale.getProfitPln();
+            profits.put(id, profits.containsKey(id) ? addUnlessUnknown(profits.get(id), profit) : profit);
+        }
+        return profits;
+    }
+
+    private static InstrumentTransactionResponseDTO toDTO(Entry entry, SplitHistory splits, InstrumentPrice newest,
+                                                          Map<UUID, BigDecimal> saleProfits) {
         InvestmentTransaction transaction = entry.transaction();
         LocalDate date = transaction.getTransactionDate();
 
@@ -210,6 +226,7 @@ public class InstrumentPositionService {
             response.setPriceChangePct(changePct(splits.priceToday(transaction.getPrice(), date), newest.amount()));
         }
         response.setImportId(transaction.getBatch() == null ? null : transaction.getBatch().getId().toString());
+        response.setSaleProfit(money(saleProfits.get(transaction.getId())));
         return response;
     }
 

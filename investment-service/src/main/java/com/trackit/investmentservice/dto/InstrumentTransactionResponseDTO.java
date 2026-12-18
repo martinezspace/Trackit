@@ -39,4 +39,7 @@ public class InstrumentTransactionResponseDTO {
 
     //The file it came from
     @Nullable private String importId;
+
+    //For a sale: what it earned over what was paid for those shares, in PLN. Null when the purchase isn't known.
+    @Nullable private String saleProfit;
 }
