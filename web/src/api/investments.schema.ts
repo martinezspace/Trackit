@@ -657,7 +657,7 @@ export interface components {
         };
         InvestmentAccountCreateDTO: {
             /** @enum {string} */
-            accountType: "PPK" | "IKE" | "IKZE" | "BROKERAGE" | "OTHER";
+            accountType: "BROKERAGE" | "IKE" | "IKZE" | "OKI" | "PPK" | "PPE" | "EMPLOYEE_PLAN" | "OTHER";
             brokerName: string;
             displayName?: string;
             accountNumber?: string;
@@ -667,7 +667,7 @@ export interface components {
         InvestmentAccountResponseDTO: {
             id: string;
             /** @enum {string} */
-            accountType: "PPK" | "IKE" | "IKZE" | "BROKERAGE" | "OTHER";
+            accountType: "BROKERAGE" | "IKE" | "IKZE" | "OKI" | "PPK" | "PPE" | "EMPLOYEE_PLAN" | "OTHER";
             brokerName: string;
             displayName: string;
             accountNumber: string | null;
@@ -785,11 +785,14 @@ export interface components {
             putIn: string | null;
             earned: string | null;
             returnPct: string | null;
+            priceReturnPct: string | null;
             dividends: string | null;
+            taxes: string | null;
         };
         PortfolioAccountResponseDTO: {
             accountId: string;
             performance: components["schemas"]["PerformanceResponseDTO"];
+            paidInThisYear: string | null;
             cash: string | null;
             importing: boolean;
             missingOlderTransactions: boolean;
@@ -881,6 +884,7 @@ export interface components {
             taxCurrency: string | null;
             priceChangePct: string | null;
             importId: string | null;
+            saleProfit: string | null;
         };
         PositionResponseDTO: {
             quantity: string;
@@ -890,6 +894,7 @@ export interface components {
             profitPct: string | null;
             realisedProfit: string | null;
             dividends: string | null;
+            realised: string | null;
             totalProfit: string | null;
             averagePrice: string | null;
             sharePct: string | null;
