@@ -31,8 +31,8 @@ test('a failed load says so and can be repeated', async () => {
 
 test('a new account gets a name of its own and leads to its first import', async () => {
   open('/investments/accounts/new')
+  await userEvent.click(screen.getByRole('radio', { name: /^IKE/ }))
   await userEvent.click(screen.getByRole('radio', { name: 'XTB' }))
-  await userEvent.selectOptions(screen.getByLabelText('Kind of account'), 'IKE')
   await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
 
   expect(await screen.findByRole('dialog', { name: 'Import investments' })).toBeInTheDocument()
@@ -40,10 +40,12 @@ test('a new account gets a name of its own and leads to its first import', async
   expect(backend.accounts).toMatchObject([{ brokerName: 'XTB', accountType: 'IKE', currency: 'PLN' }])
 })
 
-test('a PPK account has no kind to choose', async () => {
+test('the kind of account comes first and decides which brokers can be read', async () => {
   open('/investments/accounts/new')
+  expect(screen.queryByRole('radio', { name: 'XTB' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('radio', { name: /^PPK/ }))
+  expect(screen.queryByRole('radio', { name: 'XTB' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('radio', { name: 'Nationale-Nederlanden' }))
-  expect(screen.queryByLabelText('Kind of account')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
 
   await screen.findByRole('dialog', { name: 'Import investments' })
@@ -52,6 +54,7 @@ test('a PPK account has no kind to choose', async () => {
 
 test('an account at another broker can be added but not imported into', async () => {
   open('/investments/accounts/new')
+  await userEvent.click(screen.getByRole('radio', { name: /^Regular account/ }))
   await userEvent.click(screen.getByRole('radio', { name: 'Another broker' }))
   await userEvent.type(screen.getByLabelText("Broker's name"), 'Small Broker')
   await userEvent.click(screen.getByRole('button', { name: 'Add account' }))

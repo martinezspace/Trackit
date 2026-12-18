@@ -5,7 +5,8 @@ import { open } from '@/test/app'
 import { account, backend, instrument, instrumentPosition, performance, portfolioAccount, transaction } from '@/test/backend'
 
 const page = '/investments/instruments/n1'
-const fact = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling
+// The name can have a hint under it
+const fact = (name: string) => screen.getByText(name, { selector: 'dt, dt > span' }).closest('div')!.querySelector('dd')
 const heading = (name = 'Some Company') => screen.findByRole('heading', { name })
 
 test('the table leads to the instrument, with the same period and accounts', async () => {
@@ -44,7 +45,7 @@ test('shows the return of the period, the same as in the table', async () => {
   await heading()
 
   expect(screen.getByText('+5.4%')).toBeInTheDocument()
-  expect(fact('Profit so far')).toHaveTextContent('+299.00')
+  expect(fact('Unrealised profit')).toHaveTextContent('+299.00')
 })
 
 test('a logo replaces the letter until it turns out to be missing, and its source is named', async () => {
@@ -78,13 +79,15 @@ test('the return covers only the time since the first purchase', async () => {
 test('an unknown profit is never shown as 0', async () => {
   backend.accounts = [account()]
   backend.positions = [
-    instrumentPosition({ position: { realisedProfit: null, totalProfit: null, soldWithoutPurchase: '8' } }),
+    instrumentPosition({
+      position: { realisedProfit: null, realised: null, totalProfit: null, soldWithoutPurchase: '8' },
+    }),
   ]
   open(page)
   await heading()
 
   expect(fact('Profit from sales')).toHaveTextContent('–')
-  expect(fact('All together')).toHaveTextContent('–')
+  expect(fact('Realised profit')).toHaveTextContent('–')
   expect(screen.getByText(/You sold more than TrackIt knows you bought/)).toBeInTheDocument()
 })
 
@@ -109,9 +112,46 @@ test('the history can be narrowed down', async () => {
   expect(screen.queryByRole('link', { name: 'Tax' })).not.toBeInTheDocument()
 })
 
+test('trades of one day are one row, as on the chart', async () => {
+  backend.accounts = [account()]
+  backend.positions = [
+    instrumentPosition({
+      transactions: [
+        transaction({ id: 't2', quantity: '10', price: '60', amount: '600.00', amountPln: '600.00' }),
+        transaction({ id: 't1' }),
+      ],
+    }),
+  ]
+  open(page)
+  await screen.findByRole('link', { name: 'Bought 20' })
+  expect(screen.getByRole('button', { name: /Buys.*1/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Bought 20' }))
+
+  const panel = within(await screen.findByRole('dialog', { name: 'Bought 20 SOME' }))
+  expect(panel.getByText(/2 transactions on this day/)).toBeInTheDocument()
+  expect(panel.getByText('Average price', { selector: 'dt' }).nextElementSibling).toHaveTextContent('PLN 55.00')
+})
+
+test('a sale says what it earned', async () => {
+  backend.accounts = [account()]
+  backend.positions = [
+    instrumentPosition({
+      transactions: [transaction({ type: 'SELL', saleProfit: '120.50' }), transaction({ id: 't0', date: '2026-01-02' })],
+    }),
+  ]
+  open(page)
+  await userEvent.click(await screen.findByRole('link', { name: 'Sold 10' }))
+
+  const panel = within(await screen.findByRole('dialog', { name: 'Sold 10 SOME' }))
+  expect(panel.getByText('Profit on this sale', { selector: 'dt' }).nextElementSibling).toHaveTextContent('+120.50')
+})
+
 test('a long history opens in two steps', async () => {
   backend.accounts = [account()]
-  const transactions = Array.from({ length: 13 }, (_, index) => transaction({ id: `t${index}` }))
+  // On different days, or they would be one row
+  const transactions = Array.from({ length: 13 }, (_, index) =>
+    transaction({ id: `t${index}`, date: `2026-02-${String(index + 1).padStart(2, '0')}` }),
+  )
   backend.positions = [instrumentPosition({ transactions })]
   open(page)
   await heading()

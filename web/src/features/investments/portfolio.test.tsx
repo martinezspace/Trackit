@@ -119,6 +119,51 @@ test('two days in the calendar become the period', async () => {
   expect(screen.queryByText('Choose the first day')).not.toBeInTheDocument()
 })
 
+test('a month and a year can be picked from a list, for a long period', async () => {
+  open('/investments?period=2026-01-05_2026-02-10')
+  await loaded()
+  await userEvent.click(screen.getByRole('button', { name: 'Choose two dates' }))
+  const [year] = await screen.findAllByRole('combobox', { name: /year/i })
+  await userEvent.selectOptions(year!, '2024')
+  await userEvent.click(screen.getAllByRole('button', { name: / 2024/ })[0]!)
+
+  expect(screen.getByText(/^From .* 2024\. Now choose the last day\.$/)).toBeInTheDocument()
+})
+
+test('what was put in has no plus, because it is not a gain, and taxes are next to it', async () => {
+  open('/investments')
+  await loaded()
+
+  const summary = (name: string) => main().getByText(name, { selector: 'dt' }).nextElementSibling
+  expect(summary('Put in')).toHaveTextContent(/^100\.00$/)
+  expect(summary('Tax taken')).toHaveTextContent('1.50')
+})
+
+test("an IKE shows how much of the year's limit was paid in", async () => {
+  backend.accounts = [account({ accountType: 'IKE' })]
+  backend.portfolio = [portfolioAccount({ paidInThisYear: '10000.00' })]
+  open('/investments')
+  await loaded()
+
+  expect(main().getByText('Paid in during 2026')).toBeInTheDocument()
+  expect(main().getByText('of PLN 28,260.00')).toBeInTheDocument()
+  expect(main().getByText('18,260.00 left')).toBeInTheDocument()
+})
+
+test('returns leave dividends out unless the user counts them in settings', async () => {
+  backend.portfolio = [
+    portfolioAccount({ holdings: [holding({ performance: performance({ returnPct: '6.00', priceReturnPct: '5.00' }) })] }),
+  ]
+  open('/investments?accounts=a1')
+  expect((await main().findAllByText('+5.0%'))[0]).toBeInTheDocument()
+
+  await userEvent.click(screen.getAllByRole('link', { name: 'Settings' })[0]!)
+  await userEvent.click(await screen.findByRole('button', { name: 'Count them' }))
+  await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
+  expect((await main().findAllByText('+6.0%'))[0]).toBeInTheDocument()
+  expect(main().queryByText('+5.0%')).not.toBeInTheDocument()
+})
+
 test('hiding amounts leaves percentages and prices', async () => {
   open('/investments')
   await loaded()

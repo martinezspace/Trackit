@@ -70,13 +70,17 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
   }
 }
 
+/** Both returns are the same unless a test gives the one without dividends. */
 export const performance = (changes: Partial<Performance> = {}): Performance => {
+  const returnPct = changes.returnPct === undefined ? '5.40' : changes.returnPct
   return {
     value: '1000.00',
     putIn: '100.00',
     earned: '50.00',
-    returnPct: '5.40',
+    returnPct,
+    priceReturnPct: returnPct,
     dividends: '7.00',
+    taxes: '1.50',
     ...changes,
   }
 }
@@ -101,6 +105,7 @@ export const portfolioAccount = (changes: Partial<PortfolioAccount> = {}): Portf
   return {
     accountId: 'a1',
     performance: performance(),
+    paidInThisYear: '0.00',
     cash: '0.00',
     importing: false,
     missingOlderTransactions: false,
@@ -144,6 +149,7 @@ export const transaction = (changes: Partial<Transaction> = {}): Transaction => 
     taxCurrency: null,
     priceChangePct: '60.00',
     importId: 'i1',
+    saleProfit: null,
     ...changes,
   }
 }
@@ -187,6 +193,7 @@ export const instrumentPosition = ({ position, ...changes }: PositionChanges = {
       profitPct: '59.68',
       realisedProfit: '0.00',
       dividends: '0.00',
+      realised: '0.00',
       totalProfit: '299.00',
       averagePrice: '50',
       sharePct: '12.50',
