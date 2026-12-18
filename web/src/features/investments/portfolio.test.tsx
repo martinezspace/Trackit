@@ -212,29 +212,55 @@ test('the hard words have an explanation behind an i', async () => {
   await waitFor(() => expect(screen.queryByText(/PIT-38/)).not.toBeInTheDocument())
 
   // A phone has nothing to point with
-  await userEvent.click(main().getByRole('button', { name: 'What Money-weighted means' }))
-  expect(await screen.findByText(/called XIRR/)).toBeInTheDocument()
+  await userEvent.click(main().getByRole('button', { name: 'What Time-weighted means' }))
+  expect(await screen.findByText(/called CAGR/)).toBeInTheDocument()
 })
 
-test('a period shorter than a year shows the money-weighted return for it, and nothing per year', async () => {
+// The line under the main number
+const headline = () => main().getByText((_, element) => element?.tagName === 'P' && /%.*(This year|All time|Since)/.test(element.textContent ?? ''))
+
+test('the return at the top has the sign of the money earned, and the time-weighted one is below the chart', async () => {
+  // Most of the money went in after a drop
+  backend.together = { performance: performance({ returnPct: '-2.00', moneyWeightedPct: '7.70', earned: '3443.00' }) }
   open('/investments')
   await loaded()
 
-  expect(summary('Money-weighted')).toHaveTextContent(/^\+3\.1%$/)
-  expect(main().queryByText('Per year (CAGR)')).not.toBeInTheDocument()
+  expect(headline()).toHaveTextContent('+7.7% +3,443.00 This year')
+  expect(summary('Time-weighted')).toHaveTextContent(/^−2\.0%$/)
 })
 
-test('over two years, both returns are per year', async () => {
+test('settings can put the time-weighted return at the top, and the money-weighted one below', async () => {
+  backend.together = { performance: performance({ returnPct: '-2.00', moneyWeightedPct: '7.70', earned: '3443.00' }) }
+  open('/settings')
+  await userEvent.click(await screen.findByRole('button', { name: 'Of my investments' }))
+  await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
+  await loaded()
+
+  expect(headline()).toHaveTextContent('−2.0% +3,443.00 This year')
+  expect(summary('Money-weighted')).toHaveTextContent(/^\+7\.7%$/)
+})
+
+test('with two years of money in, both returns are per year', async () => {
   backend.together = {
-    to: '2026-01-01',
-    performance: performance({ value: '1000.00', returnPct: '21.00', moneyWeightedPct: '44.00', investedFrom: '2024-01-02' }),
+    performance: performance({ returnPct: '21.00', moneyWeightedPct: '44.00', investedDays: 730 }),
   }
   open('/investments?period=ALL')
   await loaded()
 
   // 1.44 over two years is 1.2 a year
-  expect(summary('Money-weighted')).toHaveTextContent('+20.0% a year')
-  expect(summary('Per year (CAGR)')).toHaveTextContent('+10.0% a year')
+  expect(headline()).toHaveTextContent('+20.0% a year')
+  expect(summary('Time-weighted')).toHaveTextContent('+10.0% a year')
+})
+
+test('a table has no room for words, so a return per year is short there', async () => {
+  backend.accounts = [account()]
+  backend.portfolio = [
+    portfolioAccount({ holdings: [holding({ performance: performance({ moneyWeightedPct: '44.00', investedDays: 730 }) })] }),
+  ]
+  open('/investments?period=ALL')
+  await loaded()
+
+  expect(main().getByRole('row', { name: /^Some Company/ })).toHaveTextContent('+20.0%/yr')
 })
 
 test("an IKE shows how much of the year's limit was paid in", async () => {

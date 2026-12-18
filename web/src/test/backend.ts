@@ -73,17 +73,23 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
   }
 }
 
-/** Both returns are the same unless a test gives the one without dividends. */
+/**
+ * Returns with and without dividends are the same unless a test gives the one without, and money-weighted ones the
+ * same as time-weighted unless a test gives them.
+ */
 export const performance = (changes: Partial<Performance> = {}): Performance => {
   const returnPct = changes.returnPct === undefined ? '5.40' : changes.returnPct
+  const priceReturnPct = changes.priceReturnPct === undefined ? returnPct : changes.priceReturnPct
+  const moneyWeightedPct = changes.moneyWeightedPct === undefined ? returnPct : changes.moneyWeightedPct
   return {
     value: '1000.00',
     putIn: '100.00',
     earned: '50.00',
     returnPct,
-    priceReturnPct: returnPct,
-    moneyWeightedPct: '3.10',
-    investedFrom: '2025-12-31',
+    priceReturnPct,
+    moneyWeightedPct,
+    priceMoneyWeightedPct: changes.moneyWeightedPct === undefined ? priceReturnPct : moneyWeightedPct,
+    investedDays: 200,
     dividends: '7.00',
     taxes: '1.50',
     ...changes,
