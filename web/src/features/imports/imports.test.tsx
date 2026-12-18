@@ -27,6 +27,16 @@ test('with several accounts, one has to be chosen first', async () => {
   expect(screen.getByText(/The CSV export from Trading 212/)).toBeInTheDocument()
 })
 
+test('an IKE at mBank takes both eMakler files, each sent as mBank', async () => {
+  backend.accounts = [account({ brokerName: 'mBank', accountType: 'IKE' })]
+  open('/investments/import')
+  expect(await screen.findByText(/transaction history and its financial history/)).toBeInTheDocument()
+  await userEvent.upload(screen.getByLabelText('Choose a file', { selector: 'input' }), new File(['made up'], 'trades.Csv'))
+
+  await screen.findByRole('heading', { name: '12 new transactions' })
+  expect(backend.uploads).toEqual([{ accountId: 'a1', format: 'MBANK_STANDARD' }])
+})
+
 test("a file of the wrong kind isn't sent", async () => {
   backend.accounts = [account()]
   open('/investments/import')
