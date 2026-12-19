@@ -142,8 +142,9 @@ public class MbankEmaklerParser implements CsvParser {
         }
         BigDecimal amount = number(row.get(2), "Kwota");
         Matcher deposit = DEPOSIT.matcher(description);
+        //The description can hold a name and an address, so it isn't repeated
         if (!deposit.find() || amount.signum() <= 0) {
-            throw RowException.skipped("This kind of operation isn't supported yet");
+            throw RowException.unknown();
         }
         LocalDateTime time = time(row.get(0));
         return ParsedTransaction.builder()

@@ -103,7 +103,9 @@ public class NationaleNederlandenPpkParser implements CsvParser {
                  "Wpłata powitalna",
                  "Wpłata powitalna od państwa" -> TransactionType.BUY;
             case "Wypłata", "Zwrot" -> TransactionType.SELL;
-            default -> throw RowException.skipped("'" + type + "' isn't supported yet");
+            //Moving money between the funds of the account
+            case "Konwersja" -> throw RowException.skipped("'" + type + "' isn't supported yet");
+            default -> throw RowException.unknown(type);
         };
     }
 }

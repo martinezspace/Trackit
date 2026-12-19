@@ -38,6 +38,11 @@ public class ImportIssue {
     @Column(name = "kind", nullable = false, length = 20)
     private IssueKind kind;
 
+    //The share that doesn't match the broker's list. Null for rows of the file.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "instrument_id")
+    private Instrument instrument;
+
     @NotBlank
     @Size(max = 255)
     @Column(name = "reason", nullable = false, length = 255)

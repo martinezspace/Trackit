@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,6 +20,7 @@ import java.util.regex.Pattern;
 public class XtbStandardParser implements CsvParser {
 
     private static final String CASH_OPERATION_SHEET = "Cash Operations";
+    private static final String OPEN_POSITIONS_SHEET = "Open Positions";
 
     //Matches "OPEN BUY 0.284 @ 457.45", "OPEN BUY 14/14.3522 @ 457.45" and "OPEN BUY META.US 14 @ 457.45"
     //The number before the slash is this row's part of the order
@@ -36,6 +40,7 @@ public class XtbStandardParser implements CsvParser {
             operations.forEachRow(row -> file.addRow(row.number(), () -> parseRow(row, file)));
             XtbMovedShares.find(workbook, operations)
                     .forEach(position -> file.addRow(position.rowNumber(), () -> parseMovedShares(position)));
+            file.setListedHoldings(listedHoldings(workbook));
             return file;
         } catch (FileFormatException e) {
             throw e;
@@ -90,6 +95,26 @@ public class XtbStandardParser implements CsvParser {
         return transaction.build();
     }
 
+    //What "Open Positions" says is held now, to check the import against. Null when it can't be read.
+    private List<ParsedFile.ListedHolding> listedHoldings(Workbook workbook) {
+        Optional<ExcelTable> table = ExcelTable.findOptional(workbook.getSheet(OPEN_POSITIONS_SHEET),
+                "Instrument/Position", "Ticker", "Type", "Volume");
+        if (table.isEmpty()) return null;
+        List<ParsedFile.ListedHolding> listed = new ArrayList<>();
+        try {
+            table.get().forEachRow(row -> {
+                //Positions are grouped, and a group's own row has a name instead of an ID
+                if (!row.text("Instrument/Position").matches("\\d+") || row.text("Ticker").isEmpty()) return;
+                //Short positions are CFDs, which TrackIt doesn't import
+                if (!row.text("Type").equals("BUY")) return;
+                listed.add(new ParsedFile.ListedHolding(row.number(), row.text("Ticker"), row.requiredDecimal("Volume")));
+            });
+        } catch (RowException e) {
+            return null;
+        }
+        return listed;
+    }
+
     private ParsedTransaction parseMovedShares(XtbMovedShares.Position position) {
         BigDecimal quantity = position.quantity();
         if (quantity.signum() <= 0) throw RowException.failed("The shares moved from another broker have no quantity");
@@ -127,7 +152,7 @@ public class XtbStandardParser implements CsvParser {
             case "subaccount transfer" ->
                     throw RowException.skipped("Moves inside the same account don't change it");
             case "total" -> throw RowException.skipped("The total isn't a transaction");
-            default -> throw RowException.skipped("'" + type + "' isn't supported yet");
+            default -> throw RowException.unknown(type);
         };
     }
 

@@ -45,6 +45,12 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
             """)
     Optional<LocalDate> findFirstDate(UUID accountId);
 
+    @Query("""
+            SELECT MAX(t.transactionDate) FROM InvestmentTransaction t
+            WHERE t.account.id = :accountId AND t.cancelledAt IS NULL
+            """)
+    Optional<LocalDate> findLastDate(UUID accountId);
+
     //Accounts to recalculate when something about the instrument changes
     @Query("""
             SELECT DISTINCT t.account.id FROM InvestmentTransaction t

@@ -21,6 +21,8 @@ public class ImportBatchMapper {
         response.setDuplicateCount(batch.getDuplicateCount());
         response.setSkippedCount(batch.getSkippedCount());
         response.setFailedCount(batch.getFailedCount());
+        response.setUnknownCount(batch.getUnknownCount());
+        response.setMismatchCount(batch.getMismatchCount());
         response.setFailureReason(batch.getFailureReason());
         response.setFinishedAt(batch.getFinishedAt() != null
                 ? batch.getFinishedAt().toString()
@@ -37,6 +39,10 @@ public class ImportBatchMapper {
         response.setRowNumber(issue.getRowNumber());
         response.setKind(issue.getKind().name());
         response.setReason(issue.getReason());
+        if (issue.getInstrument() != null) {
+            response.setInstrumentId(issue.getInstrument().getId().toString());
+            response.setInstrumentName(issue.getInstrument().getName());
+        }
         return response;
     }
 }

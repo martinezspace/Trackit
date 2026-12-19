@@ -132,7 +132,8 @@ public class Trading212StandardParser implements CsvParser {
             case "deposit" -> TransactionType.DEPOSIT;
             case "withdrawal" -> TransactionType.WITHDRAWAL;
             case "interest on cash", "lending interest" -> TransactionType.INTEREST;
-            default -> throw RowException.skipped("'" + action + "' isn't supported yet");
+            case "currency conversion" -> throw RowException.skipped("'" + action + "' isn't supported yet");
+            default -> throw RowException.unknown(action);
         };
     }
 

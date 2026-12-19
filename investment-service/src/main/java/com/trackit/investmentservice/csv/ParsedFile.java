@@ -2,9 +2,11 @@ package com.trackit.investmentservice.csv;
 
 import com.trackit.investmentservice.model.IssueKind;
 import lombok.Getter;
+import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -24,8 +26,14 @@ public class ParsedFile {
     private final List<ParsedTransaction> transactions = new ArrayList<>();
     private final List<RowIssue> issues = new ArrayList<>();
     private final Map<String, Integer> builtIds = new HashMap<>();
+    //What the broker lists as held when the file was made. Null when the file doesn't say.
+    @Setter
+    private List<ListedHolding> listedHoldings;
 
     public record RowIssue(int rowNumber, IssueKind kind, String reason) {}
+
+    //One position the broker lists as held, in the broker's own ticker
+    public record ListedHolding(int rowNumber, String ticker, BigDecimal quantity) {}
 
     void addRow(int rowNumber, Supplier<ParsedTransaction> parseRow) {
         try {

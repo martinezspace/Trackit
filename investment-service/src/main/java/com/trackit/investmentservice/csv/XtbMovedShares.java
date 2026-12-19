@@ -15,7 +15,8 @@ import java.util.Set;
 //The other two sheets do, with the price that was paid at the earlier broker.
 class XtbMovedShares {
 
-    private static final String PURCHASE = "stock purchase";
+    //Newer exports call it "Stocks/ETF purchase"
+    private static final Set<String> PURCHASE = Set.of("stock purchase", "stocks/etf purchase");
 
     //What is left of a position, or what was sold of it at once
     private record Part(ExcelTable.TableRow row, boolean open) {
@@ -80,7 +81,7 @@ class XtbMovedShares {
         Set<String> bought = new HashSet<>();
         LocalDateTime first = null;
         for (ExcelTable.TableRow row : operations.rows()) {
-            if (row.text("Type").equalsIgnoreCase(PURCHASE)) bought.add(row.text("Position ID"));
+            if (PURCHASE.contains(row.text("Type").toLowerCase())) bought.add(row.text("Position ID"));
             LocalDateTime time = timeOf(row, "Time");
             if (time != null && (first == null || time.isBefore(first))) first = time;
         }

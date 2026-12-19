@@ -47,6 +47,11 @@ public class InstrumentMatcher {
         return instrument;
     }
 
+    //The instrument a broker's ticker stands for, without creating one
+    public Optional<Instrument> findKnown(String ticker, BrokerFormat source) {
+        return find(ParsedTransaction.builder().ticker(ticker).instrumentName(ticker).build(), source);
+    }
+
     private Optional<Instrument> find(ParsedTransaction parsed, BrokerFormat source) {
         Optional<Instrument> found;
         if (parsed.getIsin() != null) {

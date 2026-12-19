@@ -24,6 +24,10 @@ public class ImportBatchResponseDTO {
     @Nullable private Integer duplicateCount;
     @Nullable private Integer skippedCount;
     @Nullable private Integer failedCount;
+    //Rows of a kind TrackIt doesn't know, so the broker may have changed its file
+    @Nullable private Integer unknownCount;
+    //Shares held after the import that differ from what the broker's file lists. Null when nothing was checked.
+    @Nullable private Integer mismatchCount;
 
     //Nullable - populated when the whole file fails
     @Nullable private String failureReason;

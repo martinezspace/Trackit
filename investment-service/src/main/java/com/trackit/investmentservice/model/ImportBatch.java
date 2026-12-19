@@ -66,6 +66,14 @@ public class ImportBatch {
     @Column(name = "failed_count")
     private Integer failedCount;
 
+    //Rows of a kind the parser doesn't know
+    @Column(name = "unknown_count")
+    private Integer unknownCount;
+
+    //Shares held after the import that differ from what the file lists
+    @Column(name = "mismatch_count")
+    private Integer mismatchCount;
+
     //Why the whole file failed - single rows are in ImportIssue
     @Size(max = 255)
     @Column(name = "failure_reason", length = 255)

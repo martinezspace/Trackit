@@ -19,6 +19,7 @@ import com.trackit.investmentservice.model.IssueKind;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
 import com.trackit.investmentservice.repository.ImportIssueRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
+import com.trackit.investmentservice.service.ListedHoldingsCheck.Mismatch;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,8 +30,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +49,7 @@ public class ImportProcessingService {
     private final TransactionImporter transactionImporter;
     private final ImportRates importRates;
     private final HoldingService holdingService;
+    private final ListedHoldingsCheck listedHoldingsCheck;
     private final Trading212StandardParser trading212StandardParser;
     private final NationaleNederlandenPpkParser nationaleNederlandenPpkParser;
     private final XtbStandardParser xtbStandardParser;
@@ -63,8 +67,9 @@ public class ImportProcessingService {
             InvestmentAccount account = accountRepository.findById(accountId)
                     .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
 
-            Optional<Counts> counts = saveRows(readFile(s3Key, brokerFormat), batch, account);
-            if (counts.isEmpty()) {
+            ParsedFile file = readFile(s3Key, brokerFormat);
+            Optional<Counts> saved = saveRows(file, batch, account);
+            if (saved.isEmpty()) {
                 log.info("Import stopped - batchId: {}", batchId);
                 return;
             }
@@ -74,8 +79,9 @@ public class ImportProcessingService {
             importRates.loadFor(accountId);
             holdingService.recalculateHoldings(accountId);
 
-            importRun.finish(batchId, ImportStatus.COMPLETED, counts.get()::applyTo);
-            log.info("Import completed - batchId: {}, {}", batchId, counts.get());
+            Counts counts = saved.get().checked(saveMismatches(account, file, brokerFormat, batch));
+            importRun.finish(batchId, ImportStatus.COMPLETED, counts::applyTo);
+            log.info("Import completed - batchId: {}, {}", batchId, counts);
         } catch (FileFormatException e) {
             log.warn("Import failed - batchId: {}, reason: {}", batchId, e.getMessage());
             importRun.finish(batchId, ImportStatus.FAILED, batch -> batch.setFailureReason(e.getMessage()));
@@ -86,13 +92,32 @@ public class ImportProcessingService {
         }
     }
 
-    private record Counts(int saved, int duplicate, int skipped, int failed) {
+    //Mismatched is null when the file lists nothing to check against
+    private record Counts(int saved, int duplicate, int skipped, int unknown, int failed, Integer mismatched) {
+        Counts checked(Integer mismatched) {
+            return new Counts(saved, duplicate, skipped, unknown, failed, mismatched);
+        }
+
         void applyTo(ImportBatch batch) {
             batch.setNewCount(saved);
             batch.setDuplicateCount(duplicate);
             batch.setSkippedCount(skipped);
+            batch.setUnknownCount(unknown);
             batch.setFailedCount(failed);
+            batch.setMismatchCount(mismatched);
         }
+    }
+
+    //Compares the holdings with what the broker lists. Null when the file doesn't list them, or is older than what's known.
+    private Integer saveMismatches(InvestmentAccount account, ParsedFile file, BrokerFormat source, ImportBatch batch) {
+        Optional<List<Mismatch>> mismatches = listedHoldingsCheck.check(account, file, source);
+        if (mismatches.isEmpty()) return null;
+        importIssueRepository.saveAll(mismatches.get().stream().map(mismatch -> {
+            ImportIssue entity = toEntity(new RowIssue(mismatch.rowNumber(), IssueKind.MISMATCH, mismatch.reason()), batch);
+            entity.setInstrument(mismatch.instrument());
+            return entity;
+        }).toList());
+        return mismatches.get().size();
     }
 
     private ParsedFile readFile(String s3Key, BrokerFormat brokerFormat) throws IOException {
@@ -126,8 +151,13 @@ public class ImportProcessingService {
 
         importIssueRepository.saveAll(issues.stream().map(issue -> toEntity(issue, batch)).toList());
 
-        int skipped = (int) issues.stream().filter(issue -> issue.kind() == IssueKind.SKIPPED).count();
-        return Optional.of(new Counts(saved, duplicate, skipped, issues.size() - skipped));
+        Map<IssueKind, Long> kinds = issues.stream().collect(Collectors.groupingBy(RowIssue::kind, Collectors.counting()));
+        return Optional.of(new Counts(saved, duplicate, count(kinds, IssueKind.SKIPPED), count(kinds, IssueKind.UNKNOWN),
+                count(kinds, IssueKind.FAILED), null));
+    }
+
+    private static int count(Map<IssueKind, Long> kinds, IssueKind kind) {
+        return kinds.getOrDefault(kind, 0L).intValue();
     }
 
     private ImportIssue toEntity(RowIssue issue, ImportBatch batch) {
