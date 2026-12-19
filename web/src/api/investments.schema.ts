@@ -721,6 +721,10 @@ export interface components {
             skippedCount: number | null;
             /** Format: int32 */
             failedCount: number | null;
+            /** Format: int32 */
+            unknownCount: number | null;
+            /** Format: int32 */
+            mismatchCount: number | null;
             failureReason: string | null;
             finishedAt: string | null;
             createdAt: string;
@@ -920,8 +924,10 @@ export interface components {
             /** Format: int32 */
             rowNumber: number;
             /** @enum {string} */
-            kind: "SKIPPED" | "FAILED";
+            kind: "SKIPPED" | "UNKNOWN" | "FAILED" | "MISMATCH";
             reason: string;
+            instrumentId: string | null;
+            instrumentName: string | null;
         };
         HoldingResponseDTO: {
             accountId: string;
