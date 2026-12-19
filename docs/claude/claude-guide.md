@@ -140,7 +140,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (in
 - Show numbers and dates only through `useFormat` (`src/lib/format.ts`). It follows the language, hides amounts when the user asked for that, and shows an unknown amount as "–".
 - The chosen period and accounts are in the page's address. Read and change them with `usePeriod` and `useChosenAccounts` (`src/lib/choices.ts`).
 - `linkTo` from `useChosenAccounts` keeps the period and accounts, so use it for every link between investment pages. A new page that follows the chosen accounts goes into `pageWithAccounts`.
-- A link from a long list to another page carries `openedFrom` in its state and calls `rememberPlace`, so that the page can link back to the same place (`src/lib/listPlace.ts`). All transactions does this.
+- A link from a long list to another page carries `openedFrom` in its state and calls `rememberPlace`, so that the page can link back to the same place (`src/lib/listPlace.ts`). All transactions does this, and the Dashboard carries `openedFrom` too, so that a share opened there leads back to it.
 - Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`).
 - Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
 - The dev server sends `/api/investments/**` to port 8080 and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user.
