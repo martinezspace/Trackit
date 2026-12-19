@@ -68,10 +68,32 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
             <div className="h-full w-2/5 animate-pulse rounded-full bg-primary" />
           </div>
           <p className="text-muted-foreground">{t('import.readingHint')}</p>
+          <UndoButton
+            each={each}
+            label={t('import.stop')}
+            title={t('import.stopTitle')}
+            text={t('import.stopText')}
+            className="justify-self-start"
+          />
         </div>
       )}
       {each.status === 'FAILED' && (
-        <p className="rounded-xl bg-card p-5 desktop:p-6">{backendText(each.failureReason ?? '', i18n.language)}</p>
+        <div className="grid gap-3 rounded-xl bg-card p-5 desktop:p-6">
+          <p>{backendText(each.failureReason ?? '', i18n.language)}</p>
+          {/* Each row is saved on its own, so what was saved before it stopped counts until it's taken out */}
+          {each.savedSoFar ? (
+            <>
+              <p className="text-muted-foreground">{t('import.savedSoFar', { count: each.savedSoFar })}</p>
+              <UndoButton
+                each={each}
+                label={t('import.takeOut', { count: each.savedSoFar })}
+                title={t('import.takeOutTitle')}
+                text={t('import.takeOutText')}
+                className="justify-self-start"
+              />
+            </>
+          ) : null}
+        </div>
       )}
       {each.status === 'CANCELLED' && <p className="rounded-xl bg-card p-5 desktop:p-6">{t('import.undone')}</p>}
       {each.status === 'COMPLETED' && (
@@ -96,7 +118,9 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
               </ButtonLink>
             </>
           )}
-          {each.status === 'COMPLETED' && each.newCount ? <UndoButton each={each} /> : null}
+          {each.status === 'COMPLETED' && each.newCount ? (
+            <UndoButton each={each} label={t('import.undo')} title={t('import.undoTitle')} text={t('import.undoText')} />
+          ) : null}
         </div>
       )}
     </Page>
@@ -145,18 +169,21 @@ const Counts = ({ each }: { each: Import }) => {
   )
 }
 
-const UndoButton = ({ each }: { each: Import }) => {
+type UndoProps = { each: Import; label: string; title: string; text: string; className?: string }
+
+/** Takes out everything the import saved, after asking. A running one stops too. */
+const UndoButton = ({ each, label, title, text, className }: UndoProps) => {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
   const undo = useUndoImport(each.accountId, each.id)
 
   return (
     <>
-      <Button variant="outline" onClick={() => setAsking(true)}>
-        {t('import.undo')}
+      <Button variant="outline" className={className} onClick={() => setAsking(true)}>
+        {label}
       </Button>
       {asking && (
-        <Window title={t('import.undoTitle')} description={t('import.undoText')} onClose={() => setAsking(false)}>
+        <Window title={title} description={text} onClose={() => setAsking(false)}>
           <ErrorMessage error={undo.error} />
           <div className="flex flex-wrap gap-2.5">
             <Button variant="destructive" disabled={undo.isPending} onClick={() => undo.mutate()}>

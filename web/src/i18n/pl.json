@@ -181,7 +181,20 @@
     "historyEmpty": "Nic jeszcze nie zaimportowano.",
     "statusRunning": "W trakcie",
     "statusFailed": "Nie zaimportowano",
-    "statusUndone": "Cofnięty"
+    "statusUndone": "Cofnięty",
+    "stop": "Zatrzymaj i cofnij",
+    "stopTitle": "Zatrzymać ten import?",
+    "stopText": "Przestanie czytać plik, a to, co do tej pory zapisał, zostanie usunięte z konta. Zaimportuj plik ponownie, żeby zacząć od nowa.",
+    "savedSoFar_one": "Zdążył zapisać {{count}} transakcję i liczy się ona na Twoim koncie.",
+    "savedSoFar_few": "Zdążył zapisać {{count}} transakcje i liczą się one na Twoim koncie.",
+    "savedSoFar_many": "Zdążył zapisać {{count}} transakcji i liczą się one na Twoim koncie.",
+    "savedSoFar_other": "Zdążył zapisać {{count}} transakcji i liczą się one na Twoim koncie.",
+    "takeOut_one": "Usuń ją",
+    "takeOut_few": "Usuń je",
+    "takeOut_many": "Usuń je",
+    "takeOut_other": "Usuń je",
+    "takeOutTitle": "Usunąć to, co zapisał?",
+    "takeOutText": "Wszystko, co ten import zapisał przed zatrzymaniem, zostanie usunięte z konta. Ponowny import pliku doda to z powrotem, niczego nie dublując."
   },
   "amounts": {
     "hide": "Ukryj kwoty",

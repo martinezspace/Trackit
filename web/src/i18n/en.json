@@ -169,7 +169,16 @@
     "historyEmpty": "Nothing imported yet.",
     "statusRunning": "In progress",
     "statusFailed": "Not imported",
-    "statusUndone": "Undone"
+    "statusUndone": "Undone",
+    "stop": "Stop and undo",
+    "stopTitle": "Stop this import?",
+    "stopText": "It stops reading the file, and what it saved so far is taken out of your account. Import the file again to start over.",
+    "savedSoFar_one": "It had already saved {{count}} transaction, which counts in your account.",
+    "savedSoFar_other": "It had already saved {{count}} transactions, which count in your account.",
+    "takeOut_one": "Take it out",
+    "takeOut_other": "Take them out",
+    "takeOutTitle": "Take out what it saved?",
+    "takeOutText": "Everything this import saved before it stopped is taken out of your account. Importing the file again would add it back, without doubling anything."
   },
   "amounts": {
     "hide": "Hide amounts",
