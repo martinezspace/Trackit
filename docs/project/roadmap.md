@@ -86,6 +86,7 @@ Two tracks that run side by side.
 - [ ] Login
 - [x] Accounts and file import, with progress and skipped rows
 - [x] Rename and close accounts, and reopen them from Settings. A closed account's past still counts
+- [x] Delete an account for good, open or closed
 - [x] Undo an import that stopped halfway, or stop a running one, from the web app
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [x] Investments page: value over time, return, accounts and what's in them, for any period
@@ -94,10 +95,10 @@ Two tracks that run side by side.
 - [ ] Manual assets: cash, treasury bonds, property and debts
 - [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
 - [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
-- [ ] Choose the currency amounts are shown in, in Settings. Returns differ by currency, so they would be worked out in it too
+- [ ] Choose PLN, EUR or USD for amounts in Settings. Returns differ by currency, so they are worked out in it too
 - [x] Belka tax estimate for one instrument (this year's, and if sold today) and for the whole year over every instrument
 - [x] Return on money put in as the main return, and the time-weighted one per year (CAGR)
-- [ ] Losses from earlier years in the Belka estimate, entered by the user or worked out from older years
+- [ ] Losses from earlier years in the Belka estimate, worked out from imported older years and correctable by hand
 - [ ] A PIT-38 summary per year, once the rules are confirmed (see decisions)
 - [ ] PPK unit prices from an outside source (see decisions)
 - [x] Dashboard: net worth over time, what's owned by kind, per account or merged, for the investment accounts
@@ -123,6 +124,8 @@ Two tracks that run side by side.
 **Done when:** merging to `main` and tagging a version updates the live site, and only you can log in.
 
 ## Milestone 4: banking
+
+Started on 19 December 2026, before the rest of milestone 2, at Marcin's request.
 
 - [ ] Ask Enable Banking about contracts for a solo developer (do this early)
 - [ ] Replace Tink with Enable Banking for your own accounts
