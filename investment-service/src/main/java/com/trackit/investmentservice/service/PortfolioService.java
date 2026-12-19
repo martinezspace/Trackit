@@ -59,8 +59,10 @@ public class PortfolioService {
     private final Clock clock;
 
     //No accounts means all open ones. from and to can be null: since the first transaction, and until today.
+    //With a kind, only what is of that kind and held at the end counts, as in the list of kinds, and cash doesn't.
     @Transactional(readOnly = true)
-    public PortfolioResponseDTO getPortfolio(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to) {
+    public PortfolioResponseDTO getPortfolio(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to,
+                                             InstrumentType kind) {
         LocalDate end = Period.end(from, to, LocalDate.now(clock));
         List<AccountHistory> accounts = accountHistoryLoader.load(userId, accountIds);
 
@@ -76,14 +78,35 @@ public class PortfolioService {
         response.setCurrency(FxRates.PLN);
         response.setFrom(nothingYet ? null : start.toString());
         response.setTo(end.toString());
-        response.setPerformance(accountsPerformance(accounts, period).toDTO());
         response.setTaxToPay(money(taxToPay(accounts, end.getYear())));
-        response.setDays(nothingYet ? List.of() : days(accounts, period, first));
-        response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period,
-                lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.account().getId()))).toList());
-        response.setKinds(kinds(userId, accounts, period));
-        response.setCash(money(sum(accounts, account -> account.cash(period.to()))));
+        Map<InstrumentType, Set<UUID>> held = heldByKind(userId, accounts, period);
+        response.setKinds(kinds(held, accounts, period));
+        if (kind == null) {
+            response.setPerformance(accountsPerformance(accounts, period).toDTO());
+            response.setDays(nothingYet ? List.of() : days(accounts, period, first));
+            response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period, lotsOf(account), null))
+                    .toList());
+            response.setCash(money(sum(accounts, account -> account.cash(period.to()))));
+        } else {
+            Set<UUID> ids = held.getOrDefault(kind, Set.of());
+            response.setPerformance(InstrumentPerformance.of(accounts, ids, period).toDTO());
+            response.setDays(nothingYet ? List.of() : kindDays(accounts, ids, period, first));
+            response.setAccounts(accounts.stream()
+                    .filter(account -> holdsAny(account, ids, period.to()))
+                    .map(account -> toAccountDTO(account, period, lotsOf(account), ids))
+                    .toList());
+            response.setCash(money(BigDecimal.ZERO));
+        }
         return response;
+    }
+
+    private List<Lot> lotsOf(AccountHistory account) {
+        return lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.account().getId());
+    }
+
+    private static boolean holdsAny(AccountHistory account, Set<UUID> ids, LocalDate date) {
+        Day day = account.on(date);
+        return day != null && ids.stream().anyMatch(day.positions()::containsKey);
     }
 
     //Accounts
@@ -147,26 +170,53 @@ public class PortfolioService {
         }).toList();
     }
 
-    private static PortfolioAccountResponseDTO toAccountDTO(AccountHistory account, Period period, List<Lot> lots) {
+    //The value of one kind on each day, and what was paid for it in trades, from the start of the period
+    private static List<PortfolioDayResponseDTO> kindDays(List<AccountHistory> accounts, Set<UUID> ids, Period period,
+                                                          LocalDate first) {
+        BigDecimal valueBefore = InstrumentPerformance.valueOf(accounts, ids, period.from());
+        boolean incomplete = InstrumentPerformance.soldUnknownShares(accounts, ids, period);
+        Map<LocalDate, List<Flow>> trades = InstrumentPerformance.trades(accounts, ids, period).stream()
+                .collect(Collectors.groupingBy(Flow::date));
+        LocalDate start = period.from().isBefore(first) ? first : period.from();
+
+        List<PortfolioDayResponseDTO> days = new ArrayList<>();
+        BigDecimal putIn = BigDecimal.ZERO;
+        for (LocalDate date = period.from().plusDays(1); !date.isAfter(period.to()); date = date.plusDays(1)) {
+            putIn = addUnlessUnknown(putIn, sum(trades.getOrDefault(date, List.of()), Flow::amount));
+            if (date.isBefore(start)) continue;
+            PortfolioDayResponseDTO day = new PortfolioDayResponseDTO();
+            day.setDate(date.toString());
+            day.setValue(money(InstrumentPerformance.valueOf(accounts, ids, date)));
+            day.setWithoutEarnings(incomplete ? null : money(addUnlessUnknown(valueBefore, putIn)));
+            days.add(day);
+        }
+        return days;
+    }
+
+    //only: the instruments of the chosen kind, or null for everything
+    private static PortfolioAccountResponseDTO toAccountDTO(AccountHistory account, Period period, List<Lot> lots,
+                                                            Set<UUID> only) {
         LocalDate firstDay = account.history().days().isEmpty()
                 ? period.to() : account.history().days().getFirst().date();
 
         PortfolioAccountResponseDTO response = new PortfolioAccountResponseDTO();
         response.setAccountId(account.account().getId().toString());
-        response.setPerformance(accountsPerformance(List.of(account), period).toDTO());
+        response.setPerformance((only == null ? accountsPerformance(List.of(account), period)
+                : InstrumentPerformance.of(List.of(account), only, period)).toDTO());
         response.setPaidInThisYear(money(account.paidIn(period.to().getYear())));
-        response.setCash(money(account.cash(period.to())));
+        response.setCash(money(only == null ? account.cash(period.to()) : BigDecimal.ZERO));
         response.setImporting(account.importing());
         response.setMissingOlderTransactions(!account.importing() && (!account.history().cashIsComplete() || account.soldUnknownShares(period, null)));
-        response.setTrend(trend(period, firstDay, account::value));
-        response.setHoldings(account.importing() ? List.of() : holdings(account, period, lots));
+        response.setTrend(trend(period, firstDay, only == null ? account::value
+                : date -> InstrumentPerformance.valueOf(List.of(account), only, date)));
+        response.setHoldings(account.importing() ? List.of() : holdings(account, period, lots, only));
         return response;
     }
 
     //Instruments
 
     //What is held at the end, by the kind the user gave it, or else our guess
-    private List<PortfolioKindResponseDTO> kinds(UUID userId, List<AccountHistory> accounts, Period period) {
+    private Map<InstrumentType, Set<UUID>> heldByKind(UUID userId, List<AccountHistory> accounts, Period period) {
         Map<UUID, UserInstrument> choices = userInstrumentRepository.findByUserId(userId).stream()
                 .collect(Collectors.toMap(choice -> choice.getInstrument().getId(), Function.identity()));
         Map<InstrumentType, Set<UUID>> held = new EnumMap<>(InstrumentType.class);
@@ -179,6 +229,11 @@ public class PortfolioService {
                             InstrumentDetails.of(instrument, choices.get(instrument.getId())).type(),
                             type -> new LinkedHashSet<>()).add(instrument.getId()));
         }
+        return held;
+    }
+
+    private static List<PortfolioKindResponseDTO> kinds(Map<InstrumentType, Set<UUID>> held,
+                                                        List<AccountHistory> accounts, Period period) {
         return held.entrySet().stream().map(kind -> {
             PortfolioKindResponseDTO response = new PortfolioKindResponseDTO();
             response.setInstrumentType(kind.getKey().name());
@@ -188,12 +243,14 @@ public class PortfolioService {
     }
 
     //Only what is held at the end. What was sold is in the list of transactions.
-    private static List<PortfolioHoldingResponseDTO> holdings(AccountHistory account, Period period, List<Lot> lots) {
+    private static List<PortfolioHoldingResponseDTO> holdings(AccountHistory account, Period period, List<Lot> lots,
+                                                              Set<UUID> only) {
         Day lastDay = account.on(period.to());
         if (lastDay == null) return List.of();
         Map<UUID, Instrument> instruments = new LinkedHashMap<>();
         account.history().transactions().stream().map(InvestmentTransaction::getInstrument)
                 .filter(instrument -> instrument != null && lastDay.positions().containsKey(instrument.getId()))
+                .filter(instrument -> only == null || only.contains(instrument.getId()))
                 .forEach(instrument -> instruments.putIfAbsent(instrument.getId(), instrument));
         return instruments.values().stream()
                 .sorted(Comparator.comparing(Instrument::getName))

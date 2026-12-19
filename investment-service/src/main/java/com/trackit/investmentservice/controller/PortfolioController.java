@@ -7,6 +7,8 @@ import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.service.InstrumentPositionService;
 import com.trackit.investmentservice.service.PortfolioService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import com.trackit.investmentservice.model.InstrumentType;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -40,9 +42,11 @@ public class PortfolioController {
             @RequestParam(required = false) List<UUID> accountIds,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "Only what is of this kind and held at the end, without cash")
+            @RequestParam(required = false) InstrumentType kind,
             @RequestHeader("X-User-Id") UUID userId
     ) {
-        return ResponseEntity.ok(portfolioService.getPortfolio(userId, accountIds, from, to));
+        return ResponseEntity.ok(portfolioService.getPortfolio(userId, accountIds, from, to, kind));
     }
 
     @Operation(summary = "Get one instrument on the chosen accounts",

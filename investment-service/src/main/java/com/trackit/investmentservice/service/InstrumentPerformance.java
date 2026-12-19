@@ -25,16 +25,10 @@ final class InstrumentPerformance {
 
     //As if they were one instrument
     static Performance of(List<AccountHistory> accounts, Collection<UUID> instrumentIds, Period period) {
-        if (accounts.stream().anyMatch(account -> instrumentIds.stream()
-                .anyMatch(instrumentId -> account.soldUnknownShares(period, instrumentId)))) {
-            return Performance.unknown(sum(accounts, account -> valueOf(account, instrumentIds, period.to())));
+        if (soldUnknownShares(accounts, instrumentIds, period)) {
+            return Performance.unknown(valueOf(accounts, instrumentIds, period.to()));
         }
-        List<Flow> trades = accounts.stream()
-                .flatMap(account -> instrumentIds.stream()
-                        .flatMap(instrumentId -> account.transactions(instrumentId, period::covers))
-                        .filter(InvestmentTransaction::isTrade)
-                        .map(account::trade))
-                .toList();
+        List<Flow> trades = trades(accounts, instrumentIds, period);
         //Dividends leave the instrument for the account's cash, so they are paid out as well as received
         List<Flow> income = instrumentIds.stream()
                 .flatMap(instrumentId -> income(accounts, instrumentId, period).stream()).toList();
@@ -42,6 +36,26 @@ final class InstrumentPerformance {
                 date -> sum(accounts, account -> valueOf(account, instrumentIds, date)),
                 trades, income, income, sum(accounts, account -> sum(instrumentIds.stream().toList(),
                         instrumentId -> account.taxes(instrumentId, period::covers))));
+    }
+
+    //More was sold than TrackIt knows was bought, so what was paid is unknown
+    static boolean soldUnknownShares(List<AccountHistory> accounts, Collection<UUID> instrumentIds, Period period) {
+        return accounts.stream().anyMatch(account -> instrumentIds.stream()
+                .anyMatch(instrumentId -> account.soldUnknownShares(period, instrumentId)));
+    }
+
+    //Money that went into them, or came out of them when negative, through trades during the period
+    static List<Flow> trades(List<AccountHistory> accounts, Collection<UUID> instrumentIds, Period period) {
+        return accounts.stream()
+                .flatMap(account -> instrumentIds.stream()
+                        .flatMap(instrumentId -> account.transactions(instrumentId, period::covers))
+                        .filter(InvestmentTransaction::isTrade)
+                        .map(account::trade))
+                .toList();
+    }
+
+    static BigDecimal valueOf(List<AccountHistory> accounts, Collection<UUID> instrumentIds, LocalDate date) {
+        return sum(accounts, account -> valueOf(account, instrumentIds, date));
     }
 
     //Unknown while an account is importing
