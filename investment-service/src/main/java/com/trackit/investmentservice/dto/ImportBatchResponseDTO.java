@@ -19,6 +19,8 @@ public class ImportBatchResponseDTO {
     @Schema(implementation = ImportStatus.class)
     private String status;
 
+    //Of an import that failed or is still running: the rows it saved, which undoing it takes out. Null otherwise.
+    @Nullable private Integer savedSoFar;
     //Nullable until the import finishes
     @Nullable private Integer newCount;
     @Nullable private Integer duplicateCount;

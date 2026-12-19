@@ -33,6 +33,8 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     //Used when cancelling a batch - mark all its transactions as cancelled
     List<InvestmentTransaction> findByBatch_Id(UUID batchId);
 
+    int countByBatch_IdAndCancelledAtIsNull(UUID batchId);
+
     //For merged instruments. Cancelled ones too, so that an undone merge leaves nothing behind.
     List<InvestmentTransaction> findByAccount_IdAndInstrument_IdIn(UUID accountId, Collection<UUID> instrumentIds);
 

@@ -89,6 +89,16 @@ public class ImportProcessingService {
             log.error("Import failed - batchId: {}", batchId, e);
             importRun.finish(batchId, ImportStatus.FAILED,
                     batch -> batch.setFailureReason("Something went wrong on our side"));
+            //The rows that were saved count, so the lots have to include them
+            recalculateAfterFailure(accountId);
+        }
+    }
+
+    private void recalculateAfterFailure(UUID accountId) {
+        try {
+            holdingService.recalculateHoldings(accountId);
+        } catch (RuntimeException e) {
+            log.error("Holdings not recalculated after a failed import - accountId: {}", accountId, e);
         }
     }
 

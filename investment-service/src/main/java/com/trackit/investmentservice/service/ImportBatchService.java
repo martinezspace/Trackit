@@ -11,6 +11,7 @@ import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
 import com.trackit.investmentservice.repository.ImportIssueRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
+import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ public class ImportBatchService {
     private final ImportBatchRepository importBatchRepository;
     private final ImportIssueRepository importIssueRepository;
     private final InvestmentAccountRepository investmentAccountRepository;
+    private final InvestmentTransactionRepository transactionRepository;
     private final InvestmentTransactionService transactionService;
     private final HoldingService holdingService;
     private final ImportBatchMapper importBatchMapper;
@@ -47,7 +49,12 @@ public class ImportBatchService {
         verifyAccountOwnership(accountId, userId);
         ImportBatch batch = importBatchRepository.findByIdAndAccount_Id(batchId, accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Import Batch Not Found: " + batchId));
-        return importBatchMapper.toResponseDTO(batch);
+        ImportBatchResponseDTO response = importBatchMapper.toResponseDTO(batch);
+        //Each row is saved on its own, so one that stopped halfway can have added some
+        if (batch.getStatus() != ImportStatus.COMPLETED && batch.getStatus() != ImportStatus.CANCELLED) {
+            response.setSavedSoFar(transactionRepository.countByBatch_IdAndCancelledAtIsNull(batchId));
+        }
+        return response;
     }
 
     //Rows that were skipped or failed, so nothing disappears without a reason
