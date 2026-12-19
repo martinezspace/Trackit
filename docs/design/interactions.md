@@ -67,7 +67,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - The arrow expands a row, the account's name selects it, and an instrument opens its page. Column headers sort. (proposed)
 - **An account's page** can rename it or close it, from one window. A closed account leaves the menu and can't be chosen or imported into, but its past still counts up to the day it was closed, so earlier values and returns don't change. In a period it counts in, it's still a row in the tables, saying when it was closed and leading to its page. Settings lists closed accounts, and its page and Settings can reopen one.
 - **Adding an account** asks what kind it is first (regular, IKE, IKZE, OKI, PPK, PPE, shares from an employer, other), with this year's limit, and then offers only the brokers whose files TrackIt can read for it, plus another broker.
-- **Import** opens a window: account, then file. Sending the file leads to the import's own page, which shows progress and then the result. (proposed)
+- **Import** opens a window: account, then file. Sending the file leads to the import's own page, which shows progress and then the result. (proposed) While it runs, it can be stopped, which also takes out what it saved. If it stopped halfway, the page says how many transactions it had saved and offers to take them out. A finished import can be undone too. Each of these asks first.
 
 ## One instrument
 

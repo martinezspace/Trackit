@@ -86,7 +86,7 @@ Two tracks that run side by side.
 - [ ] Login
 - [x] Accounts and file import, with progress and skipped rows
 - [x] Rename and close accounts, and reopen them from Settings. A closed account's past still counts
-- [ ] Undo an import that stopped halfway from the web app. The API can, but the app only offers it for finished ones
+- [x] Undo an import that stopped halfway, or stop a running one, from the web app
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [x] Investments page: value over time, return, accounts and what's in them, for any period
 - [x] Single instrument view, transactions, confirming new instruments

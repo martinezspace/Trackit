@@ -36,7 +36,7 @@ flowchart LR
 - **Shares moved in from another broker** (`TRANSFER_IN`) count like a purchase at the price they were bought for there, so their lots and profit use what was really paid. For performance and the money put in, they count at what they were worth on the day they arrived (`worthOnArrival`), because nobody knows when they gained what they gained before, so it can't belong to any period. Without a price that day, the purchase price counts. XTB's "Cash Operations" sheet leaves them out, so `XtbMovedShares` finds them in "Closed Positions" and "Open Positions": positions that were opened after the file starts, but have no purchase. That price matched the average cost at Trading 212 within 0.03% for three moved shares.
 - **Shares moved out to another broker** are still skipped with a reason, so the old account keeps showing them. Importing both brokers would count such shares twice.
 - **An import that makes no progress for 10 minutes** is marked as failed. Importing the file again continues where it stopped (D9).
-- **Any import can be undone**, also after it finished.
+- **Any import can be undone**, also after it finished, and a running one stops. Each row is saved on its own, so one that failed or is still running can already have added some: `savedSoFar` on `GET /api/import-batches/{id}` says how many, so the app can offer to take them out. A failed import recalculates holdings, so that the rows it saved fit together with the rest.
 
 ### "Other" import
 
