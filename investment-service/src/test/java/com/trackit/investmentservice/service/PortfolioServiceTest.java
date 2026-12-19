@@ -4,6 +4,7 @@ import com.trackit.investmentservice.dto.PerformanceResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioAccountResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioDayResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioHoldingResponseDTO;
+import com.trackit.investmentservice.dto.PortfolioKindResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.fx.FxRate;
@@ -20,11 +21,13 @@ import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.PriceHistory;
 import com.trackit.investmentservice.model.TransactionType;
+import com.trackit.investmentservice.model.UserInstrument;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
+import com.trackit.investmentservice.repository.UserInstrumentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,6 +83,8 @@ class PortfolioServiceTest {
     private InvestmentTransactionRepository transactionRepository;
     @Autowired
     private PriceHistoryRepository priceHistoryRepository;
+    @Autowired
+    private UserInstrumentRepository userInstrumentRepository;
 
     @MockitoBean
     private FxRateService fxRateService;
@@ -219,6 +224,35 @@ class PortfolioServiceTest {
         //The cheaper ones were sold first
         assertThat(holding.getAveragePrice()).isEqualTo("70");
         assertThat(holding.getPrice()).isEqualTo("90");
+    }
+
+    @Test
+    void getPortfolio_addsUpWhatIsHeldByKind_asTheUserCallsIt_withCashApart() {
+        Instrument fund = instrument("Fund", "FND");
+        Instrument sold = instrument("Sold", "SLD");
+        UserInstrument choice = new UserInstrument();
+        choice.setUserId(userId);
+        choice.setInstrument(fund);
+        choice.setType(InstrumentType.ETF);
+        userInstrumentRepository.save(choice);
+        money(xtb, DEPOSIT, 1, "3000");
+        trade(xtb, share, BUY, 2, "10", "600");
+        trade(xtb, fund, BUY, 2, "10", "1000");
+        trade(xtb, sold, BUY, 2, "1", "100");
+        trade(xtb, sold, SELL, 5, "1", "120");
+        price(share, 2, "60");
+        price(share, 9, "66");
+        price(fund, 2, "100");
+        price(fund, 9, "90");
+        price(sold, 2, "100");
+
+        PortfolioResponseDTO result = portfolio(null, null);
+
+        //What was sold isn't held, so it's no kind
+        assertThat(result.getKinds()).extracting(PortfolioKindResponseDTO::getInstrumentType,
+                        kind -> kind.getPerformance().getValue(), kind -> kind.getPerformance().getEarned())
+                .containsExactly(tuple("STOCK", "660.00", "60.00"), tuple("ETF", "900.00", "-100.00"));
+        assertThat(result.getCash()).isEqualTo("1420.00");
     }
 
     @Test
