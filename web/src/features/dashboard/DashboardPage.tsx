@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { usePortfolio, type Holding, type Performance, type Portfolio } from '@/api/portfolio'
+import { useAccountNotices } from '@/components/accountNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { ButtonLink } from '@/components/ButtonLink'
 import { InfoTip } from '@/components/InfoTip'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { LogoCredit } from '@/components/LogoCredit'
+import { NoticeList } from '@/components/NoticeList'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
@@ -127,12 +129,20 @@ const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
 }
 
 const Tables = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Account[] }) => {
-  const { chosen, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
+  const { chosen, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))
   // One account lists what it holds, and there's no point in saying where it all is
   const only = portfolio.accounts.length === 1 ? portfolio.accounts[0] : undefined
+  const notices = useAccountNotices(
+    portfolio.accounts.map((each) => ({
+      ...each,
+      name: accounts.find(({ id }) => id === each.accountId)?.displayName ?? '',
+    })),
+    only ? undefined : linkToToggled,
+  )
 
   return (
     <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
+      <NoticeList notices={notices} />
       <div
         className={`grid grid-cols-1 items-start gap-3.5 desktop:gap-5 ${only ? 'desktop:grid-cols-[2fr_3fr]' : 'desktop:grid-cols-3'}`}
       >

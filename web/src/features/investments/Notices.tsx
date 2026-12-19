@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useInstruments } from '@/api/instruments'
+import { useAccountNotices } from '@/components/accountNotices'
 import { NoticeList, type Notice } from '@/components/NoticeList'
 import type { AccountRow } from './rows'
 
@@ -21,24 +22,10 @@ export const Notices = ({ accounts, linkWithout }: Props) => {
     holdings.filter(({ priceSource }) => priceSource === 'TRADE').map(({ instrumentId }) => instrumentId),
   ).size
 
-  const notices: Notice[] = [
-    ...accounts
-      .filter(({ importing }) => importing)
-      .map(({ accountId, account }) => ({
-        key: accountId,
-        text: t('investments.importing', { account: account.displayName }),
-      })),
-    ...accounts
-      .filter(({ missingOlderTransactions }) => missingOlderTransactions)
-      .map(({ accountId, account }) => ({
-        key: accountId,
-        text: t('investments.missingOlder', { account: account.displayName }),
-        links: [
-          { to: `/investments/import?account=${accountId}`, text: t('investments.importOlder') },
-          ...(linkWithout ? [{ to: linkWithout(accountId), text: t('investments.leaveOut') }] : []),
-        ],
-      })),
-  ]
+  const notices: Notice[] = useAccountNotices(
+    accounts.map((row) => ({ ...row, name: row.account.displayName })),
+    linkWithout,
+  )
   if (withoutPrice.length > 0) {
     notices.push({ key: 'prices', text: t('investments.missingPrices', { names: withoutPrice.join(', ') }) })
   }
