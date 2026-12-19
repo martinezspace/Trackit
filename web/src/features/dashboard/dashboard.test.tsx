@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, holding, performance, portfolioAccount } from '@/test/backend'
+import { account, backend, holding, instrumentPosition, performance, portfolioAccount } from '@/test/backend'
 
 const main = () => within(screen.getByRole('main'))
 const table = async (name: string) =>
@@ -82,6 +82,17 @@ test('choosing an account shows what it holds, and where it all is goes away', a
   expect(owned.getByText('Waiting at the broker, 8.3%')).toBeInTheDocument()
   expect(main().queryByRole('heading', { name: 'Where it is' })).not.toBeInTheDocument()
   expect(main().getByRole('heading', { name: 'Net worth, My XTB, PLN' })).toBeInTheDocument()
+})
+
+test('a share opened from the dashboard leads back to it, with the same period and account', async () => {
+  backend.positions = [instrumentPosition({ instrumentId: 'n1', name: 'Big' })]
+  open('/?period=3M&accounts=a1')
+  await userEvent.click(await (await table('What you own')).findByRole('link', { name: /Big/ }))
+
+  const back = await main().findByRole('link', { name: 'Dashboard' })
+  expect(back).toHaveAttribute('href', '/?period=3M&accounts=a1')
+  await userEvent.click(back)
+  expect(await main().findByRole('heading', { name: 'Net worth, My XTB, PLN' })).toBeInTheDocument()
 })
 
 test('the accounts in the menu choose what the dashboard shows', async () => {
