@@ -81,6 +81,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/investment-accounts/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a closed Investment Account */
+        post: operations["reopenAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/investment-accounts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an Investment Account
+         * @description It leaves the list of open accounts, and its past still counts up to the day it was closed.
+         */
+        post: operations["closeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments": {
         parameters: {
             query?: never;
@@ -200,8 +237,7 @@ export interface paths {
         get: operations["getAccountById"];
         put?: never;
         post?: never;
-        /** Deactive specific Investment Account */
-        delete: operations["deactiveAccount"];
+        delete?: never;
         options?: never;
         head?: never;
         /** Update an existing Investment Account */
@@ -351,7 +387,7 @@ export interface paths {
         };
         /**
          * Get value and earnings over a period
-         * @description Without accounts it covers all open ones. Without dates it runs from before the first transaction until today.
+         * @description Without accounts it covers all of them, closed ones up to the day they were closed. Without dates it runs from before the first transaction until today.
          */
         get: operations["getPortfolio"];
         put?: never;
@@ -673,6 +709,7 @@ export interface components {
             accountNumber: string | null;
             currency: string;
             active: boolean;
+            closedOn: string | null;
             notes: string | null;
             createdAt: string;
         };
@@ -1164,6 +1201,54 @@ export interface operations {
             };
         };
     };
+    reopenAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvestmentAccountResponseDTO"];
+                };
+            };
+        };
+    };
+    closeAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvestmentAccountResponseDTO"];
+                };
+            };
+        };
+    };
     createInstrument: {
         parameters: {
             query?: never;
@@ -1369,28 +1454,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["InvestmentAccountResponseDTO"];
                 };
-            };
-        };
-    };
-    deactiveAccount: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
