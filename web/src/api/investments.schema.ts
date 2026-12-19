@@ -822,6 +822,11 @@ export interface components {
             averagePrice: string | null;
             trend: string[];
         };
+        PortfolioKindResponseDTO: {
+            /** @enum {string} */
+            instrumentType: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            performance: components["schemas"]["PerformanceResponseDTO"];
+        };
         PortfolioResponseDTO: {
             currency: string;
             from: string | null;
@@ -830,6 +835,8 @@ export interface components {
             taxToPay: string | null;
             days: components["schemas"]["PortfolioDayResponseDTO"][];
             accounts: components["schemas"]["PortfolioAccountResponseDTO"][];
+            kinds: components["schemas"]["PortfolioKindResponseDTO"][];
+            cash: string | null;
         };
         PortfolioTransactionResponseDTO: {
             id: string;
