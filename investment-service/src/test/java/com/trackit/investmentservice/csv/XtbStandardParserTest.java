@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class XtbStandardParserTest {
 
@@ -263,6 +264,21 @@ class XtbStandardParserTest {
         assertThat(file.getTransactions()).extracting(t -> t.getQuantity().toPlainString())
                 .containsExactly("0.5", "1", "10");
         assertThat(file.getTransactions().get(2).getPrice()).isEqualByComparingTo("5");
+    }
+
+    //Exports since December 2026
+    @Test
+    void parse_readsTrades_underTheirNewNames() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {
+                {"Stocks/ETF purchase", "META.US", "Meta", "2026-12-19T14:46:46", -600.0, "B1", "OPEN BUY META.US 1 @ 600.00"},
+                {"Stocks/ETF sale", "FB2A.DE", "Meta", "2026-12-19T14:46:46", 1200.0, "S1", "CLOSE BUY FB2A.DE 1/2.5 @ 600.00"}
+        });
+
+        ParsedFile file = parser.parse(xlsx);
+
+        assertThat(file.getIssues()).isEmpty();
+        assertThat(file.getTransactions()).extracting(ParsedTransaction::getTransactionType, t -> t.getQuantity().toPlainString())
+                .containsExactly(tuple(TransactionType.BUY, "1"), tuple(TransactionType.SELL, "1"));
     }
 
     @Test
