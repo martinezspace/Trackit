@@ -13,7 +13,9 @@
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "test:watch": "vitest",
-    "api": "npx --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9 openapi-typescript http://localhost:8080/v3/api-docs -o src/api/investments.schema.ts"
+    "api": "npm run api:investments && npm run api:banking",
+    "api:investments": "npx --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9 openapi-typescript http://localhost:8080/v3/api-docs -o src/api/investments.schema.ts",
+    "api:banking": "npx --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9 openapi-typescript http://localhost:8081/v3/api-docs -o src/api/banking.schema.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

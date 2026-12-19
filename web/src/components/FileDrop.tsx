@@ -3,7 +3,7 @@ import { useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
-// The backend refuses anything larger (application.yml of investment-service)
+// The backends refuse anything larger (application.yml of investment-service and bank-account-service)
 const maxBytes = 10 * 1024 * 1024
 
 type Props = {

@@ -1,4 +1,6 @@
 import type { RouteObject } from 'react-router'
+import { BankingPage } from '@/features/banking/BankingPage'
+import { StatementWindow } from '@/features/banking/StatementWindow'
 import { ImportPage } from '@/features/imports/ImportPage'
 import { ImportWindow } from '@/features/imports/ImportWindow'
 import { CheckWindow } from '@/features/instruments/CheckWindow'
@@ -49,7 +51,7 @@ export const routes: RouteObject[] = [
             children: [{ path: 'edit', element: <AccountWindow /> }],
           },
           { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
-          { path: '/banking', element: <NotBuiltPage name="banking" /> },
+          { path: '/banking', element: <BankingPage />, children: [{ path: 'import', element: <StatementWindow /> }] },
           { path: '/social', element: <NotBuiltPage name="social" /> },
           { path: '/profile', element: <NotBuiltPage name="profile" /> },
           { path: '/settings', element: <SettingsPage /> },

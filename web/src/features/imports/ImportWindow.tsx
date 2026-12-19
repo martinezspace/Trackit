@@ -7,10 +7,10 @@ import { useUploadFile } from '@/api/imports'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { ChoiceTile, tile } from '@/components/ChoiceTile'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { FileDrop } from '@/components/FileDrop'
 import { QueryState } from '@/components/QueryState'
 import { Window } from '@/components/Window'
 import { findBroker } from '@/lib/brokers'
-import { FileDrop } from './FileDrop'
 
 /** Choosing an account and its file. `?account=` in the address chooses the account in advance. */
 export const ImportWindow = () => {

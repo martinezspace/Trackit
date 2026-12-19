@@ -16,6 +16,11 @@ export default defineConfig({
         rewrite: (path) => path.replace('/api/investments', ''),
         headers: { 'X-User-Id': '00000000-0000-0000-0000-000000000001' },
       },
+      '/api/banking': {
+        target: 'http://localhost:8081',
+        rewrite: (path) => path.replace('/api/banking', ''),
+        headers: { 'X-User-Id': '00000000-0000-0000-0000-000000000001' },
+      },
     },
   },
   test: {

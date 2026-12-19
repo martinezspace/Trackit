@@ -61,6 +61,17 @@ const polish: Record<string, string> = {
   'An import is still running on this account. Wait for it or stop it first.':
     'Na tym koncie trwa jeszcze import. Poczekaj na niego albo go zatrzymaj.',
   'This import is already cancelled': 'Ten import został już cofnięty',
+  'The file is empty': 'Plik jest pusty',
+  "The file can't be read as CSV": 'Tego pliku nie da się odczytać jako CSV',
+  "This isn't an Erste statement: its first line doesn't name an account":
+    'To nie jest wyciąg z Erste: pierwszy wiersz nie podaje konta',
+  "This row doesn't have the 9 columns of an Erste statement": 'Ten wiersz nie ma 9 kolumn wyciągu z Erste',
+  "A date or an amount in this row can't be read": 'Nie da się odczytać daty lub kwoty w tym wierszu',
+  "Its balance doesn't follow from the other rows, so a transaction may be missing or misread":
+    'Saldo nie wynika z pozostałych wierszy, więc może brakować transakcji albo jest źle odczytana',
+  'This file is for an account in another currency than the one with its number':
+    'Ten plik jest dla konta w innej walucie niż konto o tym numerze',
+  "TrackIt can't read this kind of statement yet": 'TrackIt nie umie jeszcze odczytać takiego wyciągu',
 }
 
 const missingTable = "Couldn't find a table with the columns "
