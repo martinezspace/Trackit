@@ -98,7 +98,9 @@ Two tracks that run side by side.
 - [ ] Losses from earlier years in the Belka estimate, entered by the user or worked out from older years
 - [ ] A PIT-38 summary per year, once the rules are confirmed (see decisions)
 - [ ] PPK unit prices from an outside source (see decisions)
-- [ ] Dashboard: net worth over time, allocation, per account or merged
+- [x] Dashboard: net worth over time, what's owned by kind, per account or merged, for the investment accounts
+- [ ] Dashboard with bank accounts and things entered by hand, once they exist
+- [ ] Clicking a kind on the Dashboard opens Investments with only that kind
 - [ ] Zooming into a chart by dragging across it
 - [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
 - [ ] Prices updated by themselves. Until it runs on AWS, the price worker is started by hand

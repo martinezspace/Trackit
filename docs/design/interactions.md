@@ -39,11 +39,13 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 
 ## Dashboard
 
+Built for the investment accounts. Bank accounts and things entered by hand join it when they exist.
+
 - The main number is net worth, with everything combined.
-- **One** change under it, for the chosen period, as a percentage and an amount. It replaces the fixed three (this month, 3 months, this year).
+- **One** change under it, for the chosen period, as a percentage and an amount. It replaces the fixed three (this month, 3 months, this year). The change counts money put in, unlike on Investments. When more was put in during the period than there was at its start, there's only the amount, because the change is mostly new money and a percentage of the start says nothing.
 - No Import button. Imports are on Investments and Banking.
 - The three tables follow the period and the accounts:
-  - **Change:** titled after the period. Money put in, earned by investments, and return.
+  - **Change:** titled after the period. The change, then money put in and earned by investments, which add up to it, and the return, the same as on Investments.
   - **What you own:** value at the end of the period, share, and change during it. Clicking a type opens Investments with that type. (proposed)
   - **Where it is:** the same per account. Clicking one selects it. With one investment account selected, this table goes away and "What you own" lists its instruments.
 

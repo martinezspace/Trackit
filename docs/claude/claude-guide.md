@@ -128,7 +128,7 @@ Current gaps:
 
 ### Web app
 
-So far it has the menu, both themes, both languages, Settings, the Investments page, all transactions, the page of one instrument, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+So far it has the menu, both themes, both languages, Settings, the Dashboard (investment accounts only), the Investments page, all transactions, the page of one instrument, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
 
 - `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers, `src/api/` everything that calls the backend, `src/test/` what tests share. Create a folder only when it gets a file.
 - Write functions and components as `const Name = () => {}`. The linter enforces it, except in `components/ui/`, which keeps shadcn's style.
@@ -142,7 +142,7 @@ So far it has the menu, both themes, both languages, Settings, the Investments p
 - `linkTo` from `useChosenAccounts` keeps the period and accounts, so use it for every link between investment pages. A new page that follows the chosen accounts goes into `pageWithAccounts`.
 - A link from a long list to another page carries `openedFrom` in its state and calls `rememberPlace`, so that the page can link back to the same place (`src/lib/listPlace.ts`). All transactions does this.
 - Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`).
-- Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
+- Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
 - The dev server sends `/api/investments/**` to port 8080 and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
