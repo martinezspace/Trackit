@@ -113,8 +113,9 @@ public class XtbStandardParser implements CsvParser {
     private TransactionType toType(String type, BigDecimal amount) {
         //"Free-funds interest" became "Free funds interest"
         return switch (type.toLowerCase().replace('-', ' ')) {
-            case "stock purchase" -> TransactionType.BUY;
-            case "stock sell" -> TransactionType.SELL;
+            //Newer exports call them "Stocks/ETF purchase" and "Stocks/ETF sale"
+            case "stock purchase", "stocks/etf purchase" -> TransactionType.BUY;
+            case "stock sell", "stocks/etf sale" -> TransactionType.SELL;
             case "dividend" -> TransactionType.DIVIDEND;
             case "deposit" -> TransactionType.DEPOSIT;
             case "withdrawal" -> TransactionType.WITHDRAWAL;
