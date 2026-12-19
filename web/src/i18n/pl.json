@@ -21,9 +21,9 @@
     "dividendsInReturns": "Dywidendy",
     "priceOnly": "Pomijaj",
     "withDividends": "Wliczaj",
-    "returnsHint": "Moich pieniędzy: ile zarobiły Twoje pieniądze, z uwzględnieniem tego, kiedy je wpłacono, więc ma ten sam znak co zarobiona kwota (ważona kapitałem, XIRR). Moich inwestycji: jak radziły sobie inwestycje, gdy były w nich pieniądze, czyli to, co podają fundusze i indeksy (ważona czasem, CAGR). Druga z nich jest pod wykresem. Gdy pieniądze były zainwestowane rok lub dłużej, obie są podane na rok.",
+    "returnsHint": "Moich pieniędzy: ile zarobiły inwestycje w stosunku do tego, co było na początku okresu, i wszystkiego, co wpłacono w jego trakcie, więc zawsze zgadza się z zarobioną kwotą. Moich inwestycji: jak radziły sobie inwestycje, gdy były w nich pieniądze, czyli to, co podają fundusze i indeksy (ważona czasem). Gdy pieniądze były zainwestowane rok lub dłużej, ta jest podana na rok i nazywa się CAGR. Druga z nich jest pod wykresem.",
     "returnKind": "Stopa zwrotu",
-    "moneyWeightedReturns": "Moich pieniędzy",
+    "putInReturns": "Moich pieniędzy",
     "timeWeightedReturns": "Moich inwestycji"
   },
   "page": {
@@ -208,18 +208,18 @@
     "putIn": "Wpłacono",
     "earned": "Zarobiły inwestycje",
     "return": "Stopa zwrotu z inwestycji",
-    "returnHint": "Jak radziły sobie inwestycje, bez wpłaconych pieniędzy. To ta sama stopa zwrotu co w Inwestycjach: ważona kapitałem, chyba że w Ustawieniach wybrano ważoną czasem.",
+    "returnHint": "Jak radziły sobie inwestycje, bez wpłaconych pieniędzy. To ta sama stopa zwrotu co w Inwestycjach: ile zarobiły w stosunku do wpłaconych pieniędzy, chyba że w Ustawieniach wybrano ważoną czasem.",
     "own": "Co posiadasz",
     "where": "Gdzie to jest",
     "atTheBroker": "Czeka u brokera",
-    "nothingHeld": "Na koniec tego okresu nic nie było w posiadaniu.",
-    "kinds": {
-      "STOCK": "Akcje",
-      "ETF": "ETF-y",
-      "BOND": "Obligacje",
-      "FUND": "Fundusze",
-      "OTHER": "Inne"
-    }
+    "nothingHeld": "Na koniec tego okresu nic nie było w posiadaniu."
+  },
+  "holdingKinds": {
+    "STOCK": "Akcje",
+    "ETF": "ETF-y",
+    "BOND": "Obligacje",
+    "FUND": "Fundusze",
+    "OTHER": "Inne"
   },
   "investments": {
     "currency": "PLN",
@@ -271,12 +271,14 @@
     "taxesHint": "To, co broker potrącił z dywidend przed wypłatą, najczęściej 15% w USA. Jest już zapłacony i zalicza się na poczet podatku Belki, więc podatek do zapłaty jest o niego niższy.",
     "taxToPay": "Podatek do zapłaty za {{year}}",
     "taxToPayHint": "Szacunek 19% podatku Belki, który rozliczasz w PIT-38 za ten rok: od zysku ze wszystkich tegorocznych sprzedaży, który straty pomniejszają, i od dywidend, minus to, co już pobrano. Bez IKE, IKZE i PPK. Straty z poprzednich lat mogą go jeszcze obniżyć, a TrackIt ich nie zna.",
-    "moneyWeighted": "Ważona kapitałem",
-    "moneyWeightedHint": "Jak poradziły sobie Twoje pieniądze, z uwzględnieniem tego, kiedy trafiły do inwestycji: duża wpłata tuż przed wzrostem ją podnosi, a tuż przed spadkiem obniża. Dlatego zawsze ma ten sam znak co zarobione pieniądze. Gdy pieniądze były zainwestowane rok lub dłużej, jest podana na rok i nazywa się XIRR.",
+    "onPutIn": "Od wpłaconych pieniędzy",
+    "onPutInHint": "Ile zarobiły inwestycje w stosunku do tego, co było na początku okresu, i wszystkiego, co wpłacono w jego trakcie. Nie uwzględnia tego, kiedy pieniądze wpłynęły, więc zawsze zgadza się z zarobioną kwotą, a dodanie konta, któremu poszło gorzej, zawsze ją obniża.",
     "aYear": "{{pct}} rocznie",
     "timeWeighted": "Ważona czasem",
     "timeWeightedHint": "Jak radziły sobie inwestycje, tak jakby każdego dnia była w nich ta sama kwota, więc moment wpłaty jej nie zmienia. Taką podają fundusze i indeksy, więc to z nią można je porównać. Konto może być według niej na minusie, a mimo to zarobić, gdy większość wpłat przyszła po spadku. Gdy pieniądze były zainwestowane rok lub dłużej, jest podana na rok i nazywa się CAGR.",
-    "aYearShort": "{{pct}}/rok"
+    "aYearShort": "{{pct}}/rok",
+    "kindsLabel": "Rodzaje",
+    "allKinds": "Wszystko"
   },
   "instruments": {
     "chart": "Cena: {{name}}",

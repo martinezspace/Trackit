@@ -55,7 +55,7 @@ export const SettingsPage = () => {
             <SegmentedControl
               label={t('settings.returnKind')}
               options={[
-                { value: 'money', text: t('settings.moneyWeightedReturns') },
+                { value: 'money', text: t('settings.putInReturns') },
                 { value: 'time', text: t('settings.timeWeightedReturns') },
               ]}
               value={timeWeighted ? 'time' : 'money'}

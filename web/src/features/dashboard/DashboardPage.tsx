@@ -13,7 +13,7 @@ import { NoticeList } from '@/components/NoticeList'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
-import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
+import { instrumentPage, useChosenAccounts, usePeriod, withKind } from '@/lib/choices'
 import type { OpenedFrom } from '@/lib/listPlace'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
@@ -155,7 +155,7 @@ const Tables = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Accou
             linkToInstrument={(id) => linkTo(chosen, instrumentPage(id))}
           />
         ) : (
-          <KindsTable portfolio={portfolio} />
+          <KindsTable portfolio={portfolio} linkToInvestments={linkTo(chosen, '/investments')} />
         )}
         {!only && <AccountsTable portfolio={portfolio} accounts={accounts} />}
       </div>
@@ -277,7 +277,7 @@ const shareOf = (value: string | null, total: string | null) =>
   value === null || total === null || Number(total) <= 0 ? null : Number(value) / Number(total)
 
 /** Everything held by kind, such as stocks and ETFs, with cash apart. */
-const KindsTable = ({ portfolio }: { portfolio: Portfolio }) => {
+const KindsTable = ({ portfolio, linkToInvestments }: { portfolio: Portfolio; linkToInvestments: string }) => {
   const { t } = useTranslation()
   const format = useFormat()
   const returnOf = useReturnOf()
@@ -296,11 +296,12 @@ const KindsTable = ({ portfolio }: { portfolio: Portfolio }) => {
             return (
               <Row
                 key={instrumentType}
-                name={t(`dashboard.kinds.${instrumentType}`)}
+                name={t(`holdingKinds.${instrumentType}`)}
                 detail={detailOf(share)}
                 value={performance.value}
                 shown={returnOf(performance)}
                 bar={{ share, colour: kindColours[instrumentType] }}
+                to={withKind(linkToInvestments, instrumentType)}
               />
             )
           })}

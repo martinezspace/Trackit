@@ -10,7 +10,7 @@ export const setDividendsInReturns = dividendsCounted.set
 
 export const useDividendsInReturns = dividendsCounted.use
 
-// Money-weighted unless the user asks, so that a return has the same sign as the money earned
+// The return on money put in unless the user asks, so that a return always matches the money earned
 const timeWeightedChosen = storedFlag('timeWeightedReturns', false)
 
 export const setTimeWeightedReturns = timeWeightedChosen.set
@@ -19,7 +19,7 @@ export const useTimeWeightedReturns = timeWeightedChosen.use
 
 type Returns = Pick<
   Performance,
-  'returnPct' | 'priceReturnPct' | 'moneyWeightedPct' | 'priceMoneyWeightedPct' | 'investedDays'
+  'returnPct' | 'priceReturnPct' | 'putInReturnPct' | 'pricePutInReturnPct' | 'investedDays'
 >
 
 /** A return as it's shown: for the period, or per year. */
@@ -35,15 +35,14 @@ export const timeWeightedOf = (performance: Returns, withDividends: boolean) =>
   withDividends ? performance.returnPct : performance.priceReturnPct
 
 /**
- * How the user's own money did, counting when it went in. With a year or more of money in, it's per year (XIRR):
- * over years where most of the money came late, a total for the period would be far too big.
+ * What was earned as a share of the money put to work: what was in at the start plus what was put in. Never per year,
+ * because it doesn't count how long the money was in. It always matches the amount earned, and adding up two things
+ * gives a return between theirs.
  */
-export const moneyWeightedOf = (performance: Returns, withDividends: boolean): ShownReturn => {
-  const pct = withDividends ? performance.moneyWeightedPct : performance.priceMoneyWeightedPct
-  return yearOrMore(performance)
-    ? { pct: spreadOverYears(pct, performance.investedDays!), perYear: true }
-    : { pct, perYear: false }
-}
+export const putInReturnOf = (performance: Returns, withDividends: boolean): ShownReturn => ({
+  pct: withDividends ? performance.putInReturnPct : performance.pricePutInReturnPct,
+  perYear: false,
+})
 
 /** The time-weighted return per year (CAGR). Only for a year or more: a few months stretched to a year say little. */
 export const perYearOf = (performance: Returns, withDividends: boolean) =>
@@ -58,7 +57,7 @@ export const useReturnOf = () => {
   return (performance: Returns): ShownReturn =>
     timeWeighted
       ? { pct: timeWeightedOf(performance, withDividends), perYear: false }
-      : moneyWeightedOf(performance, withDividends)
+      : putInReturnOf(performance, withDividends)
 }
 
 /** +5.4%, or +5.4% a year, or +5.4%/yr where there's little room */

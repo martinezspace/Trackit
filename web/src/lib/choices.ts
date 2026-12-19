@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
+import type { InstrumentType } from '@/api/instruments'
 import { readPeriod, writePeriod, type Period } from './period'
 
 // The chosen period and accounts are part of the page's address, so the back button and bookmarks keep them
@@ -48,6 +49,9 @@ export const useChosenAccounts = (allIds: string[]) => {
     const period = search.get('period')
     if (period) next.set('period', period)
     if (ids.length > 0 && ids.length < allIds.length) next.set('accounts', ids.join(','))
+    // The Dashboard always shows every kind
+    const kind = search.get('kind')
+    if (kind && page !== '/') next.set('kind', kind)
     const query = next.toString().replaceAll('%2C', ',')
     return query ? `${page}?${query}` : page
   }
@@ -59,4 +63,23 @@ export const useChosenAccounts = (allIds: string[]) => {
   }
 
   return { chosen, all, linkTo, linkToToggled }
+}
+
+const kinds: InstrumentType[] = ['STOCK', 'ETF', 'BOND', 'FUND', 'OTHER']
+
+/** The kind of holdings Investments is narrowed to, if any. */
+export const useKind = (): InstrumentType | undefined => {
+  const [search] = useSearchParams()
+  const wanted = search.get('kind')
+  return kinds.find((kind) => kind === wanted)
+}
+
+/** The same link narrowed to a kind, or to every kind without one. */
+export const withKind = (link: string, kind?: InstrumentType) => {
+  const [path = '', query = ''] = link.split('?')
+  const params = new URLSearchParams(query)
+  if (kind) params.set('kind', kind)
+  else params.delete('kind')
+  const text = params.toString().replaceAll('%2C', ',')
+  return text ? `${path}?${text}` : path
 }

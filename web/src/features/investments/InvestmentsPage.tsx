@@ -1,7 +1,7 @@
 import { Upload } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useNavigate } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { usePortfolio, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
@@ -11,7 +11,7 @@ import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { QueryState } from '@/components/QueryState'
-import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
+import { instrumentPage, useChosenAccounts, useKind, usePeriod, withKind } from '@/lib/choices'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
 import { usePeriodName } from '@/lib/usePeriodName'
@@ -20,8 +20,8 @@ import { Notices } from './Notices'
 import { accountParts, combinedContents, holdingParts } from './parts'
 import { yearlyLimit } from '@/lib/accountTypes'
 import {
-  moneyWeightedOf,
   perYearOf,
+  putInReturnOf,
   timeWeightedOf,
   useDividendsInReturns,
   useReturnOf,
@@ -57,9 +57,13 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const { t } = useTranslation()
   const { period } = usePeriod()
   const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
-  const portfolio = usePortfolio(all ? [] : chosen, datesOf(period))
+  const kind = useKind()
+  const portfolio = usePortfolio(all ? [] : chosen, datesOf(period), kind)
 
-  const names = all ? [] : accounts.filter(({ id }) => chosen.includes(id)).map(({ displayName }) => displayName)
+  const names = [
+    ...(kind ? [t(`holdingKinds.${kind}`)] : []),
+    ...(all ? [] : accounts.filter(({ id }) => chosen.includes(id)).map(({ displayName }) => displayName)),
+  ]
 
   const header = (
     <div className="relative grid grid-cols-1 items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
@@ -191,7 +195,8 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
       <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
         <Notices accounts={rows} linkWithout={only ? undefined : linkToToggled} />
         <section className="rounded-xl bg-card px-3 py-4 desktop:px-6 desktop:py-5">
-          {isEmpty ? (
+          <KindFilter portfolio={portfolio} />
+          {isEmpty || rows.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">{t('investments.nothingHeld')}</p>
           ) : (
             <HoldingsTable
@@ -218,6 +223,36 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   )
 }
 
+/** Narrows everything on the page to one kind, such as stocks. Each kind is a link, so it's in the address. */
+const KindFilter = ({ portfolio }: { portfolio: Portfolio }) => {
+  const { t } = useTranslation()
+  const kind = useKind()
+  const { pathname, search } = useLocation()
+  const here = pathname + search
+  const held = portfolio.kinds
+    .toSorted((a, b) => Number(b.performance.value ?? 0) - Number(a.performance.value ?? 0))
+    .map(({ instrumentType }) => instrumentType)
+  // A kind no longer held in this period can still be left
+  const kinds = kind && !held.includes(kind) ? [...held, kind] : held
+  if (kinds.length < 2 && !kind) return null
+
+  return (
+    <nav aria-label={t('investments.kindsLabel')} className="flex flex-wrap gap-2 px-1 pb-3">
+      {[undefined, ...kinds].map((each) => (
+        <Link
+          key={each ?? 'all'}
+          to={withKind(here, each)}
+          preventScrollReset
+          aria-current={each === kind ? 'page' : undefined}
+          className="inline-flex min-h-11 items-center rounded-full bg-muted px-4 font-semibold transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-background desktop:min-h-9"
+        >
+          {each ? t(`holdingKinds.${each}`) : t('investments.allKinds')}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 /** The user's own money apart from what it earned, what the broker paid out or took, tax, and the other kind of return. */
 type SummaryProps = {
   portfolio: Portfolio
@@ -234,11 +269,13 @@ const Summary = ({ portfolio, account }: SummaryProps) => {
   const { performance, taxToPay, to } = portfolio
   const { putIn, dividends, taxes } = performance
   const year = Number(to.slice(0, 4))
-  const limit = account && yearlyLimit(account.account.accountType, year)
+  // Tax and yearly limits are about whole accounts, not one kind of what they hold
+  const kind = useKind()
+  const limit = !kind && account && yearlyLimit(account.account.accountType, year)
   // Next to the top one, the other kind. The time-weighted one is per year (CAGR) for a year or more.
   const cagr = perYearOf(performance, withDividends)
   const other = timeWeightedAtTop
-    ? moneyWeightedOf(performance, withDividends)
+    ? putInReturnOf(performance, withDividends)
     : { pct: cagr ?? timeWeightedOf(performance, withDividends), perYear: cagr !== null }
   return (
     <dl className="flex flex-wrap gap-x-11 gap-y-2 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
@@ -254,11 +291,13 @@ const Summary = ({ portfolio, account }: SummaryProps) => {
       <SummaryFact name={t('investments.taxes')} hint={t('investments.taxesHint')}>
         {format.money(taxes)}
       </SummaryFact>
-      <SummaryFact name={t('investments.taxToPay', { year })} hint={t('investments.taxToPayHint')}>
-        {format.money(taxToPay)}
-      </SummaryFact>
+      {!kind && (
+        <SummaryFact name={t('investments.taxToPay', { year })} hint={t('investments.taxToPayHint')}>
+          {format.money(taxToPay)}
+        </SummaryFact>
+      )}
       {timeWeightedAtTop ? (
-        <SummaryFact name={t('investments.moneyWeighted')} hint={t('investments.moneyWeightedHint')}>
+        <SummaryFact name={t('investments.onPutIn')} hint={t('investments.onPutInHint')}>
           <span className={toneOf(other.pct)}>{returnText(other)}</span>
         </SummaryFact>
       ) : (

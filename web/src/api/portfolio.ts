@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Dates } from '@/lib/period'
 import { investmentsApi } from './client'
+import type { InstrumentType } from './instruments'
 import type { components } from './investments.schema'
 
 export type Portfolio = components['schemas']['PortfolioResponseDTO']
@@ -10,12 +11,17 @@ export type Performance = components['schemas']['PerformanceResponseDTO']
 
 export const portfolioKey = ['portfolio']
 
-/** Value and earnings of accounts over a period, in PLN. No accounts means all of them. */
-export const usePortfolio = (accountIds: string[], dates: Partial<Dates>) => {
+/**
+ * Value and earnings of accounts over a period, in PLN. No accounts means all of them. With a kind, only what's of
+ * that kind and held at the end, without cash.
+ */
+export const usePortfolio = (accountIds: string[], dates: Partial<Dates>, kind?: InstrumentType) => {
   return useQuery({
-    queryKey: [...portfolioKey, accountIds, dates],
+    queryKey: [...portfolioKey, accountIds, dates, kind],
     queryFn: async () => {
-      const { data } = await investmentsApi.GET('/api/portfolio', { params: { query: { accountIds, ...dates } } })
+      const { data } = await investmentsApi.GET('/api/portfolio', {
+        params: { query: { accountIds, ...dates, kind } },
+      })
       return data!
     },
     // The earlier numbers stay until the new ones arrive
