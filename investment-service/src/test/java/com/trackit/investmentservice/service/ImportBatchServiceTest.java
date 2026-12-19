@@ -7,6 +7,8 @@ import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.ImportBatchMapper;
 import com.trackit.investmentservice.model.*;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
+import com.trackit.investmentservice.model.ImportStatus;
+import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.ImportIssueRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +42,9 @@ class ImportBatchServiceTest {
 
     @Mock
     private HoldingService holdingService;
+
+    @Mock
+    private InvestmentTransactionRepository transactionRepository;
 
     @Mock
     private ImportBatchMapper importBatchMapper;
@@ -125,6 +130,28 @@ class ImportBatchServiceTest {
 
         assertThat(result.getBrokerFormat()).isEqualTo("TRADING212_STANDARD");
         assertThat(result.getStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void getBatchById_saysHowManyRowsWereSaved_whenItFailedHalfway() {
+        testBatch.setStatus(ImportStatus.FAILED);
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+        when(importBatchRepository.findByIdAndAccount_Id(batchId, accountId)).thenReturn(Optional.of(testBatch));
+        when(importBatchMapper.toResponseDTO(testBatch)).thenReturn(testResponseDTO);
+        when(transactionRepository.countByBatch_IdAndCancelledAtIsNull(batchId)).thenReturn(7);
+
+        assertThat(importBatchService.getBatchById(batchId, accountId, userId).getSavedSoFar()).isEqualTo(7);
+    }
+
+    @Test
+    void getBatchById_hasNoRowsSavedSoFar_whenItFinished() {
+        testBatch.setStatus(ImportStatus.COMPLETED);
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+        when(importBatchRepository.findByIdAndAccount_Id(batchId, accountId)).thenReturn(Optional.of(testBatch));
+        when(importBatchMapper.toResponseDTO(testBatch)).thenReturn(testResponseDTO);
+
+        assertThat(importBatchService.getBatchById(batchId, accountId, userId).getSavedSoFar()).isNull();
+        verifyNoInteractions(transactionRepository);
     }
 
     @Test
