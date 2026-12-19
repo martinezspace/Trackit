@@ -75,6 +75,17 @@ public class InvestmentAccountController {
         return ResponseEntity.ok(investmentAccountService.closeAccount(id, userId));
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete an Investment Account for good",
+            description = "With all its transactions, imports and files. Refused while an import is running.")
+    public ResponseEntity<Void> deleteAccount(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId
+    ) {
+        investmentAccountService.deleteAccount(id, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/reopen")
     @Operation(summary = "Reopen a closed Investment Account")
     public ResponseEntity<InvestmentAccountResponseDTO> reopenAccount(

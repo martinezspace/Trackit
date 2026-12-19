@@ -2,6 +2,7 @@ package com.trackit.investmentservice.repository;
 
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -34,6 +35,10 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     List<InvestmentTransaction> findByBatch_Id(UUID batchId);
 
     int countByBatch_IdAndCancelledAtIsNull(UUID batchId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM InvestmentTransaction t WHERE t.account.id = :accountId")
+    void deleteForAccount(UUID accountId);
 
     //For merged instruments. Cancelled ones too, so that an undone merge leaves nothing behind.
     List<InvestmentTransaction> findByAccount_IdAndInstrument_IdIn(UUID accountId, Collection<UUID> instrumentIds);
