@@ -7,8 +7,6 @@ spring:
     username: test
     password: test
   jpa:
-    hibernate:
-      ddl-auto: create-drop
     show-sql: false
   test:
     database:
