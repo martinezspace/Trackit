@@ -6,6 +6,7 @@ import { InstrumentPage } from '@/features/instruments/InstrumentPage'
 import { InstrumentWindow } from '@/features/instruments/InstrumentWindow'
 import { TransactionPanel } from '@/features/instruments/TransactionPanel'
 import { AccountPage } from '@/features/investments/AccountPage'
+import { AccountWindow } from '@/features/investments/AccountWindow'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -42,7 +43,11 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: '/investments/transactions', element: <TransactionsPage /> },
-          { path: '/investments/accounts/:accountId', element: <AccountPage /> },
+          {
+            path: '/investments/accounts/:accountId',
+            element: <AccountPage />,
+            children: [{ path: 'edit', element: <AccountWindow /> }],
+          },
           { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
           { path: '/banking', element: <NotBuiltPage name="banking" /> },
           { path: '/social', element: <NotBuiltPage name="social" /> },

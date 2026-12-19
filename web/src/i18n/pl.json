@@ -24,7 +24,9 @@
     "returnsHint": "Moich pieniędzy: ile zarobiły inwestycje w stosunku do tego, co było na początku okresu, i wszystkiego, co wpłacono w jego trakcie, więc zawsze zgadza się z zarobioną kwotą. Moich inwestycji: jak radziły sobie inwestycje, gdy były w nich pieniądze, czyli to, co podają fundusze i indeksy (ważona czasem). Gdy pieniądze były zainwestowane rok lub dłużej, ta jest podana na rok i nazywa się CAGR. Druga z nich jest pod wykresem.",
     "returnKind": "Stopa zwrotu",
     "putInReturns": "Moich pieniędzy",
-    "timeWeightedReturns": "Moich inwestycji"
+    "timeWeightedReturns": "Moich inwestycji",
+    "closedAccounts": "Zamknięte konta",
+    "closedAccountsHint": "Dalej liczą się w okresach sprzed ich zamknięcia. Otwórz jedno ponownie, żeby móc je wybrać i znowu do niego importować."
   },
   "page": {
     "notBuilt": "Ta strona nie jest jeszcze gotowa.",
@@ -94,7 +96,16 @@
     "paidIn": "Wpłacono w {{year}} r.",
     "ofLimit": "z {{limit}}",
     "limitLeft": "Zostało {{left}}",
-    "limitReached": "Limit wykorzystany"
+    "limitReached": "Limit wykorzystany",
+    "edit": "Zmień nazwę lub zamknij",
+    "rename": "Zapisz nazwę",
+    "close": "Zamknij konto",
+    "closeHint": "Zamknięte konto znika z menu. Jego przeszłość dalej się liczy aż do dnia zamknięcia, więc wcześniejsze wartości i zwroty się nie zmienią. Możesz je ponownie otworzyć w Ustawieniach.",
+    "closeHolds": "Wciąż jest na nim {{value}}. Od jutra przestanie się to liczyć, tak jakbyś to wypłacił.",
+    "closedOn": "Zamknięte {{date}}. Jego przeszłość dalej się liczy, aż do tego dnia.",
+    "closedOnShort": "Zamknięte {{date}}",
+    "reopen": "Otwórz ponownie",
+    "reopenOne": "Otwórz ponownie {{account}}"
   },
   "import": {
     "action": "Importuj",

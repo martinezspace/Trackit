@@ -55,6 +55,9 @@ const polish: Record<string, string> = {
   "The import was interrupted. Import the file again, rows that were already saved won't be doubled.":
     'Import został przerwany. Zaimportuj plik jeszcze raz, zapisane już wiersze się nie powtórzą.',
   'An import is already in progress for this account': 'Na tym koncie trwa już inny import',
+  'This account is closed. Reopen it to import into it.':
+    'To konto jest zamknięte. Otwórz je ponownie, żeby do niego importować.',
+  'An account needs a name': 'Konto musi mieć nazwę',
   'This import is already cancelled': 'Ten import został już cofnięty',
 }
 

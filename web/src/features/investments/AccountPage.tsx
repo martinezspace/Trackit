@@ -1,10 +1,12 @@
-import { Upload } from 'lucide-react'
+import { Pencil, Upload } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
-import { useAccounts, type Account } from '@/api/accounts'
+import { Link, Outlet, useParams } from 'react-router'
+import { useEveryAccount, useReopenAccount, type Account } from '@/api/accounts'
 import { isRunning, useImports, type Import } from '@/api/imports'
 import { ButtonLink } from '@/components/ButtonLink'
+import { ErrorMessage } from '@/components/ErrorMessage'
+import { Button } from '@/components/ui/button'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
@@ -14,7 +16,7 @@ import { useFormat } from '@/lib/format'
 export const AccountPage = () => {
   const { t } = useTranslation()
   const { accountId } = useParams()
-  const accounts = useAccounts()
+  const accounts = useEveryAccount()
   const account = accounts.data?.find(({ id }) => id === accountId)
 
   return (
@@ -23,18 +25,52 @@ export const AccountPage = () => {
       subtitle={account && [account.brokerName, t(`accounts.type.${account.accountType}`), account.currency].join(', ')}
       back={{ to: '/investments', text: t('nav.investments') }}
       actions={
-        account && findBroker(account.brokerName) ? (
-          <ButtonLink to={`/investments/import?account=${account.id}`}>
-            <Upload aria-hidden />
-            {t('import.action')}
-          </ButtonLink>
+        account?.active ? (
+          <>
+            <ButtonLink variant="secondary" to="edit">
+              <Pencil aria-hidden />
+              {t('accounts.edit')}
+            </ButtonLink>
+            {findBroker(account.brokerName) && (
+              <ButtonLink to={`/investments/import?account=${account.id}`}>
+                <Upload aria-hidden />
+                {t('import.action')}
+              </ButtonLink>
+            )}
+          </>
         ) : null
       }
     >
       <QueryState query={accounts}>
-        {() => (account ? <ImportHistory account={account} /> : <p>{t('accounts.notFound')}</p>)}
+        {() =>
+          account ? (
+            <div className="grid gap-4">
+              {!account.active && <Closed account={account} />}
+              <ImportHistory account={account} />
+            </div>
+          ) : (
+            <p>{t('accounts.notFound')}</p>
+          )
+        }
       </QueryState>
+      <Outlet />
     </Page>
+  )
+}
+
+const Closed = ({ account }: { account: Account }) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const reopen = useReopenAccount()
+
+  return (
+    <section className="grid gap-3 rounded-xl bg-card px-4 py-4 desktop:px-6">
+      <p>{t('accounts.closedOn', { date: account.closedOn ? format.date(account.closedOn) : '' })}</p>
+      <ErrorMessage error={reopen.error} />
+      <Button className="justify-self-start" disabled={reopen.isPending} onClick={() => reopen.mutate(account.id)}>
+        {t('accounts.reopen')}
+      </Button>
+    </section>
   )
 }
 

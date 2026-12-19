@@ -2,7 +2,7 @@ import { ChevronLeft, Pencil } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
-import { useAccounts, type Account } from '@/api/accounts'
+import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { ApiError } from '@/api/client'
 import { useInstrumentPosition, type InstrumentPosition } from '@/api/instruments'
 import { ButtonLink } from '@/components/ButtonLink'
@@ -41,6 +41,8 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
   const { period } = usePeriod()
   const { chosen, all, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
   const position = useInstrumentPosition(instrumentId, all ? [] : chosen, datesOf(period))
+  // Closed accounts are named too, because their past still counts
+  const every = useEveryAccount().data ?? accounts
   // Opened from all transactions or the Dashboard, it leads back there. It stays while windows open and close here.
   const location = useLocation()
   const [openedFrom] = useState(() => openedFromOf(location.state))
@@ -73,7 +75,7 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
     )
   }
 
-  const accountName = (id: string) => accounts.find((account) => account.id === id)?.displayName ?? ''
+  const accountName = (id: string) => every.find((account) => account.id === id)?.displayName ?? ''
   const { name, transactions, heldByAccountIds } = position.data
   if (transactions.length === 0) {
     return (

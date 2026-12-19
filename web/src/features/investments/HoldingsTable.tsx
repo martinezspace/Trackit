@@ -31,6 +31,7 @@ export const HoldingsTable = (props: Props) => {
   const { accounts, total, periodName, sorting, onSort, colours, highlighted, onHighlight } = props
   const { linkToAccount, linkToInstrument } = props
   const { t } = useTranslation()
+  const format = useFormat()
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
 
   const only = accounts.length === 1 ? accounts[0] : undefined
@@ -116,7 +117,11 @@ export const HoldingsTable = (props: Props) => {
                       >
                         {account.displayName}
                       </Link>
-                      <span className="block text-sm text-muted-foreground">{describeContents(each, t)}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {account.active
+                          ? describeContents(each, t)
+                          : t('accounts.closedOnShort', { date: format.date(account.closedOn ?? '') })}
+                      </span>
                     </span>
                   </>
                 }

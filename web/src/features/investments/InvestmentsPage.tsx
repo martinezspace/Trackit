@@ -2,7 +2,7 @@ import { Upload } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { useAccounts, type Account } from '@/api/accounts'
+import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { usePortfolio, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
 import { InfoTip } from '@/components/InfoTip'
@@ -142,7 +142,9 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
   const [split, setSplit] = useState<'account' | 'instrument'>('account')
 
   const returnOf = useReturnOf()
-  const rows = accountRows(portfolio.accounts, accounts, sorting, returnOf)
+  // Closed accounts are named too, because their past still counts
+  const every = useEveryAccount().data ?? accounts
+  const rows = accountRows(portfolio.accounts, every, sorting, returnOf)
   const only = rows.length === 1 ? rows[0] : undefined
   const isEmpty = only?.holdings.length === 0 && Number(only.cash) === 0
   const { performance, days } = portfolio
@@ -208,7 +210,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
               colours={colours}
               highlighted={highlighted}
               onHighlight={setHighlighted}
-              linkToAccount={(id) => linkTo([id])}
+              linkToAccount={(id) => (allIds.includes(id) ? linkTo([id]) : `/investments/accounts/${id}`)}
               linkToInstrument={(id) => linkTo(chosen, instrumentPage(id))}
             />
           )}

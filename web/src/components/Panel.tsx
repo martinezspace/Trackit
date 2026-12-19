@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 type Props = {
   title: string
@@ -8,10 +8,16 @@ type Props = {
 }
 
 export const Panel = ({ title, action, children }: Props) => {
+  const titleId = useId()
   return (
-    <section className="grid grid-cols-1 gap-2.5 rounded-xl bg-card px-4 py-4.5 desktop:px-6 desktop:py-5.5">
+    <section
+      className="grid grid-cols-1 gap-2.5 rounded-xl bg-card px-4 py-4.5 desktop:px-6 desktop:py-5.5"
+      aria-labelledby={titleId}
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 id={titleId} className="text-lg font-semibold">
+          {title}
+        </h2>
         {action}
       </div>
       {children}

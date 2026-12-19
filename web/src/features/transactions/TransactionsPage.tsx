@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { useAccounts, type Account } from '@/api/accounts'
+import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { useTransactions, type AccountTransaction } from '@/api/transactions'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { LogoCredit } from '@/components/LogoCredit'
@@ -68,6 +68,8 @@ const Transactions = ({ accounts }: { accounts: Account[] }) => {
   const { t } = useTranslation()
   const { period } = usePeriod()
   const { chosen, all, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
+  // Closed accounts are named too, because their past still counts
+  const every = useEveryAccount().data ?? accounts
   const transactions = useTransactions(all ? [] : chosen, datesOf(period))
   const { filter, text, setFilter, setText } = useFilters()
   const location = useLocation()
@@ -123,7 +125,7 @@ const Transactions = ({ accounts }: { accounts: Account[] }) => {
                   <Row
                     key={each.id}
                     transaction={each}
-                    account={accounts.find(({ id }) => id === each.accountId)?.displayName ?? ''}
+                    account={every.find(({ id }) => id === each.accountId)?.displayName ?? ''}
                     to={
                       each.instrumentId === null
                         ? undefined

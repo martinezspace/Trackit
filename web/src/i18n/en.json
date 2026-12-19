@@ -24,7 +24,9 @@
     "returnsHint": "Of your money: what your investments earned as a share of what was in at the start of the period plus everything you put in during it, so it always matches the amount earned. Of your investments: how the investments did whenever money was in them, which is what funds and indexes report (time-weighted). With a year or more of money in, that one is per year, which is called CAGR. The other one is below the chart.",
     "returnKind": "Return",
     "putInReturns": "Of my money",
-    "timeWeightedReturns": "Of my investments"
+    "timeWeightedReturns": "Of my investments",
+    "closedAccounts": "Closed accounts",
+    "closedAccountsHint": "They still count in periods before they were closed. Reopen one to choose it and import into it again."
   },
   "page": {
     "notBuilt": "This page isn't ready yet.",
@@ -92,7 +94,16 @@
     "paidIn": "Paid in during {{year}}",
     "ofLimit": "of {{limit}}",
     "limitLeft": "{{left}} left",
-    "limitReached": "Limit reached"
+    "limitReached": "Limit reached",
+    "edit": "Rename or close",
+    "rename": "Save name",
+    "close": "Close account",
+    "closeHint": "A closed account leaves the menu. Its past still counts up to the day you close it, so earlier values and returns don't change. You can reopen it in Settings.",
+    "closeHolds": "It still holds {{value}}. From tomorrow that stops counting, as if you had taken it out.",
+    "closedOn": "Closed on {{date}}. Its past still counts, up to that day.",
+    "closedOnShort": "Closed on {{date}}",
+    "reopen": "Reopen",
+    "reopenOne": "Reopen {{account}}"
   },
   "import": {
     "action": "Import",

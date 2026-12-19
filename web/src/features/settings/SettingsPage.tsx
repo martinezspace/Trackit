@@ -1,4 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { useEveryAccount, useReopenAccount } from '@/api/accounts'
+import { BrokerLogo } from '@/components/BrokerLogo'
+import { ErrorMessage } from '@/components/ErrorMessage'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { SegmentedControl } from '@/components/SegmentedControl'
@@ -10,6 +14,8 @@ import {
   useTimeWeightedReturns,
 } from '@/lib/returns'
 import { setTheme, useTheme } from '@/lib/theme'
+import { Button } from '@/components/ui/button'
+import { useFormat } from '@/lib/format'
 
 const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
 
@@ -76,7 +82,47 @@ export const SettingsPage = () => {
           </div>
           <p className="text-sm text-muted-foreground">{t('settings.returnsHint')}</p>
         </Panel>
+        <ClosedAccounts />
       </div>
     </Page>
+  )
+}
+
+/** Closed accounts leave the menu, so this is where they can be found and reopened. */
+const ClosedAccounts = () => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const reopen = useReopenAccount()
+  const closed = (useEveryAccount().data ?? []).filter(({ active }) => !active)
+  if (closed.length === 0) return null
+
+  return (
+    <Panel title={t('settings.closedAccounts')}>
+      <p className="text-sm text-muted-foreground">{t('settings.closedAccountsHint')}</p>
+      <ul className="divide-y">
+        {closed.map((account) => (
+          <li key={account.id} className={`${row} py-1.5`}>
+            <Link className="flex min-w-0 items-center gap-2.5 hover:underline" to={`/investments/accounts/${account.id}`}>
+              <BrokerLogo name={account.brokerName} />
+              <span className="min-w-0">
+                <span className="block truncate">{account.displayName}</span>
+                <span className="block text-sm font-normal text-muted-foreground">
+                  {t('accounts.closedOnShort', { date: account.closedOn ? format.date(account.closedOn) : '' })}
+                </span>
+              </span>
+            </Link>
+            <Button
+              variant="secondary"
+              disabled={reopen.isPending}
+              aria-label={t('accounts.reopenOne', { account: account.displayName })}
+              onClick={() => reopen.mutate(account.id)}
+            >
+              {t('accounts.reopen')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <ErrorMessage error={reopen.error} />
+    </Panel>
   )
 }

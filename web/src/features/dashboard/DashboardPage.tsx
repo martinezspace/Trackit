@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import { useAccounts, type Account } from '@/api/accounts'
+import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { usePortfolio, type Holding, type Performance, type Portfolio } from '@/api/portfolio'
 import { useAccountNotices } from '@/components/accountNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
@@ -130,12 +130,14 @@ const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
 
 const Tables = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Account[] }) => {
   const { chosen, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))
+  // Closed accounts are named too, because their past still counts
+  const every = useEveryAccount().data ?? accounts
   // One account lists what it holds, and there's no point in saying where it all is
   const only = portfolio.accounts.length === 1 ? portfolio.accounts[0] : undefined
   const notices = useAccountNotices(
     portfolio.accounts.map((each) => ({
       ...each,
-      name: accounts.find(({ id }) => id === each.accountId)?.displayName ?? '',
+      name: every.find(({ id }) => id === each.accountId)?.displayName ?? '',
     })),
     only ? undefined : linkToToggled,
   )
@@ -157,7 +159,7 @@ const Tables = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Accou
         ) : (
           <KindsTable portfolio={portfolio} linkToInvestments={linkTo(chosen, '/investments')} />
         )}
-        {!only && <AccountsTable portfolio={portfolio} accounts={accounts} />}
+        {!only && <AccountsTable portfolio={portfolio} accounts={every} />}
       </div>
       {only && only.holdings.length > 0 && <LogoCredit />}
     </div>
@@ -380,7 +382,7 @@ const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProp
 const AccountsTable = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Account[] }) => {
   const { t } = useTranslation()
   const returnOf = useReturnOf()
-  const { linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
+  const { linkTo } = useChosenAccounts(accounts.filter(({ active }) => active).map(({ id }) => id))
   const rows = portfolio.accounts
     .flatMap((numbers) => {
       const account = accounts.find(({ id }) => id === numbers.accountId)
@@ -398,7 +400,7 @@ const AccountsTable = ({ portfolio, accounts }: { portfolio: Portfolio; accounts
             name={account.displayName}
             value={performance.value}
             shown={returnOf(performance)}
-            to={linkTo([accountId])}
+            to={account.active ? linkTo([accountId]) : `/investments/accounts/${accountId}`}
           />
         ))}
       </ul>
