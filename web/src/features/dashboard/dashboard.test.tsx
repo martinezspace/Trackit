@@ -103,6 +103,20 @@ test('the accounts in the menu choose what the dashboard shows', async () => {
     .toBe(true)
 })
 
+test("an account that doesn't add up is pointed out, and can be left out", async () => {
+  backend.portfolio[1] = portfolioAccount({
+    accountId: 'a2',
+    performance: performance({ value: null, putIn: null, earned: null, returnPct: null }),
+    missingOlderTransactions: true,
+  })
+  open('/')
+
+  expect(await main().findByText(/Trading doesn't add up/)).toBeInTheDocument()
+  expect(main().getByRole('link', { name: 'See its imports' })).toHaveAttribute('href', '/investments/accounts/a2')
+  await userEvent.click(main().getByRole('link', { name: 'Leave it out' }))
+  expect(await main().findByRole('heading', { name: 'Net worth, My XTB, PLN' })).toBeInTheDocument()
+})
+
 test('without accounts it offers to add the first one', async () => {
   backend.accounts = []
   open('/')

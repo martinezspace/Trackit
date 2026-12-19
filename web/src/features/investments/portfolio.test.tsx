@@ -311,9 +311,11 @@ test('an unknown value is never shown as 0, and the account can be left out', as
   await loaded()
 
   expect(main().getByRole('row', { name: /Trading/ })).toHaveTextContent('–')
+  expect(main().getByText(/Trading doesn't add up/)).toBeInTheDocument()
+  expect(main().getByRole('link', { name: 'See its imports' })).toHaveAttribute('href', '/investments/accounts/a2')
   expect(main().getByRole('link', { name: 'Import older files' })).toHaveAttribute('href', '/investments/import?account=a2')
   await userEvent.click(main().getByRole('link', { name: 'Leave it out' }))
-  await waitFor(() => expect(main().queryByText(/Older transactions/)).not.toBeInTheDocument())
+  await waitFor(() => expect(main().queryByText(/doesn't add up/)).not.toBeInTheDocument())
 })
 
 test('says when prices are missing or come from own trades', async () => {
