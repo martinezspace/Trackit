@@ -16,7 +16,7 @@ export const backend = {
   /** The numbers of each account. One that isn't here is empty. */
   portfolio: [] as PortfolioAccount[],
   /** Which accounts and dates the page asked for, the newest last */
-  portfolioRequests: [] as { accountIds: string[]; from: string | null; to: string | null }[],
+  portfolioRequests: [] as { accountIds: string[]; from: string | null; to: string | null; kind: string | null }[],
   /** Changes to the numbers of the chosen accounts together, which add up the values of each */
   together: {} as Partial<Portfolio>,
   uploads: [] as { accountId: string | null; format: string | null }[],
@@ -80,21 +80,21 @@ export const importIssue = (changes: Partial<ImportIssue> = {}): ImportIssue => 
 }
 
 /**
- * Returns with and without dividends are the same unless a test gives the one without, and money-weighted ones the
- * same as time-weighted unless a test gives them.
+ * Returns with and without dividends are the same unless a test gives the one without, and returns on money put in
+ * the same as time-weighted ones unless a test gives them.
  */
 export const performance = (changes: Partial<Performance> = {}): Performance => {
   const returnPct = changes.returnPct === undefined ? '5.40' : changes.returnPct
   const priceReturnPct = changes.priceReturnPct === undefined ? returnPct : changes.priceReturnPct
-  const moneyWeightedPct = changes.moneyWeightedPct === undefined ? returnPct : changes.moneyWeightedPct
+  const putInReturnPct = changes.putInReturnPct === undefined ? returnPct : changes.putInReturnPct
   return {
     value: '1000.00',
     putIn: '100.00',
     earned: '50.00',
     returnPct,
     priceReturnPct,
-    moneyWeightedPct,
-    priceMoneyWeightedPct: changes.moneyWeightedPct === undefined ? priceReturnPct : moneyWeightedPct,
+    putInReturnPct,
+    pricePutInReturnPct: changes.putInReturnPct === undefined ? priceReturnPct : putInReturnPct,
     investedDays: 200,
     dividends: '7.00',
     taxes: '1.50',
@@ -267,7 +267,7 @@ export const server = setupServer(
   http.get(`${api}/portfolio`, ({ request }) => {
     const query = new URL(request.url).searchParams
     const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))
-    backend.portfolioRequests.push({ accountIds, from: query.get('from'), to: query.get('to') })
+    backend.portfolioRequests.push({ accountIds, from: query.get('from'), to: query.get('to'), kind: query.get('kind') })
     return HttpResponse.json(portfolio(accountIds))
   }),
   http.get(`${api}/portfolio/instruments/:id`, ({ params, request }) => {

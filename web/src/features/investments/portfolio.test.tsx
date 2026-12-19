@@ -153,7 +153,7 @@ test('two dates in the address are the period', async () => {
   await loaded()
 
   expect(main().getAllByText('5 Jan 2026 to 10 Feb 2026')[0]).toBeInTheDocument()
-  expect(backend.portfolioRequests).toContainEqual({ accountIds: [], from: '2026-01-05', to: '2026-02-10' })
+  expect(backend.portfolioRequests).toContainEqual({ accountIds: [], from: '2026-01-05', to: '2026-02-10', kind: null })
 })
 
 test('two days in the calendar become the period', async () => {
@@ -221,7 +221,7 @@ const headline = () => main().getByText((_, element) => element?.tagName === 'P'
 
 test('the return at the top has the sign of the money earned, and the time-weighted one is below the chart', async () => {
   // Most of the money went in after a drop
-  backend.together = { performance: performance({ returnPct: '-2.00', moneyWeightedPct: '7.70', earned: '3443.00' }) }
+  backend.together = { performance: performance({ returnPct: '-2.00', putInReturnPct: '7.70', earned: '3443.00' }) }
   open('/investments')
   await loaded()
 
@@ -229,38 +229,53 @@ test('the return at the top has the sign of the money earned, and the time-weigh
   expect(summary('Time-weighted')).toHaveTextContent(/^−2\.0%$/)
 })
 
-test('settings can put the time-weighted return at the top, and the money-weighted one below', async () => {
-  backend.together = { performance: performance({ returnPct: '-2.00', moneyWeightedPct: '7.70', earned: '3443.00' }) }
+test('settings can put the time-weighted return at the top, and the one on money put in below', async () => {
+  backend.together = { performance: performance({ returnPct: '-2.00', putInReturnPct: '7.70', earned: '3443.00' }) }
   open('/settings')
   await userEvent.click(await screen.findByRole('button', { name: 'Of my investments' }))
   await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
   await loaded()
 
   expect(headline()).toHaveTextContent('−2.0% +3,443.00 This year')
-  expect(summary('Money-weighted')).toHaveTextContent(/^\+7\.7%$/)
+  expect(summary('On money put in')).toHaveTextContent(/^\+7\.7%$/)
 })
 
-test('with two years of money in, both returns are per year', async () => {
+test('with two years of money in, the time-weighted return is per year, and the one on money put in is not', async () => {
   backend.together = {
-    performance: performance({ returnPct: '21.00', moneyWeightedPct: '44.00', investedDays: 730 }),
+    performance: performance({ returnPct: '21.00', putInReturnPct: '44.00', investedDays: 730 }),
   }
   open('/investments?period=ALL')
   await loaded()
 
-  // 1.44 over two years is 1.2 a year
-  expect(headline()).toHaveTextContent('+20.0% a year')
+  // It doesn't count how long the money was in, so it's for the whole time
+  expect(headline()).toHaveTextContent('+44.0% +50.00 Since the beginning')
+  // 1.21 over two years is 1.1 a year
   expect(summary('Time-weighted')).toHaveTextContent('+10.0% a year')
 })
 
-test('a table has no room for words, so a return per year is short there', async () => {
-  backend.accounts = [account()]
-  backend.portfolio = [
-    portfolioAccount({ holdings: [holding({ performance: performance({ moneyWeightedPct: '44.00', investedDays: 730 }) })] }),
-  ]
-  open('/investments?period=ALL')
+test('the page can be narrowed to one kind, and back to everything', async () => {
+  backend.together = {
+    kinds: [
+      { instrumentType: 'ETF', performance: performance({ value: '300.00' }) },
+      { instrumentType: 'STOCK', performance: performance({ value: '800.00' }) },
+    ],
+  }
+  open('/investments?period=3M')
   await loaded()
+  const kinds = within(main().getByRole('navigation', { name: 'Kinds' }))
+  expect(kinds.getAllByRole('link').map((link) => link.textContent)).toEqual(['All', 'Stocks', 'ETFs'])
+  expect(kinds.getByRole('link', { name: 'All' })).toHaveAttribute('aria-current', 'page')
 
-  expect(main().getByRole('row', { name: /^Some Company/ })).toHaveTextContent('+20.0%/yr')
+  await userEvent.click(kinds.getByRole('link', { name: 'Stocks' }))
+
+  expect(await main().findByRole('heading', { name: 'Investments, Stocks, PLN' })).toBeInTheDocument()
+  expect(backend.portfolioRequests.at(-1)?.kind).toBe('STOCK')
+  expect(main().getByRole('link', { name: 'Stocks' })).toHaveAttribute('aria-current', 'page')
+  // Tax is worked out for whole accounts
+  expect(main().queryByText(/Tax to pay for/)).not.toBeInTheDocument()
+  await userEvent.click(main().getByRole('link', { name: 'All' }))
+  expect(await main().findByRole('heading', { name: 'Investments, PLN' })).toBeInTheDocument()
+  expect(backend.portfolioRequests.at(-1)?.kind).toBeNull()
 })
 
 test("an IKE shows how much of the year's limit was paid in", async () => {

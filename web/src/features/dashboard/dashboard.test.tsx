@@ -68,6 +68,15 @@ test('what is owned is by kind, biggest first, with cash apart', async () => {
   expect(rows[2]).toHaveTextContent('Cash 8.3% 100.00 –')
 })
 
+test('a kind leads to Investments narrowed to it, with the same period and accounts', async () => {
+  open('/?period=3M&accounts=a1,a2')
+
+  expect(await (await table('What you own')).findByRole('link', { name: /Stocks/ })).toHaveAttribute(
+    'href',
+    '/investments?period=3M&kind=STOCK',
+  )
+})
+
 test('choosing an account shows what it holds, and where it all is goes away', async () => {
   open('/')
   const where = await table('Where it is')
