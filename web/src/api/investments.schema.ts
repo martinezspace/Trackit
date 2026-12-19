@@ -751,6 +751,8 @@ export interface components {
             /** @enum {string} */
             status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";
             /** Format: int32 */
+            savedSoFar: number | null;
+            /** Format: int32 */
             newCount: number | null;
             /** Format: int32 */
             duplicateCount: number | null;
