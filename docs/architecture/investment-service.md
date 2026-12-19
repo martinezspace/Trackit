@@ -22,6 +22,8 @@ flowchart LR
 **Rules**
 
 - **Nothing disappears silently.** The result shows new, duplicate, skipped and failed rows, with the reason for each skipped or failed one.
+- **A broker changing its file shows at once.** A row of a kind the parser doesn't know is `UNKNOWN`, not skipped, and the result warns about it, because it's usually a renamed trade (XTB renamed "Stock sell" to "Stocks/ETF sale" in December 2026). Kinds a parser knows and doesn't import are named in it and stay skipped.
+- **The holdings are checked against the broker's own list.** When the file lists what is held, as XTB's "Open Positions" does, `ListedHoldingsCheck` compares it with the account's open lots after the import, and every share that differs is a `MISMATCH` issue that names it. An older file than what the account already has isn't compared, because it lists what was held back then.
 - **IDs must be stable.** Use the broker's own ID when there is one. Otherwise build one from every identifying column, plus a counter for identical rows within the same file. This fixes the PPK problem (D2).
 - **Cancelled trades don't count as duplicates**, so a cancelled import can be repeated (D3).
 - **Columns are found by header name**, not position, because brokers change their exports (N1).

@@ -29,6 +29,8 @@ Two tracks that run side by side.
 **Investments**
 - [x] New schema with Flyway ([investment-db](../db/investment-db.md))
 - [x] Parsers: correct currency, stable IDs, deposits and fees, a visible list of skipped rows (N1, N4, D2, D7, D8)
+- [x] Imports warn about rows of an unknown kind, and check XTB files against the broker's list of open positions
+- [ ] Warn on the Dashboard and Investments when an account doesn't add up (cash below zero, more sold than bought)
 - [x] FIFO lots and holdings, with trades in date order (N2, D4)
 - [x] NBP exchange rates and currency-correct profit (N3)
 - [x] Share splits, entered by hand until the price provider supplies them

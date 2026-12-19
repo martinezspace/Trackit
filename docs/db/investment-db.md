@@ -72,11 +72,14 @@ import_batches
   account_id, format, mapping_id?, filename, s3_key, file_hash
   status           PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
   new_count, duplicate_count, skipped_count, failed_count
+  unknown_count             rows of a kind the parser doesn't know
+  mismatch_count?           shares held differently than the file lists, null when it lists none
   failure_reason?           when the whole file failed
   last_progress_at          finds stuck imports (D9)
 
 import_issues
-  batch_id, row_number, kind (SKIPPED | FAILED), reason
+  batch_id, row_number, kind (SKIPPED | UNKNOWN | FAILED | MISMATCH), reason
+  instrument_id?            the share that doesn't match the broker's list
 
 import_mappings
   user_id, name, header_fingerprint
