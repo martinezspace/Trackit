@@ -4,7 +4,7 @@ import { TimeChart, type Point } from '@/components/TimeChart'
 import { toneOf, toNumber, useFormat } from '@/lib/format'
 
 /** The value over time, and what it would have been without earning anything. */
-export const ValueChart = ({ days }: { days: Portfolio['days'] }) => {
+export const ValueChart = ({ days, label }: { days: Portfolio['days']; label: string }) => {
   const { t } = useTranslation()
   const format = useFormat()
 
@@ -24,7 +24,7 @@ export const ValueChart = ({ days }: { days: Portfolio['days'] }) => {
 
   return (
     <TimeChart
-      label={t('investments.chart')}
+      label={label}
       className="h-60 desktop:h-72.5"
       points={days.map(({ date, value, withoutEarnings }) => ({
         date,

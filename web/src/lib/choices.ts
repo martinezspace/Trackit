@@ -11,7 +11,7 @@ export const pageWithAccounts = (pathname: string): string | undefined =>
   // Windows over a page have an address under it
   /^\/investments\/instruments\/[^/]+/.exec(pathname)?.[0] ??
   (/^\/investments(\/import|\/check)?$/.test(pathname) ? '/investments' : undefined) ??
-  (pathname === '/investments/transactions' ? pathname : undefined)
+  (pathname === '/investments/transactions' || pathname === '/' ? pathname : undefined)
 
 export const usePeriod = () => {
   const [search, setSearch] = useSearchParams()

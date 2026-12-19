@@ -190,6 +190,25 @@
       "ALL": "Od początku"
     }
   },
+  "dashboard": {
+    "netWorth": "Majątek netto",
+    "chart": "Majątek netto w czasie",
+    "putIn": "Wpłacono",
+    "earned": "Zarobiły inwestycje",
+    "return": "Stopa zwrotu z inwestycji",
+    "returnHint": "Jak radziły sobie inwestycje, bez wpłaconych pieniędzy. To ta sama stopa zwrotu co w Inwestycjach: ważona kapitałem, chyba że w Ustawieniach wybrano ważoną czasem.",
+    "own": "Co posiadasz",
+    "where": "Gdzie to jest",
+    "atTheBroker": "Czeka u brokera",
+    "nothingHeld": "Na koniec tego okresu nic nie było w posiadaniu.",
+    "kinds": {
+      "STOCK": "Akcje",
+      "ETF": "ETF-y",
+      "BOND": "Obligacje",
+      "FUND": "Fundusze",
+      "OTHER": "Inne"
+    }
+  },
   "investments": {
     "currency": "PLN",
     "chart": "Wartość w czasie",

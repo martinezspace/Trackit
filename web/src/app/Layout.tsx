@@ -50,7 +50,8 @@ export const Layout = () => {
   const hidden = useAmountsHidden()
   const EyeIcon = hidden ? EyeOff : Eye
   const { pathname } = useLocation()
-  const inInvestments = pathname.startsWith('/investments')
+  // The Dashboard follows the investment accounts too, until bank accounts are part of it
+  const withAccounts = pathname === '/' || pathname.startsWith('/investments')
 
   return (
     <div className="desktop:grid desktop:grid-cols-[290px_minmax(0,1fr)]">
@@ -68,7 +69,7 @@ export const Layout = () => {
             </NavLink>
           ))}
         </nav>
-        {inInvestments && <SidebarAccounts />}
+        {withAccounts && <SidebarAccounts />}
         <div className="mt-auto border-t pt-3">
           <button type="button" className={sidebarItem} onClick={() => setAmountsHidden(!hidden)}>
             <EyeIcon size={20} aria-hidden />

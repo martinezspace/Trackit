@@ -11,6 +11,7 @@ import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { Layout } from './Layout'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ErrorPage, NotBuiltPage, NotFoundPage } from './pages'
 
 export const routes: RouteObject[] = [
@@ -22,7 +23,7 @@ export const routes: RouteObject[] = [
         // The menu stays when only the page crashes
         errorElement: <ErrorPage />,
         children: [
-          { path: '/', element: <NotBuiltPage name="dashboard" /> },
+          { path: '/', element: <DashboardPage /> },
           {
             path: '/investments',
             element: <InvestmentsPage />,

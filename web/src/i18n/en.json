@@ -182,6 +182,25 @@
       "ALL": "Since the beginning"
     }
   },
+  "dashboard": {
+    "netWorth": "Net worth",
+    "chart": "Net worth over time",
+    "putIn": "You put in",
+    "earned": "Investments earned",
+    "return": "Return on investments",
+    "returnHint": "How the investments did, without the money you put in. It's the same return as on Investments: money-weighted, unless you chose time-weighted in Settings.",
+    "own": "What you own",
+    "where": "Where it is",
+    "atTheBroker": "Waiting at the broker",
+    "nothingHeld": "Nothing is held at the end of this period.",
+    "kinds": {
+      "STOCK": "Stocks",
+      "ETF": "ETFs",
+      "BOND": "Bonds",
+      "FUND": "Funds",
+      "OTHER": "Other"
+    }
+  },
   "investments": {
     "currency": "PLN",
     "chart": "Value over time",

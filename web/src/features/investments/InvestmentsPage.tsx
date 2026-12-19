@@ -32,7 +32,7 @@ import { accountRows, type AccountRow, type Sorting } from './rows'
 import { SplitCircle } from './SplitCircle'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
-const ValueChart = lazy(() => import('./ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
+const ValueChart = lazy(() => import('@/components/ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
 
 export const InvestmentsPage = () => {
   const { t } = useTranslation()
@@ -158,7 +158,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
           <div className="min-w-0">
             {days.length > 1 && days.some(({ value }) => value !== null) && (
               <Suspense fallback={<div className="h-60 desktop:h-72.5" />}>
-                <ValueChart days={days} />
+                <ValueChart days={days} label={t('investments.chart')} />
               </Suspense>
             )}
             <Summary portfolio={portfolio} account={only} />
