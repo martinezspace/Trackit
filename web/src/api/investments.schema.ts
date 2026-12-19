@@ -237,7 +237,11 @@ export interface paths {
         get: operations["getAccountById"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete an Investment Account for good
+         * @description With all its transactions, imports and files. Refused while an import is running.
+         */
+        delete: operations["deleteAccount"];
         options?: never;
         head?: never;
         /** Update an existing Investment Account */
@@ -1456,6 +1460,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["InvestmentAccountResponseDTO"];
                 };
+            };
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
