@@ -115,8 +115,8 @@ class PortfolioServiceTest {
                         PerformanceResponseDTO::getPutIn, PerformanceResponseDTO::getEarned,
                         PerformanceResponseDTO::getReturnPct)
                 .containsExactly("1060.00", "1000.00", "60.00", "6.00");
-        //All the money went in on the first day, so when it went in doesn't matter
-        assertThat(result.getPerformance().getMoneyWeightedPct()).isEqualTo("6.00");
+        //60 earned out of the 1000 put in
+        assertThat(result.getPerformance().getPutInReturnPct()).isEqualTo("6.00");
         assertThat(result.getDays()).hasSize(9);
         assertThat(result.getDays().getFirst().getDate()).isEqualTo("2026-01-02");
         assertThat(result.getDays().getFirst().getWithoutEarnings()).isEqualTo("1000.00");
@@ -164,7 +164,7 @@ class PortfolioServiceTest {
         money(xtb, DEPOSIT, 2, "1000");
         money(other, DEPOSIT, 2, "70");
 
-        assertThat(portfolioService.getPortfolio(userId, List.of(other.getId()), null, null).getPerformance().getValue())
+        assertThat(portfolioService.getPortfolio(userId, List.of(other.getId()), null, null, null).getPerformance().getValue())
                 .isEqualTo("70.00");
     }
 
@@ -253,6 +253,43 @@ class PortfolioServiceTest {
                         kind -> kind.getPerformance().getValue(), kind -> kind.getPerformance().getEarned())
                 .containsExactly(tuple("STOCK", "660.00", "60.00"), tuple("ETF", "900.00", "-100.00"));
         assertThat(result.getCash()).isEqualTo("1420.00");
+    }
+
+    @Test
+    void getPortfolio_showsOnlyOneKind_withoutCash_andOnlyTheAccountsHoldingIt() {
+        Instrument fund = instrument("Fund", "FND");
+        UserInstrument choice = new UserInstrument();
+        choice.setUserId(userId);
+        choice.setInstrument(fund);
+        choice.setType(InstrumentType.ETF);
+        userInstrumentRepository.save(choice);
+        InvestmentAccount other = account("PLN");
+        money(other, DEPOSIT, 1, "500");
+        money(xtb, DEPOSIT, 1, "3000");
+        trade(xtb, share, BUY, 2, "10", "600");
+        trade(xtb, fund, BUY, 2, "10", "1000");
+        price(share, 2, "60");
+        price(fund, 2, "100");
+        price(fund, 9, "90");
+
+        PortfolioResponseDTO result = portfolio(null, null, InstrumentType.ETF);
+
+        assertThat(result.getPerformance()).extracting(PerformanceResponseDTO::getValue,
+                        PerformanceResponseDTO::getPutIn, PerformanceResponseDTO::getEarned)
+                .containsExactly("900.00", "1000.00", "-100.00");
+        assertThat(result.getCash()).isEqualTo("0.00");
+        assertThat(result.getAccounts()).singleElement().satisfies(account -> {
+            assertThat(account.getAccountId()).isEqualTo(xtb.getId().toString());
+            assertThat(account.getCash()).isEqualTo("0.00");
+            assertThat(account.getPerformance().getValue()).isEqualTo("900.00");
+            assertThat(account.getHoldings()).extracting(PortfolioHoldingResponseDTO::getName).containsExactly("Fund");
+        });
+        //The line of what was paid for it, under its value
+        assertThat(result.getDays().getLast()).extracting(PortfolioDayResponseDTO::getValue,
+                PortfolioDayResponseDTO::getWithoutEarnings).containsExactly("900.00", "1000.00");
+        //The other kinds can still be chosen
+        assertThat(result.getKinds()).extracting(PortfolioKindResponseDTO::getInstrumentType)
+                .containsExactly("STOCK", "ETF");
     }
 
     @Test
@@ -410,7 +447,7 @@ class PortfolioServiceTest {
 
     @Test
     void getPortfolio_throwsException_whenAccountBelongsToSomeoneElse() {
-        assertThatThrownBy(() -> portfolioService.getPortfolio(UUID.randomUUID(), List.of(xtb.getId()), null, null))
+        assertThatThrownBy(() -> portfolioService.getPortfolio(UUID.randomUUID(), List.of(xtb.getId()), null, null, null))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -421,8 +458,12 @@ class PortfolioServiceTest {
     }
 
     private PortfolioResponseDTO portfolio(LocalDate from, LocalDate to) {
+        return portfolio(from, to, null);
+    }
+
+    private PortfolioResponseDTO portfolio(LocalDate from, LocalDate to, InstrumentType kind) {
         accountRepository.findByUserId(userId).forEach(account -> holdingService.recalculateHoldings(account.getId()));
-        return portfolioService.getPortfolio(userId, List.of(), from, to);
+        return portfolioService.getPortfolio(userId, List.of(), from, to, kind);
     }
 
     private static LocalDate day(int day) {

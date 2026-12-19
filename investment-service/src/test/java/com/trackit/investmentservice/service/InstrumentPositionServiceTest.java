@@ -171,7 +171,7 @@ class InstrumentPositionServiceTest {
 
         for (LocalDate from : Arrays.asList(null, day(4), day(6))) {
             PerformanceResponseDTO here = position(from, null).getPerformance();
-            PerformanceResponseDTO inPortfolio = portfolioService.getPortfolio(userId, List.of(), from, null)
+            PerformanceResponseDTO inPortfolio = portfolioService.getPortfolio(userId, List.of(), from, null, null)
                     .getAccounts().getFirst().getHoldings().getFirst().getPerformance();
 
             assertThat(here).usingRecursiveComparison().isEqualTo(inPortfolio);

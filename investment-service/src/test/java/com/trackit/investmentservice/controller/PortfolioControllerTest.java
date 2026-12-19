@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.controller;
 
+import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
 import com.trackit.investmentservice.service.PortfolioTransactionService;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
@@ -41,7 +42,7 @@ class PortfolioControllerTest {
     @Test
     void getPortfolio_coversEverything_whenNothingIsChosen() throws Exception {
         portfolio.setTo("2026-01-10");
-        when(portfolioService.getPortfolio(userId, null, null, null)).thenReturn(portfolio);
+        when(portfolioService.getPortfolio(userId, null, null, null, null)).thenReturn(portfolio);
 
         mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId))
                 .andExpect(status().isOk())
@@ -49,16 +50,16 @@ class PortfolioControllerTest {
     }
 
     @Test
-    void getPortfolio_passesAccountsAndDatesOn() throws Exception {
+    void getPortfolio_passesAccountsDatesAndKindOn() throws Exception {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
         portfolio.setCurrency("PLN");
         when(portfolioService.getPortfolio(userId, List.of(first, second),
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))).thenReturn(portfolio);
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), InstrumentType.ETF)).thenReturn(portfolio);
 
         mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId)
                         .param("accountIds", first.toString(), second.toString())
-                        .param("from", "2026-01-01").param("to", "2026-01-31"))
+                        .param("from", "2026-01-01").param("to", "2026-01-31").param("kind", "ETF"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currency").value("PLN"));
     }

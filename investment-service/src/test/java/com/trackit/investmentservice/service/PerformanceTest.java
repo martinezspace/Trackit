@@ -43,26 +43,48 @@ class PerformanceTest {
     }
 
     @Test
-    void between_countsWhenMoneyWentIn_onlyInTheMoneyWeightedReturn() {
+    void between_sharesWhatWasEarned_outOfWhatWasInAndPutIn() {
         Values small = new Values("1000").on(3, "1100").on(6, "990");
         Values big = new Values("1000").on(3, "1100").on(4, "11100").on(6, "9990");
 
-        //Without money put in, both are the same
-        assertThat(between(small, List.of(), List.of(), List.of()).moneyWeightedPct()).isEqualByComparingTo("-1");
-        //Most of the money was in for the fall
-        assertThat(between(big, List.of(flow(4, "10000")), List.of(), List.of()).moneyWeightedPct())
-                .isEqualByComparingTo("-12.41");
+        //Without money put in, it's the same as the time-weighted one
+        assertThat(between(small, List.of(), List.of(), List.of()).putInReturnPct()).isEqualByComparingTo("-1");
+        //1010 lost out of the 1000 there was and the 10000 put in
+        Performance withMore = between(big, List.of(flow(4, "10000")), List.of(), List.of());
+        assertThat(withMore.earned()).isEqualByComparingTo("-1010");
+        assertThat(withMore.putInReturnPct()).isEqualByComparingTo("-9.18");
     }
 
     @Test
-    void between_hasNoMoneyWeightedReturn_whenNothingWasEverIn() {
+    void between_givesTwoThingsTogether_aReturnBetweenTheirs() {
+        //One put in late and earned 50%, the other was in all along and lost 10%
+        Values late = new Values("0").on(8, "1500");
+        Values early = new Values("1000").on(8, "900");
+        Values both = new Values("1000").on(8, "2400");
+
+        assertThat(between(late, List.of(flow(7, "1000")), List.of(), List.of()).putInReturnPct()).isEqualByComparingTo("50");
+        assertThat(between(early, List.of(), List.of(), List.of()).putInReturnPct()).isEqualByComparingTo("-10");
+        assertThat(between(both, List.of(flow(7, "1000")), List.of(), List.of()).putInReturnPct()).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void between_countsMoneyMovedBetweenAccountsOnce_whenTheyAreAddedUp() {
+        //Taken out of one and put in the other on the same day
+        Values values = new Values("1000").on(5, "1000").on(9, "1100");
+        List<Flow> moved = List.of(flow(5, "-1000"), flow(5, "1000"));
+
+        assertThat(between(values, moved, List.of(), List.of()).putInReturnPct()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void between_hasNoReturnOnMoneyPutIn_whenNothingWasEverIn() {
         Values values = new Values("0");
 
-        assertThat(between(values, List.of(), List.of(), List.of()).moneyWeightedPct()).isNull();
+        assertThat(between(values, List.of(), List.of(), List.of()).putInReturnPct()).isNull();
     }
 
     @Test
-    void between_countsReinvestedMoneyOnce() {
+    void between_countsMoneyPutInAgain_asMoreMoneyPutToWork() {
         //1000 was put in, sold for 1100 and taken out, and the same 1000 was put in again and ended at 1050
         Values values = new Values("0").on(5, "1000").on(8, "1100").on(9, "0").on(20, "1000").on(30, "1050");
         Performance result = Performance.between(START, START.plusDays(30), values::on,
@@ -71,10 +93,10 @@ class PerformanceTest {
         assertThat(result.earned()).isEqualByComparingTo("150");
         //+10% and then +5%
         assertThat(result.returnPct()).isEqualByComparingTo("15.5");
-        //Only the 16 days with money in count: 5 to 9 and 20 to 30. Close to the time-weighted one, because the
-        //10 days with nothing in don't count as days on which the money earned nothing.
+        //Only the 16 days with money in count for a return per year: 5 to 9 and 20 to 30
         assertThat(result.investedDays()).isEqualTo(16);
-        assertThat(result.moneyWeightedPct()).isEqualByComparingTo("16.08");
+        //Taking money out doesn't make what was put in smaller, so 150 out of the 2000 put in
+        assertThat(result.putInReturnPct()).isEqualByComparingTo("7.5");
     }
 
     @Test
@@ -90,8 +112,9 @@ class PerformanceTest {
         assertThat(result.returnPct()).isEqualByComparingTo("13.3");
         //-2%, then +10%
         assertThat(result.priceReturnPct()).isEqualByComparingTo("7.8");
-        //Nothing else was put in, so the money-weighted one is the same without the dividend
-        assertThat(result.priceMoneyWeightedPct()).isEqualByComparingTo("7.8");
+        //128 and 78 out of the 1000 that was in
+        assertThat(result.putInReturnPct()).isEqualByComparingTo("12.8");
+        assertThat(result.pricePutInReturnPct()).isEqualByComparingTo("7.8");
     }
 
     @Test
@@ -102,8 +125,8 @@ class PerformanceTest {
 
         assertThat(result.returnPct()).isEqualByComparingTo("5");
         assertThat(result.priceReturnPct()).isEqualByComparingTo("0");
-        assertThat(result.moneyWeightedPct()).isEqualByComparingTo("5");
-        assertThat(result.priceMoneyWeightedPct()).isEqualByComparingTo("0");
+        assertThat(result.putInReturnPct()).isEqualByComparingTo("5");
+        assertThat(result.pricePutInReturnPct()).isEqualByComparingTo("0");
     }
 
     @Test
