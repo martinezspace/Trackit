@@ -20,4 +20,8 @@ public class PortfolioResponseDTO {
     @Nullable private String taxToPay;
     private List<PortfolioDayResponseDTO> days;
     private List<PortfolioAccountResponseDTO> accounts;
+    //What is held at the end, by kind. Cash is apart.
+    private List<PortfolioKindResponseDTO> kinds;
+    //Waiting at the brokers at the end. Null when unknown.
+    @Nullable private String cash;
 }

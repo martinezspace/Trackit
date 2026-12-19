@@ -3,12 +3,17 @@ package com.trackit.investmentservice.service;
 import com.trackit.investmentservice.dto.PortfolioAccountResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioDayResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioHoldingResponseDTO;
+import com.trackit.investmentservice.dto.PortfolioKindResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.Instrument;
+import com.trackit.investmentservice.model.InstrumentDetails;
+import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Lot;
+import com.trackit.investmentservice.model.UserInstrument;
 import com.trackit.investmentservice.repository.LotRepository;
+import com.trackit.investmentservice.repository.UserInstrumentRepository;
 import com.trackit.investmentservice.service.AccountHistoryService.Day;
 import com.trackit.investmentservice.service.AccountHistoryService.Position;
 import com.trackit.investmentservice.service.Performance.Flow;
@@ -23,12 +28,16 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.minus;
@@ -46,6 +55,7 @@ public class PortfolioService {
 
     private final AccountHistoryLoader accountHistoryLoader;
     private final LotRepository lotRepository;
+    private final UserInstrumentRepository userInstrumentRepository;
     private final Clock clock;
 
     //No accounts means all open ones. from and to can be null: since the first transaction, and until today.
@@ -71,6 +81,8 @@ public class PortfolioService {
         response.setDays(nothingYet ? List.of() : days(accounts, period, first));
         response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period,
                 lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.account().getId()))).toList());
+        response.setKinds(kinds(userId, accounts, period));
+        response.setCash(money(sum(accounts, account -> account.cash(period.to()))));
         return response;
     }
 
@@ -152,6 +164,28 @@ public class PortfolioService {
     }
 
     //Instruments
+
+    //What is held at the end, by the kind the user gave it, or else our guess
+    private List<PortfolioKindResponseDTO> kinds(UUID userId, List<AccountHistory> accounts, Period period) {
+        Map<UUID, UserInstrument> choices = userInstrumentRepository.findByUserId(userId).stream()
+                .collect(Collectors.toMap(choice -> choice.getInstrument().getId(), Function.identity()));
+        Map<InstrumentType, Set<UUID>> held = new EnumMap<>(InstrumentType.class);
+        for (AccountHistory account : accounts) {
+            Day lastDay = account.on(period.to());
+            if (lastDay == null) continue;
+            account.history().transactions().stream().map(InvestmentTransaction::getInstrument)
+                    .filter(instrument -> instrument != null && lastDay.positions().containsKey(instrument.getId()))
+                    .forEach(instrument -> held.computeIfAbsent(
+                            InstrumentDetails.of(instrument, choices.get(instrument.getId())).type(),
+                            type -> new LinkedHashSet<>()).add(instrument.getId()));
+        }
+        return held.entrySet().stream().map(kind -> {
+            PortfolioKindResponseDTO response = new PortfolioKindResponseDTO();
+            response.setInstrumentType(kind.getKey().name());
+            response.setPerformance(InstrumentPerformance.of(accounts, kind.getValue(), period).toDTO());
+            return response;
+        }).toList();
+    }
 
     //Only what is held at the end. What was sold is in the list of transactions.
     private static List<PortfolioHoldingResponseDTO> holdings(AccountHistory account, Period period, List<Lot> lots) {
