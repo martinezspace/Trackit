@@ -43,7 +43,7 @@ test("a file of the wrong kind isn't sent", async () => {
   const input = await screen.findByLabelText('Choose a file', { selector: 'input' })
   await userEvent.upload(input, new File(['made up'], 'photo.png'), { applyAccept: false })
 
-  expect(screen.getByRole('alert')).toHaveTextContent("This broker's file should end in .xlsx, .xls.")
+  expect(screen.getByRole('alert')).toHaveTextContent('This file should end in .xlsx, .xls.')
   expect(backend.uploads).toEqual([])
 })
 

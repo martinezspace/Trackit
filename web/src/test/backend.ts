@@ -1,12 +1,14 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import type { Account, NewAccount } from '@/api/accounts'
+import type { BankAccount, BankTransaction, StatementImport, StatementIssue } from '@/api/banking'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
 import type { Import, ImportIssue } from '@/api/imports'
 import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 
 const api = `${window.location.origin}/api/investments/api`
+const bankingApi = `${window.location.origin}/api/banking/api`
 
 /** Stands in for the backend. Tests put their data here, and it's emptied after each one. */
 export const backend = {
@@ -24,6 +26,15 @@ export const backend = {
   positions: [] as InstrumentPosition[],
   transactions: [] as AccountTransaction[],
   merges: [] as { from: string; into: string }[],
+  bankAccounts: [] as BankAccount[],
+  bankTransactions: [] as BankTransaction[],
+  /** The balance at the end of each day of each account, oldest first */
+  dailyBalances: {} as Record<string, { date: string; balance: string }[]>,
+  /** What the next statement import answers. Without one it's refused, as bank-account-service refuses an empty file. */
+  statementResult: undefined as StatementImport | undefined,
+  statementIssues: [] as StatementIssue[],
+  /** The format of each statement sent. jsdom loses the file's name on the way, so it isn't kept. */
+  statementUploads: [] as (string | null)[],
 }
 
 export const resetBackend = () => {
@@ -38,6 +49,77 @@ export const resetBackend = () => {
   backend.positions = []
   backend.transactions = []
   backend.merges = []
+  backend.bankAccounts = []
+  backend.bankTransactions = []
+  backend.dailyBalances = {}
+  backend.statementResult = undefined
+  backend.statementIssues = []
+  backend.statementUploads = []
+}
+
+export const bankAccount = (changes: Partial<BankAccount> = {}): BankAccount => {
+  return {
+    id: 'bank-1',
+    connectionId: null,
+    userId: 'user-1',
+    externalAccountId: null,
+    iban: 'PL11109010140000071219812874',
+    displayName: 'Erste PLN ··2874',
+    name: 'Erste PLN ··2874',
+    currency: 'PLN',
+    accountType: 'CURRENT',
+    currentBalance: '1150.00',
+    availableBalance: null,
+    balanceUpdatedAt: '2026-02-05T00:00:00',
+    active: true,
+    createdAt: '2026-03-10T10:00:00',
+    updatedAt: '2026-03-10T10:00:00',
+    ...changes,
+  }
+}
+
+export const bankTransaction = (changes: Partial<BankTransaction> = {}): BankTransaction => {
+  return {
+    id: 'bt-1',
+    accountId: 'bank-1',
+    userId: 'user-1',
+    externalId: 'file:1',
+    amount: '50.00',
+    direction: 'OUTBOUND',
+    currency: 'PLN',
+    bookingDate: '2026-02-04',
+    valueDate: '2026-02-02',
+    description: 'DOP. VISA PŁATNOŚĆ KARTĄ',
+    merchantName: null,
+    counterpartyAccount: null,
+    balanceAfter: '950.00',
+    categoryId: null,
+    categoryName: null,
+    categorizationStatus: 'UNCATEGORIZED',
+    manual: false,
+    notes: null,
+    createdAt: '2026-03-10T10:00:00',
+    updatedAt: '2026-03-10T10:00:00',
+    ...changes,
+  }
+}
+
+export const statementImport = (changes: Partial<StatementImport> = {}): StatementImport => {
+  return {
+    id: 'statement-1',
+    accountId: 'bank-1',
+    accountName: 'Erste PLN ··2874',
+    format: 'ERSTE_CSV',
+    filename: 'historia.csv',
+    status: 'COMPLETED',
+    newCount: 3,
+    duplicateCount: 0,
+    failedCount: 0,
+    mismatchCount: 0,
+    failureReason: null,
+    createdAt: '2026-03-10T10:00:00Z',
+    ...changes,
+  }
 }
 
 export const account = (changes: Partial<Account> = {}): Account => {
@@ -353,6 +435,35 @@ export const server = setupServer(
     found.status = 'CANCELLED'
     return HttpResponse.json(found)
   }),
+  http.get(`${bankingApi}/bank-accounts`, () => HttpResponse.json(backend.bankAccounts)),
+  http.get(`${bankingApi}/bank-accounts/:id/daily-balances`, ({ params }) =>
+    HttpResponse.json(
+      (backend.dailyBalances[String(params.id)] ?? []).map((day) => ({ ...day, currency: 'PLN' })),
+    ),
+  ),
+  http.get(`${bankingApi}/transactions`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const page = Number(query.get('page') ?? 0)
+    const size = Number(query.get('size') ?? 50)
+    const all = backend.bankTransactions.filter(({ accountId }) => accountId === query.get('accountId'))
+    const content = all.slice(page * size, (page + 1) * size)
+    const totalPages = Math.ceil(all.length / size)
+    return HttpResponse.json({
+      content,
+      page,
+      size,
+      totalElements: all.length,
+      totalPages,
+      last: page + 1 >= totalPages,
+    })
+  }),
+  http.post(`${bankingApi}/bank-imports`, ({ request }) => {
+    backend.statementUploads.push(new URL(request.url).searchParams.get('format'))
+    return backend.statementResult
+      ? HttpResponse.json(backend.statementResult)
+      : HttpResponse.json({ status: 400, title: 'Bad Request', detail: 'The file is empty' }, { status: 400 })
+  }),
+  http.get(`${bankingApi}/bank-imports/:id/issues`, () => HttpResponse.json(backend.statementIssues)),
 )
 
 export { api }
