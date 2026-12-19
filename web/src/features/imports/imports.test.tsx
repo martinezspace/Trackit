@@ -149,6 +149,32 @@ test('an import is undone only after confirming', async () => {
   expect(await screen.findByRole('heading', { name: 'This import was undone' })).toBeInTheDocument()
 })
 
+test('a running import can be stopped, which undoes what it saved', async () => {
+  backend.accounts = [account()]
+  backend.imports = [finishedImport({ status: 'PROCESSING', newCount: null, savedSoFar: 40 })]
+  open(result)
+  await userEvent.click(await screen.findByRole('button', { name: 'Stop and undo' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Undo import' }))
+
+  expect(await screen.findByRole('heading', { name: 'This import was undone' })).toBeInTheDocument()
+  expect(backend.imports[0]?.status).toBe('CANCELLED')
+})
+
+test('an import that stopped halfway says what it saved, and can take it out', async () => {
+  backend.accounts = [account()]
+  backend.imports = [
+    finishedImport({ status: 'FAILED', newCount: null, savedSoFar: 3, failureReason: 'Something went wrong on our side' }),
+  ]
+  open(result)
+
+  expect(await screen.findByText('It had already saved 3 transactions, which count in your account.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Take them out' }))
+  expect(screen.getByRole('dialog', { name: 'Take out what it saved?' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Undo import' }))
+
+  expect(await screen.findByRole('heading', { name: 'This import was undone' })).toBeInTheDocument()
+})
+
 test("an import that doesn't exist says so", async () => {
   open(result)
 

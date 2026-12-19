@@ -80,7 +80,7 @@ test('an account can be renamed from its page', async () => {
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
   open('/investments/accounts/a1')
   await userEvent.click(await screen.findByRole('link', { name: 'Rename or close' }))
-  const window = screen.getByRole('dialog', { name: 'Rename or close' })
+  const window = await screen.findByRole('dialog', { name: 'Rename or close' })
   await userEvent.clear(within(window).getByLabelText('Name'))
   await userEvent.type(within(window).getByLabelText('Name'), '  Long term ')
   await userEvent.click(within(window).getByRole('button', { name: 'Save name' }))
@@ -95,7 +95,7 @@ test('a closed account leaves the menu, says when it was closed, and can be reop
   backend.portfolio = [portfolioAccount({ accountId: 'a1', performance: performance({ value: '1500.00' }) })]
   open('/investments/accounts/a1')
   await userEvent.click(await screen.findByRole('link', { name: 'Rename or close' }))
-  const window = screen.getByRole('dialog', { name: 'Rename or close' })
+  const window = await screen.findByRole('dialog', { name: 'Rename or close' })
 
   expect(await within(window).findByText(/It still holds 1,500\.00/)).toBeInTheDocument()
   await userEvent.click(within(window).getByRole('button', { name: 'Close account' }))

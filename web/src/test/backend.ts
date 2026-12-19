@@ -69,6 +69,7 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
     failedCount: 0,
     unknownCount: 0,
     mismatchCount: null,
+    savedSoFar: null,
     failureReason: null,
     finishedAt: '2026-01-02T10:00:05Z',
     createdAt: '2026-01-02T10:00:00Z',
