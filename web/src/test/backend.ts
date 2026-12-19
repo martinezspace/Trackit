@@ -241,6 +241,8 @@ const portfolio = (accountIds: string[]): Portfolio => {
     taxToPay: '120.00',
     days: [],
     accounts,
+    kinds: [],
+    cash: '0.00',
     ...backend.together,
   }
 }
