@@ -6,6 +6,11 @@ const polish: Record<string, string> = {
   "Moves inside the same account don't change it": 'Przesunięcia w ramach jednego konta niczego nie zmieniają',
   "The total isn't a transaction": 'Wiersz z sumą to nie transakcja',
   "{} isn't supported yet": '{} nie jest jeszcze obsługiwane',
+  "{} is a kind of row TrackIt doesn't know": '{} to rodzaj wiersza, którego TrackIt nie zna',
+  "This is a kind of row TrackIt doesn't know": 'To rodzaj wiersza, którego TrackIt nie zna',
+  'TrackIt holds a different number of these shares than the broker lists':
+    'TrackIt ma inną liczbę tych akcji, niż podaje broker',
+  'The broker lists shares that TrackIt has no record of': 'Broker podaje akcje, o których TrackIt nic nie wie',
   "These have different ISINs, so they aren't the same instrument":
     'Mają różne numery ISIN, więc to nie jest ten sam instrument',
   'Merge the other way round, so that the one with an ISIN stays':

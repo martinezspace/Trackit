@@ -79,5 +79,6 @@ const outcome = (each: Import, t: TFunction) => {
   if (isRunning(each)) return t('import.statusRunning')
   if (each.status === 'FAILED') return t('import.statusFailed')
   if (each.status === 'CANCELLED') return t('import.statusUndone')
+  if (each.unknownCount || each.mismatchCount) return t('import.statusCheck')
   return t('import.done', { count: each.newCount ?? 0 })
 }

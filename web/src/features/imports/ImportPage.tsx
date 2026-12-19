@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
@@ -11,6 +12,7 @@ import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { backendText } from '@/i18n/backend'
+import { brokers } from '@/lib/brokers'
 import { ImportIssues } from './ImportIssues'
 
 /** What one import did, from the moment the file is sent. */
@@ -42,6 +44,7 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
   const { t, i18n } = useTranslation()
   const accountPage = `/investments/accounts/${each.accountId}`
   const importPage = `/investments/import?account=${each.accountId}`
+  const broker = brokers.find(({ format }) => format === each.brokerFormat)?.name ?? ''
 
   const title = () => {
     if (isRunning(each)) return t('import.reading')
@@ -73,9 +76,10 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
       {each.status === 'CANCELLED' && <p className="rounded-xl bg-card p-5 desktop:p-6">{t('import.undone')}</p>}
       {each.status === 'COMPLETED' && (
         <>
+          <Warnings each={each} broker={broker} />
           <Counts each={each} />
-          {each.skippedCount || each.failedCount ? (
-            <ImportIssues accountId={each.accountId} importId={each.id} />
+          {each.skippedCount || each.failedCount || each.unknownCount || each.mismatchCount ? (
+            <ImportIssues accountId={each.accountId} importId={each.id} broker={broker} />
           ) : null}
         </>
       )}
@@ -96,6 +100,26 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
         </div>
       )}
     </Page>
+  )
+}
+
+/** What may have gone wrong without the import failing: the broker changed its file, or something was misread. */
+const Warnings = ({ each, broker }: { each: Import; broker: string }) => {
+  const { t } = useTranslation()
+  const warnings = [
+    ...(each.unknownCount ? [t('import.unknownWarning', { count: each.unknownCount, broker })] : []),
+    ...(each.mismatchCount ? [t('import.mismatchWarning', { count: each.mismatchCount, broker })] : []),
+  ]
+  if (warnings.length === 0) return null
+  return (
+    <ul className="grid gap-2">
+      {warnings.map((warning) => (
+        <li key={warning} className="flex items-start gap-3 rounded-xl bg-card px-4 py-3 desktop:px-6">
+          <TriangleAlert className="mt-0.5 shrink-0 text-loss" size={18} aria-hidden />
+          <p>{warning}</p>
+        </li>
+      ))}
+    </ul>
   )
 }
 
