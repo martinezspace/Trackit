@@ -66,11 +66,17 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
     duplicateCount: 3,
     skippedCount: 0,
     failedCount: 0,
+    unknownCount: 0,
+    mismatchCount: null,
     failureReason: null,
     finishedAt: '2026-01-02T10:00:05Z',
     createdAt: '2026-01-02T10:00:00Z',
     ...changes,
   }
+}
+
+export const importIssue = (changes: Partial<ImportIssue> = {}): ImportIssue => {
+  return { rowNumber: 2, kind: 'SKIPPED', reason: 'A reason', instrumentId: null, instrumentName: null, ...changes }
 }
 
 /**

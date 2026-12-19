@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { open } from '@/test/app'
-import { account, api, backend, finishedImport, server } from '@/test/backend'
+import { account, api, backend, finishedImport, importIssue, server } from '@/test/backend'
 
 const result = '/investments/accounts/a1/imports/i1'
 const excel = new File(['made up'], 'history.xlsx')
@@ -75,12 +75,10 @@ test('rows with the same reason are listed together, in the chosen language', as
   backend.accounts = [account()]
   backend.imports = [finishedImport({ skippedCount: 12, failedCount: 1 })]
   backend.issues = [
-    ...Array.from({ length: 12 }, (_, index) => ({
-      rowNumber: index + 2,
-      kind: 'SKIPPED' as const,
-      reason: "'Stock lending' isn't supported yet",
-    })),
-    { rowNumber: 41, kind: 'FAILED', reason: 'A reason nobody translated' },
+    ...Array.from({ length: 12 }, (_, index) =>
+      importIssue({ rowNumber: index + 2, reason: "'Stock lending' isn't supported yet" }),
+    ),
+    importIssue({ rowNumber: 41, kind: 'FAILED', reason: 'A reason nobody translated' }),
   ]
   open(result)
 
@@ -88,6 +86,41 @@ test('rows with the same reason are listed together, in the chosen language', as
   expect(screen.getByText('Wiersze 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 i jeszcze 2')).toBeInTheDocument()
   expect(screen.getByText('A reason nobody translated')).toBeInTheDocument()
   expect(screen.getByText('Wiersz 41')).toBeInTheDocument()
+})
+
+test('rows of an unknown kind and shares that differ from the broker are warned about', async () => {
+  backend.accounts = [account()]
+  backend.imports = [finishedImport({ unknownCount: 2, mismatchCount: 2 })]
+  backend.issues = [
+    importIssue({ rowNumber: 7, kind: 'UNKNOWN', reason: "'Stocks/ETF sale' is a kind of row TrackIt doesn't know" }),
+    importIssue({ rowNumber: 9, kind: 'UNKNOWN', reason: "'Stocks/ETF sale' is a kind of row TrackIt doesn't know" }),
+    importIssue({
+      rowNumber: 4,
+      kind: 'MISMATCH',
+      reason: 'TrackIt holds a different number of these shares than the broker lists',
+      instrumentId: 'n1',
+      instrumentName: 'Meta',
+    }),
+    importIssue({ rowNumber: 5, kind: 'MISMATCH', reason: 'The broker lists shares that TrackIt has no record of' }),
+  ]
+  open(result)
+
+  expect(await screen.findByText(/2 rows are of a kind TrackIt doesn't know\. XTB may have changed its file/))
+    .toBeInTheDocument()
+  expect(screen.getByText(/2 shares in this account don't match what XTB lists as held/)).toBeInTheDocument()
+  expect(await screen.findByText("“Stocks/ETF sale” is a kind of row TrackIt doesn't know")).toBeInTheDocument()
+  expect(screen.getByText('Rows 7, 9')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: "Doesn't match what XTB lists" })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Meta' })).toHaveAttribute('href', '/investments/instruments/n1?accounts=a1')
+  expect(screen.getByText('Row 5 of the open positions')).toBeInTheDocument()
+})
+
+test('an import that needs a look says so in the history', async () => {
+  backend.accounts = [account()]
+  backend.imports = [finishedImport({ mismatchCount: 1 })]
+  open('/investments/accounts/a1')
+
+  expect(await screen.findByText('Needs a look')).toBeInTheDocument()
 })
 
 test('a file that could not be read shows the reason and no counts', async () => {
