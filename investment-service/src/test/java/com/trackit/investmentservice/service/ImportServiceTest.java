@@ -104,6 +104,19 @@ class ImportServiceTest {
     }
 
     @Test
+    void initiateImport_throwsException_whenTheAccountIsClosed() {
+        testAccount.setClosedAt(java.time.Instant.parse("2026-05-03T10:00:00Z"));
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+
+        assertThatThrownBy(() -> importService.initiateImport(
+                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("This account is closed. Reopen it to import into it.");
+
+        verifyNoInteractions(fileStorageService);
+    }
+
+    @Test
     void initiateImport_throwsException_whenImportAlreadyInProgress() {
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
                 .thenReturn(Optional.of(testAccount));

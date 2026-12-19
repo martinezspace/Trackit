@@ -178,14 +178,44 @@ public class InvestmentAccountControllerTest {
                 .andExpect(jsonPath("$.displayName").value("Updated IKE"));
     }
 
-    // DELETE /api/investment-accounts/{id}
+    // POST /api/investment-accounts/{id}/close and /reopen
 
     @Test
-    void deactivateAccount_returns204() throws Exception {
-        mockMVc.perform(delete("/api/investment-accounts/{id}", accountId)
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isNoContent());
+    void closeAccount_returnsTheClosedAccount() throws Exception {
+        InvestmentAccountResponseDTO closed = new InvestmentAccountResponseDTO();
+        closed.setId(accountId.toString());
+        closed.setClosedOn("2026-05-03");
+        when(investmentAccountService.closeAccount(accountId, userId)).thenReturn(closed);
 
-        verify(investmentAccountService, times(1)).deactiveAccount(accountId, userId);
+        mockMVc.perform(post("/api/investment-accounts/{id}/close", accountId)
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.closedOn").value("2026-05-03"));
+    }
+
+    @Test
+    void reopenAccount_returnsTheOpenAccount() throws Exception {
+        InvestmentAccountResponseDTO open = new InvestmentAccountResponseDTO();
+        open.setId(accountId.toString());
+        open.setActive(true);
+        when(investmentAccountService.reopenAccount(accountId, userId)).thenReturn(open);
+
+        mockMVc.perform(post("/api/investment-accounts/{id}/reopen", accountId)
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void updateAccount_returns400_whenTheNameIsBlank() throws Exception {
+        when(investmentAccountService.updateAccount(eq(accountId), eq(userId), any(InvestmentAccountUpdateDTO.class)))
+                .thenThrow(new IllegalArgumentException("An account needs a name"));
+
+        mockMVc.perform(patch("/api/investment-accounts/{id}", accountId)
+                        .header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\": \" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("An account needs a name"));
     }
 }

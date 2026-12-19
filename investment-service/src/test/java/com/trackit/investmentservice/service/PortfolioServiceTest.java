@@ -40,6 +40,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -290,6 +291,33 @@ class PortfolioServiceTest {
         //The other kinds can still be chosen
         assertThat(result.getKinds()).extracting(PortfolioKindResponseDTO::getInstrumentType)
                 .containsExactly("STOCK", "ETF");
+    }
+
+    @Test
+    void getPortfolio_countsAClosedAccountUntilItWasClosed_asIfWhatWasLeftWasTakenOut() {
+        InvestmentAccount closed = account("PLN");
+        money(xtb, DEPOSIT, 1, "1000");
+        money(closed, DEPOSIT, 1, "500");
+        trade(closed, share, BUY, 2, "5", "300");
+        price(share, 2, "60");
+        price(share, 4, "70");
+        closed.setClosedAt(day(5).atStartOfDay(ZoneId.of("Europe/Warsaw")).plusHours(12).toInstant());
+        accountRepository.saveAndFlush(closed);
+
+        PortfolioResponseDTO all = portfolio(null, null);
+        PortfolioResponseDTO afterwards = portfolio(day(6), null);
+
+        //Its 50 earned still count, and nothing is lost when it stops counting
+        assertThat(all.getPerformance()).extracting(PerformanceResponseDTO::getValue,
+                        PerformanceResponseDTO::getEarned)
+                .containsExactly("1000.00", "50.00");
+        assertThat(all.getDays()).filteredOn(each -> each.getDate().equals(day(5).toString()))
+                .extracting(PortfolioDayResponseDTO::getValue).containsExactly("1550.00");
+        assertThat(all.getAccounts()).extracting(PortfolioAccountResponseDTO::getAccountId)
+                .containsExactly(xtb.getId().toString(), closed.getId().toString());
+        assertThat(afterwards.getAccounts()).extracting(PortfolioAccountResponseDTO::getAccountId)
+                .containsExactly(xtb.getId().toString());
+        assertThat(afterwards.getPerformance().getEarned()).isEqualTo("0.00");
     }
 
     @Test

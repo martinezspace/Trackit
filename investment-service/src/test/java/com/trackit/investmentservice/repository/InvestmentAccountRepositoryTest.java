@@ -73,17 +73,6 @@ public class InvestmentAccountRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-    //findByUserIdAndClosedAtIsNull
-
-    @Test
-    void findByUserIdAndClosedAtIsNull_returnsOnlyActiveAccounts() {
-        List<InvestmentAccount> result = investmentAccountRepository.findByUserIdAndClosedAtIsNull(userId);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getBrokerName()).isEqualTo("XTB");
-        assertThat(result.get(0).isActive()).isTrue();
-    }
-
     //findByIdAndUserId
 
     @Test

@@ -9,11 +9,14 @@ import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import javax.swing.text.html.Option;
+import com.trackit.investmentservice.exception.ResourceNotFoundException;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,8 +33,9 @@ public class InvestmentAccountServiceTest {
     @Mock
     private InvestmentAccountMapper investmentAccountMapper;
 
-    @InjectMocks
     private InvestmentAccountService investmentAccountService;
+
+    private static final Instant NOW = Instant.parse("2026-05-03T10:00:00Z");
 
     private UUID userId;
     private UUID accountId;
@@ -41,6 +45,8 @@ public class InvestmentAccountServiceTest {
     @BeforeEach
     void setup() {
         MockitoAnnotations.openMocks(this);
+        investmentAccountService = new InvestmentAccountService(investmentAccountRepository, investmentAccountMapper,
+                Clock.fixed(NOW, ZoneId.of("Europe/Warsaw")));
 
         userId = UUID.randomUUID();
         accountId = UUID.randomUUID();
@@ -190,27 +196,46 @@ public class InvestmentAccountServiceTest {
                 .hasMessageContaining("Account not found");
     }
 
-    //deactivate account
+    //close and reopen
 
     @Test
-    void deactivateAccount_setsActiveFalse() {
-        when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
-                .thenReturn(Optional.of(testAccount));
+    void closeAccount_closesItNow() {
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+        when(investmentAccountRepository.save(testAccount)).thenReturn(testAccount);
 
-        investmentAccountService.deactiveAccount(accountId, userId);
+        investmentAccountService.closeAccount(accountId, userId);
 
-        assertThat(testAccount.isActive()).isFalse();
-
-        verify(investmentAccountRepository, times(1)).save(testAccount);
+        assertThat(testAccount.getClosedAt()).isEqualTo(NOW);
+        verify(investmentAccountRepository).save(testAccount);
     }
 
     @Test
-    void deactiveAccount_throwsException_whenAccountNotFound() {
-        when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
-                .thenReturn(Optional.empty());
+    void closeAccount_keepsTheDayItWasClosed_whenItIsClosedAlready() {
+        Instant earlier = NOW.minusSeconds(86_400 * 30);
+        testAccount.setClosedAt(earlier);
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
 
-        assertThatThrownBy(() -> investmentAccountService.deactiveAccount(accountId, userId))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("Account not found");
+        investmentAccountService.closeAccount(accountId, userId);
+
+        assertThat(testAccount.getClosedAt()).isEqualTo(earlier);
+    }
+
+    @Test
+    void closeAccount_throwsException_whenAccountNotFound() {
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> investmentAccountService.closeAccount(accountId, userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void reopenAccount_makesItActiveAgain() {
+        testAccount.setClosedAt(NOW);
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+
+        investmentAccountService.reopenAccount(accountId, userId);
+
+        assertThat(testAccount.isActive()).isTrue();
+        verify(investmentAccountRepository).save(testAccount);
     }
 }
