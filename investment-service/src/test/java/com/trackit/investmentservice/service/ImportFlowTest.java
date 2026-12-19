@@ -36,11 +36,13 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 //A whole import against a real database: file in, transactions and holdings out
 //These tests really save, unlike the ones that roll back, so they get a database of their own.
@@ -67,6 +69,8 @@ class ImportFlowTest {
 
     @Autowired
     private HoldingService holdingService;
+    @Autowired
+    private InvestmentAccountService investmentAccountService;
     @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
@@ -322,6 +326,37 @@ class ImportFlowTest {
                 .findByAccount_IdAndCancelledAtIsNull(accountId).stream()
                 .map(transactionMapper::toResponseDTO)
                 .toList());
+    }
+
+    @Test
+    void deleteAccount_removesItWithEverythingImportedIntoIt_andTheFiles() {
+        importCsv("Deposit,2024-01-01 10:00:00,,,,,D1,,,,,1000.00,EUR\n"
+                + "Market buy,2024-01-02 10:00:00," + isin + ",AMD,Advanced Micro Devices,,B1,2,170.00,USD,1.08,315.28,EUR\n"
+                + "Currency conversion,2024-01-03 10:00:00,,,,,C1,,,,,5.00,EUR\n");
+        Integer lots = jdbcTemplate.queryForObject("SELECT count(*) FROM lots WHERE account_id = ?", Integer.class, accountId);
+        assertThat(lots).isEqualTo(1);
+
+        investmentAccountService.deleteAccount(accountId, userId);
+
+        assertThat(accountRepository.findById(accountId)).isEmpty();
+        for (String table : List.of("transactions", "lots", "lot_sales", "import_batches")) {
+            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM " + table + " WHERE account_id = ?",
+                    Integer.class, accountId)).as(table).isZero();
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM import_issues i WHERE NOT EXISTS "
+                + "(SELECT 1 FROM import_batches b WHERE b.id = i.batch_id)", Integer.class)).isZero();
+        verify(fileStorageService).deleteFile("key");
+    }
+
+    @Test
+    void deleteAccount_isRefused_whileAnImportRuns() {
+        jdbcTemplate.update("INSERT INTO import_batches (id, account_id, format, filename, status, s3_key, "
+                + "last_progress_at, created_at) VALUES (?, ?, 'TRADING212_STANDARD', 'f.csv', 'PROCESSING', 'k', now(), now())",
+                UUID.randomUUID(), accountId);
+
+        assertThatThrownBy(() -> investmentAccountService.deleteAccount(accountId, userId))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(accountRepository.findById(accountId)).isPresent();
     }
 
     private ImportBatchResponseDTO importCsv(String rows) {

@@ -194,6 +194,25 @@ public class InvestmentAccountControllerTest {
     }
 
     @Test
+    void deleteAccount_returns204() throws Exception {
+        mockMVc.perform(delete("/api/investment-accounts/{id}", accountId)
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isNoContent());
+
+        verify(investmentAccountService).deleteAccount(accountId, userId);
+    }
+
+    @Test
+    void deleteAccount_returns400_whileAnImportRuns() throws Exception {
+        doThrow(new IllegalStateException("An import is still running on this account. Wait for it or stop it first."))
+                .when(investmentAccountService).deleteAccount(accountId, userId);
+
+        mockMVc.perform(delete("/api/investment-accounts/{id}", accountId)
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reopenAccount_returnsTheOpenAccount() throws Exception {
         InvestmentAccountResponseDTO open = new InvestmentAccountResponseDTO();
         open.setId(accountId.toString());

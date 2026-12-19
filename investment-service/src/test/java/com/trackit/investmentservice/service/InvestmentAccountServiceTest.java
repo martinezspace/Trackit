@@ -46,7 +46,7 @@ public class InvestmentAccountServiceTest {
     void setup() {
         MockitoAnnotations.openMocks(this);
         investmentAccountService = new InvestmentAccountService(investmentAccountRepository, investmentAccountMapper,
-                Clock.fixed(NOW, ZoneId.of("Europe/Warsaw")));
+                Clock.fixed(NOW, ZoneId.of("Europe/Warsaw")), null, null, null, null, null, null);
 
         userId = UUID.randomUUID();
         accountId = UUID.randomUUID();
