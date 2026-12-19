@@ -69,6 +69,8 @@ sync_logs
 
 import_batches, import_issues, import_mappings
   same as in investment-db
+  (built in V1: import_batches and import_issues, read while the request waits, so without a running state;
+   transactions also have batch_id, balance_after and counterparty_account)
 ```
 
 ## Notes
@@ -84,7 +86,7 @@ import_batches, import_issues, import_mappings
 | Today | New |
 |---|---|
 | `tink_tokens`, `tink_user_id`, `credentials_id` | Removed, replaced by `encrypted_session` |
-| Accounts always need a connection | Optional, for file imports |
+| Accounts always need a connection | Optional, for file imports (done, V1) |
 | `current_balance` on the account | Newest row in `daily_balances` |
 | `INVESTMENT` account type | Removed, those belong to Investments |
 | `is_manual` | `source` |

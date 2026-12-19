@@ -52,7 +52,8 @@ npm ci                              # once, and after package-lock.json changes
 npm run dev                         # http://localhost:5173, updates as files are saved
 npm run lint && npm test && npm run build    # same as CI
 npx vitest run src/app/routes.test.tsx       # one test file
-npm run api                         # regenerate the API types, with investment-service running on 8080
+npm run api                         # regenerate the API types, with investment-service on 8080 and bank-account-service on 8081
+npm run api:banking                 # only one of them (or api:investments)
 ```
 
 The Java code has no linter. Swagger UI is at `/swagger-ui.html` on each running service. CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and the web checks on every pull request and on `main`.
@@ -107,6 +108,8 @@ To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows
 
 Banks only give today's balance. `BalanceHistoryService` works out earlier ones backwards from it on request, using imported transactions only.
 
+Statement files come in through `POST /api/bank-imports` (`statement/`), read while the request waits, because they're small. A `StatementParser` per `StatementFormat` turns the file into `StatementRow`s; so far only `ErsteCsvParser`. The account is found by the number in the file (`iban`) or created without a connection. A transaction's `external_id` is a hash of its own fields, because a file's row numbers only count that file, and a second row alike in everything gets `-2`. So importing a file again, or one that overlaps, adds only what's new. `BalanceCheck` compares each row's balance with the amounts: rows that don't fit become `MISMATCH` issues, and a balance column that isn't a running balance at all isn't kept. Erste's card files repeat one number as every row's balance, so such an account becomes `CREDIT` with an unknown balance (null, never 0). A file that can't be read is saved as a `FAILED` import with a reason, which never contains the file's values.
+
 Only the system-wide client token is stored (a single row in `tink_tokens`). User tokens are obtained per sync and never persisted.
 
 Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`) carrying the sign. New transactions are categorised by the user's `TransactionRule`s in priority order, first match wins. Imported transactions cannot be deleted, only manual ones.
@@ -129,7 +132,7 @@ Current gaps:
 
 ### Web app
 
-So far it has the menu, both themes, both languages, Settings, the Dashboard (investment accounts only), the Investments page, all transactions, the page of one instrument, and investment accounts with file import. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+So far it has the menu, both themes, both languages, Settings, the Dashboard (investment accounts only), the Investments page, all transactions, the page of one instrument, investment accounts with file import, and Banking with statement import (accounts, balance over time, transactions). The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
 
 - `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers, `src/api/` everything that calls the backend, `src/test/` what tests share. Create a folder only when it gets a file.
 - Write functions and components as `const Name = () => {}`. The linter enforces it, except in `components/ui/`, which keeps shadcn's style.
@@ -146,7 +149,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (in
 - A link from a long list to another page carries `openedFrom` in its state and calls `rememberPlace`, so that the page can link back to the same place (`src/lib/listPlace.ts`). All transactions does this, and the Dashboard carries `openedFrom` too, so that a share opened there leads back to it.
 - Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`).
 - Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
-- The dev server sends `/api/investments/**` to port 8080 and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user.
+- The dev server sends `/api/investments/**` to port 8080 and `/api/banking/**` to 8081, and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user. `investmentsApi` and `bankingApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
 - Styles are Tailwind classes in the component. Colours come only from `src/styles/tokens.css`, which has every colour for both themes under shadcn's names (`bg-card`, `text-muted-foreground`), plus `profit`, `loss` and `blue`. `src/styles/global.css` turns them into classes and sets text sizes and corners.
@@ -158,7 +161,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (in
 
 ### Planned vs. built
 
-The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. `investment-service` and `analytics-service` have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`. `bank-account-service` still uses Hibernate `ddl-auto: update`.
+The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. All three Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service` and `bank-account-service`. The `local` profile of `bank-account-service` gives Tink placeholder values, so it starts without Tink keys.
 
 ## Conventions
 

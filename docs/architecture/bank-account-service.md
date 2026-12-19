@@ -12,6 +12,8 @@ Bank accounts, their transactions and how they are categorised. Schema: [banking
 
 Statement import uses the same column mapping as the [investments "Other" import](investment-service.md#other-import). The mapping code lives in `libs/`.
 
+**Built so far (December 2026):** Erste's CSV history, one file per account, through `POST /api/bank-imports?format=ERSTE_CSV`, read while the request waits. `GET /api/bank-imports` lists past imports and `GET /api/bank-imports/{id}/issues` the rows that couldn't be read or whose balance doesn't follow from the others. The account is found by its number or created. A transaction's key is a hash of its day, amount, balance and description, so overlapping files add only what's new. A card's file doesn't say how much is owed, so its balance stays unknown. The "Other" mapping isn't built yet.
+
 An account can start with file imports and be connected later. Both sources may contain the same transaction, so matching also compares date, amount and description, and possible duplicates are shown to the user rather than removed.
 
 ## Connecting a bank

@@ -130,7 +130,8 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [ ] Ask Enable Banking about contracts for a solo developer (do this early)
 - [ ] Replace Tink with Enable Banking for your own accounts
 - [ ] Consent renewal reminders
-- [ ] Statement file import, reusing the "Other" mapping
+- [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
+- [ ] Statement import for other banks, reusing the "Other" mapping
 - [ ] Transactions, categories and rules screens
 - [ ] Recognise transfers between your own accounts (N9)
 - [ ] Cashflow, category spending and savings rate
