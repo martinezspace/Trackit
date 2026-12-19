@@ -25,13 +25,13 @@ export const AccountPage = () => {
       subtitle={account && [account.brokerName, t(`accounts.type.${account.accountType}`), account.currency].join(', ')}
       back={{ to: '/investments', text: t('nav.investments') }}
       actions={
-        account?.active ? (
+        account ? (
           <>
             <ButtonLink variant="secondary" to="edit">
               <Pencil aria-hidden />
               {t('accounts.edit')}
             </ButtonLink>
-            {findBroker(account.brokerName) && (
+            {account.active && findBroker(account.brokerName) && (
               <ButtonLink to={`/investments/import?account=${account.id}`}>
                 <Upload aria-hidden />
                 {t('import.action')}

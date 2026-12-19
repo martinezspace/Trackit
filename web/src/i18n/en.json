@@ -25,8 +25,8 @@
     "returnKind": "Return",
     "putInReturns": "Of my money",
     "timeWeightedReturns": "Of my investments",
-    "closedAccounts": "Closed accounts",
-    "closedAccountsHint": "They still count in periods before they were closed. Reopen one to choose it and import into it again."
+    "accounts": "Investment accounts",
+    "accountsHint": "Rename, close or delete an account here. Closed accounts leave the menu, and their past still counts."
   },
   "page": {
     "notBuilt": "This page isn't ready yet.",
@@ -71,7 +71,7 @@
     "nameHint": "Only you see it, so use whatever helps you recognise it.",
     "save": "Add account",
     "saving": "Adding…",
-    "notFound": "This account doesn't exist or was closed.",
+    "notFound": "This account doesn't exist.",
     "list": "Accounts",
     "all": "All accounts",
     "some_one": "{{count}} account",
@@ -95,7 +95,7 @@
     "ofLimit": "of {{limit}}",
     "limitLeft": "{{left}} left",
     "limitReached": "Limit reached",
-    "edit": "Rename or close",
+    "edit": "Edit account",
     "rename": "Save name",
     "close": "Close account",
     "closeHint": "A closed account leaves the menu. Its past still counts up to the day you close it, so earlier values and returns don't change. You can reopen it in Settings.",
@@ -103,7 +103,10 @@
     "closedOn": "Closed on {{date}}. Its past still counts, up to that day.",
     "closedOnShort": "Closed on {{date}}",
     "reopen": "Reopen",
-    "reopenOne": "Reopen {{account}}"
+    "deleteTitle": "Delete for good",
+    "deleteHint": "Takes the account out with all its transactions and imported files, also from earlier periods, so your past values change. This can't be undone. To keep its past, close it instead.",
+    "deleteType": "Type {{name}} to confirm",
+    "delete": "Delete account"
   },
   "import": {
     "action": "Import",

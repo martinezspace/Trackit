@@ -25,8 +25,8 @@
     "returnKind": "Stopa zwrotu",
     "putInReturns": "Moich pieniędzy",
     "timeWeightedReturns": "Moich inwestycji",
-    "closedAccounts": "Zamknięte konta",
-    "closedAccountsHint": "Dalej liczą się w okresach sprzed ich zamknięcia. Otwórz jedno ponownie, żeby móc je wybrać i znowu do niego importować."
+    "accounts": "Konta inwestycyjne",
+    "accountsHint": "Tu zmienisz nazwę konta, zamkniesz je albo usuniesz. Zamknięte konta znikają z menu, a ich przeszłość dalej się liczy."
   },
   "page": {
     "notBuilt": "Ta strona nie jest jeszcze gotowa.",
@@ -71,7 +71,7 @@
     "nameHint": "Widzisz ją tylko Ty, więc wpisz to, po czym najłatwiej rozpoznasz konto.",
     "save": "Dodaj konto",
     "saving": "Dodawanie…",
-    "notFound": "To konto nie istnieje albo zostało zamknięte.",
+    "notFound": "To konto nie istnieje.",
     "list": "Konta",
     "all": "Wszystkie konta",
     "some_one": "{{count}} konto",
@@ -97,7 +97,7 @@
     "ofLimit": "z {{limit}}",
     "limitLeft": "Zostało {{left}}",
     "limitReached": "Limit wykorzystany",
-    "edit": "Zmień nazwę lub zamknij",
+    "edit": "Edytuj konto",
     "rename": "Zapisz nazwę",
     "close": "Zamknij konto",
     "closeHint": "Zamknięte konto znika z menu. Jego przeszłość dalej się liczy aż do dnia zamknięcia, więc wcześniejsze wartości i zwroty się nie zmienią. Możesz je ponownie otworzyć w Ustawieniach.",
@@ -105,7 +105,10 @@
     "closedOn": "Zamknięte {{date}}. Jego przeszłość dalej się liczy, aż do tego dnia.",
     "closedOnShort": "Zamknięte {{date}}",
     "reopen": "Otwórz ponownie",
-    "reopenOne": "Otwórz ponownie {{account}}"
+    "deleteTitle": "Usuń na zawsze",
+    "deleteHint": "Usuwa konto ze wszystkimi transakcjami i zaimportowanymi plikami, także z wcześniejszych okresów, więc zmienią się Twoje dawne wartości. Tego nie da się cofnąć. Żeby zachować jego przeszłość, zamknij je zamiast tego.",
+    "deleteType": "Wpisz {{name}}, żeby potwierdzić",
+    "delete": "Usuń konto"
   },
   "import": {
     "action": "Importuj",

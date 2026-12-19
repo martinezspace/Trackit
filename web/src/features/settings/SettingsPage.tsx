@@ -1,8 +1,8 @@
+import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useEveryAccount, useReopenAccount } from '@/api/accounts'
+import { useEveryAccount } from '@/api/accounts'
 import { BrokerLogo } from '@/components/BrokerLogo'
-import { ErrorMessage } from '@/components/ErrorMessage'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { SegmentedControl } from '@/components/SegmentedControl'
@@ -14,7 +14,6 @@ import {
   useTimeWeightedReturns,
 } from '@/lib/returns'
 import { setTheme, useTheme } from '@/lib/theme'
-import { Button } from '@/components/ui/button'
 import { useFormat } from '@/lib/format'
 
 const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
@@ -82,47 +81,43 @@ export const SettingsPage = () => {
           </div>
           <p className="text-sm text-muted-foreground">{t('settings.returnsHint')}</p>
         </Panel>
-        <ClosedAccounts />
+        <Accounts />
       </div>
     </Page>
   )
 }
 
-/** Closed accounts leave the menu, so this is where they can be found and reopened. */
-const ClosedAccounts = () => {
+/** Every investment account, also closed ones, which leave the menu. Each opens the window to rename, close or delete it. */
+const Accounts = () => {
   const { t } = useTranslation()
   const format = useFormat()
-  const reopen = useReopenAccount()
-  const closed = (useEveryAccount().data ?? []).filter(({ active }) => !active)
-  if (closed.length === 0) return null
+  const accounts = useEveryAccount().data ?? []
+  if (accounts.length === 0) return null
 
   return (
-    <Panel title={t('settings.closedAccounts')}>
-      <p className="text-sm text-muted-foreground">{t('settings.closedAccountsHint')}</p>
-      <ul className="divide-y">
-        {closed.map((account) => (
-          <li key={account.id} className={`${row} py-1.5`}>
-            <Link className="flex min-w-0 items-center gap-2.5 hover:underline" to={`/investments/accounts/${account.id}`}>
+    <Panel title={t('settings.accounts')}>
+      <ul className="-mx-3 divide-y">
+        {accounts.map((account) => (
+          <li key={account.id} className="py-0.5">
+            <Link
+              className="flex min-h-14 items-center gap-3 rounded-lg px-3 py-1.5 transition-colors hover:bg-accent"
+              to={`/investments/accounts/${account.id}/edit`}
+            >
               <BrokerLogo name={account.brokerName} />
-              <span className="min-w-0">
-                <span className="block truncate">{account.displayName}</span>
-                <span className="block text-sm font-normal text-muted-foreground">
-                  {t('accounts.closedOnShort', { date: account.closedOn ? format.date(account.closedOn) : '' })}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{account.displayName}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {account.active
+                    ? [account.brokerName, t(`accounts.type.${account.accountType}`)].join(', ')
+                    : t('accounts.closedOnShort', { date: account.closedOn ? format.date(account.closedOn) : '' })}
                 </span>
               </span>
+              <ChevronRight className="shrink-0 text-muted-foreground" size={18} aria-hidden />
             </Link>
-            <Button
-              variant="secondary"
-              disabled={reopen.isPending}
-              aria-label={t('accounts.reopenOne', { account: account.displayName })}
-              onClick={() => reopen.mutate(account.id)}
-            >
-              {t('accounts.reopen')}
-            </Button>
           </li>
         ))}
       </ul>
-      <ErrorMessage error={reopen.error} />
+      <p className="text-sm text-muted-foreground">{t('settings.accountsHint')}</p>
     </Panel>
   )
 }

@@ -217,6 +217,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
           <div className="mt-2 flex flex-wrap gap-x-6 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:hover:underline">
             <Link to={linkTo(chosen, '/investments/transactions')}>{t('transactions.all')}</Link>
             {only && <Link to={`/investments/accounts/${only.accountId}`}>{t('investments.pastImports')}</Link>}
+            {only && <Link to={`/investments/accounts/${only.accountId}/edit`}>{t('accounts.edit')}</Link>}
           </div>
         </section>
         <LogoCredit />

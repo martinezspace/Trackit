@@ -58,6 +58,8 @@ const polish: Record<string, string> = {
   'This account is closed. Reopen it to import into it.':
     'To konto jest zamknięte. Otwórz je ponownie, żeby do niego importować.',
   'An account needs a name': 'Konto musi mieć nazwę',
+  'An import is still running on this account. Wait for it or stop it first.':
+    'Na tym koncie trwa jeszcze import. Poczekaj na niego albo go zatrzymaj.',
   'This import is already cancelled': 'Ten import został już cofnięty',
 }
 

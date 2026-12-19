@@ -47,6 +47,9 @@ export const useReopenAccount = () =>
     investmentsApi.POST('/api/investment-accounts/{id}/reopen', { params: { path: { id } } }),
   )
 
+export const useDeleteAccount = () =>
+  useAccountChange((id) => investmentsApi.DELETE('/api/investment-accounts/{id}', { params: { path: { id } } }))
+
 export const useRenameAccount = (id: string) =>
   useAccountChange((displayName) =>
     investmentsApi.PATCH('/api/investment-accounts/{id}', { params: { path: { id } }, body: { displayName } }),
