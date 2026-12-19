@@ -280,6 +280,11 @@ export const server = setupServer(
   http.post(`${api}/investment-accounts/:id/close`, ({ params }) =>
     changeAccount(params.id, { active: false, closedOn: '2026-03-05' }),
   ),
+  http.delete(`${api}/investment-accounts/:id`, ({ params }) => {
+    if (!backend.accounts.some(({ id }) => id === params.id)) return HttpResponse.json({ error: 'Account not found' }, { status: 404 })
+    backend.accounts = backend.accounts.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
+  }),
   http.post(`${api}/investment-accounts/:id/reopen`, ({ params }) =>
     changeAccount(params.id, { active: true, closedOn: null }),
   ),

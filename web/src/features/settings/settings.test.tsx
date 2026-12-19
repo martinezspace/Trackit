@@ -1,28 +1,27 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { open } from '@/test/app'
 import { account, backend } from '@/test/backend'
 
-test('closed accounts are listed in Settings, where they can be reopened', async () => {
+test('Settings lists every account, closed ones too, and each opens the window to edit it', async () => {
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Old one', active: false, closedOn: '2026-02-10' })]
   open('/settings')
-  const closed = await screen.findByRole('region', { name: 'Closed accounts' })
+  const accounts = await screen.findByRole('region', { name: 'Investment accounts' })
 
-  expect(within(closed).getByRole('link', { name: /Old one.*Closed on 10 Feb 2026/ })).toHaveAttribute(
+  expect(within(accounts).getByRole('link', { name: /My XTB.*XTB, Regular account/ })).toHaveAttribute(
     'href',
-    '/investments/accounts/a2',
+    '/investments/accounts/a1/edit',
   )
-  await userEvent.click(within(closed).getByRole('button', { name: 'Reopen Old one' }))
+  await userEvent.click(within(accounts).getByRole('link', { name: /Old one.*Closed on 10 Feb 2026/ }))
 
-  await waitFor(() => expect(screen.queryByRole('region', { name: 'Closed accounts' })).not.toBeInTheDocument())
-  expect(backend.accounts[1]?.active).toBe(true)
+  expect(await screen.findByRole('dialog', { name: 'Edit account' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Reopen' })).toBeInTheDocument()
 })
 
-test('without closed accounts, Settings says nothing about them', async () => {
-  backend.accounts = [account()]
+test('without accounts, Settings says nothing about them', async () => {
   open('/settings')
 
   expect(await screen.findByRole('heading', { name: 'Returns' })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Closed accounts' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Investment accounts' })).not.toBeInTheDocument()
 })
