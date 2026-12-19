@@ -218,16 +218,18 @@ class NationaleNederlandenPpkParserTest {
     }
 
     @Test
-    void parse_reportsUnknownTypes() throws Exception {
-        InputStream xls = buildXls(new String[][] {{
-                "2026-03-27", "2026-03-31", "Konwersja", "", "100.00", "", FUND_NAME, "16.00", "6.25"
-        }});
+    void parse_skipsConversions_andReportsUnknownTypes() throws Exception {
+        InputStream xls = buildXls(new String[][] {
+                {"2026-03-27", "2026-03-31", "Konwersja", "", "100.00", "", FUND_NAME, "16.00", "6.25"},
+                {"2026-03-27", "2026-03-31", "Coś nowego", "", "100.00", "", FUND_NAME, "16.00", "6.25"}
+        });
 
         ParsedFile file = parser.parse(xls);
 
         assertThat(file.getTransactions()).isEmpty();
         assertThat(file.getIssues()).containsExactly(
-                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "'Konwersja' isn't supported yet"));
+                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "'Konwersja' isn't supported yet"),
+                new ParsedFile.RowIssue(7, IssueKind.UNKNOWN, "'Coś nowego' is a kind of row TrackIt doesn't know"));
     }
 
     @Test

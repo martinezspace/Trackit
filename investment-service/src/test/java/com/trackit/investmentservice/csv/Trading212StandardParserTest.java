@@ -234,11 +234,13 @@ class Trading212StandardParserTest {
     void parse_reportsUnsupportedRowsAndBrokenNumbers() {
         String csv = CSV_HEADER +
                 "Currency conversion,2024-01-30 08:00:32,,,,,C1,,,,,,,10.00,EUR,,,,,,\n" +
+                "Card debit,2024-01-30 08:00:32,,,,,K1,,,,,,,10.00,EUR,,,,,,\n" +
                 "Market buy,2024-01-30 08:00:32,IE00B5BMR087,SXR8,iShares,,E1,abc,500.00,EUR,1,,,500.00,EUR,,,,,,\n";
 
         assertThat(parser.parse(toStream(csv)).getIssues()).containsExactly(
                 new ParsedFile.RowIssue(2, IssueKind.SKIPPED, "'Currency conversion' isn't supported yet"),
-                new ParsedFile.RowIssue(3, IssueKind.FAILED, "'No. of shares' isn't a number"));
+                new ParsedFile.RowIssue(3, IssueKind.UNKNOWN, "'Card debit' is a kind of row TrackIt doesn't know"),
+                new ParsedFile.RowIssue(4, IssueKind.FAILED, "'No. of shares' isn't a number"));
     }
 
     @Test

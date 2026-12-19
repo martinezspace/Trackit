@@ -13,6 +13,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MbankEmaklerParserTest {
@@ -140,8 +141,8 @@ class MbankEmaklerParserTest {
         ParsedFile file = parse(MONEY + "01.03.2026 10:00:00;DYWIDENDA NETFLIX;12,34\n");
 
         assertThat(file.getTransactions()).isEmpty();
-        assertThat(file.getIssues()).extracting(ParsedFile.RowIssue::reason)
-                .containsExactly("This kind of operation isn't supported yet");
+        assertThat(file.getIssues()).extracting(ParsedFile.RowIssue::kind, ParsedFile.RowIssue::reason)
+                .containsExactly(tuple(IssueKind.UNKNOWN, "This is a kind of row TrackIt doesn't know"));
     }
 
     @Test

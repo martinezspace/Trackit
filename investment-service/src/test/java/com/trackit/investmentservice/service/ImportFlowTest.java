@@ -19,7 +19,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -28,6 +36,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -112,6 +121,41 @@ class ImportFlowTest {
         assertThat(issues).hasSize(1);
         assertThat(issues.get(0).getRowNumber()).isEqualTo(4);
         assertThat(issues.get(0).getReason()).contains("Currency conversion");
+    }
+
+    @Test
+    void import_warnsAboutUnknownRows_andSharesHeldDifferentlyThanXtbLists() throws Exception {
+        String ticker = "T" + isin.substring(2, 8) + ".US";
+        byte[] file = xtbFile(
+                new Object[][]{
+                        {"Stocks/ETF purchase", ticker, "Some share", -300.0, "B1", "OPEN BUY " + ticker + " 3 @ 100.00"},
+                        //Unknown, so the sale is missing and the account holds 3
+                        {"Stocks/ETF selling", ticker, "Some share", 100.0, "S1", "CLOSE BUY " + ticker + " 1 @ 100.00"}},
+                new Object[][]{{"1", ticker, "BUY", 2.0}, {"2", "NONE" + isin.substring(2, 6) + ".US", "BUY", 1.0}});
+
+        ImportBatchResponseDTO batch = importFile(BrokerFormat.XTB_STANDARD, "xtb.xlsx", file);
+
+        assertThat(batch.getStatus()).isEqualTo("COMPLETED");
+        assertThat(batch.getUnknownCount()).isEqualTo(1);
+        assertThat(batch.getMismatchCount()).isEqualTo(2);
+        assertThat(importBatchService.getIssues(UUID.fromString(batch.getId()), accountId, userId))
+                .extracting(ImportIssueResponseDTO::getKind, ImportIssueResponseDTO::getInstrumentName)
+                .containsExactlyInAnyOrder(tuple("UNKNOWN", null), tuple("MISMATCH", "Some share"), tuple("MISMATCH", null));
+    }
+
+    @Test
+    void import_findsNothingWrong_whenTheAccountHoldsWhatXtbLists() throws Exception {
+        String ticker = "T" + isin.substring(2, 8) + ".US";
+        byte[] file = xtbFile(
+                new Object[][]{
+                        {"Stock purchase", ticker, "Some share", -300.0, "B1", "OPEN BUY " + ticker + " 3 @ 100.00"},
+                        {"Stocks/ETF sale", ticker, "Some share", 100.0, "S1", "CLOSE BUY " + ticker + " 1 @ 100.00"}},
+                new Object[][]{{"1", ticker, "BUY", 2.0}});
+
+        ImportBatchResponseDTO batch = importFile(BrokerFormat.XTB_STANDARD, "xtb.xlsx", file);
+
+        assertThat(batch.getUnknownCount()).isZero();
+        assertThat(batch.getMismatchCount()).isZero();
     }
 
     @Test
@@ -231,6 +275,44 @@ class ImportFlowTest {
         return "Market buy,2024-01-02 10:00:00," + isin + ",AMD,AMD,," + id + ",1,170.00,USD,1,160.00,EUR\n";
     }
 
+    //An XTB export: cash operations a day apart from 2 January 2024, and the open positions with their volumes
+    private byte[] xtbFile(Object[][] operations, Object[][] open) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            CellStyle dateStyle = workbook.createCellStyle();
+            dateStyle.setDataFormat(workbook.getCreationHelper().createDataFormat().getFormat("yyyy-mm-dd hh:mm:ss"));
+            Sheet cash = workbook.createSheet("Cash Operations");
+            header(cash, "Type", "Ticker", "Instrument", "Time", "Amount", "ID", "Comment", "Position ID");
+            for (int i = 0; i < operations.length; i++) {
+                Row row = cash.createRow(1 + i);
+                Object[] values = operations[i];
+                row.createCell(0).setCellValue((String) values[0]);
+                row.createCell(1).setCellValue((String) values[1]);
+                row.createCell(2).setCellValue((String) values[2]);
+                Cell time = row.createCell(3);
+                time.setCellStyle(dateStyle);
+                time.setCellValue(LocalDate.of(2024, 1, 2 + i).atTime(10, 0));
+                row.createCell(4).setCellValue((Double) values[3]);
+                row.createCell(5).setCellValue((String) values[4]);
+                row.createCell(6).setCellValue((String) values[5]);
+                row.createCell(7).setCellValue("1");
+            }
+            Sheet positions = workbook.createSheet("Open Positions");
+            header(positions, "Instrument/Position", "Ticker", "Type", "Volume");
+            for (int i = 0; i < open.length; i++) {
+                Row row = positions.createRow(1 + i);
+                for (int c = 0; c < 3; c++) row.createCell(c).setCellValue((String) open[i][c]);
+                row.createCell(3).setCellValue((Double) open[i][3]);
+            }
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static void header(Sheet sheet, String... names) {
+        Row row = sheet.createRow(0);
+        for (int i = 0; i < names.length; i++) row.createCell(i).setCellValue(names[i]);
+    }
+
     private List<Integer> counts(ImportBatchResponseDTO batch) {
         return List.of(batch.getNewCount(), batch.getDuplicateCount(), batch.getSkippedCount(), batch.getFailedCount());
     }
@@ -247,12 +329,15 @@ class ImportFlowTest {
     }
 
     private ImportBatchResponseDTO importFile(String content) {
-        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        return importFile(BrokerFormat.TRADING212_STANDARD, "t212.csv", content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private ImportBatchResponseDTO importFile(BrokerFormat format, String name, byte[] bytes) {
         when(fileStorageService.uploadFile(any(), any(), any())).thenReturn("key");
         when(fileStorageService.downloadFile("key")).thenReturn(new ByteArrayInputStream(bytes));
 
         UUID batchId = UUID.fromString(importService.initiateImport(userId, accountId,
-                BrokerFormat.TRADING212_STANDARD, new MockMultipartFile("file", "t212.csv", "text/csv", bytes)).getId());
+                format, new MockMultipartFile("file", name, "application/octet-stream", bytes)).getId());
 
         return await().atMost(Duration.ofSeconds(20)).until(
                 () -> importBatchService.getBatchById(batchId, accountId, userId),

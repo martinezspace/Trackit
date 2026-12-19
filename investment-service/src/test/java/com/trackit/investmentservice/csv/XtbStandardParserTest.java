@@ -205,7 +205,7 @@ class XtbStandardParserTest {
         });
 
         assertThat(parser.parse(xlsx).getIssues()).containsExactly(
-                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "'Swap' isn't supported yet"),
+                new ParsedFile.RowIssue(6, IssueKind.UNKNOWN, "'Swap' is a kind of row TrackIt doesn't know"),
                 new ParsedFile.RowIssue(7, IssueKind.FAILED, "The comment has no quantity and price"),
                 new ParsedFile.RowIssue(8, IssueKind.SKIPPED, "Corrections aren't supported yet"));
     }
@@ -378,6 +378,40 @@ class XtbStandardParserTest {
         assertThat(file.getTransactions()).extracting(ParsedTransaction::getTransactionType)
                 .containsExactly(TransactionType.BUY);
         assertThat(file.getIssues()).isEmpty();
+    }
+
+    @Test
+    void parse_takesPurchasesUnderTheirNewName_forPurchasesAtXtb() throws Exception {
+        Workbook workbook = WorkbookFactory.create(withPositions(new Object[][]{},
+                new Object[][]{{"11", "SHR.DE", "BUY", 1.0, 50.0, 50.0, "2024-03-01T10:00:00", 0.0}}));
+        workbook.getSheet("Cash Operations").getRow(5).getCell(0).setCellValue("Stocks/ETF purchase");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        workbook.write(out);
+
+        assertThat(parser.parse(new ByteArrayInputStream(out.toByteArray())).getTransactions())
+                .extracting(ParsedTransaction::getTransactionType).containsExactly(TransactionType.BUY);
+    }
+
+    //What XTB lists as held now, to check an import against
+
+    @Test
+    void parse_listsWhatIsHeld_fromOpenPositions() throws Exception {
+        ParsedFile file = parser.parse(withPositions(new Object[][]{}, new Object[][]{
+                {"Some share", "SHR.DE", "", 3.5, 175.0, 50.0, null, 0.0},
+                {"11", "SHR.DE", "BUY", 1.0, 50.0, 50.0, "2024-03-01T10:00:00", 0.0},
+                {"12", "SHR.DE", "BUY", 2.5, 125.0, 50.0, "2024-03-02T10:00:00", 0.0},
+                {"13", "SHR.DE", "SELL", 1.0, 50.0, 50.0, "2024-03-02T10:00:00", 0.0}}));
+
+        assertThat(file.getListedHoldings()).extracting(ParsedFile.ListedHolding::ticker, h -> h.quantity().toPlainString())
+                .containsExactly(tuple("SHR.DE", "1.0"), tuple("SHR.DE", "2.5"));
+    }
+
+    @Test
+    void parse_listsNothing_whenThereIsNoListOfOpenPositions() throws Exception {
+        ParsedFile file = parser.parse(buildXlsx(new Object[][]{
+                {"Deposit", "", "", "2024-01-01T10:00:00", 100.0, "D1", ""}}));
+
+        assertThat(file.getListedHoldings()).isNull();
     }
 
     //One purchase at XTB itself, and the two sheets with positions
