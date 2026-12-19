@@ -18,9 +18,6 @@ public interface InvestmentAccountRepository extends JpaRepository<InvestmentAcc
     // All accounts for a user
     List<InvestmentAccount> findByUserId(UUID userId);
 
-    // Active accounts only - used for holding and price enrichment
-    List<InvestmentAccount> findByUserIdAndClosedAtIsNull(UUID userId);
-
     //Other transactions that lock the same account wait until this one is done
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM InvestmentAccount a WHERE a.id = :id")

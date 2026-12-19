@@ -60,7 +60,7 @@ public class InstrumentPositionService {
     private final AccountHistoryLoader accountHistoryLoader;
     private final Clock clock;
 
-    //No accounts means all open ones. from and to can be null: since the first known price, and until today.
+    //No accounts means all of them, closed ones too. from and to can be null: since the first known price, and until today.
     @Transactional(readOnly = true)
     public InstrumentPositionResponseDTO getPosition(UUID userId, UUID instrumentId, Collection<UUID> accountIds,
                                                      LocalDate from, LocalDate to) {

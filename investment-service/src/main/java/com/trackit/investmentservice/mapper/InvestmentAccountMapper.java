@@ -4,12 +4,18 @@ import com.trackit.investmentservice.dto.InvestmentAccountCreateDTO;
 import com.trackit.investmentservice.dto.InvestmentAccountResponseDTO;
 import com.trackit.investmentservice.dto.InvestmentAccountUpdateDTO;
 import com.trackit.investmentservice.model.InvestmentAccount;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Component
+@RequiredArgsConstructor
 public class InvestmentAccountMapper {
+
+    private final Clock clock;
 
     // Entity => ResponseDTO
     public InvestmentAccountResponseDTO toResponseDTO(InvestmentAccount account) {
@@ -21,6 +27,8 @@ public class InvestmentAccountMapper {
         response.setAccountNumber(account.getAccountNumber());
         response.setCurrency(account.getCurrency());
         response.setActive(account.isActive());
+        response.setClosedOn(account.getClosedAt() == null ? null
+                : LocalDate.ofInstant(account.getClosedAt(), clock.getZone()).toString());
         response.setNotes(account.getNotes());
         response.setCreatedAt(account.getCreatedAt() != null
                 ? account.getCreatedAt().toString()
@@ -44,7 +52,8 @@ public class InvestmentAccountMapper {
     //UpdateDTO => Entity - applies only non-full fields onto existing entity
     public InvestmentAccount applyUpdate(InvestmentAccount existing, InvestmentAccountUpdateDTO request) {
         if (request.getDisplayName() != null) {
-            existing.setDisplayName(request.getDisplayName());
+            if (request.getDisplayName().isBlank()) throw new IllegalArgumentException("An account needs a name");
+            existing.setDisplayName(request.getDisplayName().strip());
         }
         if (request.getAccountNumber() != null) {
             existing.setAccountNumber(request.getAccountNumber());

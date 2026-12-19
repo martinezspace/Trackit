@@ -35,6 +35,7 @@ public class ImportService {
         InvestmentAccount account = investmentAccountRepository
                 .findByIdAndUserId(accountId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found" + accountId));
+        if (!account.isActive()) throw new IllegalStateException("This account is closed. Reopen it to import into it.");
 
         //Prevent concurrent imports on same account
         boolean hasActiveImport = importBatchRepository.existsByAccount_IdAndStatusIn(

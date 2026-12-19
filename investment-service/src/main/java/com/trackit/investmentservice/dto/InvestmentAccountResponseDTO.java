@@ -17,6 +17,8 @@ public class InvestmentAccountResponseDTO {
     @Nullable private String accountNumber;
     private String currency;
     private boolean active;
+    //The last day it counts on, while it's closed
+    @Nullable private String closedOn;
     @Nullable private String notes;
     private String createdAt;
 }

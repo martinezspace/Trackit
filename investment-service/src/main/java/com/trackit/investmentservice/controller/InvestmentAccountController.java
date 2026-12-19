@@ -65,14 +65,22 @@ public class InvestmentAccountController {
         return ResponseEntity.ok(investmentAccountService.updateAccount(id, userId, request));
     }
 
-    //DELETE /api/investment-accounts/{id}
-    @DeleteMapping("/{id}")
-    @Operation(summary = "Deactive specific Investment Account")
-    public ResponseEntity<Void> deactiveAccount(
+    @PostMapping("/{id}/close")
+    @Operation(summary = "Close an Investment Account",
+            description = "It leaves the list of open accounts, and its past still counts up to the day it was closed.")
+    public ResponseEntity<InvestmentAccountResponseDTO> closeAccount(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId
     ) {
-        investmentAccountService.deactiveAccount(id, userId);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(investmentAccountService.closeAccount(id, userId));
+    }
+
+    @PostMapping("/{id}/reopen")
+    @Operation(summary = "Reopen a closed Investment Account")
+    public ResponseEntity<InvestmentAccountResponseDTO> reopenAccount(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId
+    ) {
+        return ResponseEntity.ok(investmentAccountService.reopenAccount(id, userId));
     }
 }

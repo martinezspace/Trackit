@@ -10,7 +10,7 @@ import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 public class InvestmentAccountService {
     private final InvestmentAccountRepository investmentAccountRepository;
     private final InvestmentAccountMapper investmentAccountMapper;
+    private final Clock clock;
 
     //Queries
     public List<InvestmentAccountResponseDTO> getAllAccountsForUser(UUID userId) {
@@ -48,10 +49,18 @@ public class InvestmentAccountService {
         return investmentAccountMapper.toResponseDTO(investmentAccountRepository.save(updated));
     }
 
-    public void deactiveAccount(UUID id, UUID userId) {
+    //Its past still counts, up to the day it was closed. Closing it again keeps that day.
+    public InvestmentAccountResponseDTO closeAccount(UUID id, UUID userId) {
         InvestmentAccount existing = investmentAccountRepository.findByIdAndUserId(id, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Account not found " + id));
-        existing.setClosedAt(Instant.now());
-        investmentAccountRepository.save(existing);
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + id));
+        if (existing.getClosedAt() == null) existing.setClosedAt(clock.instant());
+        return investmentAccountMapper.toResponseDTO(investmentAccountRepository.save(existing));
+    }
+
+    public InvestmentAccountResponseDTO reopenAccount(UUID id, UUID userId) {
+        InvestmentAccount existing = investmentAccountRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + id));
+        existing.setClosedAt(null);
+        return investmentAccountMapper.toResponseDTO(investmentAccountRepository.save(existing));
     }
 }

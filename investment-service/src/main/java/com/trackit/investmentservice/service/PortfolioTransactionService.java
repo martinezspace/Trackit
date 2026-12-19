@@ -28,7 +28,7 @@ public class PortfolioTransactionService {
 
     private record Entry(AccountHistory account, InvestmentTransaction transaction) {}
 
-    //No accounts means all open ones. from and to can be null. Like everywhere else, the first day itself doesn't count.
+    //No accounts means all of them, closed ones too. from and to can be null. Like everywhere else, the first day itself doesn't count.
     @Transactional(readOnly = true)
     public List<PortfolioTransactionResponseDTO> getTransactions(UUID userId, Collection<UUID> accountIds,
                                                                  LocalDate from, LocalDate to) {

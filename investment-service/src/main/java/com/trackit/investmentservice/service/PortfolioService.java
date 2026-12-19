@@ -58,7 +58,7 @@ public class PortfolioService {
     private final UserInstrumentRepository userInstrumentRepository;
     private final Clock clock;
 
-    //No accounts means all open ones. from and to can be null: since the first transaction, and until today.
+    //No accounts means all of them, closed ones too. from and to can be null: since the first transaction, and until today.
     //With a kind, only what is of that kind and held at the end counts, as in the list of kinds, and cash doesn't.
     @Transactional(readOnly = true)
     public PortfolioResponseDTO getPortfolio(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to,
@@ -84,8 +84,8 @@ public class PortfolioService {
         if (kind == null) {
             response.setPerformance(accountsPerformance(accounts, period).toDTO());
             response.setDays(nothingYet ? List.of() : days(accounts, period, first));
-            response.setAccounts(accounts.stream().map(account -> toAccountDTO(account, period, lotsOf(account), null))
-                    .toList());
+            response.setAccounts(accounts.stream().filter(account -> account.countsIn(period))
+                    .map(account -> toAccountDTO(account, period, lotsOf(account), null)).toList());
             response.setCash(money(sum(accounts, account -> account.cash(period.to()))));
         } else {
             Set<UUID> ids = held.getOrDefault(kind, Set.of());

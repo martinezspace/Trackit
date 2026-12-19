@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -31,11 +32,23 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
                             Comparator.nullsFirst(Comparator.naturalOrder()))
                     .reversed();
 
-    //Null on days before the first transaction
+    //Null on days before the first transaction.
+    //After a closed account's last day it holds nothing, as if what was left had been taken out that day.
     Day on(LocalDate date) {
         if (history.days().isEmpty()) return null;
         long index = ChronoUnit.DAYS.between(history.days().getFirst().date(), date);
-        return index < 0 ? null : history.days().get((int) index);
+        if (index < 0) return null;
+        if (index < history.days().size()) return history.days().get((int) index);
+        Day last = history.days().getLast();
+        BigDecimal total = last.total();
+        return new Day(date, BigDecimal.ZERO, BigDecimal.ZERO,
+                total == null || last.netDeposits() == null ? null : last.netDeposits().subtract(total), null, Map.of());
+    }
+
+    //Whether it counts during a period: open, or closed after the period began with something on it before
+    boolean countsIn(Period period) {
+        return account.isActive() || !history.days().isEmpty()
+                && history.days().getLast().date().isAfter(period.from());
     }
 
     //Nothing had been put in before the first transaction, so that's a real zero

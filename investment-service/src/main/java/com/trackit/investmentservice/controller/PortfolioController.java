@@ -35,7 +35,7 @@ public class PortfolioController {
     private final PortfolioTransactionService portfolioTransactionService;
 
     @Operation(summary = "Get value and earnings over a period",
-            description = "Without accounts it covers all open ones. "
+            description = "Without accounts it covers all of them, closed ones up to the day they were closed. "
                     + "Without dates it runs from before the first transaction until today.")
     @GetMapping
     public ResponseEntity<PortfolioResponseDTO> getPortfolio(

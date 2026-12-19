@@ -27,7 +27,7 @@ class AccountHistoryLoader {
     private final ImportBatchRepository importBatchRepository;
     private final AccountHistoryService accountHistoryService;
 
-    //No accounts means all open ones. Part of the caller's database transaction.
+    //No accounts means all of them, closed ones too. Part of the caller's database transaction.
     List<AccountHistory> load(UUID userId, Collection<UUID> accountIds) {
         return findAccounts(userId, accountIds).stream().map(this::load).toList();
     }
@@ -41,13 +41,14 @@ class AccountHistoryLoader {
     }
 
     private List<InvestmentAccount> findAccounts(UUID userId, Collection<UUID> accountIds) {
-        List<InvestmentAccount> open = accountRepository.findByUserIdAndClosedAtIsNull(userId).stream()
+        //Closed ones too, because their past still counts
+        List<InvestmentAccount> owned = accountRepository.findByUserId(userId).stream()
                 .sorted(Comparator.comparing(InvestmentAccount::getCreatedAt)).toList();
-        if (accountIds == null || accountIds.isEmpty()) return open;
+        if (accountIds == null || accountIds.isEmpty()) return owned;
 
         Set<UUID> missing = new HashSet<>(accountIds);
-        open.forEach(account -> missing.remove(account.getId()));
+        owned.forEach(account -> missing.remove(account.getId()));
         if (!missing.isEmpty()) throw new ResourceNotFoundException("Account Not Found: " + missing.iterator().next());
-        return open.stream().filter(account -> accountIds.contains(account.getId())).toList();
+        return owned.stream().filter(account -> accountIds.contains(account.getId())).toList();
     }
 }
