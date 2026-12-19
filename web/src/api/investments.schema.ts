@@ -790,8 +790,8 @@ export interface components {
             earned: string | null;
             returnPct: string | null;
             priceReturnPct: string | null;
-            moneyWeightedPct: string | null;
-            priceMoneyWeightedPct: string | null;
+            putInReturnPct: string | null;
+            pricePutInReturnPct: string | null;
             /** Format: int64 */
             investedDays: number | null;
             dividends: string | null;
@@ -1599,6 +1599,8 @@ export interface operations {
                 accountIds?: string[];
                 from?: string;
                 to?: string;
+                /** @description Only what is of this kind and held at the end, without cash */
+                kind?: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
             };
             header?: {
                 "X-User-Id"?: string;
