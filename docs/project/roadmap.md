@@ -85,7 +85,7 @@ Two tracks that run side by side.
 - [x] API client generated from OpenAPI, with a test user until login exists
 - [ ] Login
 - [x] Accounts and file import, with progress and skipped rows
-- [ ] Rename and close accounts. Closing needs a way to reopen first
+- [x] Rename and close accounts, and reopen them from Settings. A closed account's past still counts
 - [ ] Undo an import that stopped halfway from the web app. The API can, but the app only offers it for finished ones
 - [ ] "Other" import with column mapping, preview and saved mappings
 - [x] Investments page: value over time, return, accounts and what's in them, for any period

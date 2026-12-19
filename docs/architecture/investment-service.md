@@ -99,7 +99,7 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) starts as two instru
 - Without a market price, the account's own last trade price counts until there is a newer one.
 - A day without any price, or without a rate, has no value instead of a wrong one.
 - Foreign prices are converted with the rate of that day.
-- The history of a closed account ends on the day it was closed.
+- The history of a closed account ends on the day it was closed. After that it holds nothing, as if what was left had been taken out that day (`AccountHistory.on`), so closing never changes what was earned. `POST /api/investment-accounts/{id}/close` and `/reopen` change it, and imports into a closed account are refused.
 - **Cash** is the sum of everything that moved on the account. A broker account can't go below zero, so if it does, older transactions are missing or a file was read wrong, and cash is unknown on every day. `missingOlderTransactions` is set then, and when more was sold than bought, and the Dashboard and Investments say the account doesn't add up. A PPK payment counts as a deposit and a purchase in one, because its file has no deposits.
 
 Checked with real files in December 2026: the cash equals XTB's own total in both accounts, and the PPK value equals the one in the file on every payment day for which both fund prices are known.
@@ -158,7 +158,7 @@ Checked with real files in December 2026: for all four accounts, the flows and t
 
 `GET /api/portfolio?accountIds=&from=&to=` is everything the Investments page and the Dashboard show: the value on each day, and the value, change and earnings of each account and instrument over a period. All amounts are in PLN. It's worked out on request from the same daily values as the history.
 
-- No `accountIds` means all open accounts. `from` is the day the period is compared with, so its value is the one at the end of that day. Without it, the period starts before the first transaction.
+- No `accountIds` means all accounts. A closed one counts up to the day it was closed, and is listed only when that's after `from`. `from` is the day the period is compared with, so its value is the one at the end of that day. Without it, the period starts before the first transaction.
 - **Earned** is how much the value changed, minus the money put in, plus income. Dividends are after tax and already in it. Selling something only moves money into cash, and buying something with cash moves it back, so neither is earned or put in.
 - **Return** is time-weighted (`Performance`): each day's gain as a share of what was in it that day, multiplied together. Money put in counts from the day it arrives, money taken out until the day it leaves, and days with nothing in it don't change anything. So adding money before a fall or a rise never changes the return, and a return and the money earned can have different signs.
 - `returnPct` counts dividends, `priceReturnPct` leaves them out. The web app shows one of them, as the user chose in Settings, without dividends unless they ask.
