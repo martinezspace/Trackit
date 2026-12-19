@@ -1,5 +1,6 @@
 package com.trackit.bankaccountservice.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -8,17 +9,17 @@ import lombok.Setter;
 public class BankAccountResponseDTO {
 
     private String id;
-    private String connectionId;
+    @Nullable private String connectionId;
     private String userId;
-    private String externalAccountId;
-    private String iban;
+    @Nullable private String externalAccountId;
+    @Nullable private String iban;
     private String displayName;     //resolved in mapper - falls back to name if null
     private String name;
     private String currency;
-    private String accountType;     //null if not provided by bank
-    private String currentBalance;  //null if not yet fetched
-    private String availableBalance;//null if not yet fetched
-    private String balanceUpdatedAt;//null if balance never fetched
+    @Nullable private String accountType;     //null if not provided by bank
+    @Nullable private String currentBalance;  //null if not yet fetched
+    @Nullable private String availableBalance;//null if not yet fetched
+    @Nullable private String balanceUpdatedAt;//null if balance never fetched
     private boolean active;
     private String createdAt;
     private String updatedAt;

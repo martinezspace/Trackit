@@ -11,6 +11,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -28,6 +30,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
     // Idempotency check during import - prevents duplicate transactions from Tink
     Optional<Transaction> findByAccountIdAndExternalId(UUID accountId, String externalId);
+
+    //What an account already has, so an import can skip it
+    @Query("SELECT t.externalId FROM Transaction t WHERE t.account.id = :accountId AND t.externalId IS NOT NULL")
+    Set<String> findExternalIds(UUID accountId);
 
     // Filtered list - all params optional, null means no filter applied
     // Only the filters in use become part of the query, because Postgres rejects ":from IS NULL OR ..."

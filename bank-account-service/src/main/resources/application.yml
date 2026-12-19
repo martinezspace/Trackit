@@ -9,9 +9,16 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # Flyway creates the tables from db/migration, and Hibernate only checks that they match
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
+
+  # Statement files. The web app refuses larger ones before sending them.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
   # A null for a yes/no or number field in a request means "use the default", not an error
   jackson:

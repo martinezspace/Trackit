@@ -20,6 +20,9 @@ public interface BankAccountRepository  extends JpaRepository<BankAccount, UUID>
     //Ownership check - always verify account belongs to this user before any operation
     Optional<BankAccount> findByIdAndUserId(UUID id, UUID userId);
 
+    //A statement names its account by number
+    Optional<BankAccount> findByUserIdAndIban(UUID userId, String iban);
+
     //Idempotency check during import - prevents duplicate accounts from Tink
     Optional<BankAccount> findByConnectionIdAndExternalAccountId(UUID connectionId, String externalAccountId);
 }

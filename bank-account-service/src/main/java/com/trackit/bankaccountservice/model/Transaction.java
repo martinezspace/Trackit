@@ -62,8 +62,21 @@ public class Transaction {
     private String description;
 
     // Cleaned merchant name - extracted automatically or set by user
+    //The other party: the shop, or who sent or received the money
     @Column(name = "merchant_name")
     private String merchantName;
+
+    @Column(name = "counterparty_account", length = 34)
+    private String counterpartyAccount;
+
+    //The account's balance right after it, when the bank gave one
+    @Column(name = "balance_after", precision = 15, scale = 2)
+    private BigDecimal balanceAfter;
+
+    //The statement file it came from
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "batch_id", updatable = false)
+    private ImportBatch batch;
 
     // Assigned spending category - null until categorized
     @ManyToOne(fetch = FetchType.LAZY)

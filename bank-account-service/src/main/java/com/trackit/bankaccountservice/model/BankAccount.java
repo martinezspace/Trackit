@@ -26,9 +26,9 @@ public class BankAccount {
     private UUID id;
 
     //The Tink connection this account was imported through
-    @NotNull
+    //Empty for an account filled from statement files
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "connection_id", nullable = false, updatable = false)
+    @JoinColumn(name = "connection_id", updatable = false)
     private BankConnection connection;
 
     //Cross-service reference
@@ -37,8 +37,8 @@ public class BankAccount {
     private UUID userId;
 
     //Tink account ID - used to fetch transactions from their API
-    @NotNull
-    @Column(name = "external_account_id", nullable = false, updatable = false)
+    //The bank's own ID, when it came from a connection
+    @Column(name = "external_account_id", updatable = false)
     private String externalAccountId;
 
     //IBAN - may be null for some account types

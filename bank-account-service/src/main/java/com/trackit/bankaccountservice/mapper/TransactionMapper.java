@@ -30,6 +30,8 @@ public class TransactionMapper {
                 ? transaction.getValueDate().format(DATE_ONLY_FORMAT) : null);
         response.setDescription(transaction.getDescription());
         response.setMerchantName(transaction.getMerchantName());
+        response.setCounterpartyAccount(transaction.getCounterpartyAccount());
+        response.setBalanceAfter(transaction.getBalanceAfter() == null ? null : transaction.getBalanceAfter().toPlainString());
         response.setCategoryId(transaction.getCategory() != null
                 ? transaction.getCategory().getId().toString() : null);
         response.setCategoryName(transaction.getCategory() != null

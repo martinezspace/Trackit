@@ -20,7 +20,7 @@ public class BankAccountMapper {
     public BankAccountResponseDTO toResponseDTO(BankAccount account) {
         BankAccountResponseDTO response = new BankAccountResponseDTO();
         response.setId(account.getId().toString());
-        response.setConnectionId(account.getConnection().getId().toString());
+        response.setConnectionId(account.getConnection() == null ? null : account.getConnection().getId().toString());
         response.setUserId(account.getUserId().toString());
         response.setExternalAccountId(account.getExternalAccountId());
         response.setIban(account.getIban());
