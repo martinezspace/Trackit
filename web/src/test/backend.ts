@@ -48,6 +48,7 @@ export const account = (changes: Partial<Account> = {}): Account => {
     displayName: 'My XTB',
     accountNumber: null,
     currency: 'PLN',
+    closedOn: null,
     active: true,
     notes: null,
     createdAt: '2026-01-01T10:00:00Z',
@@ -253,6 +254,13 @@ const portfolio = (accountIds: string[]): Portfolio => {
   }
 }
 
+const changeAccount = (id: unknown, changes: Partial<Account>) => {
+  const found = backend.accounts.find((each) => each.id === id)
+  if (!found) return HttpResponse.json({ error: 'Account not found' }, { status: 404 })
+  Object.assign(found, changes)
+  return HttpResponse.json(found)
+}
+
 const find = (id: unknown) => backend.imports.find((each) => each.id === id)
 const missing = () => HttpResponse.json({ error: 'Import Batch Not Found' }, { status: 404 })
 
@@ -264,6 +272,16 @@ export const server = setupServer(
     backend.accounts.push(created)
     return HttpResponse.json(created, { status: 201 })
   }),
+  http.patch(`${api}/investment-accounts/:id`, async ({ params, request }) => {
+    const { displayName } = (await request.json()) as { displayName: string }
+    return changeAccount(params.id, { displayName })
+  }),
+  http.post(`${api}/investment-accounts/:id/close`, ({ params }) =>
+    changeAccount(params.id, { active: false, closedOn: '2026-03-05' }),
+  ),
+  http.post(`${api}/investment-accounts/:id/reopen`, ({ params }) =>
+    changeAccount(params.id, { active: true, closedOn: null }),
+  ),
   http.get(`${api}/portfolio`, ({ request }) => {
     const query = new URL(request.url).searchParams
     const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))

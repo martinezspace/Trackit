@@ -1,9 +1,9 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, api, backend, finishedImport, server } from '@/test/backend'
+import { account, api, backend, finishedImport, performance, portfolioAccount, server } from '@/test/backend'
 
 test('without accounts, the page offers to add the first one', async () => {
   open('/investments')
@@ -74,4 +74,47 @@ test("an account's page lists its imports and how they ended", async () => {
 
   expect(await screen.findByRole('link', { name: /xtb\.xlsx.*12 new transactions/ })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /wrong\.xlsx.*Not imported/ })).toBeInTheDocument()
+})
+
+test('an account can be renamed from its page', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
+  open('/investments/accounts/a1')
+  await userEvent.click(await screen.findByRole('link', { name: 'Rename or close' }))
+  const window = screen.getByRole('dialog', { name: 'Rename or close' })
+  await userEvent.clear(within(window).getByLabelText('Name'))
+  await userEvent.type(within(window).getByLabelText('Name'), '  Long term ')
+  await userEvent.click(within(window).getByRole('button', { name: 'Save name' }))
+
+  expect(await screen.findByRole('heading', { name: 'Long term' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(backend.accounts[0]?.displayName).toBe('Long term')
+})
+
+test('a closed account leaves the menu, says when it was closed, and can be reopened', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
+  backend.portfolio = [portfolioAccount({ accountId: 'a1', performance: performance({ value: '1500.00' }) })]
+  open('/investments/accounts/a1')
+  await userEvent.click(await screen.findByRole('link', { name: 'Rename or close' }))
+  const window = screen.getByRole('dialog', { name: 'Rename or close' })
+
+  expect(await within(window).findByText(/It still holds 1,500\.00/)).toBeInTheDocument()
+  await userEvent.click(within(window).getByRole('button', { name: 'Close account' }))
+
+  expect(await screen.findByText(/Closed on 5 Mar 2026\. Its past still counts/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /My XTB/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Import' })).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Reopen' }))
+
+  expect(await screen.findByRole('link', { name: /My XTB/ })).toBeInTheDocument()
+  expect(screen.queryByText(/Closed on/)).not.toBeInTheDocument()
+})
+
+test('a closed account still shows in a period it counts in, leading to its page', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Old one', active: false, closedOn: '2026-02-10' })]
+  open('/investments')
+  const row = await screen.findByRole('link', { name: 'Old one' })
+
+  expect(row).toHaveAttribute('href', '/investments/accounts/a2')
+  expect(screen.getByText('Closed on 10 Feb 2026')).toBeInTheDocument()
 })
