@@ -96,13 +96,13 @@ Two tracks that run side by side.
 - [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
 - [ ] Choose the currency amounts are shown in, in Settings. Returns differ by currency, so they would be worked out in it too
 - [x] Belka tax estimate for one instrument (this year's, and if sold today) and for the whole year over every instrument
-- [x] Money-weighted return, and both returns per year (XIRR and CAGR)
+- [x] Return on money put in as the main return, and the time-weighted one per year (CAGR)
 - [ ] Losses from earlier years in the Belka estimate, entered by the user or worked out from older years
 - [ ] A PIT-38 summary per year, once the rules are confirmed (see decisions)
 - [ ] PPK unit prices from an outside source (see decisions)
 - [x] Dashboard: net worth over time, what's owned by kind, per account or merged, for the investment accounts
 - [ ] Dashboard with bank accounts and things entered by hand, once they exist
-- [ ] Clicking a kind on the Dashboard opens Investments with only that kind
+- [x] Clicking a kind on the Dashboard opens Investments with only that kind
 - [ ] Zooming into a chart by dragging across it
 - [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
 - [ ] Prices updated by themselves. Until it runs on AWS, the price worker is started by hand

@@ -46,7 +46,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - No Import button. Imports are on Investments and Banking.
 - The three tables follow the period and the accounts:
   - **Change:** titled after the period. The change, then money put in and earned by investments, which add up to it, and the return, the same as on Investments.
-  - **What you own:** value at the end of the period, share, and change during it. Clicking a type opens Investments with that type. (proposed)
+  - **What you own:** value at the end of the period, share, and change during it. Clicking a kind opens Investments with that kind.
   - **Where it is:** the same per account. Clicking one selects it. With one investment account selected, this table goes away and "What you own" lists its instruments.
 
 ## Investments
@@ -56,10 +56,11 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
 - All accounts: circle by account, and rows that expand to their instruments. A switch above the circle shows what all accounts hold together instead, with the same share on two accounts as one slice. One account: circle by instrument, with logo and ticker.
 - On a wide screen, instruments have columns for shares, average price and current price. On a phone the number of shares and the current price are under the name.
-- Returns are money-weighted: how the user's own money did, counting when it went in, so a return always has the sign of the money earned next to it. In Settings the user can choose time-weighted returns instead, which is what funds and indexes report. The other kind is below the chart. With a year or more of money in, both are per year (XIRR and CAGR), written as "a year", or "/yr" in a table. Returns leave dividends out unless the user counts them in Settings. Below the chart there's also tax withheld by the broker and an estimate of the Belka tax to pay for the year.
+- Returns are on money put in: what was earned as a share of what was in at the start of the period plus everything put in during it. So a return always matches the money earned next to it, and adding an account that did worse always lowers a total. It doesn't count when the money went in, and it's never per year. In Settings the user can choose time-weighted returns instead, which is what funds and indexes report. The other kind is below the chart. With a year or more of money in, the time-weighted one is per year (CAGR), written as "a year", or "/yr" in a table. Returns leave dividends out unless the user counts them in Settings. Below the chart there's also tax withheld by the broker and an estimate of the Belka tax to pay for the year.
 - Names that need explaining have an "i" next to them. Pointing at it, or pressing it on a phone, shows what the name means.
 - The calendar for two dates has lists of months and years, so a long period is a few clicks. It opens on the period chosen before, with its days marked, and the first click starts a new one.
 - When something is missing (older files, a price) the page says what, and offers to import the older files or to leave that account out. Until market prices are connected, it says that the value is an estimate.
+- Investments can be narrowed to one kind, such as stocks, with the row of kinds above the table. Then the main number, chart, return and table are only what's of that kind and held at the end, as on the Dashboard, without cash, tax to pay and yearly limits. The kind is in the address, so it stays when the period or the accounts change.
 - The table lists only what's held at the end of the period. Sold shares are under "All transactions", which follows the same period and accounts, and can be narrowed down by kind and name.
 - Instruments show the company's logo, or their first letter when there is none. Pages with logos end with "Logos by Elbstream".
 - An account shown alone has a link to its past imports.
