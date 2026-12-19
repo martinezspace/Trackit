@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAccounts, type Account } from '@/api/accounts'
 import { usePortfolio, type Holding, type Performance, type Portfolio } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
@@ -12,6 +12,7 @@ import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
 import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
+import type { OpenedFrom } from '@/lib/listPlace'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
 import { useReturnOf, useReturnText } from '@/lib/returns'
@@ -221,10 +222,12 @@ type RowProps = {
   icon?: ReactNode
   bar?: { share: number | null; colour: string }
   to?: string
+  // What the link carries to the page it opens
+  state?: { openedFrom: OpenedFrom }
 }
 
 /** A name with its value and change, and a bar or an icon. A link when it leads somewhere. */
-const Row = ({ name, detail, value, shown, icon, bar, to }: RowProps) => {
+const Row = ({ name, detail, value, shown, icon, bar, to, state }: RowProps) => {
   const format = useFormat()
   const returnText = useReturnText()
   const content = (
@@ -250,7 +253,7 @@ const Row = ({ name, detail, value, shown, icon, bar, to }: RowProps) => {
   return (
     <li className="border-b last:border-b-0">
       {to ? (
-        <Link className={`${look} -mx-2 min-h-11 rounded-lg px-2 transition-colors hover:bg-accent`} to={to}>
+        <Link className={`${look} -mx-2 min-h-11 rounded-lg px-2 transition-colors hover:bg-accent`} to={to} state={state}>
           {content}
         </Link>
       ) : (
@@ -317,6 +320,9 @@ const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProp
   const { t } = useTranslation()
   const format = useFormat()
   const returnOf = useReturnOf()
+  // The page of an instrument leads back to the Dashboard, with the same accounts and period
+  const location = useLocation()
+  const openedFrom: OpenedFrom = { list: 'dashboard', address: location.pathname + location.search }
   const sorted = holdings.toSorted((a, b) => Number(b.performance.value ?? 0) - Number(a.performance.value ?? 0))
   const withShare = (text: string | null, value: string | null) => {
     const share = shareOf(value, total)
@@ -338,6 +344,7 @@ const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProp
               value={holding.performance.value}
               shown={returnOf(holding.performance)}
               to={linkToInstrument(holding.instrumentId)}
+              state={{ openedFrom }}
             />
           ))}
           {Number(cash ?? 0) !== 0 && (

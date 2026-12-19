@@ -41,7 +41,7 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
   const { period } = usePeriod()
   const { chosen, all, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
   const position = useInstrumentPosition(instrumentId, all ? [] : chosen, datesOf(period))
-  // Opened from the list of all transactions, it leads back there. It stays while windows open and close here.
+  // Opened from all transactions or the Dashboard, it leads back there. It stays while windows open and close here.
   const location = useLocation()
   const [openedFrom] = useState(() => openedFromOf(location.state))
   const backToList: BackToList = { restore: true }
@@ -50,10 +50,10 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
     <Link
       className="inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-primary hover:underline desktop:min-h-0"
       to={openedFrom ? openedFrom.address : linkTo(chosen, '/investments')}
-      state={openedFrom ? backToList : undefined}
+      state={openedFrom?.list === 'transactions' ? backToList : undefined}
     >
       <ChevronLeft size={17} aria-hidden />
-      {openedFrom ? t('transactions.title') : t('nav.investments')}
+      {openedFrom ? (openedFrom.list === 'dashboard' ? t('nav.dashboard') : t('transactions.title')) : t('nav.investments')}
     </Link>
   )
 
