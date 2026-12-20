@@ -34,7 +34,7 @@ class ProfileControllerTest {
 
     private final UUID userId = UUID.randomUUID();
     private final ProfileResponseDTO profile = new ProfileResponseDTO(userId.toString(), "marcin", "Marcin", null,
-            "2026-12-20", new SharingResponseDTO(true, true, true, true, false, false, false));
+            "2026-12-20", new SharingResponseDTO(true, true, true, true, false, false, false), 0, 0, 0);
 
     @Test
     void get_returns404WithTheReason_beforeTheProfileIsMade() throws Exception {

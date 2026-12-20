@@ -6,6 +6,7 @@ import com.trackit.socialservice.dto.SharingUpdateDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.model.Sharing;
+import com.trackit.socialservice.repository.FollowRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import com.trackit.socialservice.repository.SharingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ class ProfileServiceTest {
 
     @Mock private ProfileRepository profileRepository;
     @Mock private SharingRepository sharingRepository;
+    @Mock private FollowRepository followRepository;
     @InjectMocks private ProfileService service;
 
     private final UUID userId = UUID.randomUUID();
