@@ -1,12 +1,16 @@
 package com.trackit.socialservice.controller;
 
+import com.trackit.socialservice.dto.PersonNumbersResponseDTO;
 import com.trackit.socialservice.dto.PersonPageResponseDTO;
 import com.trackit.socialservice.dto.PersonResponseDTO;
 import com.trackit.socialservice.service.FollowService;
+import com.trackit.socialservice.service.NumbersService;
 import com.trackit.socialservice.service.PeopleService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,6 +35,7 @@ public class PeopleController {
 
     private final PeopleService people;
     private final FollowService follows;
+    private final NumbersService numbers;
 
     @GetMapping("/people")
     @Operation(summary = "People whose handle starts with the text or whose name contains it, at most 20. Shorter than 2 letters finds nobody.")
@@ -42,6 +48,19 @@ public class PeopleController {
     @Operation(summary = "Someone's page. 404 when nobody has the handle, or either one blocked the other.")
     public PersonPageResponseDTO page(@RequestHeader("X-User-Id") UUID userId, @PathVariable String handle) {
         return people.page(userId, handle);
+    }
+
+    @GetMapping("/people/{handle}/numbers")
+    @Operation(summary = "What someone shares for a period, for them and the followers they accepted",
+            description = "Worked out as their own Profile works it out. Anything not shared is null. 404 for anyone "
+                    + "else, or when either one blocked the other.")
+    public PersonNumbersResponseDTO numbers(
+            @RequestHeader("X-User-Id") UUID userId, @PathVariable String handle,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "PLN, EUR or USD, the viewer's main currency. PLN without it.")
+            @RequestParam(required = false) String currency) {
+        return numbers.numbers(userId, handle, from, to, currency);
     }
 
     @GetMapping("/followers")

@@ -100,14 +100,22 @@ public class ProfileService {
 
     //Made with the profile. Without one, nothing is shared, so that a missing row never shares more.
     private Sharing sharingOf(UUID userId) {
-        return sharingRepository.findById(userId).orElseGet(() -> {
-            Sharing nothing = new Sharing(userId);
-            nothing.setSavingsRate(false);
-            nothing.setPerformance(false);
-            nothing.setNetWorthGrowth(false);
-            nothing.setPortfolioSplit(false);
-            return nothing;
-        });
+        return sharingRepository.findById(userId).orElseGet(() -> nothingShared(userId));
+    }
+
+    static Sharing nothingShared(UUID userId) {
+        Sharing nothing = new Sharing(userId);
+        nothing.setSavingsRate(false);
+        nothing.setPerformance(false);
+        nothing.setNetWorthGrowth(false);
+        nothing.setPortfolioSplit(false);
+        return nothing;
+    }
+
+    static SharingResponseDTO sharingResponse(Sharing sharing) {
+        return new SharingResponseDTO(sharing.isSavingsRate(), sharing.isPerformance(), sharing.isNetWorthGrowth(),
+                sharing.isPortfolioSplit(), sharing.isPortfolioInPosts(), sharing.isAmountSaved(),
+                sharing.isNetWorth());
     }
 
     private static void apply(Boolean value, Consumer<Boolean> setter) {
@@ -118,9 +126,7 @@ public class ProfileService {
         UUID id = profile.getUserId();
         return new ProfileResponseDTO(profile.getUserId().toString(), profile.getHandle(), profile.getDisplayName(),
                 profile.getBio(), profile.getCreatedAt().toLocalDate().toString(),
-                new SharingResponseDTO(sharing.isSavingsRate(), sharing.isPerformance(), sharing.isNetWorthGrowth(),
-                        sharing.isPortfolioSplit(), sharing.isPortfolioInPosts(), sharing.isAmountSaved(),
-                        sharing.isNetWorth()),
+                sharingResponse(sharing),
                 followRepository.countByFolloweeIdAndStatus(id, FollowStatus.ACCEPTED),
                 followRepository.countByFollowerIdAndStatus(id, FollowStatus.ACCEPTED),
                 followRepository.countByFolloweeIdAndStatus(id, FollowStatus.REQUESTED));

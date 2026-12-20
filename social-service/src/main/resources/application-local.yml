@@ -7,3 +7,9 @@ spring:
   # db/dev adds made-up people to follow and be followed by, only on your own machine
   flyway:
     locations: classpath:db/migration,classpath:db/dev
+
+services:
+  investment:
+    base-url: ${INVESTMENT_SERVICE_URL:http://localhost:8080}
+  bank-account:
+    base-url: ${BANK_ACCOUNT_SERVICE_URL:http://localhost:8081}

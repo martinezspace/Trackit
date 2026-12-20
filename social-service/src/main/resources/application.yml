@@ -27,3 +27,10 @@ springdoc:
     path: /swagger-ui.html
   api-docs:
     path: /v3/api-docs
+
+# The other services, asked for a person's numbers while they share them. Nothing they answer is stored.
+services:
+  investment:
+    base-url: ${INVESTMENT_SERVICE_URL}
+  bank-account:
+    base-url: ${BANK_ACCOUNT_SERVICE_URL}
