@@ -15,6 +15,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `PATCH /api/profile/sharing` | Turns switches on or off. A missing one is left as it is |
 | `GET /api/people?query=` | Handles that start with the text and names that contain it, at most 20, from 2 letters |
 | `GET /api/people/{handle}` | Someone's page: who they are, how the user is connected to them, and their counts |
+| `GET /api/people/{handle}/numbers?from=&to=&currency=` | What someone shares for a period, for them and the followers they accepted |
 | `GET /api/followers`, `/following`, `/follow-requests`, `/blocks` | The user's lists. Following includes requests not yet answered |
 | `POST`/`DELETE /api/follows/{id}` | Ask to follow, or unfollow and withdraw |
 | `POST /api/follow-requests/{id}/accept`, `DELETE /api/follow-requests/{id}` | Answer a request |
@@ -25,7 +26,9 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
 - `PeopleService` shows other people with how the user is connected to them (`PersonResponseDTO`: `following` is `NONE`, `REQUESTED` or `FOLLOWING`, plus `followsYou` and `requestedYou`). `FollowService` changes follows. Each action is safe to repeat, and the profile counts followers, following and requests waiting.
 - Following and blocking need the user's own profile ("Make your profile first"). Someone blocked either way is answered as missing everywhere: search, their page and following. Blocking back is allowed, so that one side unblocking doesn't undo both.
-- Nothing reads the switches for other people yet: a person's page shows who they are and their counts, not their numbers. The web app's "View as follower" is worked out in the browser from them.
+- `NumbersService` answers someone's numbers only to them and to followers they accepted (404 for anyone else and when blocked). It asks only for what's shared: nothing at all when nothing is, no bank data when only investment numbers are. `OwnerDataClient` calls investment-service's `/api/portfolio` and bank-account-service's `/api/bank-summary` and `/api/bank-balances` as the owner, with their `X-User-Id`, as analytics-service does. So, like those, these services must never be reachable from outside except through the gateway.
+- `ProfileNumbers` works the numbers out exactly as the web app's Profile does (`features/profile/numbers.ts`, `lib/savings.ts`, `lib/netWorth.ts`), so that followers see what the owner sees. Change them together. Returns are sent as their four percentages, so each viewer sees the kind they chose. Rates and shares are rounded to a tenth of a percent, amounts to whole units, and a service that can't be reached makes its numbers unknown.
+- The web app's "View as follower" is worked out in the browser from the switches.
 - `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
@@ -42,7 +45,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 
 Two rules keep this safe:
 
-- **Social never stores amounts.** It asks for percentages only. Net worth and amount saved are fetched from Analytics on request, and only while the user shares them.
+- **Social never stores amounts.** Someone's numbers are worked out on request from Investments and Banking, and only what they share leaves the service.
 - **Refuse when unsure.** If permission can't be confirmed, the answer is no.
 
 ## Follows
