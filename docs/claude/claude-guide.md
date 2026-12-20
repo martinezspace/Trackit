@@ -20,6 +20,7 @@ TrackIt is a personal finance tracker: bank accounts (synced through Enable Bank
 | `investment-service` | Spring Boot 4.1, Postgres, S3 | 8080 |
 | `bank-account-service` | Spring Boot 4.1, Postgres, Enable Banking API | 8081 |
 | `analytics-service` | Spring Boot 4.1, Postgres, aggregates the other two over HTTP | 8082 |
+| `social-service` | Spring Boot 4.1, Postgres: profiles and what followers see | 8083 |
 | `price-worker` | Plain Java AWS Lambda (SAM), no Spring | n/a |
 | `web` | React 19, TypeScript, Vite, Tailwind 4 and shadcn. Not part of the Maven build | 5173 |
 
@@ -34,7 +35,7 @@ Run everything from the repo root. Requires a **JDK 21** (not just a JRE) and a 
 ./mvnw -pl investment-service test -Dtest=HoldingServiceTest#methodName
 
 # Databases and local AWS, then one service from source
-docker compose up -d investment-postgres bank-account-postgres analytics-postgres localstack
+docker compose up -d investment-postgres bank-account-postgres analytics-postgres social-postgres localstack
 SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service spring-boot:run
 
 # The bank service, with the Enable Banking keys from .env (without them it runs, but can't connect a bank)
@@ -55,8 +56,8 @@ npm ci                              # once, and after package-lock.json changes
 npm run dev                         # http://localhost:5173, updates as files are saved
 npm run lint && npm test && npm run build    # same as CI
 npx vitest run src/app/routes.test.tsx       # one test file
-npm run api                         # regenerate the API types, with investment-service on 8080 and bank-account-service on 8081
-npm run api:banking                 # only one of them (or api:investments)
+npm run api                         # regenerate the API types, with investment-service on 8080, bank-account-service on 8081 and social-service on 8083
+npm run api:banking                 # only one of them (or api:investments, api:social)
 ```
 
 The Java code has no linter. Swagger UI is at `/swagger-ui.html` on each running service. CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and the web checks on every pull request and on `main`.
@@ -123,6 +124,10 @@ Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`)
 
 `GET /api/bank-summary` (`BankSummaryService`) adds up flows per month, category and kind, and the balances, in the main currency, with the day of the chosen accounts' first transaction (`firstDate`). `GET /api/bank-balances` (`BankBalancesService`) gives the bank accounts' total for every day of a period, for the Dashboard: an account counts from its first known day, keeps its last balance until today and stops after it's closed, and one whose balance is unknown isn't counted (`counted: false`). It converts with NBP rates from investment-service (`RatesClient`, `services.investment.*`), so without that service converted amounts are null. Closing an account (`closed_on`) keeps its past; deleting removes its transactions and imports too.
 
+### Social
+
+`social-service` (`docs/architecture/social-service.md`) so far keeps each user's profile (`GET`/`PUT /api/profile`) and the switches for what followers see (`PATCH /api/profile/sharing`), made with the profile: percentages on, amounts off. It never stores amounts. Its `local` profile also runs `db/dev`, which adds three made-up people to try social features with. Follows, posts and partners aren't built yet.
+
 ### Analytics
 
 `POST /api/analytics/sync` is the only way data gets in, with no scheduled jobs yet. `SyncService` fetches everything from the other services first, then `SnapshotStore` replaces it in one database transaction per source. The GET endpoints (`net-worth`, `cashflow`, `category-spending`, `monthly-investments`, `allocation`) add it up on request.
@@ -141,7 +146,7 @@ Current gaps:
 
 ### Web app
 
-So far it has the menu, both themes, both languages, Settings, the Dashboard (every investment and bank account, always all of them), the Investments page, all transactions, the page of one instrument, investment accounts with file import, and Banking: a month, a year or a range of the chosen bank accounts (totals, spending and income by category, savings rate, transactions by day and searchable), sorting every uncategorised transaction a group at a time, the largest first (`/banking/sort`), one transaction's category and note, the user's own categories (made in the category picker, renamed and deleted in Settings), statement import, connecting a bank, and renaming, closing and deleting accounts. The main currency (`useMainCurrency`, `src/lib/mainCurrency.ts`) is chosen in Settings and every page's amounts follow it. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+So far it has the menu, both themes, both languages, Settings, the Dashboard (every investment and bank account, always all of them), the Investments page, all transactions, the page of one instrument, investment accounts with file import, and Banking: a month, a year or a range of the chosen bank accounts (totals, spending and income by category, savings rate, transactions by day and searchable), sorting every uncategorised transaction a group at a time, the largest first (`/banking/sort`), one transaction's category and note, the user's own categories (made in the category picker, renamed and deleted in Settings), statement import, connecting a bank, and renaming, closing and deleting accounts. Profile (`/profile`) is made there the first time, then shows the user's numbers for a period, each marked with whether followers see it, and "View as follower" (`?view=follower`) leaves out what isn't shared. What followers see is switched in Settings (`/settings#sharing`). The main currency (`useMainCurrency`, `src/lib/mainCurrency.ts`) is chosen in Settings and every page's amounts follow it. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
 
 - `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers, `src/api/` everything that calls the backend, `src/test/` what tests share. Create a folder only when it gets a file.
 - Write functions and components as `const Name = () => {}`. The linter enforces it, except in `components/ui/`, which keeps shadcn's style.
@@ -162,7 +167,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 - `SplitCircle` (`src/components/`) is the ring with names around it, on Investments and Banking.
 - Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
 - Connecting a bank leaves the app through `leaveFor` (`src/lib/leave.ts`), which tests replace. The bank's answer can be used once, so `finishConnecting` sends it only once even when React runs an effect twice.
-- The dev server sends `/api/investments/**` to port 8080 and `/api/banking/**` to 8081, and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user. `investmentsApi` and `bankingApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
+- The dev server sends `/api/investments/**` to port 8080, `/api/banking/**` to 8081 and `/api/social/**` to 8083, and adds the `X-User-Id` of one test user (`vite.config.ts`), or of a made-up one chosen in Settings, "Test user" (`src/lib/devUser.ts`, a cookie, only in development). The app itself never sends a user. `investmentsApi`, `bankingApi` and `socialApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
 - Styles are Tailwind classes in the component. Colours come only from `src/styles/tokens.css`, which has every colour for both themes under shadcn's names (`bg-card`, `text-muted-foreground`), plus `profit`, `loss` and `blue`. `src/styles/global.css` turns them into classes and sets text sizes and corners.
@@ -174,7 +179,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 
 ### Planned vs. built
 
-The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All three Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service` and `bank-account-service`.
+The gateway, login, events, most of `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
 
 ## Conventions
 

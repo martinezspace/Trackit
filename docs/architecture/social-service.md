@@ -2,7 +2,22 @@
 
 People and how they relate: profiles, settings, follows, partners, posts and notifications. New service, built in milestone 5. Schema: [social-db](../db/social-db.md).
 
-User settings such as currency and language are needed from milestone 2. Until this service exists, the web app keeps them in the browser *(proposed)*.
+Currency, language, theme, hidden amounts and how returns are shown stay in the browser. Only what other people's view depends on is kept here.
+
+## Built so far
+
+Port 8083, database `socialdb` on 5435. Like the others, it takes the user from `X-User-Id` and returns `ProblemDetail` errors, with 400 for both `IllegalArgumentException` and `IllegalStateException`.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/profile` | The user's own profile with what followers see. 404 until it's made |
+| `PUT /api/profile` | Makes the profile the first time, changes name, handle and bio after |
+| `PATCH /api/profile/sharing` | Turns switches on or off. A missing one is left as it is |
+
+- `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
+- Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
+- Nothing reads the switches for other people yet, since there are no follows. The web app's "View as follower" is worked out in the browser from them.
+- `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
 

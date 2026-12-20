@@ -138,6 +138,10 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Followers and following open a list. Household shows who it is, and is where the link is made or ended. (proposed)
 - Milestones and dividends are there too, visible only to you.
 - Settings decide what is shared, one switch per item. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
+- Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.
+- Without a profile, the page is a form for name, handle and a few words. Editing them later is a window over the page.
+- What you own is shown as each holding's share, never an amount, so it reads the same for you and your followers.
+- On your own machine only, Settings has "Test user", to act as one of the made-up people.
 
 ## Needs building in the backend
 

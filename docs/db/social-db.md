@@ -16,16 +16,20 @@ erDiagram
 
 ## Version 1.0
 
+Built so far (`V1__profiles.sql`): `profiles` without `avatar_key` and `deletion_requested_at`, and `settings`. Currency, language and theme stay in the browser.
+
 ```
 profiles
   user_id                   the Cognito ID, also the key
-  handle (unique), display_name, bio?, avatar_key?
+  handle (unique, lowercase), display_name, bio?, avatar_key?
   deletion_requested_at?
 
-settings
-  user_id, display_currency, language, theme
-  share_portfolio_split     off by default
-  share_posts               on by default, posts are always opt-in
+settings                    what followers see, made with the profile
+  user_id                   references profiles, deleted with it
+  share_savings_rate, share_performance, share_net_worth_growth    on by default
+  share_portfolio_split     on by default, in percent only
+  share_portfolio_in_posts  off by default
+  share_amount_saved, share_net_worth                             off by default
 
 follows
   follower_id, followee_id
