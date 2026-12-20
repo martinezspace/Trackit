@@ -29,7 +29,7 @@ public class BankAccountController {
 
     //GET /api/bank-accounts
     @GetMapping
-    @Operation(summary = "Get all active accounts for authenticated user")
+    @Operation(summary = "Get every account of the user", description = "Closed ones too, with closedOn.")
     public ResponseEntity<List<BankAccountResponseDTO>> getAllAccounts(
             @RequestHeader("X-User-Id") UUID userId) {
         return ResponseEntity.ok(service.getAllAccountsForUser(userId));
@@ -86,13 +86,32 @@ public class BankAccountController {
         return ResponseEntity.ok(service.updateBalance(id, userId, currrent, available));
     }
 
-    //DELETE /api/bank-accounts/{id}
-    @DeleteMapping("/{id}")
-    @Operation(summary = "Deactive specific Bank Account")
-    public ResponseEntity<Void> deactiveAccount(
+    //POST /api/bank-accounts/{id}/close
+    @PostMapping("/{id}/close")
+    @Operation(summary = "Close a bank account", description = "It leaves the menu, and its history still counts "
+            + "until today. A connected bank stops updating it.")
+    public ResponseEntity<BankAccountResponseDTO> closeAccount(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId) {
-        service.deactivateAccount(id, userId);
+        return ResponseEntity.ok(service.closeAccount(id, userId));
+    }
+
+    //POST /api/bank-accounts/{id}/reopen
+    @PostMapping("/{id}/reopen")
+    @Operation(summary = "Reopen a closed bank account")
+    public ResponseEntity<BankAccountResponseDTO> reopenAccount(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(service.reopenAccount(id, userId));
+    }
+
+    //DELETE /api/bank-accounts/{id}
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a bank account for good", description = "With its transactions and imported files.")
+    public ResponseEntity<Void> deleteAccount(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId) {
+        service.deleteAccount(id, userId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -10,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -25,10 +26,10 @@ public class BankAccount {
     @Column(updatable = false, nullable = false)
     private UUID id;
 
-    //The Tink connection this account was imported through
-    //Empty for an account filled from statement files
+    //The bank connection this account comes through
+    //Empty for an account filled from statement files. Connecting the bank later carries the account on.
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "connection_id", updatable = false)
+    @JoinColumn(name = "connection_id")
     private BankConnection connection;
 
     //Cross-service reference
@@ -36,9 +37,9 @@ public class BankAccount {
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 
-    //Tink account ID - used to fetch transactions from their API
+    //The provider's ID of the account, used to fetch its transactions
     //The bank's own ID, when it came from a connection
-    @Column(name = "external_account_id", updatable = false)
+    @Column(name = "external_account_id")
     private String externalAccountId;
 
     //IBAN - may be null for some account types
@@ -66,7 +67,7 @@ public class BankAccount {
     @Column(name = "account_type", length = 20)
     private AccountType accountType;
 
-    //Last known balance fetched from Tink - not real-time
+    //Last known balance from the bank or a statement - not real-time
     @Column(name = "current_balance", precision = 15, scale = 2)
     private BigDecimal currentBalance;
 
@@ -79,8 +80,12 @@ public class BankAccount {
     private LocalDateTime balanceUpdatedAt;
 
     //Soft delete flag - deactivated instead of deleted to preserve transaction history
+    //False once closed: it leaves the menu, and its history still counts until closedOn
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    @Column(name = "closed_on")
+    private LocalDate closedOn;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

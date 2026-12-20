@@ -40,6 +40,18 @@ public class GlobalExceptionHandler {
         return pd;
     }
 
+    // 502 - the bank or Enable Banking refused, with a reason for the user
+    @ExceptionHandler(com.trackit.bankaccountservice.connection.ProviderException.class)
+    public ProblemDetail handleProvider(com.trackit.bankaccountservice.connection.ProviderException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
+    // 503 - connecting a bank isn't set up
+    @ExceptionHandler(com.trackit.bankaccountservice.connection.BankingUnavailableException.class)
+    public ProblemDetail handleUnavailable(com.trackit.bankaccountservice.connection.BankingUnavailableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
     // 500 - catch-all for anything unexpected
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneral(Exception ex) {

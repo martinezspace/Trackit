@@ -44,7 +44,7 @@ public class TransactionCreateDTO {
     // Nullable - can be categorized later
     private UUID categoryId;
 
-    // Null for manual transactions - set for deduplication during Tink import
+    // Null for manual transactions - set for deduplication during import
     private String externalId;
 
     // True when user is creating this transaction manually

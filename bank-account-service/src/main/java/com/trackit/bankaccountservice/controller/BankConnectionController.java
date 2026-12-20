@@ -1,73 +1,65 @@
 package com.trackit.bankaccountservice.controller;
 
-import com.trackit.bankaccountservice.dto.BankConnectionCreateDTO;
+import com.trackit.bankaccountservice.connection.BankConnectionService;
 import com.trackit.bankaccountservice.dto.BankConnectionResponseDTO;
-import com.trackit.bankaccountservice.dto.BankConnectionUpdateDTO;
-import com.trackit.bankaccountservice.service.BankConnectionService;
+import com.trackit.bankaccountservice.dto.BankResponseDTO;
+import com.trackit.bankaccountservice.dto.ConnectRequestDTO;
+import com.trackit.bankaccountservice.dto.ConnectResponseDTO;
+import com.trackit.bankaccountservice.dto.FinishConnectionDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/bank-connections")
-@Tag(name = "Bank Connection", description = "API for managing bank connections")
+@Tag(name = "Bank connections", description = "Reading accounts from a bank through Enable Banking")
+@RequiredArgsConstructor
 public class BankConnectionController {
 
-    private final BankConnectionService bankConnectionService;
+    private final BankConnectionService connectionService;
 
-    //GET /api/bank-connections
+    @GetMapping("/banks")
+    @Operation(summary = "Banks that can be connected in a country")
+    public ResponseEntity<List<BankResponseDTO>> banks(@RequestParam(defaultValue = "PL") String country) {
+        return ResponseEntity.ok(connectionService.banks(country));
+    }
+
     @GetMapping
-    @Operation(summary = "Get all connections for authenticated user")
-    public ResponseEntity<List<BankConnectionResponseDTO>> getAllConnections(
-            @RequestHeader("X-User-Id") UUID userId) {
-        return ResponseEntity.ok(bankConnectionService.getAllConnectionsForUser(userId));
+    @Operation(summary = "The user's connections, also ended ones")
+    public ResponseEntity<List<BankConnectionResponseDTO>> connections(@RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(connectionService.connections(userId));
     }
 
-    //GET /api/bank-connections/{id}
-    @GetMapping("/{id}")
-    @Operation(summary = "Single connection if it belongs to the user")
-    public ResponseEntity<BankConnectionResponseDTO> getConnection(
-            @PathVariable UUID id,
-            @RequestHeader("X-User-Id") UUID userId) {
-        return ResponseEntity.ok(bankConnectionService.getConnectionById(id, userId));
-    }
-
-    //POST /api/bank-connections
     @PostMapping
-    @Operation(summary = "Create connection, status defaults to PENDING")
-    public ResponseEntity<BankConnectionResponseDTO> createConnection(
-            @RequestHeader("X-User-Id") UUID userId,
-            @Valid @RequestBody BankConnectionCreateDTO request) {
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(bankConnectionService.createConnection(userId, request));
+    @Operation(summary = "Start connecting a bank", description = "Answers with the address where the user approves at the bank")
+    public ResponseEntity<ConnectResponseDTO> connect(@Valid @RequestBody ConnectRequestDTO request,
+                                                      @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(connectionService.start(userId, request.getBankName(), request.getCountry()));
     }
 
-    //PATCH /api/bank-connections/{id}
-    @PatchMapping("/{id}")
-    @Operation(summary = "Update an existing Bank Connection")
-    public ResponseEntity<BankConnectionResponseDTO> updateConnection(
-            @PathVariable UUID id,
-            @RequestHeader("X-User-Id") UUID userId,
-            @RequestBody BankConnectionUpdateDTO request) {
-        return ResponseEntity.ok(bankConnectionService.updateConnection(id, userId, request));
+    @PostMapping("/finish")
+    @Operation(summary = "Finish connecting with what the bank sent back", description = "Also runs the first sync")
+    public ResponseEntity<BankConnectionResponseDTO> finish(@Valid @RequestBody FinishConnectionDTO request,
+                                                            @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(connectionService.finish(userId, request.getState(), request.getCode(), request.getError()));
     }
 
-    //DELETE /api/bank-connections/{id}
+    @PostMapping("/{id}/sync")
+    @Operation(summary = "Fetch what's new now", description = "A failure is in the answer's lastError, not an error status")
+    public ResponseEntity<BankConnectionResponseDTO> sync(@PathVariable UUID id, @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(connectionService.sync(userId, id));
+    }
+
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete specific Bank Connection")
-    public ResponseEntity<Void> deleteConnection(
-            @PathVariable UUID id,
-            @RequestHeader("X-User-Id") UUID userId) {
-        bankConnectionService.deleteConnection(id, userId);
+    @Operation(summary = "Disconnect", description = "Ends the consent at the bank. The accounts and their history stay.")
+    public ResponseEntity<Void> disconnect(@PathVariable UUID id, @RequestHeader("X-User-Id") UUID userId) {
+        connectionService.disconnect(userId, id);
         return ResponseEntity.noContent().build();
     }
 }

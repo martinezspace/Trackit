@@ -3,7 +3,6 @@ package com.trackit.bankaccountservice.mapper;
 import com.trackit.bankaccountservice.dto.BankAccountCreateDTO;
 import com.trackit.bankaccountservice.dto.BankAccountResponseDTO;
 import com.trackit.bankaccountservice.dto.BankAccountUpdateDTO;
-import com.trackit.bankaccountservice.dto.BankConnectionCreateDTO;
 import com.trackit.bankaccountservice.model.BankAccount;
 import com.trackit.bankaccountservice.model.BankConnection;
 import org.springframework.stereotype.Component;
@@ -36,6 +35,7 @@ public class BankAccountMapper {
         response.setBalanceUpdatedAt(account.getBalanceUpdatedAt() != null
                 ? account.getBalanceUpdatedAt().format(DATE_FORMAT) : null);
         response.setActive(account.isActive());
+        response.setClosedOn(account.getClosedOn() == null ? null : account.getClosedOn().toString());
         response.setCreatedAt(account.getCreatedAt() != null
                 ? account.getCreatedAt().format(DATE_FORMAT) : null);
         response.setUpdatedAt(account.getUpdatedAt() != null
@@ -62,8 +62,10 @@ public class BankAccountMapper {
 
     //UpdateDTO => Entity - applies only non-null fields onto existing entity
     public BankAccount applyUpdate(BankAccount existing, BankAccountUpdateDTO request) {
+        //An empty name goes back to the one the bank or the file gave
         if (request.getDisplayName() != null) {
-            existing.setDisplayName(request.getDisplayName());
+            String name = request.getDisplayName().strip();
+            existing.setDisplayName(name.isEmpty() ? null : name);
         }
         return existing;
     }

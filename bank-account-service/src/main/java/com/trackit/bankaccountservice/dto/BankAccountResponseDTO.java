@@ -21,6 +21,7 @@ public class BankAccountResponseDTO {
     @Nullable private String availableBalance;//null if not yet fetched
     @Nullable private String balanceUpdatedAt;//null if balance never fetched
     private boolean active;
+    @Nullable private String closedOn;  //yyyy-MM-dd, for a closed account
     private String createdAt;
     private String updatedAt;
 }

@@ -1,5 +1,8 @@
 package com.trackit.bankaccountservice.repository;
 
+import com.trackit.bankaccountservice.category.CategoryKind;
+import com.trackit.bankaccountservice.category.SystemCategory;
+
 import com.trackit.bankaccountservice.model.CategorizationStatus;
 import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
@@ -11,12 +14,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,8 +33,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
     // Ownership check - always verify transaction belongs to this user before any operation
     Optional<Transaction> findByIdAndUserId(UUID id, UUID userId);
 
-    // Idempotency check during import - prevents duplicate transactions from Tink
+    // Idempotency check during import - prevents duplicate transactions from the bank
     Optional<Transaction> findByAccountIdAndExternalId(UUID accountId, String externalId);
+
+    //Transactions from statement files, which a bank's own may repeat
+    List<Transaction> findByAccount_IdAndBatchIsNotNullAndBookingDateGreaterThanEqual(UUID accountId, LocalDate from);
 
     //What an account already has, so an import can skip it
     @Query("SELECT t.externalId FROM Transaction t WHERE t.account.id = :accountId AND t.externalId IS NOT NULL")
@@ -38,17 +46,30 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
     // Filtered list - all params optional, null means no filter applied
     // Only the filters in use become part of the query, because Postgres rejects ":from IS NULL OR ..."
     // Always newest first, with id as tie-breaker so same-day rows can't repeat or go missing between pages
-    default Page<Transaction> findFiltered(
-            UUID userId, UUID accountId, UUID categoryId, TransactionDirection direction,
-            LocalDate from, LocalDate to, BigDecimal minAmount, BigDecimal maxAmount,
-            Pageable pageable) {
+    default Page<Transaction> findFiltered(UUID userId, TransactionFilter filter, Pageable pageable) {
 
         Specification<Transaction> filters = (transaction, query, cb) -> {
             List<Predicate> conditions = new ArrayList<>();
             conditions.add(cb.equal(transaction.get("userId"), userId));
-            if (accountId != null) conditions.add(cb.equal(transaction.get("account").get("id"), accountId));
-            if (categoryId != null) conditions.add(cb.equal(transaction.get("category").get("id"), categoryId));
-            if (direction != null) conditions.add(cb.equal(transaction.get("direction"), direction));
+            if (filter.accountIds() != null && !filter.accountIds().isEmpty()) {
+                conditions.add(transaction.get("account").get("id").in(filter.accountIds()));
+            }
+            if (filter.categoryId() != null) {
+                conditions.add(cb.equal(transaction.get("category").get("id"), filter.categoryId()));
+            }
+            if (filter.uncategorised()) conditions.add(cb.isNull(transaction.get("category")));
+            if (filter.kind() != null) conditions.add(kind(transaction, cb, filter.kind()));
+            if (filter.direction() != null) conditions.add(cb.equal(transaction.get("direction"), filter.direction()));
+            if (filter.search() != null && !filter.search().isBlank()) {
+                String words = "%" + filter.search().strip().toLowerCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                conditions.add(cb.or(cb.like(cb.lower(transaction.get("merchantName")), words, '\\'),
+                        cb.like(cb.lower(transaction.get("description")), words, '\\')));
+            }
+            LocalDate from = filter.from();
+            LocalDate to = filter.to();
+            BigDecimal minAmount = filter.minAmount();
+            BigDecimal maxAmount = filter.maxAmount();
             if (from != null) conditions.add(cb.greaterThanOrEqualTo(transaction.get("bookingDate"), from));
             if (to != null) conditions.add(cb.lessThanOrEqualTo(transaction.get("bookingDate"), to));
             if (minAmount != null) conditions.add(cb.greaterThanOrEqualTo(transaction.get("amount"), minAmount));
@@ -59,6 +80,41 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
         return findAll(filters, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
                 Sort.by("bookingDate", "id").descending()));
     }
+
+    //Transfers and investing are told by their category's code, the rest by direction (CategoryKind)
+    private static Predicate kind(jakarta.persistence.criteria.Root<Transaction> transaction,
+                                  jakarta.persistence.criteria.CriteriaBuilder cb, CategoryKind kind) {
+        var code = transaction.join("category", jakarta.persistence.criteria.JoinType.LEFT).<String>get("code");
+        Predicate special = code.in(SystemCategory.OWN_TRANSFER.name(), SystemCategory.INVESTING.name());
+        Predicate ordinary = cb.or(cb.isNull(code), cb.not(special));
+        return switch (kind) {
+            case TRANSFER -> cb.equal(code, SystemCategory.OWN_TRANSFER.name());
+            case INVESTING -> cb.equal(code, SystemCategory.INVESTING.name());
+            case INCOME -> cb.and(ordinary, cb.equal(transaction.get("direction"), TransactionDirection.INBOUND));
+            case SPENDING -> cb.and(ordinary, cb.equal(transaction.get("direction"), TransactionDirection.OUTBOUND));
+        };
+    }
+
+    List<Transaction> findByUserId(UUID userId);
+
+    List<Transaction> findByAccount_IdInAndBookingDateBetween(Collection<UUID> accountIds, LocalDate from, LocalDate to);
+
+    @Modifying
+    @Query("DELETE FROM Transaction t WHERE t.account.id = :accountId")
+    void deleteByAccountId(UUID accountId);
+
+    @Query("SELECT MIN(t.bookingDate) FROM Transaction t WHERE t.account.id IN :accountIds")
+    java.util.Optional<java.time.LocalDate> findFirstBookingDate(java.util.Collection<UUID> accountIds);
+
+    //Leaves them to be categorised again
+    @Modifying
+    @Query("UPDATE Transaction t SET t.category = null, "
+            + "t.categorizationStatus = com.trackit.bankaccountservice.model.CategorizationStatus.UNCATEGORIZED "
+            + "WHERE t.category.id = :categoryId")
+    void forgetCategory(UUID categoryId);
+
+    @Query("SELECT DISTINCT t.userId FROM Transaction t")
+    List<UUID> findUserIds();
 
     // What the bank itself reported, used to work out past balances
     List<Transaction> findByAccount_IdAndManualFalseAndBookingDateLessThanEqual(UUID accountId, LocalDate date);

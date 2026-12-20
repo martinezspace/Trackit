@@ -1,5 +1,7 @@
 package com.trackit.bankaccountservice.mapper;
 
+import com.trackit.bankaccountservice.category.CategoryKind;
+
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
@@ -36,6 +38,9 @@ public class TransactionMapper {
                 ? transaction.getCategory().getId().toString() : null);
         response.setCategoryName(transaction.getCategory() != null
                 ? transaction.getCategory().getName() : null);
+        response.setCategoryCode(transaction.getCategory() != null ? transaction.getCategory().getCode() : null);
+        response.setKind(CategoryKind.of(response.getCategoryCode(),
+                transaction.getDirection() == TransactionDirection.INBOUND).name());
         response.setCategorizationStatus(transaction.getCategorizationStatus().name());
         response.setManual(transaction.isManual());
         response.setNotes(transaction.getNotes());

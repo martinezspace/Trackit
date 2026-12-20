@@ -1,5 +1,6 @@
 package com.trackit.bankaccountservice.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,12 +11,14 @@ import java.util.List;
 public class CategoryResponseDTO {
 
     private String id;
-    private String userId;      // null for system categories
+    @Nullable private String userId;      // null for system categories
     private String name;
-    private String icon;
-    private String color;
+    //For the categories every user has, which the web app names in the user's language
+    @Nullable private String code;
+    @Nullable private String icon;
+    @Nullable private String color;
     private String type;
-    private String parentId;   // null for top-level categories
+    @Nullable private String parentId;   // null for top-level categories
     private boolean system;
     private int sortOrder;
     private String createdAt;

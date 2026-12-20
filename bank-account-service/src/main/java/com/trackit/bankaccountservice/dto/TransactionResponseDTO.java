@@ -1,5 +1,8 @@
 package com.trackit.bankaccountservice.dto;
 
+import com.trackit.bankaccountservice.category.CategoryKind;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,6 +27,10 @@ public class TransactionResponseDTO {
     @Nullable private String balanceAfter;
     @Nullable private String categoryId;           // null if uncategorized
     @Nullable private String categoryName;         // null if uncategorized - convenience field for UI
+    @Nullable private String categoryCode;         // for the categories every user has, which the web app names
+    //How it counts: SPENDING, INCOME, INVESTING or TRANSFER
+    @Schema(implementation = CategoryKind.class)
+    private String kind;
     private String categorizationStatus;
     private boolean manual;
     @Nullable private String notes;

@@ -14,6 +14,10 @@ public interface TransactionRuleRepository extends JpaRepository<TransactionRule
     // Active rules only, ordered by priority descending - highest priority evaluated first
     List<TransactionRule> findByUserIdAndActiveTrueOrderByPriorityDesc(UUID userId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("DELETE FROM TransactionRule r WHERE r.category.id = :categoryId")
+    void deleteByCategoryId(UUID categoryId);
+
     // Ownership check - always verify rule belongs to this user before any operation
     Optional<TransactionRule> findByIdAndUserId(UUID id, UUID userId);
 }

@@ -6,7 +6,11 @@ import com.trackit.bankaccountservice.dto.CategoryUpdateDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.mapper.CategoryMapper;
 import com.trackit.bankaccountservice.model.Category;
+import com.trackit.bankaccountservice.category.Categoriser;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
+import com.trackit.bankaccountservice.repository.TransactionRepository;
+import com.trackit.bankaccountservice.repository.TransactionRuleRepository;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +23,9 @@ public class CategoryService {
 
     private final CategoryRepository repository;
     private final CategoryMapper mapper;
+    private final TransactionRepository transactionRepository;
+    private final TransactionRuleRepository ruleRepository;
+    private final Categoriser categoriser;
 
     // Queries
 
@@ -39,8 +46,9 @@ public class CategoryService {
                 .toList();
     }
 
-    public CategoryResponseDTO getCategoryById(UUID id) {
+    public CategoryResponseDTO getCategoryById(UUID id, UUID userId) {
         Category category = repository.findById(id)
+                .filter(found -> found.getUserId() == null || found.getUserId().equals(userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + id));
         return mapper.toResponseDTO(category, List.of());
     }
@@ -74,6 +82,8 @@ public class CategoryService {
         return mapper.toResponseDTO(repository.save(updated), List.of());
     }
 
+    //Its transactions and rules go with it, and the transactions are categorised again
+    @Transactional
     public void deleteCategory(UUID id, UUID userId) {
         Category existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + id));
@@ -85,6 +95,9 @@ public class CategoryService {
             throw new ResourceNotFoundException("Category not found: " + id);
         }
 
+        transactionRepository.forgetCategory(existing.getId());
+        ruleRepository.deleteByCategoryId(existing.getId());
         repository.delete(existing);
+        categoriser.categorise(userId);
     }
 }

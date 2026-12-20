@@ -40,22 +40,28 @@ public class BankConnection {
     @Column(name = "institution_name", nullable = false)
     private String institutionName;
 
-    // Tink user ID for this end-user — set once on first connection, reused for subsequent ones
-    @Size(max = 255)
-    @Column(name = "tink_user_id", length = 255)
-    private String tinkUserId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private BankProvider provider = BankProvider.ENABLE_BANKING;
 
-    // Tink credentials ID — identifies the bank connection, set after user completes auth
-    @Size(max = 255)
-    @Column(name = "credentials_id", length = 255)
-    private String credentialsId;
+    //Enable Banking names a bank by its name and country
+    @Column(nullable = false, length = 2)
+    private String country;
+
+    //The provider's session, encrypted. Empty until the user has approved at the bank, and after disconnecting.
+    @Column(name = "encrypted_session", columnDefinition = "TEXT")
+    private String encryptedSession;
+
+    //Why the last sync failed, in words for the user. Never contains what the bank sent.
+    @Column(name = "last_error")
+    private String lastError;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private ConnectionStatus status;
 
-    // Bank consent typically expires after 90 days — used to warn users proactively
+    //When the consent the user gave the bank ends, usually after 180 days
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 

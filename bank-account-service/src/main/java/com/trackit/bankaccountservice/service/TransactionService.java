@@ -1,5 +1,7 @@
 package com.trackit.bankaccountservice.service;
 
+import com.trackit.bankaccountservice.category.Categoriser;
+import com.trackit.bankaccountservice.category.RuleBook;
 import com.trackit.bankaccountservice.dto.PagedResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
@@ -14,8 +16,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,21 +27,16 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final BankAccountRepository accountRepository;
     private final CategoryRepository categoryRepository;
-    private final TransactionRuleRepository ruleRepository;
+    private final RuleBook ruleBook;
     private final TransactionMapper mapper;
+    private final Categoriser categoriser;
 
     // Queries
 
-    public PagedResponseDTO<TransactionResponseDTO> getTransactions(
-            UUID userId, UUID accountId, UUID categoryId,
-            TransactionDirection direction, LocalDate from, LocalDate to,
-            BigDecimal minAmount, BigDecimal maxAmount, Pageable pageable) {
-
-        return PagedResponseDTO.from(
-                transactionRepository.findFiltered(
-                                userId, accountId, categoryId, direction,
-                                from, to, minAmount, maxAmount, pageable)
-                        .map(mapper::toResponseDTO));
+    public PagedResponseDTO<TransactionResponseDTO> getTransactions(UUID userId, TransactionFilter filter,
+                                                                    Pageable pageable) {
+        return PagedResponseDTO.from(transactionRepository.findFiltered(userId, filter, pageable)
+                .map(mapper::toResponseDTO));
     }
 
     public TransactionResponseDTO getTransactionById(UUID id, UUID userId) {
@@ -68,19 +63,19 @@ public class TransactionService {
         return saveNewTransaction(request, account, userId);
     }
 
+    @Transactional
     public TransactionResponseDTO updateTransaction(UUID id, UUID userId, TransactionUpdateDTO request) {
         Transaction existing = transactionRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
 
         // Resolve category only if caller is changing it
-        Category category = request.getCategoryId() != null
-                ? categoryRepository.findById(request.getCategoryId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Category not found: " + request.getCategoryId()))
-                : null;
+        Category category = request.getCategoryId() != null ? category(request.getCategoryId(), userId) : null;
+        Transaction updated = transactionRepository.save(mapper.applyUpdate(existing, request, category));
 
-        Transaction updated = mapper.applyUpdate(existing, request, category);
-        return mapper.toResponseDTO(transactionRepository.save(updated));
+        if (category != null && request.isRememberForMerchant() && remember(userId, updated, category)) {
+            categoriser.categorise(userId);
+        }
+        return mapper.toResponseDTO(updated);
     }
 
     public void deleteTransaction(UUID id, UUID userId) {
@@ -95,79 +90,47 @@ public class TransactionService {
         transactionRepository.delete(transaction);
     }
 
-    // Re-runs all active rules against uncategorized transactions for a user
-    // Called after a user creates or modifies a rule so it applies retroactively
-    @Transactional
+    // Categorises everything again except the user's own choices. Returns how many changed.
     public int reapplyRules(UUID userId) {
-        List<TransactionRule> rules = ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId);
-        if (rules.isEmpty()) return 0;
-
-        List<Transaction> uncategorized = transactionRepository
-                .findByUserIdAndCategorizationStatus(
-                        userId, CategorizationStatus.UNCATEGORIZED, Pageable.unpaged())
-                .getContent();
-
-        int count = 0;
-        for (Transaction transaction : uncategorized) {
-            if (applyRules(transaction, rules)) {
-                transactionRepository.save(transaction);
-                count++;
-            }
-        }
-        return count;
+        return categoriser.categorise(userId);
     }
 
     // Helpers
 
-    private TransactionResponseDTO saveNewTransaction(TransactionCreateDTO request,
-                                                      BankAccount account, UUID userId) {
-        Transaction transaction = mapper.toEntity(request, account, userId);
-
-        if (request.getCategoryId() != null) {
-            Category category = categoryRepository.findById(request.getCategoryId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Category not found: " + request.getCategoryId()));
-            transaction.setCategory(category);
-            transaction.setCategorizationStatus(CategorizationStatus.MANUAL);
-        } else {
-            List<TransactionRule> rules = ruleRepository
-                    .findByUserIdAndActiveTrueOrderByPriorityDesc(userId);
-            applyRules(transaction, rules);
-        }
-
-        return mapper.toResponseDTO(transactionRepository.save(transaction));
+    // One of the categories every user has, or one of the user's own
+    private Category category(UUID categoryId, UUID userId) {
+        return categoryRepository.findById(categoryId)
+                .filter(found -> found.getUserId() == null || found.getUserId().equals(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + categoryId));
     }
 
-    // Evaluates rules in priority order - first match wins
-    // Returns true if a category was assigned
-    private boolean applyRules(Transaction transaction, List<TransactionRule> rules) {
-        for (TransactionRule rule : rules) {
-            if (matches(rule, transaction)) {
-                transaction.setCategory(rule.getCategory());
-                transaction.setCategorizationStatus(CategorizationStatus.AUTO);
-                return true;
-            }
+    // Newer rules win over older ones, so that the latest choice for a shop counts
+    //By the other side's account number when there is one, because a name can be anyone's. Says whether it did.
+    private boolean remember(UUID userId, Transaction transaction, Category category) {
+        String number = transaction.getCounterpartyAccount();
+        String merchant = transaction.getMerchantName();
+        if (number != null && !Categoriser.compact(number).isBlank()) {
+            String name = merchant != null && !merchant.isBlank() ? merchant.strip() : number.strip();
+            ruleBook.rememberAccount(userId, number, name, category);
+            return true;
+        }
+        if (merchant != null && !merchant.isBlank()) {
+            ruleBook.rememberMerchant(userId, merchant.strip(), category);
+            return true;
         }
         return false;
     }
 
-    private boolean matches(TransactionRule rule, Transaction transaction) {
-        if (rule.getAmountMin() != null
-                && transaction.getAmount().compareTo(rule.getAmountMin()) < 0) return false;
-        if (rule.getAmountMax() != null
-                && transaction.getAmount().compareTo(rule.getAmountMax()) > 0) return false;
+    private TransactionResponseDTO saveNewTransaction(TransactionCreateDTO request, BankAccount account, UUID userId) {
+        Transaction transaction = mapper.toEntity(request, account, userId);
 
-        String pattern = rule.getMatchPattern().toLowerCase();
-
-        return switch (rule.getMatchField()) {
-            case DESCRIPTION -> transaction.getDescription() != null
-                    && transaction.getDescription().toLowerCase().contains(pattern);
-            case MERCHANT -> transaction.getMerchantName() != null
-                    && transaction.getMerchantName().toLowerCase().contains(pattern);
-            case BOTH -> (transaction.getDescription() != null
-                    && transaction.getDescription().toLowerCase().contains(pattern))
-                    || (transaction.getMerchantName() != null
-                    && transaction.getMerchantName().toLowerCase().contains(pattern));
-        };
+        if (request.getCategoryId() != null) {
+            transaction.setCategory(category(request.getCategoryId(), userId));
+            transaction.setCategorizationStatus(CategorizationStatus.MANUAL);
+            return mapper.toResponseDTO(transactionRepository.save(transaction));
+        }
+        Transaction saved = transactionRepository.save(transaction);
+        categoriser.categorise(userId);
+        return mapper.toResponseDTO(saved);
     }
 }

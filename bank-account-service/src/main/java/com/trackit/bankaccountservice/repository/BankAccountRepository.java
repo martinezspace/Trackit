@@ -14,6 +14,13 @@ public interface BankAccountRepository  extends JpaRepository<BankAccount, UUID>
     //Active accounts only - deactivated accounts are hidden from the user
     List<BankAccount> findByUserIdAndActiveTrue(UUID userId);
 
+    //Closed ones too
+    List<BankAccount> findByUserIdOrderByCreatedAtAsc(UUID userId);
+
+    default List<BankAccount> findByUserId(UUID userId) {
+        return findByUserIdOrderByCreatedAtAsc(userId);
+    }
+
     //All accounts under a connection - used when syncing or revoking a connection
     List<BankAccount> findByConnectionId(UUID connectionId);
 
@@ -23,6 +30,6 @@ public interface BankAccountRepository  extends JpaRepository<BankAccount, UUID>
     //A statement names its account by number
     Optional<BankAccount> findByUserIdAndIban(UUID userId, String iban);
 
-    //Idempotency check during import - prevents duplicate accounts from Tink
+    //The account a connection already brought in
     Optional<BankAccount> findByConnectionIdAndExternalAccountId(UUID connectionId, String externalAccountId);
 }

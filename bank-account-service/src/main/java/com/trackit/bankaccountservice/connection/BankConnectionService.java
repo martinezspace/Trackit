@@ -1,0 +1,213 @@
+package com.trackit.bankaccountservice.connection;
+
+import com.trackit.bankaccountservice.connection.BankDataProvider.Account;
+import com.trackit.bankaccountservice.connection.BankDataProvider.Bank;
+import com.trackit.bankaccountservice.connection.BankDataProvider.Session;
+import com.trackit.bankaccountservice.dto.BankConnectionResponseDTO;
+import com.trackit.bankaccountservice.dto.BankResponseDTO;
+import com.trackit.bankaccountservice.dto.ConnectResponseDTO;
+import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
+import com.trackit.bankaccountservice.model.AuthState;
+import com.trackit.bankaccountservice.model.BankAccount;
+import com.trackit.bankaccountservice.model.BankConnection;
+import com.trackit.bankaccountservice.model.ConnectionStatus;
+import com.trackit.bankaccountservice.model.SyncTrigger;
+import com.trackit.bankaccountservice.repository.AuthStateRepository;
+import com.trackit.bankaccountservice.repository.BankAccountRepository;
+import com.trackit.bankaccountservice.repository.BankConnectionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Connecting a bank: the user is sent to the bank with a one-time state value, and the code the bank sends back
+ * is exchanged for a session. The session is stored encrypted and the first sync runs right away, because the
+ * whole history is only available shortly after the user approved.
+ */
+@Service
+public class BankConnectionService {
+
+    private static final Logger log = LoggerFactory.getLogger(BankConnectionService.class);
+    private static final Duration STATE_LIFETIME = Duration.ofMinutes(30);
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final BankDataProvider provider;
+    private final BankConnectionRepository connectionRepository;
+    private final AuthStateRepository stateRepository;
+    private final BankAccountRepository accountRepository;
+    private final BankSyncService syncService;
+    private final SessionCipher cipher;
+    private final TransactionTemplate inTransaction;
+    private final Clock clock;
+
+    public BankConnectionService(BankDataProvider provider, BankConnectionRepository connectionRepository,
+                                 AuthStateRepository stateRepository, BankAccountRepository accountRepository,
+                                 BankSyncService syncService, SessionCipher cipher, TransactionTemplate inTransaction,
+                                 Clock clock) {
+        this.provider = provider;
+        this.connectionRepository = connectionRepository;
+        this.stateRepository = stateRepository;
+        this.accountRepository = accountRepository;
+        this.syncService = syncService;
+        this.cipher = cipher;
+        this.inTransaction = inTransaction;
+        this.clock = clock;
+    }
+
+    public List<BankResponseDTO> banks(String country) {
+        return provider.banks(country).stream()
+                .sorted(Comparator.comparing(Bank::name, String.CASE_INSENSITIVE_ORDER))
+                .map(bank -> {
+                    BankResponseDTO response = new BankResponseDTO();
+                    response.setName(bank.name());
+                    response.setCountry(bank.country());
+                    response.setLogo(bank.logo());
+                    return response;
+                }).toList();
+    }
+
+    public List<BankConnectionResponseDTO> connections(UUID userId) {
+        //Ones the user never finished approving aren't connections
+        return connectionRepository.findByUserId(userId).stream()
+                .filter(connection -> connection.getStatus() != ConnectionStatus.PENDING)
+                .sorted(Comparator.comparing(BankConnection::getCreatedAt))
+                .map(BankConnectionService::toDTO).toList();
+    }
+
+    public ConnectResponseDTO start(UUID userId, String bankName, String country) {
+        Bank bank = provider.banks(country).stream().filter(each -> each.name().equals(bankName)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("TrackIt can't connect to this bank"));
+
+        BankConnection connection = new BankConnection();
+        connection.setUserId(userId);
+        connection.setInstitutionId(bank.name());
+        connection.setInstitutionName(bank.name());
+        connection.setCountry(bank.country());
+        connection.setStatus(ConnectionStatus.PENDING);
+        connectionRepository.save(connection);
+
+        AuthState state = new AuthState();
+        state.setState(randomState());
+        state.setUserId(userId);
+        state.setConnection(connection);
+        state.setExpiresAt(clock.instant().plus(STATE_LIFETIME));
+        stateRepository.save(state);
+
+        //As long as the bank allows, less a little so that the clocks don't disagree
+        Instant consentUntil = clock.instant().plus(bank.maximumConsent()).minus(Duration.ofMinutes(10));
+        String url = provider.start(bank, state.getState(), consentUntil);
+        return new ConnectResponseDTO(connection.getId().toString(), url);
+    }
+
+    public BankConnectionResponseDTO finish(UUID userId, String stateValue, String code, String error) {
+        AuthState state = stateRepository.findById(stateValue)
+                .filter(found -> found.getUserId().equals(userId))
+                .orElseThrow(() -> new IllegalArgumentException("This answer from the bank doesn't belong to a connection you started"));
+        if (state.getUsedAt() != null) throw new IllegalArgumentException("This answer from the bank was already used");
+        if (clock.instant().isAfter(state.getExpiresAt())) {
+            throw new IllegalArgumentException("Connecting took too long. Start again.");
+        }
+        state.setUsedAt(clock.instant());
+        stateRepository.save(state);
+
+        BankConnection connection = connectionRepository.findById(state.getConnection().getId()).orElseThrow();
+        if (code == null || code.isBlank() || error != null) {
+            //Its one-time value goes with it
+            connectionRepository.delete(connection);
+            throw new IllegalArgumentException("The bank didn't give access, so nothing was connected");
+        }
+
+        Session session = provider.finish(code);
+        inTransaction.executeWithoutResult(status -> {
+            connection.setEncryptedSession(cipher.encrypt(session.id()));
+            connection.setStatus(ConnectionStatus.ACTIVE);
+            connection.setExpiresAt(LocalDateTime.ofInstant(session.consentUntil(), ZoneOffset.UTC));
+            connectionRepository.save(connection);
+            session.accounts().forEach(account -> attach(connection, account));
+        });
+        log.info("Bank connected - connection: {}, accounts: {}", connection.getId(), session.accounts().size());
+        return toDTO(syncService.sync(connection.getId(), SyncTrigger.MANUAL));
+    }
+
+    public BankConnectionResponseDTO sync(UUID userId, UUID connectionId) {
+        find(userId, connectionId);
+        return toDTO(syncService.sync(connectionId, SyncTrigger.MANUAL));
+    }
+
+    /** Ends the consent. The accounts and their history stay. */
+    public void disconnect(UUID userId, UUID connectionId) {
+        BankConnection connection = find(userId, connectionId);
+        if (connection.getEncryptedSession() != null) {
+            try {
+                provider.end(cipher.decrypt(connection.getEncryptedSession()));
+            } catch (ProviderException e) {
+                //Already over at the bank, or unreachable: it's forgotten here either way
+                log.warn("Ending a session failed - connection: {}", connectionId);
+            }
+        }
+        connection.setEncryptedSession(null);
+        connection.setStatus(ConnectionStatus.REVOKED);
+        connectionRepository.save(connection);
+    }
+
+    //An account the user already has, from a file or an earlier connection, is carried on rather than made twice
+    private void attach(BankConnection connection, Account account) {
+        BankAccount existing = account.iban() == null ? null
+                : accountRepository.findByUserIdAndIban(connection.getUserId(), account.iban())
+                .filter(found -> found.getConnection() == null || found.getConnection().getStatus() != ConnectionStatus.ACTIVE)
+                .filter(found -> found.getCurrency().equals(account.currency()))
+                .orElse(null);
+        BankAccount saved = existing != null ? existing : newAccount(connection, account);
+        saved.setConnection(connection);
+        saved.setExternalAccountId(account.ref());
+        saved.setActive(true);
+        accountRepository.save(saved);
+    }
+
+    private static BankAccount newAccount(BankConnection connection, Account account) {
+        BankAccount created = new BankAccount();
+        created.setUserId(connection.getUserId());
+        created.setIban(account.iban());
+        String ending = account.iban() == null ? "" : " ··" + account.iban().substring(Math.max(0, account.iban().length() - 4));
+        created.setName(account.name() != null ? account.name() : connection.getInstitutionName() + " " + account.currency() + ending);
+        created.setCurrency(account.currency());
+        created.setAccountType(account.type());
+        return created;
+    }
+
+    private BankConnection find(UUID userId, UUID connectionId) {
+        return connectionRepository.findByIdAndUserId(connectionId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Connection not found: " + connectionId));
+    }
+
+    private static String randomState() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    static BankConnectionResponseDTO toDTO(BankConnection connection) {
+        BankConnectionResponseDTO response = new BankConnectionResponseDTO();
+        response.setId(connection.getId().toString());
+        response.setBankName(connection.getInstitutionName());
+        response.setCountry(connection.getCountry());
+        response.setStatus(connection.getStatus().name());
+        response.setConsentExpiresAt(connection.getExpiresAt() == null ? null : connection.getExpiresAt().toString());
+        response.setLastSyncedAt(connection.getLastSyncedAt() == null ? null : connection.getLastSyncedAt().toString());
+        response.setLastError(connection.getLastError());
+        response.setCreatedAt(connection.getCreatedAt() == null ? null : connection.getCreatedAt().toString());
+        return response;
+    }
+}

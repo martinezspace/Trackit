@@ -34,7 +34,17 @@ public class BalanceHistoryService {
     public List<DailyBalanceResponseDTO> getDailyBalances(UUID accountId, UUID userId) {
         BankAccount account = accountRepository.findByIdAndUserId(accountId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
-        if (account.getCurrentBalance() == null || account.getBalanceUpdatedAt() == null) return List.of();
+        return balances(account).entrySet().stream()
+                .map(day -> toResponseDTO(day.getKey(), day.getValue(), account.getCurrency()))
+                .toList();
+    }
+
+    //The balance at the end of each known day, in the account's currency, oldest first. Empty when it isn't known.
+    @Transactional(readOnly = true)
+    public java.util.SortedMap<LocalDate, BigDecimal> balances(BankAccount account) {
+        java.util.SortedMap<LocalDate, BigDecimal> known = new java.util.TreeMap<>();
+        if (account.getCurrentBalance() == null || account.getBalanceUpdatedAt() == null) return known;
+        UUID accountId = account.getId();
 
         //The bank's balance doesn't include what the user typed in
         LocalDate last = account.getBalanceUpdatedAt().toLocalDate();
@@ -43,10 +53,9 @@ public class BalanceHistoryService {
                 .collect(Collectors.groupingBy(Transaction::getBookingDate));
         LocalDate first = byDate.keySet().stream().min(LocalDate::compareTo).orElse(last);
 
-        List<DailyBalanceResponseDTO> days = new ArrayList<>();
         BigDecimal balance = account.getCurrentBalance();
         for (LocalDate date = last; !date.isBefore(first); date = date.minusDays(1)) {
-            days.add(toResponseDTO(date, balance, account.getCurrency()));
+            known.put(date, balance);
 
             List<Transaction> transactions = byDate.getOrDefault(date, List.of());
             //How much an amount in another currency changed the balance isn't known, so earlier days aren't either
@@ -57,8 +66,7 @@ public class BalanceHistoryService {
                         : balance.add(transaction.getAmount());
             }
         }
-        Collections.reverse(days);
-        return days;
+        return known;
     }
 
     private static DailyBalanceResponseDTO toResponseDTO(LocalDate date, BigDecimal balance, String currency) {

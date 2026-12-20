@@ -48,6 +48,10 @@ public class Category {
     private Category parent;
 
     // System categories are seeded at startup and cannot be modified or deleted by users
+    //Only for the categories every user has, which the web app names by it
+    @Column(name = "code", length = 30, updatable = false)
+    private String code;
+
     @Column(name = "is_system", nullable = false)
     private boolean system = false;
 

@@ -1,17 +1,21 @@
 package com.trackit.bankaccountservice.controller;
 
+import com.trackit.bankaccountservice.category.CategoryKind;
+import com.trackit.bankaccountservice.repository.TransactionFilter;
+import com.trackit.bankaccountservice.model.TransactionDirection;
+import io.swagger.v3.oas.annotations.Parameter;
+import java.util.List;
+
 import com.trackit.bankaccountservice.dto.PagedResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
-import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,9 +37,16 @@ public class TransactionController {
     @Operation(summary = "Get paginated and filtered transactions for authenticated user, ordered by bookingDate descending")
     public ResponseEntity<PagedResponseDTO<TransactionResponseDTO>> getTransactions(
             @RequestHeader("X-User-Id") UUID userId,
-            @RequestParam(required = false) UUID accountId,
+            @Parameter(description = "No accounts means all of them")
+            @RequestParam(required = false) List<UUID> accountIds,
             @RequestParam(required = false) UUID categoryId,
+            @Parameter(description = "Only those without a category")
+            @RequestParam(defaultValue = "false") boolean uncategorised,
+            @Parameter(description = "SPENDING, INCOME, INVESTING or TRANSFER")
+            @RequestParam(required = false) CategoryKind kind,
             @RequestParam(required = false) TransactionDirection direction,
+            @Parameter(description = "Words in the shop's or person's name, or in the title")
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
             @RequestParam(required = false) BigDecimal minAmount,
@@ -44,12 +55,10 @@ public class TransactionController {
             @RequestParam(defaultValue = "50") int size) {
 
         // Cap page size to prevent accidentally large queries
-        PageRequest pageable = PageRequest.of(page, Math.min(size, 200),
-                Sort.by("bookingDate").descending());
-
-        return ResponseEntity.ok(service.getTransactions(
-                userId, accountId, categoryId, direction,
-                from, to, minAmount, maxAmount, pageable));
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 200));
+        TransactionFilter filter = new TransactionFilter(accountIds, categoryId, uncategorised, kind, direction, search,
+                from, to, minAmount, maxAmount);
+        return ResponseEntity.ok(service.getTransactions(userId, filter, pageable));
     }
 
     //GET /api/transactions/{id}

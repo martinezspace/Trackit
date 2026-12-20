@@ -33,9 +33,9 @@ public class CategoryController {
 
     //GET /api/categories/{id}
     @GetMapping("/{id}")
-    @Operation(summary = "Get single category by id, no ownership check as categories can be read freely")
-    public ResponseEntity<CategoryResponseDTO> getCategory(@PathVariable UUID id) {
-        return ResponseEntity.ok(service.getCategoryById(id));
+    @Operation(summary = "Get one of the categories every user has, or one of the user's own")
+    public ResponseEntity<CategoryResponseDTO> getCategory(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id) {
+        return ResponseEntity.ok(service.getCategoryById(id, userId));
     }
 
     //POST /api/categories

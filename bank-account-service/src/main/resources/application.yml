@@ -28,14 +28,25 @@ spring:
 server:
   port: 8081
 
-# Tink Open Banking, to be replaced by Enable Banking
-tink:
-  base-url: https://api.tink.com
-  client-id: ${TINK_CLIENT_ID}
-  client-secret: ${TINK_CLIENT_SECRET}
-  redirect-uri: ${TINK_REDIRECT_URI}
-  webhook-secret: ${TINK_WEBHOOK_SECRET}
+# Enable Banking reads accounts from banks with the user's consent. While app-id, key-path or session-key
+# is empty, connecting a bank is refused, and statement files still work.
+enable-banking:
+  base-url: https://api.enablebanking.com
+  # The application registered at enablebanking.com, and the private key it was registered with
+  app-id: ${ENABLE_BANKING_APP_ID:}
+  key-path: ${ENABLE_BANKING_KEY_PATH:}
+  # 32 random bytes in base64, which encrypt the sessions stored in the database
+  session-key: ${ENABLE_BANKING_SESSION_KEY:}
+  # Where the bank sends the user back. It must be one of the application's redirect URLs.
+  redirect-url: ${ENABLE_BANKING_REDIRECT_URL}
+  # Banks allow about 4 fetches a day without the user present
   sync-interval-hours: 6
+
+# NBP exchange rates, which investment-service keeps for every service
+services:
+  investment:
+    base-url: ${INVESTMENT_SERVICE_URL}
+    internal-key: ${INTERNAL_KEY}
 
 springdoc:
   swagger-ui:

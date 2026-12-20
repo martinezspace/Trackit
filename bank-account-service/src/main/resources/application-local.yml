@@ -10,9 +10,11 @@ spring:
       hibernate:
         format_sql: true
 
-# Tink is being replaced and isn't needed to import statements
-tink:
-  client-id: ${TINK_CLIENT_ID:none}
-  client-secret: ${TINK_CLIENT_SECRET:none}
-  redirect-uri: ${TINK_REDIRECT_URI:http://localhost:5173/banking}
-  webhook-secret: ${TINK_WEBHOOK_SECRET:none}
+services:
+  investment:
+    base-url: ${INVESTMENT_SERVICE_URL:http://localhost:8080}
+    internal-key: ${INTERNAL_KEY:internal-service-key}
+
+# The web app's dev server, which is the redirect URL of the sandbox application
+enable-banking:
+  redirect-url: ${ENABLE_BANKING_REDIRECT_URL:http://localhost:5173/banking/connected}

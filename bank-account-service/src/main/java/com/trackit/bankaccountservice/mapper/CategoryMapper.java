@@ -23,6 +23,7 @@ public class CategoryMapper {
         response.setUserId(category.getUserId() != null
                 ? category.getUserId().toString() : null);
         response.setName(category.getName());
+        response.setCode(category.getCode());
         response.setIcon(category.getIcon());
         response.setColor(category.getColor());
         response.setType(category.getType().name());
