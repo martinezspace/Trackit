@@ -422,6 +422,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get recent buys and sales with what they did to the portfolio, in percent
+         * @description The newest first, since the given day. For social-service, which offers them as posts. Shares of the whole portfolio, every account together, at the end of the day before and of the trade's day.
+         */
+        get: operations["getTrades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portfolio/instruments/{instrumentId}": {
         parameters: {
             query?: never;
@@ -900,6 +920,28 @@ export interface components {
             amount: string;
             currency: string;
             convertedAmount: string | null;
+        };
+        SplitShareResponseDTO: {
+            instrumentId: string;
+            name: string;
+            ticker: string | null;
+            percent: string;
+        };
+        TradeResponseDTO: {
+            id: string;
+            date: string;
+            /** @enum {string} */
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            instrumentId: string;
+            instrumentName: string;
+            ticker: string | null;
+            quantity: string | null;
+            percentBefore: string | null;
+            percentAfter: string | null;
+            before: components["schemas"]["SplitShareResponseDTO"][];
+            after: components["schemas"]["SplitShareResponseDTO"][];
+            cashBefore: string | null;
+            cashAfter: string | null;
         };
         InstrumentDayResponseDTO: {
             date: string;
@@ -1738,6 +1780,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PortfolioTransactionResponseDTO"][];
+                };
+            };
+        };
+    };
+    getTrades: {
+        parameters: {
+            query: {
+                since: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeResponseDTO"][];
                 };
             };
         };

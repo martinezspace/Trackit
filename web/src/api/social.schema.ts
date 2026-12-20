@@ -40,6 +40,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write about an offered trade. What it did to the portfolio is read again from investment-service. */
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/offered-trades/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop offering trades */
+        post: operations["dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/follows/{otherId}": {
         parameters: {
             query?: never;
@@ -92,6 +126,25 @@ export interface paths {
         patch: operations["updateSharing"];
         trace?: never;
     };
+    "/api/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One post, for its author and their followers */
+        get: operations["post"];
+        put?: never;
+        post?: never;
+        /** Delete the user's own post */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        /** Change the text of the user's own post, which then shows as edited */
+        patch: operations["edit"];
+        trace?: never;
+    };
     "/api/people": {
         parameters: {
             query?: never;
@@ -126,6 +179,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{handle}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Someone's posts, for them and their followers, 20 at a time */
+        get: operations["postsOf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people/{handle}/numbers": {
         parameters: {
             query?: never;
@@ -138,6 +208,40 @@ export interface paths {
          * @description Worked out as their own Profile works it out. Anything not shared is null. 404 for anyone else, or when either one blocked the other.
          */
         get: operations["numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People followed by those the user follows, the most connected first, at most 5 */
+        get: operations["suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/offered-trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trades of the last 14 days without a post, the newest first. None without a profile. */
+        get: operations["offered"];
         put?: never;
         post?: never;
         delete?: never;
@@ -189,6 +293,23 @@ export interface paths {
         };
         /** Requests to follow the user that wait for an answer, the newest first */
         get: operations["requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posts of the user and everyone they follow, the newest first, 20 at a time */
+        get: operations["feed"];
         put?: never;
         post?: never;
         delete?: never;
@@ -280,6 +401,42 @@ export interface components {
             amountSaved: boolean;
             netWorth: boolean;
         };
+        PostRequestDTO: {
+            tradeId?: string;
+            body?: string;
+        };
+        AuthorResponseDTO: {
+            userId: string;
+            handle: string;
+            displayName: string;
+        };
+        PostResponseDTO: {
+            id: string;
+            author: components["schemas"]["AuthorResponseDTO"];
+            mine: boolean;
+            side: string;
+            /** @enum {string} */
+            label: "NEW" | "INCREASED" | "REDUCED" | "SOLD";
+            tradedOn: string;
+            instrumentName: string;
+            ticker: string | null;
+            percentBefore: string | null;
+            percentAfter: string | null;
+            body: string;
+            publishedAt: string;
+            editedAt: string | null;
+            split: components["schemas"]["PostShareResponseDTO"][];
+        };
+        PostShareResponseDTO: {
+            instrumentId: string | null;
+            name: string;
+            ticker: string | null;
+            percentBefore: string | null;
+            percentAfter: string | null;
+        };
+        DismissRequestDTO: {
+            tradeIds?: string[];
+        };
         SharingUpdateDTO: {
             savingsRate?: boolean;
             performance?: boolean;
@@ -288,6 +445,9 @@ export interface components {
             portfolioInPosts?: boolean;
             amountSaved?: boolean;
             netWorth?: boolean;
+        };
+        PostEditDTO: {
+            body?: string;
         };
         PersonResponseDTO: {
             userId: string;
@@ -306,6 +466,10 @@ export interface components {
             followers: number;
             /** Format: int64 */
             following: number;
+        };
+        FeedResponseDTO: {
+            posts: components["schemas"]["PostResponseDTO"][];
+            older: string | null;
         };
         HoldingShareResponseDTO: {
             instrumentId: string;
@@ -331,6 +495,22 @@ export interface components {
             pricePutInReturnPct: string | null;
             /** Format: int64 */
             investedDays: number | null;
+        };
+        SuggestionResponseDTO: {
+            person: components["schemas"]["PersonResponseDTO"];
+            followedBy: string[];
+            /** Format: int64 */
+            followedByCount: number;
+        };
+        OfferedTradeResponseDTO: {
+            tradeId: string;
+            date: string;
+            side: string;
+            instrumentName: string;
+            ticker: string | null;
+            quantity: string | null;
+            percentBefore: string | null;
+            percentAfter: string | null;
         };
     };
     responses: never;
@@ -433,6 +613,56 @@ export interface operations {
             };
         };
     };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostResponseDTO"];
+                };
+            };
+        };
+    };
+    dismiss: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     follow: {
         parameters: {
             query?: never;
@@ -525,6 +755,80 @@ export interface operations {
             };
         };
     };
+    post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostResponseDTO"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostEditDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostResponseDTO"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
@@ -573,6 +877,32 @@ export interface operations {
             };
         };
     };
+    postsOf: {
+        parameters: {
+            query?: {
+                before?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedResponseDTO"];
+                };
+            };
+        };
+    };
     numbers: {
         parameters: {
             query?: {
@@ -598,6 +928,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonNumbersResponseDTO"];
+                };
+            };
+        };
+    };
+    suggestions: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionResponseDTO"][];
+                };
+            };
+        };
+    };
+    offered: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfferedTradeResponseDTO"][];
                 };
             };
         };
@@ -664,6 +1038,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonResponseDTO"][];
+                };
+            };
+        };
+    };
+    feed: {
+        parameters: {
+            query?: {
+                /** @description The older of the page before, for the next page */
+                before?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedResponseDTO"];
                 };
             };
         };
