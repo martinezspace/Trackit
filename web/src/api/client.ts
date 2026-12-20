@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch'
 import type { paths as BankingPaths } from './banking.schema'
 import type { paths as InvestmentPaths } from './investments.schema'
+import type { paths as SocialPaths } from './social.schema'
 
 /** A request that the backend refused or couldn't answer. */
 export class ApiError extends Error {
@@ -19,7 +20,7 @@ const reasonFrom = async (response: Response): Promise<string | undefined> => {
   try {
     const body: unknown = await response.json()
     if (typeof body !== 'object' || body === null) return undefined
-    // investment-service gives { error }, bank-account-service a ProblemDetail with its reason in detail
+    // investment-service gives { error }, bank-account-service and social-service a ProblemDetail with its reason in detail
     if ('error' in body && typeof body.error === 'string') return body.error
     if ('detail' in body && typeof body.detail === 'string') return body.detail
   } catch {
@@ -39,7 +40,12 @@ export const bankingApi = createClient<BankingPaths>({
   fetch: (request) => globalThis.fetch(request),
 })
 
-for (const api of [investmentsApi, bankingApi]) {
+export const socialApi = createClient<SocialPaths>({
+  baseUrl: `${window.location.origin}/api/social`,
+  fetch: (request) => globalThis.fetch(request),
+})
+
+for (const api of [investmentsApi, bankingApi, socialApi]) {
   api.use({
     async onResponse({ response }) {
       if (!response.ok) throw new ApiError(response.status, await reasonFrom(response))

@@ -1,6 +1,13 @@
 // The backend explains problems in English. These are the Polish versions, with {} standing for a part in quotes.
 // A sentence that's missing here is shown in English.
 const polish: Record<string, string> = {
+  'You have no profile yet': 'Nie masz jeszcze profilu',
+  'That handle is already taken': 'Ta nazwa użytkownika jest już zajęta',
+  'A handle is 3 to 30 letters, digits, dots or underscores': 'Nazwa użytkownika to od 3 do 30 liter, cyfr, kropek lub podkreśleń',
+  'A name is needed': 'Podaj imię',
+  'A name can be at most 60 characters': 'Imię może mieć najwyżej 60 znaków',
+  'A bio can be at most 300 characters': 'Opis może mieć najwyżej 300 znaków',
+  "The request can't be read": 'Nie da się odczytać żądania',
   "Corrections aren't supported yet": 'Korekty nie są jeszcze obsługiwane',
   "Moving shares to another broker isn't supported yet": 'Przenoszenie akcji do innego brokera nie jest jeszcze obsługiwane',
   "Moves inside the same account don't change it": 'Przesunięcia w ramach jednego konta niczego nie zmieniają',

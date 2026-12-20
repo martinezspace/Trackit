@@ -16,6 +16,8 @@ import { AccountPage } from '@/features/investments/AccountPage'
 import { AccountWindow } from '@/features/investments/AccountWindow'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
+import { ProfilePage } from '@/features/profile/ProfilePage'
+import { ProfileWindow } from '@/features/profile/ProfileWindow'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { Layout } from './Layout'
@@ -70,7 +72,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: '/social', element: <NotBuiltPage name="social" /> },
-          { path: '/profile', element: <NotBuiltPage name="profile" /> },
+          { path: '/profile', element: <ProfilePage />, children: [{ path: 'edit', element: <ProfileWindow /> }] },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

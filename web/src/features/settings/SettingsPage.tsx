@@ -1,121 +1,159 @@
-import { ChevronRight, Landmark, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { useEveryAccount } from '@/api/accounts'
-import { useBankAccounts, useCategories, useDeleteCategory, useRenameCategory, type Category } from '@/api/banking'
-import { ErrorMessage } from '@/components/ErrorMessage'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { bankAccountName } from '@/lib/bankAccounts'
-import { BrokerLogo } from '@/components/BrokerLogo'
-import { Page } from '@/components/Page'
-import { Panel } from '@/components/Panel'
-import { SegmentedControl } from '@/components/SegmentedControl'
-import { setLanguage, type Language } from '@/i18n'
-import { mainCurrencies, setMainCurrency, useMainCurrency } from '@/lib/mainCurrency'
+import { ChevronRight, Landmark, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { useEveryAccount } from "@/api/accounts";
+import {
+  useBankAccounts,
+  useCategories,
+  useDeleteCategory,
+  useRenameCategory,
+  type Category,
+} from "@/api/banking";
+import { ErrorMessage } from "@/components/ErrorMessage";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { bankAccountName } from "@/lib/bankAccounts";
+import { BrokerLogo } from "@/components/BrokerLogo";
+import { Page } from "@/components/Page";
+import { Panel } from "@/components/Panel";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { setLanguage, type Language } from "@/i18n";
+import {
+  mainCurrencies,
+  setMainCurrency,
+  useMainCurrency,
+} from "@/lib/mainCurrency";
 import {
   setDividendsInReturns,
   setTimeWeightedReturns,
   useDividendsInReturns,
   useTimeWeightedReturns,
-} from '@/lib/returns'
-import { setTheme, useTheme } from '@/lib/theme'
-import { useFormat } from '@/lib/format'
+} from "@/lib/returns";
+import { setTheme, useTheme } from "@/lib/theme";
+import { useFormat } from "@/lib/format";
+import { setAmountsHidden, useAmountsHidden } from "@/lib/hiddenAmounts";
+import { Switch } from "@/components/Switch";
+import { currentTestUser, switchTestUser, testUsers } from "@/lib/devUser";
+import { useProfile, useUpdateSharing, type Sharing } from "@/api/social";
+import { ButtonLink } from "@/components/ButtonLink";
+import { QueryState } from "@/components/QueryState";
+import { Eye } from "lucide-react";
 
-const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
+const row =
+  "flex min-h-13.5 items-center justify-between gap-3.5 font-semibold";
 
 export const SettingsPage = () => {
-  const { t, i18n } = useTranslation()
-  const theme = useTheme()
-  const withDividends = useDividendsInReturns()
-  const timeWeighted = useTimeWeightedReturns()
-  const currency = useMainCurrency()
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const withDividends = useDividendsInReturns();
+  const timeWeighted = useTimeWeightedReturns();
+  const currency = useMainCurrency();
+  const hidden = useAmountsHidden();
 
   return (
-    <Page title={t('nav.settings')}>
+    <Page title={t("nav.settings")}>
       <div className="grid max-w-[860px] gap-4">
-        <Panel title={t('settings.appearance')}>
+        <SharingPanel />
+        <Panel title={t("settings.appearance")}>
           <div className={row}>
-            <span>{t('settings.theme')}</span>
+            <span>{t("settings.theme")}</span>
             <SegmentedControl
-              label={t('settings.theme')}
+              label={t("settings.theme")}
               options={[
-                { value: 'dark', text: t('settings.dark') },
-                { value: 'light', text: t('settings.light') },
+                { value: "dark", text: t("settings.dark") },
+                { value: "light", text: t("settings.light") },
               ]}
               value={theme}
               onChange={setTheme}
             />
           </div>
           <div className={`${row} border-t pt-2.5`}>
-            <span>{t('settings.language')}</span>
+            <span className="grid">
+              {t("settings.hideAmounts")}
+              <span className="text-sm font-normal text-muted-foreground">
+                {t("settings.hideAmountsHint")}
+              </span>
+            </span>
+            <Switch
+              label={t("settings.hideAmounts")}
+              checked={hidden}
+              onChange={setAmountsHidden}
+            />
+          </div>
+          <div className={`${row} border-t pt-2.5`}>
+            <span>{t("settings.language")}</span>
             <SegmentedControl<Language>
-              label={t('settings.language')}
+              label={t("settings.language")}
               // Each language is written in itself, so you can find yours from the wrong one
               options={[
-                { value: 'pl', text: 'Polski' },
-                { value: 'en', text: 'English' },
+                { value: "pl", text: "Polski" },
+                { value: "en", text: "English" },
               ]}
-              value={i18n.language === 'pl' ? 'pl' : 'en'}
+              value={i18n.language === "pl" ? "pl" : "en"}
               onChange={setLanguage}
             />
           </div>
           <div className={`${row} border-t pt-2.5`}>
-            <span>{t('settings.currency')}</span>
+            <span>{t("settings.currency")}</span>
             <SegmentedControl
-              label={t('settings.currency')}
+              label={t("settings.currency")}
               options={mainCurrencies.map((value) => ({ value, text: value }))}
               value={currency}
               onChange={setMainCurrency}
             />
           </div>
-          <p className="text-sm text-muted-foreground">{t('settings.currencyHint')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("settings.currencyHint")}
+          </p>
         </Panel>
-        <Panel title={t('settings.returns')}>
+        <Panel title={t("settings.returns")}>
           <div className={row}>
-            <span>{t('settings.returnKind')}</span>
+            <span>{t("settings.returnKind")}</span>
             <SegmentedControl
-              label={t('settings.returnKind')}
+              label={t("settings.returnKind")}
               options={[
-                { value: 'money', text: t('settings.putInReturns') },
-                { value: 'time', text: t('settings.timeWeightedReturns') },
+                { value: "money", text: t("settings.putInReturns") },
+                { value: "time", text: t("settings.timeWeightedReturns") },
               ]}
-              value={timeWeighted ? 'time' : 'money'}
-              onChange={(value) => setTimeWeightedReturns(value === 'time')}
+              value={timeWeighted ? "time" : "money"}
+              onChange={(value) => setTimeWeightedReturns(value === "time")}
             />
           </div>
           <div className={`${row} border-t pt-2.5`}>
-            <span>{t('settings.dividendsInReturns')}</span>
+            <span>{t("settings.dividendsInReturns")}</span>
             <SegmentedControl
-              label={t('settings.dividendsInReturns')}
+              label={t("settings.dividendsInReturns")}
               options={[
-                { value: 'no', text: t('settings.priceOnly') },
-                { value: 'yes', text: t('settings.withDividends') },
+                { value: "no", text: t("settings.priceOnly") },
+                { value: "yes", text: t("settings.withDividends") },
               ]}
-              value={withDividends ? 'yes' : 'no'}
-              onChange={(value) => setDividendsInReturns(value === 'yes')}
+              value={withDividends ? "yes" : "no"}
+              onChange={(value) => setDividendsInReturns(value === "yes")}
             />
           </div>
-          <p className="text-sm text-muted-foreground">{t('settings.returnsHint')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("settings.returnsHint")}
+          </p>
         </Panel>
         <Accounts />
         <BankAccounts />
         <Categories />
+        {import.meta.env.DEV && <TestUser />}
       </div>
     </Page>
-  )
-}
+  );
+};
 
 /** Every investment account, also closed ones, which leave the menu. Each opens the window to rename, close or delete it. */
 const Accounts = () => {
-  const { t } = useTranslation()
-  const format = useFormat()
-  const accounts = useEveryAccount().data ?? []
-  if (accounts.length === 0) return null
+  const { t } = useTranslation();
+  const format = useFormat();
+  const accounts = useEveryAccount().data ?? [];
+  if (accounts.length === 0) return null;
 
   return (
-    <Panel title={t('settings.accounts')}>
+    <Panel title={t("settings.accounts")}>
       <ul className="-mx-3 divide-y">
         {accounts.map((account) => (
           <li key={account.id} className="py-0.5">
@@ -125,32 +163,47 @@ const Accounts = () => {
             >
               <BrokerLogo name={account.brokerName} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{account.displayName}</span>
+                <span className="block truncate font-semibold">
+                  {account.displayName}
+                </span>
                 <span className="block text-sm text-muted-foreground">
                   {account.active
-                    ? [account.brokerName, t(`accounts.type.${account.accountType}`)].join(', ')
-                    : t('accounts.closedOnShort', { date: account.closedOn ? format.date(account.closedOn) : '' })}
+                    ? [
+                        account.brokerName,
+                        t(`accounts.type.${account.accountType}`),
+                      ].join(", ")
+                    : t("accounts.closedOnShort", {
+                        date: account.closedOn
+                          ? format.date(account.closedOn)
+                          : "",
+                      })}
                 </span>
               </span>
-              <ChevronRight className="shrink-0 text-muted-foreground" size={18} aria-hidden />
+              <ChevronRight
+                className="shrink-0 text-muted-foreground"
+                size={18}
+                aria-hidden
+              />
             </Link>
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">{t('settings.accountsHint')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("settings.accountsHint")}
+      </p>
     </Panel>
-  )
-}
+  );
+};
 
 /** Every bank account, also closed ones. Each opens the window to rename, close, reopen or delete it. */
 const BankAccounts = () => {
-  const { t } = useTranslation()
-  const format = useFormat()
-  const accounts = useBankAccounts().data ?? []
-  if (accounts.length === 0) return null
+  const { t } = useTranslation();
+  const format = useFormat();
+  const accounts = useBankAccounts().data ?? [];
+  if (accounts.length === 0) return null;
 
   return (
-    <Panel title={t('settings.bankAccounts')}>
+    <Panel title={t("settings.bankAccounts")}>
       <ul className="-mx-3 divide-y">
         {accounts.map((account) => (
           <li key={account.id} className="py-0.5">
@@ -162,31 +215,50 @@ const BankAccounts = () => {
                 <Landmark size={16} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{bankAccountName(account)}</span>
+                <span className="block truncate font-semibold">
+                  {bankAccountName(account)}
+                </span>
                 <span className="block text-sm text-muted-foreground">
                   {account.active
-                    ? [t(account.accountType === 'CREDIT' ? 'banking.card' : 'banking.current'), account.currency].join(', ')
-                    : t('accounts.closedOnShort', { date: account.closedOn ? format.date(account.closedOn) : '' })}
+                    ? [
+                        t(
+                          account.accountType === "CREDIT"
+                            ? "banking.card"
+                            : "banking.current",
+                        ),
+                        account.currency,
+                      ].join(", ")
+                    : t("accounts.closedOnShort", {
+                        date: account.closedOn
+                          ? format.date(account.closedOn)
+                          : "",
+                      })}
                 </span>
               </span>
-              <ChevronRight className="shrink-0 text-muted-foreground" size={18} aria-hidden />
+              <ChevronRight
+                className="shrink-0 text-muted-foreground"
+                size={18}
+                aria-hidden
+              />
             </Link>
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">{t('settings.bankAccountsHint')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("settings.bankAccountsHint")}
+      </p>
     </Panel>
-  )
-}
+  );
+};
 
 /** The user's own categories, to rename or delete. They're made where a transaction's category is chosen. */
 const Categories = () => {
-  const { t } = useTranslation()
-  const own = (useCategories().data ?? []).filter(({ code }) => !code)
-  if (!useBankAccounts().data?.length) return null
+  const { t } = useTranslation();
+  const own = (useCategories().data ?? []).filter(({ code }) => !code);
+  if (!useBankAccounts().data?.length) return null;
 
   return (
-    <Panel title={t('settings.categories')}>
+    <Panel title={t("settings.categories")}>
       {own.length ? (
         <ul className="-mx-3 divide-y">
           {own.map((category) => (
@@ -194,49 +266,55 @@ const Categories = () => {
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">{t('settings.noCategories')}</p>
+        <p className="text-muted-foreground">{t("settings.noCategories")}</p>
       )}
-      <p className="text-sm text-muted-foreground">{t('settings.categoriesHint')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("settings.categoriesHint")}
+      </p>
     </Panel>
-  )
-}
+  );
+};
 
 const OwnCategory = ({ category }: { category: Category }) => {
-  const { t } = useTranslation()
-  const [name, setName] = useState(category.name)
-  const rename = useRenameCategory()
-  const remove = useDeleteCategory()
-  const changed = name.trim() !== '' && name.trim() !== category.name
+  const { t } = useTranslation();
+  const [name, setName] = useState(category.name);
+  const rename = useRenameCategory();
+  const remove = useDeleteCategory();
+  const changed = name.trim() !== "" && name.trim() !== category.name;
 
   return (
     <li className="grid gap-1.5 px-3 py-2.5">
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
-          event.preventDefault()
-          if (changed) rename.mutate({ id: category.id, name: name.trim() })
+          event.preventDefault();
+          if (changed) rename.mutate({ id: category.id, name: name.trim() });
         }}
       >
         <Input
           className="min-w-0 flex-1"
           maxLength={100}
-          aria-label={t('settings.renameCategory', { name: category.name })}
+          aria-label={t("settings.renameCategory", { name: category.name })}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
         <span className="text-sm text-muted-foreground">
-          {t(category.type === 'CREDIT' ? 'settings.incomeCategory' : 'settings.spendingCategory')}
+          {t(
+            category.type === "CREDIT"
+              ? "settings.incomeCategory"
+              : "settings.spendingCategory",
+          )}
         </span>
         {changed && (
           <Button type="submit" variant="outline" disabled={rename.isPending}>
-            {t('settings.save')}
+            {t("settings.save")}
           </Button>
         )}
         <Button
           type="button"
           variant="ghost"
           disabled={remove.isPending}
-          aria-label={t('settings.deleteCategory', { name: category.name })}
+          aria-label={t("settings.deleteCategory", { name: category.name })}
           onClick={() => remove.mutate(category.id)}
         >
           <Trash2 size={17} aria-hidden />
@@ -244,5 +322,107 @@ const OwnCategory = ({ category }: { category: Category }) => {
       </form>
       <ErrorMessage error={rename.error ?? remove.error} />
     </li>
-  )
-}
+  );
+};
+
+/** In the order of the board: percentages first, then what's off at the start */
+const sharingItems: (keyof Sharing)[] = [
+  "savingsRate",
+  "performance",
+  "netWorthGrowth",
+  "portfolioSplit",
+  "portfolioInPosts",
+  "amountSaved",
+  "netWorth",
+];
+
+/** What followers see, one switch each, saved as soon as it's flipped. Needs a profile first. */
+const SharingPanel = () => {
+  const { t } = useTranslation();
+  const currency = useMainCurrency();
+  const profile = useProfile();
+  const update = useUpdateSharing();
+
+  return (
+    <Panel
+      id="sharing"
+      title={t("settings.whatFollowersSee")}
+      action={
+        profile.data && (
+          <ButtonLink
+            variant="ghost"
+            className="text-primary"
+            to="/profile?view=follower"
+          >
+            <Eye aria-hidden />
+            {t("profile.viewAsFollower")}
+          </ButtonLink>
+        )
+      }
+    >
+      <QueryState query={profile}>
+        {(found) =>
+          found ? (
+            <>
+              <ul className="divide-y">
+                {sharingItems.map((item) => (
+                  <li key={item} className={`${row} py-1`}>
+                    <span className="grid">
+                      {t(`settings.share.${item}`)}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {t(`settings.share.${item}Hint`, { currency })}
+                      </span>
+                    </span>
+                    <Switch
+                      label={t(`settings.share.${item}`)}
+                      checked={found.sharing[item]}
+                      disabled={update.isPending}
+                      onChange={(checked) => update.mutate({ [item]: checked })}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <ErrorMessage error={update.error} />
+              <p className="text-sm text-muted-foreground">
+                {t("settings.neverShared")}
+              </p>
+            </>
+          ) : (
+            <div className="grid gap-3">
+              <p className="text-muted-foreground">
+                {t("settings.makeProfileFirst")}
+              </p>
+              <ButtonLink className="justify-self-start" to="/profile">
+                {t("profile.makeTitle")}
+              </ButtonLink>
+            </div>
+          )
+        }
+      </QueryState>
+    </Panel>
+  );
+};
+
+/** Only on your own machine: act as one of the made-up people, to try social features from their side */
+const TestUser = () => {
+  const { t } = useTranslation();
+  return (
+    <Panel title={t("settings.testUser")}>
+      <div className={row}>
+        <span>{t("settings.actAs")}</span>
+        <SegmentedControl
+          label={t("settings.actAs")}
+          options={testUsers.map(({ id, name }) => ({
+            value: id,
+            text: name === "You" ? t("settings.you") : name,
+          }))}
+          value={currentTestUser()}
+          onChange={switchTestUser}
+        />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {t("settings.testUserHint")}
+      </p>
+    </Panel>
+  );
+};
