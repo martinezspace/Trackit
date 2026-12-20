@@ -13,12 +13,12 @@ Working guide for Claude Code, imported by the root `CLAUDE.md`. **This page des
 
 Items marked "Proposed" aren't confirmed: ask Marcin before building on them. Update these docs in the same change as the code, and tick off finished tasks in the roadmap.
 
-TrackIt is a personal finance tracker: bank accounts (synced through Tink Open Banking), investments (imported from broker files) and analytics built from both. The root `pom.xml` builds every module and holds shared versions. `price-worker` is built with the rest but deliberately doesn't inherit from it, because it's a plain Lambda.
+TrackIt is a personal finance tracker: bank accounts (synced through Enable Banking, or imported from statement files), investments (imported from broker files) and analytics built from both. The root `pom.xml` builds every module and holds shared versions. `price-worker` is built with the rest but deliberately doesn't inherit from it, because it's a plain Lambda.
 
 | Module | What it is | Port |
 |---|---|---|
 | `investment-service` | Spring Boot 4.1, Postgres, S3 | 8080 |
-| `bank-account-service` | Spring Boot 4.1, Postgres, Tink API | 8081 |
+| `bank-account-service` | Spring Boot 4.1, Postgres, Enable Banking API | 8081 |
 | `analytics-service` | Spring Boot 4.1, Postgres, aggregates the other two over HTTP | 8082 |
 | `price-worker` | Plain Java AWS Lambda (SAM), no Spring | n/a |
 | `web` | React 19, TypeScript, Vite, Tailwind 4 and shadcn. Not part of the Maven build | 5173 |
@@ -37,7 +37,10 @@ Run everything from the repo root. Requires a **JDK 21** (not just a JRE) and a 
 docker compose up -d investment-postgres bank-account-postgres analytics-postgres localstack
 SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service spring-boot:run
 
-# Full stack (needs TINK_CLIENT_ID, TINK_CLIENT_SECRET, TINK_REDIRECT_URI, TINK_WEBHOOK_SECRET in .env)
+# The bank service, with the Enable Banking keys from .env (without them it runs, but can't connect a bank)
+(set -a; . ./.env; SPRING_PROFILES_ACTIVE=local ./mvnw -pl bank-account-service spring-boot:run)
+
+# Full stack. Connecting a bank needs the key file mounted into its container, which isn't set up.
 docker compose up --build
 
 # Newest prices, with investment-service running on 8080 and EODHD_API_KEY in .env
@@ -92,7 +95,7 @@ Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET
    - `fx/` keeps NBP rates in `fx_rates` as an unbroken run of days. `FxRateUpdateJob` adds new ones and recalculates accounts that were waiting. Load rates through `ImportRates` before opening a database transaction, not inside one.
    - `AccountHistoryService` works out daily values the same way, for `/api/account-history`. `PriceTimeline` is the one place that decides which price counts on a day, for both.
    - `AccountFlowService` gives deposits, income, costs and realised profit per day, for `/api/account-flows`. Whether a transaction is a deposit is decided in `InvestmentTransaction`, because a PPK payment is one too.
-   - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, always in PLN. `InstrumentPositionService` does the same for the page of one instrument. An instrument's return comes from `InstrumentPerformance` for both, so that they can't differ. Both read accounts through `AccountHistoryLoader`, and `Amounts` adds up without losing an unknown one. `Performance` is the calculation of change, earnings and the time-weighted return, with and without dividends. Shares moved in from another broker count at their worth on arrival there (`worthOnArrival`), but at what was paid in lots. `BelkaTax` estimates tax only for accounts whose `AccountType.taxedEachYear()`. While an import runs, that account's amounts are null.
+   - `PortfolioService` gives everything on the Investments page for a period, for `/api/portfolio`, in the main currency the user chose (`currency`, PLN, EUR or USD, checked by `MainCurrency`). Lots and sales are converted from their original currency at the rates of their own days. Tax (`BelkaTax`) and the yearly IKE/IKZE limits are worked out in PLN, because that's how they're set, and only converted at the end. `InstrumentPositionService` does the same for the page of one instrument. An instrument's return comes from `InstrumentPerformance` for both, so that they can't differ. Both read accounts through `AccountHistoryLoader`, and `Amounts` adds up without losing an unknown one. `Performance` is the calculation of change, earnings and the time-weighted return, with and without dividends. Shares moved in from another broker count at their worth on arrival there (`worthOnArrival`), but at what was paid in lots. `BelkaTax` estimates tax only for accounts whose `AccountType.taxedEachYear()`. While an import runs, that account's amounts are null.
    - A running import can be cancelled at any moment, so change its status only through `ImportRun`, which locks the batch first.
 4. `price-worker` asks `GET /api/price-updates` what needs prices, fetches them from EODHD and posts each answer back. `PriceUpdateService` saves prices and splits in one database transaction.
    - The provider is behind `MarketDataProvider`, so only `EodhdProvider` knows how EODHD works. XTB tickers that differ from the exchange's go into its `DIFFERENT_AT_XTB`.
@@ -104,15 +107,21 @@ To add a broker: implement `CsvParser` (for Excel files, `ExcelTable` reads rows
 
 ### Bank flow
 
-`TinkController.connect` creates or reuses a Tink user and returns a Tink Link URL whose `state` is our connection ID. The callback activates the connection and runs the first sync. `TinkSyncService` also syncs all active connections on a schedule, re-fetching one day of overlap, and relies on account and transaction creation being idempotent on external IDs. Every run is recorded in `SyncLog`; failures are logged there, not thrown.
+Banks are read through Enable Banking (`connection/`), behind `BankDataProvider`, so only `EnableBankingProvider` knows its API. Every request carries a JWT signed with the application's private key (`EnableBankingToken`), configured by `enable-banking.*` from `ENABLE_BANKING_APP_ID`, `ENABLE_BANKING_KEY_PATH` and `ENABLE_BANKING_SESSION_KEY` in `.env`. Without them the service starts, and connecting answers 503.
+
+1. `POST /api/bank-connections` saves a `PENDING` connection and a random, single-use `AuthState` that expires in 30 minutes, and answers with the bank's address.
+2. The bank sends the user back to the web app's `/banking/connected`, a redirect URL registered at Enable Banking, which posts the `state` and `code` to `/api/bank-connections/finish`. The state must be the same user's, unused and fresh. The code becomes a session, stored encrypted (`SessionCipher`, AES-GCM). The bank's accounts are attached: one the user already has with the same IBAN, from files or an ended connection, is carried on rather than made twice.
+3. `BankSyncService.sync` runs right away and asks for the longest history, because banks give it only shortly after consent. Later syncs go back 5 days and keep what the account doesn't have. A transaction's key is the bank's `entry_reference`, or a hash of its fields, never `transaction_id`, which can change. What statement files already brought in is matched one to one on day, amount and direction. Every 6 hours a schedule syncs active connections, first 6 hours after starting, because banks allow about 4 unattended fetches a day.
+4. Failures are recorded in `SyncLog` and on the connection's `last_error`, worded for the user, and an ended consent makes it `EXPIRED`. `ProviderException` carries that wording, and the handler answers 502 with it. Never log or store what the bank sent, the session or the token.
+5. Disconnecting ends the session at Enable Banking and keeps the accounts and their history.
 
 Banks only give today's balance. `BalanceHistoryService` works out earlier ones backwards from it on request, using imported transactions only.
 
 Statement files come in through `POST /api/bank-imports` (`statement/`), read while the request waits, because they're small. A `StatementParser` per `StatementFormat` turns the file into `StatementRow`s; so far only `ErsteCsvParser`. The account is found by the number in the file (`iban`) or created without a connection. A transaction's `external_id` is a hash of its own fields, because a file's row numbers only count that file, and a second row alike in everything gets `-2`. So importing a file again, or one that overlaps, adds only what's new. `BalanceCheck` compares each row's balance with the amounts: rows that don't fit become `MISMATCH` issues, and a balance column that isn't a running balance at all isn't kept. Erste's card files repeat one number as every row's balance, so such an account becomes `CREDIT` with an unknown balance (null, never 0). A file that can't be read is saved as a `FAILED` import with a reason, which never contains the file's values.
 
-Only the system-wide client token is stored (a single row in `tink_tokens`). User tokens are obtained per sync and never persisted.
+Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`) carrying the sign. `Categoriser` places every transaction the user hasn't categorised themselves: the user's `TransactionRule`s in priority order (first match wins), then the bank's own words for moving money between the user's accounts or changing currency (`StarterRules.OWN_WORDS`), then transfers between the user's own accounts (`OWN_TRANSFER`, by the other account's number or a pair of equal amounts within 3 days), then `StarterRules` guesses, else none. It runs after imports, syncs and rule changes, and for everyone on start (`CategoriseOnStart`). System categories (V3) have a `code`, which the web app translates, and their `CategoryKind` decides whether money is spending, income, investing or a transfer. Imported transactions cannot be deleted, only manual ones. A rule matches the description, the merchant, both, or the other side's account number (`ACCOUNT`, compared without spaces or country code). `RuleBook` saves rules: "remember" on a transaction saves one by the other account's number when the transaction names one, else by merchant. Deleting an account first saves its number as an `OWN_TRANSFER` rule, so that transfers to it stay the user's own. Deleting one of the user's own categories leaves its transactions uncategorised and categorises again.
 
-Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`) carrying the sign. New transactions are categorised by the user's `TransactionRule`s in priority order, first match wins. Imported transactions cannot be deleted, only manual ones.
+`GET /api/bank-summary` (`BankSummaryService`) adds up flows per month, category and kind, and the balances, in the main currency, with the day of the chosen accounts' first transaction (`firstDate`). `GET /api/bank-balances` (`BankBalancesService`) gives the bank accounts' total for every day of a period, for the Dashboard: an account counts from its first known day, keeps its last balance until today and stops after it's closed, and one whose balance is unknown isn't counted (`counted: false`). It converts with NBP rates from investment-service (`RatesClient`, `services.investment.*`), so without that service converted amounts are null. Closing an account (`closed_on`) keeps its past; deleting removes its transactions and imports too.
 
 ### Analytics
 
@@ -128,11 +137,11 @@ Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`)
 `dto/client/**` mirrors the response DTOs of the other services by hand, so update it when those change.
 
 Current gaps:
-- Transfers between the user's own accounts count as income and spending (N9).
+- Transfers between the user's own accounts count as income and spending (N9). bank-account-service recognises them, but analytics doesn't use that yet.
 
 ### Web app
 
-So far it has the menu, both themes, both languages, Settings, the Dashboard (investment accounts only), the Investments page, all transactions, the page of one instrument, investment accounts with file import, and Banking with statement import (accounts, balance over time, transactions). The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
+So far it has the menu, both themes, both languages, Settings, the Dashboard (every investment and bank account, always all of them), the Investments page, all transactions, the page of one instrument, investment accounts with file import, and Banking: a month, a year or a range of the chosen bank accounts (totals, spending and income by category, savings rate, transactions by day and searchable), sorting every uncategorised transaction one by one (`/banking/sort`), one transaction's category and note, the user's own categories (made in the category picker, renamed and deleted in Settings), statement import, connecting a bank, and renaming, closing and deleting accounts. The main currency (`useMainCurrency`, `src/lib/mainCurrency.ts`) is chosen in Settings and every page's amounts follow it. The other pages show `NotBuiltPage`. The look and behaviour to follow are in `docs/design/interactions.md` and `docs/design/boards/`.
 
 - `src/app/` holds startup, routes and the layout, `src/features/<name>/` one folder per feature with its components, data code and tests, `src/components/` shared pieces, `src/lib/` helpers, `src/api/` everything that calls the backend, `src/test/` what tests share. Create a folder only when it gets a file.
 - Write functions and components as `const Name = () => {}`. The linter enforces it, except in `components/ui/`, which keeps shadcn's style.
@@ -140,6 +149,8 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (in
 - `src/api/*.schema.ts` is generated by `npm run api`, so never edit it. Run it after changing a response or an endpoint. The types are only as exact as the Java DTOs: mark a field that can be null with `jakarta.annotation.Nullable`, and give a `String` with fixed values `@Schema(implementation = TheEnum.class)`.
 - Components use the hooks in `src/api/` (TanStack Query), never `investmentsApi` directly. Show loading and failure with `QueryState`, and a refused action with `ErrorMessage`.
 - A return is on money put in or time-weighted, with or without dividends. Only the time-weighted one is per year, for a year or more. Show the one the user chose with `useReturnOf` and `useReturnText` (`src/lib/returns.ts`).
+- In the menu, Investments and Banking each have their accounts under them (`SidebarSection` in `src/app/Layout.tsx`): open on that page, behind an arrow elsewhere, where clicking one opens its page with only that account. Bank accounts are `BankAccountList`, `openInOrder` in `src/lib/bankAccounts.ts`. The Dashboard has no arrow and no choosing. Banking's period is in the address as `month=yyyy-MM`, `year=yyyy` or `from=&to=`, read with `useBankPeriod` (`features/banking/month.ts`), which also gives the period before it to compare with.
+- A window that removes what its page shows navigates away with `state: { confirmation }`, and `Page` shows it.
 - `useAccounts` gives the open accounts, which are the ones that can be chosen. A closed account's past still counts, so a page that names the accounts of a period takes the names from `useEveryAccount`.
 - An account whose amounts are missing or don't add up is pointed out with `useAccountNotices` (`src/components/accountNotices.ts`), on every page that shows accounts.
 - A name that needs explaining gets an "i" with `InfoTip`, or a `hint` on a `Fact`. Don't put long text under a name. Kinds of account and their yearly limits are in `src/lib/accountTypes.ts`, and a broker lists the kinds it can read in `src/lib/brokers.ts`.
@@ -148,7 +159,9 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (in
 - `linkTo` from `useChosenAccounts` keeps the period, accounts and kind (`useKind`, `withKind`), so use it for every link between investment pages. A new page that follows the chosen accounts goes into `pageWithAccounts`.
 - A link from a long list to another page carries `openedFrom` in its state and calls `rememberPlace`, so that the page can link back to the same place (`src/lib/listPlace.ts`). All transactions does this, and the Dashboard carries `openedFrom` too, so that a share opened there leads back to it.
 - Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`).
+- `SplitCircle` (`src/components/`) is the ring with names around it, on Investments and Banking.
 - Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
+- Connecting a bank leaves the app through `leaveFor` (`src/lib/leave.ts`), which tests replace. The bank's answer can be used once, so `finishConnecting` sends it only once even when React runs an effect twice.
 - The dev server sends `/api/investments/**` to port 8080 and `/api/banking/**` to 8081, and adds the `X-User-Id` of one test user (`vite.config.ts`). The app itself never sends a user. `investmentsApi` and `bankingApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
@@ -161,7 +174,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (in
 
 ### Planned vs. built
 
-The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. Tink, LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. All three Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service` and `bank-account-service`. The `local` profile of `bank-account-service` gives Tink placeholder values, so it starts without Tink keys.
+The gateway, login, events, `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All three Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service` and `bank-account-service`.
 
 ## Conventions
 

@@ -35,7 +35,8 @@ sequenceDiagram
 ```
 
 - The bank sits behind a `BankDataProvider` interface, so another provider can be added without touching the rest.
-- The `state` value is random, used once and expires. Today's code uses the connection's ID for this.
+- The `state` value is random, used once and expires after 30 minutes (`auth_states`).
+- **Built (December 2026):** the callback goes to the web app's `/banking/connected`, which hands the code and state to `POST /api/bank-connections/finish`. Statement accounts with the same IBAN are carried on, and what the files already had isn't added twice. Disconnecting keeps the history.
 - Consent usually lasts 180 days. The user is reminded before it ends, and an expired connection keeps its history.
 
 ## Syncing
@@ -56,14 +57,26 @@ Banks only give the balance of today. `GET /api/bank-accounts/{id}/daily-balance
 ## Categories
 
 1. **The user's own choice** always wins and is never overwritten.
-2. **Rules** run in priority order and the first match wins.
-3. Anything left is **uncategorised**.
+2. **Rules** run in priority order and the first match wins. A rule matches the description, the shop, both, or the other side's account number (`ACCOUNT`), written any way: spaces and the country code don't matter.
+3. **Transfers** between the user's own accounts (below).
+4. **Starter guesses** (`StarterRules`): first the bank's own words for moving money between your accounts or changing currency ("między twoimi kontami", "transakcja efx" and the like) as a transfer, then whole words of well-known Polish shops, brokers and fees in the shop's name and the description.
+5. Anything left is **uncategorised**, and the web app offers it to sort.
 
-Changing a rule re-applies it to everything except the user's own choices. System categories are created by a database migration.
+`Categoriser` runs all of this after every import and sync, after a change of rules, and once for every user when the service starts. Choosing a category for one transaction can add a rule (`rememberForMerchant`, saved by `RuleBook`): for the other account's number when the transaction names one, else for its shop. A user's own category can be deleted: its rules go, and its transactions are categorised again. Statement files have no categories of their own (Erste's has no such column). System categories are created by a database migration (V3), with a `code` that the web app translates, and a `CategoryKind`: spending, income, investing or transfer.
 
 ## Transfers
 
-Money moved between your own accounts is neither income nor spending (N9). A matching amount leaving one account and arriving in another within a few days is marked as a transfer. Uncertain matches are suggested, not applied.
+Money moved between your own accounts is neither income nor spending (N9). A transaction whose other account is one of the user's is a transfer. Without the other account's number, an amount leaving one account and the same amount arriving in another, in the same currency within 3 days, is a pair. Uncertain matches are suggested, not applied (not built yet).
+
+## Summary
+
+`GET /api/bank-summary` gives the chosen accounts' balances and their income and spending per month, category and kind, in the main currency (PLN, EUR or USD). Amounts in another currency are converted at the NBP rate of their day, fetched from investment-service (`GET /api/fx-rates`, with `X-Internal-Key`). Without that service the converted amounts are null, never 0. No accounts chosen means all of them, closed ones too. It also gives the day of their first transaction (`firstDate`), where the web app's "All" starts.
+
+`GET /api/bank-balances` gives the total of all bank accounts for every day of a period, for the Dashboard's net worth. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
+
+## Closing and deleting accounts
+
+Closing an account keeps its history and stops syncing it; it can be reopened. Deleting removes it with its transactions, statement imports and issues, and keeps the sync history without it. Its number is first saved as an `ACCOUNT` rule for own transfers, so money sent to it later still isn't spending.
 
 Payments to a broker are marked as investing, so they count towards the savings rate instead of spending.
 

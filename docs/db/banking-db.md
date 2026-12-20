@@ -23,7 +23,7 @@ connections
   status           PENDING | ACTIVE | EXPIRED | ERROR | REVOKED
   consent_expires_at?, last_synced_at?
 
-auth_states                 one-time values for connecting a bank
+auth_states                 one-time values for connecting a bank (built in V2)
   state, user_id, connection_id, expires_at, used_at?
 
 accounts
@@ -85,8 +85,11 @@ import_batches, import_issues, import_mappings
 
 | Today | New |
 |---|---|
-| `tink_tokens`, `tink_user_id`, `credentials_id` | Removed, replaced by `encrypted_session` |
+| `tink_tokens`, `tink_user_id`, `credentials_id` | Removed, replaced by `encrypted_session` (done, V2) |
 | Accounts always need a connection | Optional, for file imports (done, V1) |
 | `current_balance` on the account | Newest row in `daily_balances` |
 | `INVESTMENT` account type | Removed, those belong to Investments |
 | `is_manual` | `source` |
+| No way to close an account | `closed_on`, with `is_active` false (done, V3) |
+| System categories missing | 20 seeded with a `code` (done, V3) |
+| Rules match only text | `match_field` can also be `ACCOUNT`, the other side's number without spaces (done, V4) |

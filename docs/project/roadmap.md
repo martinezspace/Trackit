@@ -48,7 +48,7 @@ Two tracks that run side by side.
 - [x] Fix date filtering and paging (D1, D6)
 - [ ] Owner checks on sync history and categories (S2, S3)
 - [ ] Answer bad requests and unknown addresses with 400 and 404 instead of 500 (D11)
-- [ ] Seed the system categories
+- [x] Seed the system categories (V3, 20 of them with codes, named in the web app)
 
 **Analytics**
 - [x] Net worth for every past day, built on daily values ([analytics-db](../db/analytics-db.md)), without storing failures as 0 (N6)
@@ -95,7 +95,7 @@ Two tracks that run side by side.
 - [ ] Manual assets: cash, treasury bonds, property and debts
 - [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
 - [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
-- [ ] Choose PLN, EUR or USD for amounts in Settings. Returns differ by currency, so they are worked out in it too
+- [x] Choose PLN, EUR or USD for amounts in Settings. Returns differ by currency, so they are worked out in it too (19 December 2026, Dashboard, Investments and Banking; tax and IKE/IKZE limits stay in PLN)
 - [x] Belka tax estimate for one instrument (this year's, and if sold today) and for the whole year over every instrument
 - [x] Return on money put in as the main return, and the time-weighted one per year (CAGR)
 - [ ] Losses from earlier years in the Belka estimate, worked out from imported older years and correctable by hand
@@ -128,13 +128,15 @@ Two tracks that run side by side.
 Started on 19 December 2026, before the rest of milestone 2, at Marcin's request.
 
 - [ ] Ask Enable Banking about contracts for a solo developer (do this early)
-- [ ] Replace Tink with Enable Banking for your own accounts
+- [x] Replace Tink with Enable Banking for your own accounts (sandbox, 19 December 2026; restricted production still to register)
 - [ ] Consent renewal reminders
 - [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
 - [ ] Statement import for other banks, reusing the "Other" mapping
-- [ ] Transactions, categories and rules screens
-- [ ] Recognise transfers between your own accounts (N9)
-- [ ] Cashflow, category spending and savings rate
+- [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones one by one, choosing a category and remembering it for the shop or the other account, own categories: done. Managing rules: not yet)
+- [ ] Recognise transfers between your own accounts (N9) (done in bank-account-service, by the other account's number, the bank's own wording, a remembered account number or a matching amount within 3 days, and deleted accounts stay yours; analytics still counts them)
+- [x] Cashflow, category spending and savings rate on the Banking page, for any choice of bank accounts (19 December 2026)
+- [x] Close, reopen and delete bank accounts (19 December 2026)
+- [x] Bank accounts in the Dashboard's net worth, and accounts under their section in the menu (19 December 2026)
 
 **Done when:** your net worth and monthly spending are correct without manual fixes.
 
