@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { backend, person, profile } from '@/test/backend'
+import { backend, person, post, profile } from '@/test/backend'
 
 const ola = () => person({ userId: 'o', handle: 'ola', displayName: 'Ola' })
 const kasia = () => person({ userId: 'k', handle: 'kasia', displayName: 'Kasia' })
@@ -173,4 +173,14 @@ test('numbers aren’t asked for before the person accepts', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Requested: Ola' }))
   expect(await screen.findByText('Follow Ola to see the numbers they share.')).toBeInTheDocument()
   expect(backend.numbersRequests).toEqual([])
+})
+
+test('a followed person\'s posts are on their page', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), following: 'FOLLOWING' })]
+  backend.posts = [post({ body: 'Why I bought Novo.' })]
+  open('/people/ola')
+
+  const posts = await screen.findByRole('feed', { name: 'Posts' })
+  expect(within(posts).getByText('Why I bought Novo.')).toBeInTheDocument()
 })

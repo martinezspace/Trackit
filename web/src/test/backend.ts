@@ -14,7 +14,16 @@ import type { Instrument, InstrumentPosition, Transaction } from '@/api/instrume
 import type { Import, ImportIssue } from '@/api/imports'
 import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
-import type { Person, PersonNumbers, Profile, ProfileChange, Sharing } from '@/api/social'
+import type {
+  OfferedTrade,
+  Person,
+  PersonNumbers,
+  Post,
+  Profile,
+  ProfileChange,
+  Sharing,
+  Suggestion,
+} from '@/api/social'
 
 const api = `${window.location.origin}/api/investments/api`
 const bankingApi = `${window.location.origin}/api/banking/api`
@@ -81,6 +90,13 @@ export const backend = {
   personNumbers: {} as Record<string, Partial<PersonNumbers>>,
   /** The query of each request for someone's numbers, the newest last */
   numbersRequests: [] as Record<string, string>[],
+  /** Every post anyone can see, the newest first */
+  posts: [] as Post[],
+  /** Trades waiting for a post, the newest first */
+  offeredTrades: [] as OfferedTrade[],
+  /** The ids of trades the user chose not to write about */
+  dismissedTrades: [] as string[],
+  suggestions: [] as Suggestion[],
 }
 
 export const resetBackend = () => {
@@ -118,7 +134,43 @@ export const resetBackend = () => {
   backend.personActions = []
   backend.personNumbers = {}
   backend.numbersRequests = []
+  backend.posts = []
+  backend.offeredTrades = []
+  backend.dismissedTrades = []
+  backend.suggestions = []
 }
+
+/** A trade the user made yesterday, that took their share of it from nothing to 3% */
+export const offeredTrade = (changes: Partial<OfferedTrade> = {}): OfferedTrade => ({
+  tradeId: 'trade-1',
+  date: '2026-12-19',
+  side: 'BUY',
+  instrumentName: 'ASML',
+  ticker: 'ASML',
+  quantity: '1',
+  percentBefore: '7.5',
+  percentAfter: '9.4',
+  ...changes,
+})
+
+/** Ola's post about a new position, without her portfolio */
+export const post = (changes: Partial<Post> = {}): Post => ({
+  id: 'post-1',
+  author: { userId: '00000000-0000-0000-0000-000000000002', handle: 'ola', displayName: 'Ola' },
+  mine: false,
+  side: 'BUY',
+  label: 'NEW',
+  tradedOn: '2026-12-18',
+  instrumentName: 'Novo Nordisk',
+  ticker: 'NVO',
+  percentBefore: '0.0',
+  percentAfter: '3.0',
+  body: 'Small on purpose.',
+  publishedAt: '2026-12-19T10:00:00Z',
+  editedAt: null,
+  split: [],
+  ...changes,
+})
 
 /** Percentages shared and amounts not, as social-service starts a profile */
 export const profile = (changes: Partial<Profile> = {}): Profile => ({
@@ -879,6 +931,8 @@ export const server = setupServer(
       ),
     )
   }),
+  // Before someone's handle, as in social-service
+  http.get(`${socialApi}/people/suggestions`, () => HttpResponse.json(backend.suggestions)),
   http.get(`${socialApi}/people/:handle`, ({ params }) => {
     const found = backend.people.find(({ handle }) => handle === String(params.handle).toLowerCase())
     if (!found) return HttpResponse.json({ status: 404, detail: "That person can't be found" }, { status: 404 })
@@ -904,6 +958,59 @@ export const server = setupServer(
       ...backend.personNumbers[found.handle],
     }
     return HttpResponse.json(numbers)
+  }),
+  http.get(`${socialApi}/feed`, () => HttpResponse.json({ posts: backend.posts, older: null })),
+  http.get(`${socialApi}/people/:handle/posts`, ({ params }) =>
+    HttpResponse.json({ posts: backend.posts.filter(({ author }) => author.handle === params.handle), older: null }),
+  ),
+  http.get(`${socialApi}/posts/:id`, ({ params }) => {
+    const found = backend.posts.find(({ id }) => id === params.id)
+    if (!found) return HttpResponse.json({ status: 404, detail: "That post can't be found" }, { status: 404 })
+    return HttpResponse.json(found)
+  }),
+  http.get(`${socialApi}/offered-trades`, () =>
+    HttpResponse.json(backend.offeredTrades.filter(({ tradeId }) => !backend.dismissedTrades.includes(tradeId))),
+  ),
+  http.post(`${socialApi}/offered-trades/dismiss`, async ({ request }) => {
+    const { tradeIds } = (await request.json()) as { tradeIds: string[] }
+    backend.dismissedTrades.push(...tradeIds)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.post(`${socialApi}/posts`, async ({ request }) => {
+    const { tradeId, body } = (await request.json()) as { tradeId: string; body: string }
+    const trade = backend.offeredTrades.find((each) => each.tradeId === tradeId)
+    if (!trade || !backend.profile) {
+      return HttpResponse.json({ status: 400, detail: "That trade can't be posted about anymore" }, { status: 400 })
+    }
+    const { userId, handle, displayName } = backend.profile
+    const made = post({
+      id: `post-${tradeId}`,
+      author: { userId, handle, displayName },
+      mine: true,
+      side: trade.side,
+      label: trade.side === 'SELL' ? 'REDUCED' : 'INCREASED',
+      tradedOn: trade.date,
+      instrumentName: trade.instrumentName,
+      ticker: trade.ticker,
+      percentBefore: trade.percentBefore,
+      percentAfter: trade.percentAfter,
+      body: body.trim(),
+      publishedAt: new Date().toISOString(),
+    })
+    backend.posts.unshift(made)
+    backend.offeredTrades = backend.offeredTrades.filter((each) => each !== trade)
+    return HttpResponse.json(made)
+  }),
+  http.patch(`${socialApi}/posts/:id`, async ({ params, request }) => {
+    const found = backend.posts.find(({ id, mine }) => id === params.id && mine)
+    if (!found) return HttpResponse.json({ status: 404, detail: "That post can't be found" }, { status: 404 })
+    const { body } = (await request.json()) as { body: string }
+    Object.assign(found, { body, editedAt: new Date().toISOString() })
+    return HttpResponse.json(found)
+  }),
+  http.delete(`${socialApi}/posts/:id`, ({ params }) => {
+    backend.posts = backend.posts.filter(({ id, mine }) => id !== params.id || !mine)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${socialApi}/followers`, () => HttpResponse.json(backend.people.filter(({ followsYou }) => followsYou))),
   http.get(`${socialApi}/following`, () =>

@@ -1,10 +1,10 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { open } from '@/test/app'
-import { account, api, backend, finishedImport, importIssue, server } from '@/test/backend'
+import { account, api, backend, finishedImport, importIssue, offeredTrade, profile, server } from '@/test/backend'
 
 const result = '/investments/accounts/a1/imports/i1'
 const excel = new File(['made up'], 'history.xlsx')
@@ -68,6 +68,20 @@ test('a running import turns into its result', async () => {
   backend.imports = [finishedImport({ newCount: 1 })]
 
   expect(await screen.findByRole('heading', { name: '1 new transaction' }, { timeout: 3000 })).toBeInTheDocument()
+})
+
+test('new trades from an import are offered for a post on Social', async () => {
+  backend.accounts = [account()]
+  backend.profile = profile()
+  backend.offeredTrades = [offeredTrade()]
+  backend.imports = [finishedImport({ newCount: 1 })]
+  open(result)
+
+  const prompt = await screen.findByRole('region', { name: 'Trades to write about' })
+  expect(prompt).toHaveTextContent('You bought 1 ASML on 19 Dec 2026')
+  await userEvent.click(within(prompt).getByRole('link', { name: 'Write a post' }))
+
+  expect(await screen.findByRole('dialog', { name: 'Write a post' })).toBeInTheDocument()
 })
 
 test('rows with the same reason are listed together, in the chosen language', async () => {
