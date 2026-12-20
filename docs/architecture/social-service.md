@@ -21,6 +21,10 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `POST /api/follow-requests/{id}/accept`, `DELETE /api/follow-requests/{id}` | Answer a request |
 | `DELETE /api/followers/{id}` | Remove a follower |
 | `PUT`/`DELETE /api/blocks/{id}` | Block and unblock |
+| `GET /api/people/suggestions` | People followed by those the user follows, at most 5 |
+| `GET /api/offered-trades`, `POST /api/offered-trades/dismiss` | Trades of the last 14 days without a post, and stop offering them |
+| `POST /api/posts`, `GET`/`PATCH`/`DELETE /api/posts/{id}` | Write about an offered trade, read one post, change its text, delete it |
+| `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user and those they follow, or of one person, 20 at a time |
 
 - `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
@@ -29,6 +33,8 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 - `NumbersService` answers someone's numbers only to them and to followers they accepted (404 for anyone else and when blocked). It asks only for what's shared: nothing at all when nothing is, no bank data when only investment numbers are. `OwnerDataClient` calls investment-service's `/api/portfolio` and bank-account-service's `/api/bank-summary` and `/api/bank-balances` as the owner, with their `X-User-Id`, as analytics-service does. So, like those, these services must never be reachable from outside except through the gateway.
 - `ProfileNumbers` works the numbers out exactly as the web app's Profile does (`features/profile/numbers.ts`, `lib/savings.ts`, `lib/netWorth.ts`), so that followers see what the owner sees. Change them together. Returns are sent as their four percentages, so each viewer sees the kind they chose. Rates and shares are rounded to a tenth of a percent, amounts to whole units, and a service that can't be reached makes its numbers unknown.
 - The web app's "View as follower" is worked out in the browser from the switches.
+- `PostService` asks investment-service's `/api/portfolio/trades` as the user for the trades it offers, and again when one is posted, so what a post says about the portfolio never comes from the browser. A post is seen by its author and the followers they accepted (404 for anyone else), and only the author changes or deletes it. Pages go by `published_at`: `older` is what to send as `before` for the next one.
+- Suggestions are never based on what anyone owns, only on who follows whom, and leave out people the user follows, asked to follow or blocked either way.
 - `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
@@ -70,14 +76,14 @@ Two people who follow each other are shown as friends. Blocking removes both fol
 ## Trade posts
 
 1. An import finishes, or a trade is added by hand.
-2. If there are trades from the last 14 days without a post, one window lists them.
+2. If there are trades from the last 14 days without a post, the finished import and the Social page offer them, and "Write a post" lists them in a window.
 3. The user picks any, writes about the decision and publishes, or dismisses all. Dismissed trades aren't offered again.
 4. A post stores the instrument, buy or sell, and share of portfolio **at that moment**. Later changes in the portfolio don't alter it. If the user shares their portfolio in posts, it also stores the split in percent before and after the trade.
 5. The text can be edited later and is then marked as edited.
 
-Text is stored as Markdown and edited in a visual editor. HTML in it is never trusted, because other people will see it.
+Text is stored as Markdown, at most 5,000 characters, and written with buttons for bold, italic, lists and links, and a preview. The web app shows only those (`components/Markdown.tsx`), never HTML, because other people will see it, and a link opens only http or https.
 
-If the underlying trade is cancelled, the author is asked whether to delete the post.
+Not built yet: if the underlying trade is cancelled, the author is asked whether to delete the post.
 
 ## Comments and notifications
 

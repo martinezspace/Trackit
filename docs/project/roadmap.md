@@ -145,7 +145,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] `social-service`: profiles and settings (20 December 2026: profile page with your numbers, editing, what followers see in Settings, made-up test users)
 - [x] Follow requests, approval, removal and blocking (20 December 2026: finding people, a person's page, lists on the profile, blocked people in Settings. Reporting isn't built)
 - [x] Privacy settings and public portfolio in percentages (20 December 2026: a followed person's page shows what they share for a period, worked out by social-service)
-- [ ] Trade prompt after import, posts with formatting, editing and comments
+- [ ] Trade prompt after import, posts with formatting, editing and comments (20 December 2026: everything but comments. The prompt is on Social and a finished import, posts show the portfolio before and after when shared, people you may know)
 - [ ] Partner linking, private items, separate and merged views
 - [ ] In-app notifications
 - [ ] Security review focused on who can see what

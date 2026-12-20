@@ -123,12 +123,15 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 ## Social
 
 - No Import button.
-- Each post shows the percentages ("2.5% to 4.0%") and the label: increased, reduced, new, or sold (label "sold" proposed).
+- Each post shows the percentages ("2.5% to 4.0%") and the label: increased, reduced, new, or sold.
 - If the author shares their portfolio, the post also shows it as a circle before and after the change. This is off at the start.
 - The changed instrument has the same colour in both circles, and the rest is quieter. Hovering a slice highlights it in both. (proposed)
 - On the right are suggested people instead of portfolios: those followed by people you already follow. Never based on what someone owns. "Follow" turns into "Requested" until they approve.
-- Above the suggestions is "People you follow": their savings rate and performance this year, or "Not shared". Clicking one opens their profile. It isn't sorted by performance, so it doesn't become a contest. (proposed)
-- The right side stays in view while the posts scroll. On a phone there is no right side, so Social has two tabs, Posts and People, and People shows how many want to follow you. (proposed)
+- Above the suggestions is "People you follow": their savings rate and performance this year, or "Not shared". Clicking one opens their profile. It isn't sorted by performance, so it doesn't become a contest. (proposed: so far it lists only their names)
+- Above both is "Wants to follow you", with Accept and Decline, when someone asks.
+- New trades are offered above the posts and on a finished import: the newest, or how many wait, with "Not now", which stops offering them, and "Write a post". The window lists every one waiting to pick from, says who will see the post, and can stop offering all of them.
+- The author's own posts have Edit and Delete, each a window over the post's page. A changed post says "edited".
+- The right side stays in view while the posts scroll. On a phone there is no right side, so Social has two tabs, Posts and People, and People shows how many want to follow you. (proposed: for now the people come after the posts)
 - A person's full split is on their profile.
 
 ## Profile and settings

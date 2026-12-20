@@ -173,6 +173,7 @@ Checked with real files in December 2026: for all four accounts, the flows and t
 - A holding's `averagePrice` is what one share still held at the end of the period cost, without fees, in the same currency as its `price` (`AveragePrice`).
 - `withoutEarnings` is the value at the start plus the money put in since, the grey line on the chart. It's null on every day when shares without a known purchase were sold, because nobody knows what was paid for them.
 - `GET /api/portfolio/transactions` takes the same accounts and dates, and lists everything that happened on them, the newest first.
+- `GET /api/portfolio/trades?since=` (`TradeSplitService`) is for posts in social-service: every buy and sale of all accounts since the day, the newest first, with each instrument's share of the whole portfolio, cash included, at the end of the day before and of the trade's day. Only percentages, rounded to a tenth, apart from the quantity, which social-service shows only to the owner. Shares are by day, so two trades on one day show the same change. An unknown value makes that day's shares unknown (null).
 - **While an import runs, the account's amounts are unknown** (`importing`). Its rows are saved one by one and lots are worked out at the end, so in between they don't fit together.
 - `missingOlderTransactions` says that older files have to be imported before everything can be worked out.
 

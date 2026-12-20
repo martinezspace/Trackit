@@ -16,7 +16,7 @@ erDiagram
 
 ## Version 1.0
 
-Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`). Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles
@@ -48,14 +48,19 @@ partnerships
 
 posts
   author_id, trade_id, side (BUY | SELL), traded_on
-  instrument_name, ticker?
-  weight_percent            share of the portfolio when posted
-  body                      Markdown
+  instrument_id, instrument_name, ticker?
+  percent_before?, percent_after?   share of the portfolio the day before and on the day, when posted
+  body                      Markdown, at most 5,000 characters
   published_at, edited_at?
   unique (author_id, trade_id)
 
+post_split                  the whole portfolio, only when shared in posts at the time
+  post_id, position
+  instrument_id?            none for the cash
+  name, ticker?, percent_before?, percent_after?
+
 dismissed_trades            so a trade isn't offered twice
-  user_id, trade_id
+  user_id, trade_id, dismissed_at
 
 comments
   post_id, author_id, body, edited_at?, deleted_at?, deleted_by?
@@ -71,7 +76,7 @@ deletion_progress           GDPR deletion across services
 ```
 
 - **One active partner** needs care: a person can be either the inviter or the invitee, so a simple unique index isn't enough. Store one row per person in a helper table, with the person as the key.
-- **`weight_percent` can still hint at amounts** if someone knows how many shares a person bought. Round it to one decimal place.
+- **The percentages can still hint at amounts** if someone knows how many shares a person bought. They're rounded to one decimal place, and the number of shares is never stored.
 
 ## After 1.0: trip groups
 
