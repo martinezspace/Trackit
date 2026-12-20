@@ -1,5 +1,6 @@
 import { ArrowDown, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Holding, Performance } from '@/api/portfolio'
@@ -160,7 +161,7 @@ export const HoldingsTable = (props: Props) => {
   )
 }
 
-type Translate = ReturnType<typeof useTranslation>['t']
+type Translate = TFunction
 
 const describeContents = ({ holdings, cash, importing }: AccountRow, t: Translate) => {
   if (importing) return t('investments.importingShort')

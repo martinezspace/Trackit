@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { components } from './social.schema'
 import { ApiError, socialApi } from './client'
 import { usePeriod } from '@/lib/choices'
@@ -11,6 +11,10 @@ export type ProfileChange = components['schemas']['ProfileUpdateDTO']
 export type Person = components['schemas']['PersonResponseDTO']
 export type PersonPage = components['schemas']['PersonPageResponseDTO']
 export type PersonNumbers = components['schemas']['PersonNumbersResponseDTO']
+export type Post = components['schemas']['PostResponseDTO']
+export type PostShare = components['schemas']['PostShareResponseDTO']
+export type OfferedTrade = components['schemas']['OfferedTradeResponseDTO']
+export type Suggestion = components['schemas']['SuggestionResponseDTO']
 
 /** Everything that comes from social-service */
 export const socialKey = ['social']
@@ -158,3 +162,85 @@ export const usePersonNumbers = (handle: string) => {
     },
   })
 }
+
+/** People followed by those the user follows */
+export const useSuggestions = () => {
+  return useQuery({
+    queryKey: [...socialKey, 'suggestions'],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/people/suggestions')
+      return data!
+    },
+  })
+}
+
+/** Trades of the last 14 days without a post, the newest first */
+export const useOfferedTrades = () => {
+  return useQuery({
+    queryKey: [...socialKey, 'offered'],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/offered-trades')
+      return data!
+    },
+  })
+}
+
+/** Posts 20 at a time, the newest first: the feed, or one person's */
+const usePosts = (key: unknown[], load: (before: string | undefined) => Promise<{ posts: Post[]; older: string | null }>) =>
+  useInfiniteQuery({
+    queryKey: [...socialKey, 'posts', ...key],
+    queryFn: ({ pageParam }) => load(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.older ?? undefined,
+  })
+
+export const useFeed = () =>
+  usePosts(['feed'], async (before) => {
+    const { data } = await socialApi.GET('/api/feed', { params: { query: { before } } })
+    return data!
+  })
+
+export const usePersonPosts = (handle: string) =>
+  usePosts([handle.toLowerCase()], async (before) => {
+    const { data } = await socialApi.GET('/api/people/{handle}/posts', {
+      params: { path: { handle }, query: { before } },
+    })
+    return data!
+  })
+
+export const usePost = (id: string) => {
+  return useQuery({
+    queryKey: [...socialKey, 'post', id],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/posts/{id}', { params: { path: { id } } })
+      return data!
+    },
+  })
+}
+
+/** Publishing, editing, deleting and dismissing change the feed and what's offered, so everything social is asked again */
+const usePostChange = <Input,>(send: (input: Input) => Promise<unknown>) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: send,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: socialKey }),
+  })
+}
+
+export const usePublishPost = () =>
+  usePostChange(async (post: { tradeId: string; body: string }) => {
+    const { data } = await socialApi.POST('/api/posts', { body: post })
+    return data!
+  })
+
+export const useEditPost = () =>
+  usePostChange(async ({ id, body }: { id: string; body: string }) => {
+    const { data } = await socialApi.PATCH('/api/posts/{id}', { params: { path: { id } }, body: { body } })
+    return data!
+  })
+
+export const useDeletePost = () =>
+  usePostChange((id: string) => socialApi.DELETE('/api/posts/{id}', { params: { path: { id } } }))
+
+export const useDismissTrades = () =>
+  usePostChange((tradeIds: string[]) => socialApi.POST('/api/offered-trades/dismiss', { body: { tradeIds } }))

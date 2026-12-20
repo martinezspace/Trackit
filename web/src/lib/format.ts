@@ -67,6 +67,16 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
     /** XTB and Trading 212 */
     list: (names: string[]) => new Intl.ListFormat(language).format(names),
     dateTime: (iso: string) => date(iso, { dateStyle: 'medium', timeStyle: 'short' }),
+    /** 2 hours ago, yesterday, and the date after a week */
+    ago: (iso: string, now = new Date()) => {
+      const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000)
+      const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+      if (seconds > -60) return relative.format(0, 'second')
+      if (seconds > -3600) return relative.format(Math.round(seconds / 60), 'minute')
+      if (seconds > -86400) return relative.format(Math.round(seconds / 3600), 'hour')
+      if (seconds > -7 * 86400) return relative.format(Math.round(seconds / 86400), 'day')
+      return date(iso, { day: 'numeric', month: 'short', year: 'numeric' })
+    },
   }
 }
 
