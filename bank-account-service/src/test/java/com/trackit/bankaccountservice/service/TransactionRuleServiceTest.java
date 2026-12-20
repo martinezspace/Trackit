@@ -1,5 +1,7 @@
 package com.trackit.bankaccountservice.service;
 
+import com.trackit.bankaccountservice.category.Categoriser;
+import com.trackit.bankaccountservice.category.RuleLearner;
 import com.trackit.bankaccountservice.dto.TransactionRuleCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleUpdateDTO;
@@ -32,6 +34,12 @@ public class TransactionRuleServiceTest {
 
     @Mock
     private TransactionRuleMapper transactionRuleMapper;
+
+    @Mock
+    private RuleLearner ruleLearner;
+
+    @Mock
+    private Categoriser categoriser;
 
     @InjectMocks
     private TransactionRuleService transactionRuleService;
@@ -77,6 +85,22 @@ public class TransactionRuleServiceTest {
     }
 
     // getAllRulesForUser
+
+    @Test
+    public void learnRules_categorisesAgain_whenItAddedRules() {
+        when(ruleLearner.learn(userId)).thenReturn(4);
+
+        assertThat(transactionRuleService.learnRules(userId)).isEqualTo(4);
+        verify(categoriser).categorise(userId);
+    }
+
+    @Test
+    public void learnRules_leavesCategoriesAsTheyAre_whenThereWasNothingToLearn() {
+        when(ruleLearner.learn(userId)).thenReturn(0);
+
+        assertThat(transactionRuleService.learnRules(userId)).isZero();
+        verify(categoriser, never()).categorise(any());
+    }
 
     @Test
     public void getAllRulesForUser_returnsListOfDTOs() {

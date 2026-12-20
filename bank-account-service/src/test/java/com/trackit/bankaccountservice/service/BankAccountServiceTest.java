@@ -2,6 +2,7 @@ package com.trackit.bankaccountservice.service;
 
 import com.trackit.bankaccountservice.category.Categoriser;
 import com.trackit.bankaccountservice.category.RuleBook;
+import com.trackit.bankaccountservice.category.RuleLearner;
 import com.trackit.bankaccountservice.model.Category;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
 import com.trackit.bankaccountservice.repository.ImportBatchRepository;
@@ -56,6 +57,7 @@ public class BankAccountServiceTest {
     @Mock private Categoriser categoriser;
     @Mock private CategoryRepository categoryRepository;
     @Mock private RuleBook ruleBook;
+    @Mock private RuleLearner ruleLearner;
     @Spy private Clock clock = Clock.fixed(Instant.parse("2026-12-19T10:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
@@ -325,6 +327,17 @@ public class BankAccountServiceTest {
         verify(transactionRepository).deleteByAccountId(testAccount.getId());
         verify(bankAccountRepository).delete(testAccount);
         verify(categoriser).categorise(userId);
+    }
+
+    @Test
+    public void deleteAccount_learnsRulesFromTheCategoriesChosen_beforeItsTransactionsGo() {
+        when(bankAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+
+        bankAccountService.deleteAccount(accountId, userId);
+
+        var order = inOrder(ruleLearner, transactionRepository);
+        order.verify(ruleLearner).learn(userId);
+        order.verify(transactionRepository).deleteByAccountId(testAccount.getId());
     }
 
     @Test

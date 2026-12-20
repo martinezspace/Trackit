@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
@@ -35,6 +36,7 @@ class CategoriserTest {
     @Autowired private BankAccountRepository accountRepository;
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private TransactionRuleRepository ruleRepository;
+    @Autowired private TestEntityManager entityManager;
 
     private final UUID userId = UUID.randomUUID();
     private BankAccount main;
@@ -170,6 +172,46 @@ class CategoriserTest {
 
         assertThat(reload(rent).getCategory().getId()).isEqualTo(mine.getId());
         assertThat(reload(other).getCategory()).isNull();
+    }
+
+    @Test
+    void categorise_usesARuleForThePayee_onEveryCardPaymentThere_onlyForMoneyGoingThatWay() {
+        Category mine = category("Corner shop");
+        TransactionRule rule = new TransactionRule();
+        rule.setUserId(userId);
+        rule.setName("SKLEP MERKUS");
+        rule.setMatchField(RuleMatchField.PAYEE);
+        rule.setMatchPattern("SKLEP MERKUS");
+        rule.setDirection(OUTBOUND);
+        rule.setCategory(mine);
+        rule.setPriority(1);
+        rule.setActive(true);
+        ruleRepository.save(rule);
+        Transaction one = transaction(main, OUTBOUND, "9.99", 1, null,
+                "DOP. VISA 411111******1111 PŁATNOŚĆ KARTĄ 9.99 PLN SKLEP MERKUS Gdynia", null);
+        Transaction another = transaction(main, OUTBOUND, "23.50", 2, null,
+                "DOP. VISA 411111******1111 PŁATNOŚĆ KARTĄ 23.50 PLN Sklep Merkus GDYNIA", null);
+        Transaction back = transaction(main, INBOUND, "9.99", 3, null,
+                "DOP. VISA 411111******1111 PŁATNOŚĆ KARTĄ 9.99 PLN SKLEP MERKUS Gdynia", null);
+
+        categoriser.categorise(userId);
+
+        assertThat(reload(one).getCategory().getId()).isEqualTo(mine.getId());
+        assertThat(reload(another).getCategory().getId()).isEqualTo(mine.getId());
+        assertThat(reload(back).getCategory()).isNull();
+    }
+
+    @Test
+    void categorise_writesDownThePayee_ofTransactionsSavedBeforeThereWasOne() {
+        Transaction older = transaction(main, OUTBOUND, "12.00", 1, null,
+                "DOP. VISA 411111******1111 PŁATNOŚĆ KARTĄ 12.00 PLN KEBAB EHAN GDYNIA", null);
+        //As the migration leaves it, without the entity filling it in
+        entityManager.getEntityManager().createQuery("UPDATE Transaction t SET t.payee = null").executeUpdate();
+        entityManager.clear();
+
+        categoriser.categorise(userId);
+
+        assertThat(reload(older).getPayee()).isEqualTo("KEBAB EHAN");
     }
 
     private String code(Transaction transaction) {

@@ -4,6 +4,8 @@ import tools.jackson.databind.ObjectMapper;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupResponseDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupsResponseDTO;
 import com.trackit.bankaccountservice.exception.GlobalExceptionHandler;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.model.TransactionDirection;
@@ -19,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -68,6 +71,23 @@ public class TransactionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.amount").value("99.99"))
                 .andExpect(jsonPath("$.direction").value("OUTBOUND"));
+    }
+
+    @Test
+    public void getUncategorisedGroups_returns200_withTheGroupsOfTheChosenAccounts() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        when(transactionService.getUncategorisedGroups(userId, List.of(accountId)))
+                .thenReturn(new UncategorisedGroupsResponseDTO(3, List.of(
+                        new UncategorisedGroupResponseDTO("SKLEP MERKUS", 3, List.of(testResponseDTO)))));
+
+        mockMvc.perform(get("/api/transactions/uncategorised-groups")
+                        .param("accountIds", accountId.toString())
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactionCount").value(3))
+                .andExpect(jsonPath("$.groups[0].payee").value("SKLEP MERKUS"))
+                .andExpect(jsonPath("$.groups[0].count").value(3))
+                .andExpect(jsonPath("$.groups[0].latest[0].amount").value("99.99"));
     }
 
     @Test

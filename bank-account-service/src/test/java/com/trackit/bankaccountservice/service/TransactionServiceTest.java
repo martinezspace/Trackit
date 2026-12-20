@@ -7,6 +7,8 @@ import org.mockito.ArgumentCaptor;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupResponseDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupsResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.mapper.TransactionMapper;
 import com.trackit.bankaccountservice.model.*;
@@ -246,43 +248,41 @@ public class TransactionServiceTest {
     }
 
     @Test
-    public void updateTransaction_addsARuleForTheShop_whenAskedToRememberIt() {
+    public void updateTransaction_addsARuleForThePayee_whenAskedToRememberIt() {
         UUID categoryId = UUID.randomUUID();
         TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
         updateDTO.setCategoryId(categoryId);
         updateDTO.setRememberForMerchant(true);
-        testTransaction.setMerchantName(" Lidl Polska ");
-        lidlRule.setPriority(7);
+        testTransaction.setDescription("DOP. VISA 411111******1111 PŁATNOŚĆ KARTĄ 54.20 PLN LIDL GRYFA Z1234 GDYNIA");
 
         when(transactionRepository.findByIdAndUserId(transactionId, userId)).thenReturn(Optional.of(testTransaction));
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
         when(transactionMapper.applyUpdate(testTransaction, updateDTO, foodCategory)).thenReturn(testTransaction);
         when(transactionRepository.save(testTransaction)).thenReturn(testTransaction);
+        when(ruleBook.remember(userId, testTransaction, foodCategory)).thenReturn(true);
 
         transactionService.updateTransaction(transactionId, userId, updateDTO);
 
-        verify(ruleBook).rememberMerchant(userId, "Lidl Polska", foodCategory);
+        verify(ruleBook).remember(userId, testTransaction, foodCategory);
         verify(categoriser).categorise(userId);
     }
 
     @Test
-    public void updateTransaction_remembersTheOtherAccount_whenTheTransactionNamesOne() {
+    public void updateTransaction_leavesCategoriesAsTheyAre_whenThereIsNothingToRemember() {
         UUID categoryId = UUID.randomUUID();
         TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
         updateDTO.setCategoryId(categoryId);
         updateDTO.setRememberForMerchant(true);
-        testTransaction.setMerchantName("Jan Testowy");
-        testTransaction.setCounterpartyAccount("'99 1090 0000 0000 0000 0000 0001");
 
         when(transactionRepository.findByIdAndUserId(transactionId, userId)).thenReturn(Optional.of(testTransaction));
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
         when(transactionMapper.applyUpdate(testTransaction, updateDTO, foodCategory)).thenReturn(testTransaction);
         when(transactionRepository.save(testTransaction)).thenReturn(testTransaction);
+        when(ruleBook.remember(userId, testTransaction, foodCategory)).thenReturn(false);
 
         transactionService.updateTransaction(transactionId, userId, updateDTO);
 
-        verify(ruleBook).rememberAccount(userId, "'99 1090 0000 0000 0000 0000 0001", "Jan Testowy", foodCategory);
-        verify(ruleBook, never()).rememberMerchant(any(), any(), any());
+        verify(categoriser, never()).categorise(any());
     }
 
     @Test
@@ -334,6 +334,70 @@ public class TransactionServiceTest {
         assertThatThrownBy(() -> transactionService.deleteTransaction(transactionId, userId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Transaction not found");
+    }
+
+    // getUncategorisedGroups
+
+    @Test
+    public void getUncategorisedGroups_groupsAsRememberingWouldSortThem_largestFirst() {
+        Transaction shop1 = open(1, TransactionDirection.OUTBOUND, "SKLEP MERKUS", null);
+        Transaction shop2 = open(3, TransactionDirection.OUTBOUND, "Sklep Merkus", null);
+        Transaction shop3 = open(2, TransactionDirection.OUTBOUND, "SKLEP MERKUS", null);
+        //The same account however it's written, and money coming back is a group of its own
+        Transaction friend1 = open(4, TransactionDirection.OUTBOUND, "Jan", "PL99109000000000000000000001");
+        Transaction friend2 = open(5, TransactionDirection.OUTBOUND, "JAN KOWALSKI", "99 1090 0000 0000 0000 0000 0001");
+        Transaction back = open(6, TransactionDirection.INBOUND, "Jan", "PL99109000000000000000000001");
+        Transaction nothing = open(7, TransactionDirection.OUTBOUND, null, null);
+        when(transactionRepository.findByUserIdAndCategoryIsNull(userId))
+                .thenReturn(List.of(shop1, shop2, shop3, friend1, friend2, back, nothing));
+        when(transactionMapper.toResponseDTO(any())).thenAnswer(call -> {
+            TransactionResponseDTO dto = new TransactionResponseDTO();
+            dto.setId(((Transaction) call.getArgument(0)).getId().toString());
+            return dto;
+        });
+
+        UncategorisedGroupsResponseDTO groups = transactionService.getUncategorisedGroups(userId, List.of());
+
+        assertThat(groups.transactionCount()).isEqualTo(7);
+        assertThat(groups.groups()).extracting(UncategorisedGroupResponseDTO::count).containsExactly(3, 2, 1, 1);
+        UncategorisedGroupResponseDTO shop = groups.groups().getFirst();
+        assertThat(shop.payee()).isEqualTo("Sklep Merkus");
+        assertThat(shop.latest()).extracting(TransactionResponseDTO::getId)
+                .containsExactly(shop2.getId().toString(), shop3.getId().toString(), shop1.getId().toString());
+        assertThat(groups.groups().get(1).payee()).isEqualTo("JAN KOWALSKI");
+        //Of the groups of one, the newest first
+        assertThat(groups.groups().get(2).latest().getFirst().getId()).isEqualTo(nothing.getId().toString());
+    }
+
+    @Test
+    public void getUncategorisedGroups_leavesOutOtherAccounts_whenSomeAreChosen() {
+        testAccount.setId(accountId);
+        Transaction mine = open(1, TransactionDirection.OUTBOUND, "SKLEP MERKUS", null);
+        BankAccount other = new BankAccount();
+        other.setId(UUID.randomUUID());
+        Transaction elsewhere = open(2, TransactionDirection.OUTBOUND, "SKLEP MERKUS", null);
+        elsewhere.setAccount(other);
+        when(transactionRepository.findByUserIdAndCategoryIsNull(userId)).thenReturn(List.of(mine, elsewhere));
+        when(transactionMapper.toResponseDTO(any())).thenReturn(testResponseDTO);
+
+        UncategorisedGroupsResponseDTO groups = transactionService.getUncategorisedGroups(userId, List.of(accountId));
+
+        assertThat(groups.transactionCount()).isEqualTo(1);
+    }
+
+    private Transaction open(int day, TransactionDirection direction, String merchant, String counterparty) {
+        Transaction transaction = new Transaction();
+        transaction.setId(UUID.randomUUID());
+        transaction.setAccount(testAccount);
+        transaction.setUserId(userId);
+        transaction.setAmount(new BigDecimal("10.00"));
+        transaction.setDirection(direction);
+        transaction.setCurrency("PLN");
+        transaction.setBookingDate(LocalDate.of(2026, 12, day));
+        transaction.setMerchantName(merchant);
+        transaction.setPayee(merchant);
+        transaction.setCounterpartyAccount(counterparty);
+        return transaction;
     }
 
     // reapplyRules
