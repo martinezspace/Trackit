@@ -42,7 +42,7 @@ class PortfolioControllerTest {
     @Test
     void getPortfolio_coversEverything_whenNothingIsChosen() throws Exception {
         portfolio.setTo("2026-01-10");
-        when(portfolioService.getPortfolio(userId, null, null, null, null)).thenReturn(portfolio);
+        when(portfolioService.getPortfolio(userId, null, null, null, null, "PLN")).thenReturn(portfolio);
 
         mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId))
                 .andExpect(status().isOk())
@@ -55,13 +55,21 @@ class PortfolioControllerTest {
         UUID second = UUID.randomUUID();
         portfolio.setCurrency("PLN");
         when(portfolioService.getPortfolio(userId, List.of(first, second),
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), InstrumentType.ETF)).thenReturn(portfolio);
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), InstrumentType.ETF, "EUR")).thenReturn(portfolio);
 
         mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId)
                         .param("accountIds", first.toString(), second.toString())
-                        .param("from", "2026-01-01").param("to", "2026-01-31").param("kind", "ETF"))
+                        .param("from", "2026-01-01").param("to", "2026-01-31").param("kind", "ETF")
+                        .param("currency", "EUR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currency").value("PLN"));
+    }
+
+    @Test
+    void getPortfolio_isRefused_whenTheCurrencyIsNotOneOfTheChoices() throws Exception {
+        mockMvc.perform(get("/api/portfolio").header("X-User-Id", userId).param("currency", "GBP"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Amounts can be shown in PLN, EUR or USD"));
     }
 
     @Test
@@ -71,7 +79,7 @@ class PortfolioControllerTest {
         InstrumentPositionResponseDTO position = new InstrumentPositionResponseDTO();
         position.setName("Share");
         when(instrumentPositionService.getPosition(userId, instrumentId, List.of(accountId),
-                LocalDate.of(2026, 1, 1), null)).thenReturn(position);
+                LocalDate.of(2026, 1, 1), null, "PLN")).thenReturn(position);
 
         mockMvc.perform(get("/api/portfolio/instruments/{id}", instrumentId).header("X-User-Id", userId)
                         .param("accountIds", accountId.toString()).param("from", "2026-01-01"))
@@ -82,7 +90,7 @@ class PortfolioControllerTest {
     @Test
     void getInstrument_isNotFound_whenTheUserNeverTradedIt() throws Exception {
         UUID instrumentId = UUID.randomUUID();
-        when(instrumentPositionService.getPosition(userId, instrumentId, null, null, null))
+        when(instrumentPositionService.getPosition(userId, instrumentId, null, null, null, "PLN"))
                 .thenThrow(new ResourceNotFoundException("Instrument Not Found: " + instrumentId));
 
         mockMvc.perform(get("/api/portfolio/instruments/{id}", instrumentId).header("X-User-Id", userId))
@@ -94,7 +102,7 @@ class PortfolioControllerTest {
         UUID accountId = UUID.randomUUID();
         PortfolioTransactionResponseDTO transaction = new PortfolioTransactionResponseDTO();
         transaction.setInstrumentName("Share");
-        when(portfolioTransactionService.getTransactions(userId, List.of(accountId), LocalDate.of(2026, 1, 1), null))
+        when(portfolioTransactionService.getTransactions(userId, List.of(accountId), LocalDate.of(2026, 1, 1), null, "PLN"))
                 .thenReturn(List.of(transaction));
 
         mockMvc.perform(get("/api/portfolio/transactions").header("X-User-Id", userId)

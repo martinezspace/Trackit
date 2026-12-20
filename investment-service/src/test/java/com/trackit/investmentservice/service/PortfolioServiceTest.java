@@ -160,12 +160,31 @@ class PortfolioServiceTest {
     }
 
     @Test
+    void getPortfolio_addsAccountsInTheMainCurrency_whenItIsEuro() {
+        rates(rate("EUR", 1, "4.00"), rate("EUR", 8, "4.50"));
+        InvestmentAccount trading212 = account("EUR");
+        money(xtb, DEPOSIT, 2, "1000");
+        money(trading212, DEPOSIT, 4, "100");
+
+        PortfolioResponseDTO result = portfolioService.getPortfolio(userId, List.of(), null, null, null, "EUR");
+
+        assertThat(result.getCurrency()).isEqualTo("EUR");
+        assertThat(result.getAccounts()).extracting(each -> each.getPerformance().getValue())
+                .containsExactly("222.22", "100.00");
+        assertThat(result.getPerformance().getPutIn()).isEqualTo("350.00");
+        //The złoty got cheaper
+        assertThat(result.getPerformance().getEarned()).isEqualTo("-27.78");
+        //Yearly limits are in PLN by law
+        assertThat(result.getAccounts().getFirst().getPaidInThisYear()).isEqualTo("1000.00");
+    }
+
+    @Test
     void getPortfolio_countsOnlyChosenAccounts() {
         InvestmentAccount other = account("PLN");
         money(xtb, DEPOSIT, 2, "1000");
         money(other, DEPOSIT, 2, "70");
 
-        assertThat(portfolioService.getPortfolio(userId, List.of(other.getId()), null, null, null).getPerformance().getValue())
+        assertThat(portfolioService.getPortfolio(userId, List.of(other.getId()), null, null, null, "PLN").getPerformance().getValue())
                 .isEqualTo("70.00");
     }
 
@@ -475,7 +494,7 @@ class PortfolioServiceTest {
 
     @Test
     void getPortfolio_throwsException_whenAccountBelongsToSomeoneElse() {
-        assertThatThrownBy(() -> portfolioService.getPortfolio(UUID.randomUUID(), List.of(xtb.getId()), null, null, null))
+        assertThatThrownBy(() -> portfolioService.getPortfolio(UUID.randomUUID(), List.of(xtb.getId()), null, null, null, "PLN"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -491,7 +510,7 @@ class PortfolioServiceTest {
 
     private PortfolioResponseDTO portfolio(LocalDate from, LocalDate to, InstrumentType kind) {
         accountRepository.findByUserId(userId).forEach(account -> holdingService.recalculateHoldings(account.getId()));
-        return portfolioService.getPortfolio(userId, List.of(), from, to, kind);
+        return portfolioService.getPortfolio(userId, List.of(), from, to, kind, "PLN");
     }
 
     private static LocalDate day(int day) {

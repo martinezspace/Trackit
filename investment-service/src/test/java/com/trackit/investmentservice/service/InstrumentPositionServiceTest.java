@@ -171,7 +171,7 @@ class InstrumentPositionServiceTest {
 
         for (LocalDate from : Arrays.asList(null, day(4), day(6))) {
             PerformanceResponseDTO here = position(from, null).getPerformance();
-            PerformanceResponseDTO inPortfolio = portfolioService.getPortfolio(userId, List.of(), from, null, null)
+            PerformanceResponseDTO inPortfolio = portfolioService.getPortfolio(userId, List.of(), from, null, null, "PLN")
                     .getAccounts().getFirst().getHoldings().getFirst().getPerformance();
 
             assertThat(here).usingRecursiveComparison().isEqualTo(inPortfolio);
@@ -271,7 +271,7 @@ class InstrumentPositionServiceTest {
         assertThat(both.getPosition().getAveragePrice()).isEqualTo("60");
         assertThat(both.getTransactions()).extracting(InstrumentTransactionResponseDTO::getAccountId,
                         InstrumentTransactionResponseDTO::getAmount, InstrumentTransactionResponseDTO::getCurrency,
-                        InstrumentTransactionResponseDTO::getAmountPln, InstrumentTransactionResponseDTO::getExchangeRate)
+                        InstrumentTransactionResponseDTO::getConvertedAmount, InstrumentTransactionResponseDTO::getExchangeRate)
                 .containsExactly(
                         tuple(trading212.getId().toString(), "100.00", "EUR", "400.00", "4"),
                         tuple(xtb.getId().toString(), "500.00", "PLN", "500.00", null));
@@ -284,7 +284,7 @@ class InstrumentPositionServiceTest {
 
         recalculate();
         InstrumentPositionResponseDTO result =
-                positionService.getPosition(userId, share.getId(), List.of(other.getId()), null, null);
+                positionService.getPosition(userId, share.getId(), List.of(other.getId()), null, null, "PLN");
 
         assertThat(result.getTransactions()).isEmpty();
         assertThat(result.getDays()).isEmpty();
@@ -337,13 +337,34 @@ class InstrumentPositionServiceTest {
     }
 
     @Test
+    void getPosition_convertsCostAndTransactions_whenTheMainCurrencyIsEuro() {
+        rates(rate("EUR", 1, "4.00"));
+        InvestmentAccount trading212 = account("EUR");
+        trade(xtb, share, BUY, 2, "10", "50", "500");
+        trade(trading212, share, BUY, 3, "5", "80", "100");
+        price(share, 9, "90");
+        recalculate();
+
+        InstrumentPositionResponseDTO result =
+                positionService.getPosition(userId, share.getId(), List.of(), null, null, "EUR");
+
+        assertThat(result.getPosition().getValue()).isEqualTo("337.50");
+        assertThat(result.getPosition().getCost()).isEqualTo("225.00");
+        //Prices stay in what the share trades in
+        assertThat(result.getPosition().getAveragePrice()).isEqualTo("60");
+        assertThat(result.getTransactions()).extracting(InstrumentTransactionResponseDTO::getCurrency,
+                        InstrumentTransactionResponseDTO::getConvertedAmount, InstrumentTransactionResponseDTO::getExchangeRate)
+                .containsExactly(tuple("EUR", "100.00", null), tuple("PLN", "125.00", "0.25"));
+    }
+
+    @Test
     void getPosition_throwsException_whenTheUserNeverTradedIt() {
         assertThatThrownBy(() -> position(null, null)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     private InstrumentPositionResponseDTO position(LocalDate from, LocalDate to) {
         recalculate();
-        return positionService.getPosition(userId, share.getId(), List.of(), from, to);
+        return positionService.getPosition(userId, share.getId(), List.of(), from, to, "PLN");
     }
 
     private void recalculate() {

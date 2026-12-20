@@ -83,16 +83,16 @@ class PortfolioTransactionServiceTest {
 
     @Test
     void getTransactions_listsEverything_alsoOfWhatWasSold() {
-        assertThat(service.getTransactions(userId, List.of(), null, null))
+        assertThat(service.getTransactions(userId, List.of(), null, null, "PLN"))
                 .extracting(PortfolioTransactionResponseDTO::getType, PortfolioTransactionResponseDTO::getInstrumentName,
-                        PortfolioTransactionResponseDTO::getAmount, PortfolioTransactionResponseDTO::getAmountPln)
+                        PortfolioTransactionResponseDTO::getAmount, PortfolioTransactionResponseDTO::getConvertedAmount)
                 .containsExactly(tuple("SELL", "Share", "70.00", "280.00"), tuple("BUY", "Share", "60.00", "240.00"),
                         tuple("DEPOSIT", null, "100.00", "400.00"));
     }
 
     @Test
     void getTransactions_coversTheSameDaysAsThePortfolio() {
-        assertThat(service.getTransactions(userId, List.of(), LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4)))
+        assertThat(service.getTransactions(userId, List.of(), LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4), "PLN"))
                 .extracting(PortfolioTransactionResponseDTO::getType).containsExactly("BUY");
     }
 
@@ -102,7 +102,7 @@ class PortfolioTransactionServiceTest {
         cancelled.setCancelledAt(Instant.now());
         transaction(account(UUID.randomUUID()), share, BUY, 6, "10");
 
-        assertThat(service.getTransactions(userId, List.of(), null, null)).hasSize(3);
+        assertThat(service.getTransactions(userId, List.of(), null, null, "PLN")).hasSize(3);
     }
 
     private InvestmentAccount account(UUID owner) {
