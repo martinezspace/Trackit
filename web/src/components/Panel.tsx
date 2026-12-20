@@ -1,16 +1,16 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode } from 'react'
 
 type Props = {
-  title: string;
+  title: string
   /** Next to the title, or under it on a phone */
-  action?: ReactNode;
-  children: ReactNode;
+  action?: ReactNode
+  children: ReactNode
   /** For linking to the panel, as in /settings#sharing */
-  id?: string;
-};
+  id?: string
+}
 
 export const Panel = ({ title, action, children, id }: Props) => {
-  const titleId = useId();
+  const titleId = useId()
   return (
     <section
       id={id}
@@ -25,5 +25,5 @@ export const Panel = ({ title, action, children, id }: Props) => {
       </div>
       {children}
     </section>
-  );
-};
+  )
+}
