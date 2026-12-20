@@ -16,7 +16,7 @@ erDiagram
 
 ## Version 1.0
 
-Built so far (`V1__profiles.sql`): `profiles` without `avatar_key` and `deletion_requested_at`, and `settings`. Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles

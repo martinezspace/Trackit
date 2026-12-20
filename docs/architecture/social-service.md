@@ -13,11 +13,20 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `GET /api/profile` | The user's own profile with what followers see. 404 until it's made |
 | `PUT /api/profile` | Makes the profile the first time, changes name, handle and bio after |
 | `PATCH /api/profile/sharing` | Turns switches on or off. A missing one is left as it is |
+| `GET /api/people?query=` | Handles that start with the text and names that contain it, at most 20, from 2 letters |
+| `GET /api/people/{handle}` | Someone's page: who they are, how the user is connected to them, and their counts |
+| `GET /api/followers`, `/following`, `/follow-requests`, `/blocks` | The user's lists. Following includes requests not yet answered |
+| `POST`/`DELETE /api/follows/{id}` | Ask to follow, or unfollow and withdraw |
+| `POST /api/follow-requests/{id}/accept`, `DELETE /api/follow-requests/{id}` | Answer a request |
+| `DELETE /api/followers/{id}` | Remove a follower |
+| `PUT`/`DELETE /api/blocks/{id}` | Block and unblock |
 
 - `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
-- Nothing reads the switches for other people yet, since there are no follows. The web app's "View as follower" is worked out in the browser from them.
-- `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
+- `PeopleService` shows other people with how the user is connected to them (`PersonResponseDTO`: `following` is `NONE`, `REQUESTED` or `FOLLOWING`, plus `followsYou` and `requestedYou`). `FollowService` changes follows. Each action is safe to repeat, and the profile counts followers, following and requests waiting.
+- Following and blocking need the user's own profile ("Make your profile first"). Someone blocked either way is answered as missing everywhere: search, their page and following. Blocking back is allowed, so that one side unblocking doesn't undo both.
+- Nothing reads the switches for other people yet: a person's page shows who they are and their counts, not their numbers. The web app's "View as follower" is worked out in the browser from them.
+- `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
 

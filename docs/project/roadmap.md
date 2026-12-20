@@ -143,7 +143,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 ## Milestone 5: social, then 1.0
 
 - [x] `social-service`: profiles and settings (20 December 2026: profile page with your numbers, editing, what followers see in Settings, made-up test users)
-- [ ] Follow requests, approval, removal and blocking
+- [x] Follow requests, approval, removal and blocking (20 December 2026: finding people, a person's page, lists on the profile, blocked people in Settings. Reporting isn't built)
 - [ ] Privacy settings and public portfolio in percentages
 - [ ] Trade prompt after import, posts with formatting, editing and comments
 - [ ] Partner linking, private items, separate and merged views
