@@ -12,3 +12,11 @@ insert into settings (user_id, share_net_worth, updated_at) values
     ('00000000-0000-0000-0000-000000000003', false, '2026-02-03'),
     ('00000000-0000-0000-0000-000000000004', true, '2026-03-21')
 on conflict do nothing;
+
+-- Ola and Adam are friends, Adam follows Kasia, and Kasia is waiting for Ola to accept her
+insert into follows (follower_id, followee_id, status, requested_at, accepted_at) values
+    ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003', 'ACCEPTED', '2026-02-04', '2026-02-04'),
+    ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002', 'ACCEPTED', '2026-02-04', '2026-02-05'),
+    ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004', 'ACCEPTED', '2026-03-22', '2026-03-22'),
+    ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000002', 'REQUESTED', '2026-03-22', null)
+on conflict do nothing;

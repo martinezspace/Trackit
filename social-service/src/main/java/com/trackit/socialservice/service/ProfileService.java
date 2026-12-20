@@ -5,8 +5,10 @@ import com.trackit.socialservice.dto.ProfileUpdateDTO;
 import com.trackit.socialservice.dto.SharingResponseDTO;
 import com.trackit.socialservice.dto.SharingUpdateDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
+import com.trackit.socialservice.model.FollowStatus;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.model.Sharing;
+import com.trackit.socialservice.repository.FollowRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import com.trackit.socialservice.repository.SharingRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class ProfileService {
 
     private final ProfileRepository profileRepository;
     private final SharingRepository sharingRepository;
+    private final FollowRepository followRepository;
 
     public ProfileResponseDTO get(UUID userId) {
         Profile profile = profileRepository.findById(userId)
@@ -111,11 +114,15 @@ public class ProfileService {
         if (value != null) setter.accept(value);
     }
 
-    private static ProfileResponseDTO toResponse(Profile profile, Sharing sharing) {
+    private ProfileResponseDTO toResponse(Profile profile, Sharing sharing) {
+        UUID id = profile.getUserId();
         return new ProfileResponseDTO(profile.getUserId().toString(), profile.getHandle(), profile.getDisplayName(),
                 profile.getBio(), profile.getCreatedAt().toLocalDate().toString(),
                 new SharingResponseDTO(sharing.isSavingsRate(), sharing.isPerformance(), sharing.isNetWorthGrowth(),
                         sharing.isPortfolioSplit(), sharing.isPortfolioInPosts(), sharing.isAmountSaved(),
-                        sharing.isNetWorth()));
+                        sharing.isNetWorth()),
+                followRepository.countByFolloweeIdAndStatus(id, FollowStatus.ACCEPTED),
+                followRepository.countByFollowerIdAndStatus(id, FollowStatus.ACCEPTED),
+                followRepository.countByFolloweeIdAndStatus(id, FollowStatus.REQUESTED));
     }
 }
