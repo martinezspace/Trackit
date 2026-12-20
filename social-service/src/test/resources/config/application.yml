@@ -11,3 +11,9 @@ spring:
   test:
     database:
       replace: none
+
+services:
+  investment:
+    base-url: http://localhost:1
+  bank-account:
+    base-url: http://localhost:1

@@ -4,7 +4,11 @@ import com.trackit.socialservice.dto.PersonPageResponseDTO;
 import com.trackit.socialservice.dto.PersonResponseDTO;
 import com.trackit.socialservice.exception.GlobalExceptionHandler;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
+import com.trackit.socialservice.dto.PersonNumbersResponseDTO;
+import com.trackit.socialservice.dto.ReturnsResponseDTO;
+import com.trackit.socialservice.dto.SharingResponseDTO;
 import com.trackit.socialservice.service.FollowService;
+import com.trackit.socialservice.service.NumbersService;
 import com.trackit.socialservice.service.PeopleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,6 +38,7 @@ class PeopleControllerTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private PeopleService people;
     @MockitoBean private FollowService follows;
+    @MockitoBean private NumbersService numbers;
 
     private final UUID me = UUID.randomUUID();
     private final UUID ola = UUID.randomUUID();
@@ -66,6 +72,30 @@ class PeopleControllerTest {
         mockMvc.perform(get("/api/people/ola").header("X-User-Id", me.toString()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("That person can't be found"));
+    }
+
+    @Test
+    void numbers_passesThePeriodAndCurrency_andLeavesOutWhatIsntShared() throws Exception {
+        when(numbers.numbers(me, "ola", LocalDate.of(2026, 1, 1), null, "EUR")).thenReturn(
+                new PersonNumbersResponseDTO("EUR", "2026-01-01", "2026-12-20",
+                        new SharingResponseDTO(true, false, false, false, false, false, false),
+                        "0.250", null, null, null, ReturnsResponseDTO.NONE, null));
+
+        mockMvc.perform(get("/api/people/ola/numbers").param("from", "2026-01-01").param("currency", "EUR")
+                        .header("X-User-Id", me.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.savingsRate").value("0.250"))
+                .andExpect(jsonPath("$.netWorth").isEmpty());
+    }
+
+    @Test
+    void numbers_returns404_toSomeoneWhoDoesntFollow() throws Exception {
+        when(numbers.numbers(me, "ola", null, null, null))
+                .thenThrow(new ResourceNotFoundException("Only their followers see their numbers"));
+
+        mockMvc.perform(get("/api/people/ola/numbers").header("X-User-Id", me.toString()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Only their followers see their numbers"));
     }
 
     @Test
