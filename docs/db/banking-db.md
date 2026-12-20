@@ -38,6 +38,7 @@ transactions
   amount, currency, direction (INBOUND | OUTBOUND)
   original_amount?, original_currency?     for card payments abroad
   description?, counterparty?, note?
+  payee?                   who it's with, cleaned (built in V5)
   category_id?, categorised_by?            USER | RULE
   transfer_id?, is_household?             empty until the user sorts it
   source           SYNC | FILE | MANUAL
@@ -61,6 +62,7 @@ categories
 
 rules
   user_id, name, match_field, match_text, amount_min?, amount_max?
+  direction?                one way only, either when empty (built in V5)
   category_id, priority, is_active
 
 sync_logs

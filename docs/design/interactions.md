@@ -107,6 +107,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 **Savings rate**
 - Can be expanded to show months, years or chosen dates.
 - Hovering shows income, spending and the amount saved. Clicking a month moves the whole page to it.
+- The months follow the calendar: 12 months is January to December of the chosen month's year, 6 its half, 24 the year before it too. Clicking a month only moves the highlight, and months still to come keep their place without a bar.
 
 **Household view**
 - Shows shared costs and who paid them: the total, what each person paid, and the split per category and month.

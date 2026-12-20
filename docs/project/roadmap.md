@@ -132,7 +132,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [ ] Consent renewal reminders
 - [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
 - [ ] Statement import for other banks, reusing the "Other" mapping
-- [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones one by one, choosing a category and remembering it for the shop or the other account, own categories: done. Managing rules: not yet)
+- [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones a group at a time by payee or other account, choosing a category and remembering it for the payee or the other account, own categories: done. Managing rules: not yet)
 - [ ] Recognise transfers between your own accounts (N9) (done in bank-account-service, by the other account's number, the bank's own wording, a remembered account number or a matching amount within 3 days, and deleted accounts stay yours; analytics still counts them)
 - [x] Cashflow, category spending and savings rate on the Banking page, for any choice of bank accounts (19 December 2026)
 - [x] Close, reopen and delete bank accounts (19 December 2026)
