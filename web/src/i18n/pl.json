@@ -708,7 +708,8 @@
     "onlyYou": "Tylko ty",
     "whatYouOwn": "Co posiadasz",
     "noHoldings": "Brak pozycji w tym okresie.",
-    "otherHoldings": "Cała reszta"
+    "otherHoldings": "Cała reszta",
+    "whatTheyOwn": "Co posiada"
   },
   "people": {
     "connections": "Obserwujący i obserwowani",
@@ -756,6 +757,10 @@
     "blocked": "Zablokowano: {{name}}. Odblokujesz w Ustawieniach.",
     "cancel": "Anuluj",
     "notFoundTitle": "Nikogo tu nie ma",
-    "notFound": "Nikt nie ma takiej nazwy albo nie jest dla ciebie widoczny."
+    "notFound": "Nikt nie ma takiej nazwy albo nie jest dla ciebie widoczny.",
+    "theirNumbers": "Co udostępnia: {{name}}",
+    "sharesNothing": "{{name}} nie udostępnia żadnych liczb.",
+    "followToSee": "Zacznij obserwować, żeby zobaczyć, co udostępnia: {{name}}.",
+    "numbersAfterAccept": "Zobaczysz, co udostępnia {{name}}, gdy przyjmie twoją prośbę."
   }
 }

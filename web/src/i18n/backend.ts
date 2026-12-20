@@ -8,6 +8,8 @@ const polish: Record<string, string> = {
   "You can't block yourself": 'Nie możesz zablokować siebie',
   "That person can't be found": 'Nie można znaleźć tej osoby',
   'That request is gone': 'Tej prośby już nie ma',
+  'Only their followers see their numbers': 'Tylko obserwujący widzą liczby tej osoby',
+  'The main currency is PLN, EUR or USD': 'Główna waluta to PLN, EUR lub USD',
   'A handle is 3 to 30 letters, digits, dots or underscores': 'Nazwa użytkownika to od 3 do 30 liter, cyfr, kropek lub podkreśleń',
   'A name is needed': 'Podaj imię',
   'A name can be at most 60 characters': 'Imię może mieć najwyżej 60 znaków',

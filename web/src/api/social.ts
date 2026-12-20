@@ -1,12 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { components } from './social.schema'
 import { ApiError, socialApi } from './client'
+import { usePeriod } from '@/lib/choices'
+import { useMainCurrency } from '@/lib/mainCurrency'
+import { datesOf } from '@/lib/period'
 
 export type Profile = components['schemas']['ProfileResponseDTO']
 export type Sharing = components['schemas']['SharingResponseDTO']
 export type ProfileChange = components['schemas']['ProfileUpdateDTO']
 export type Person = components['schemas']['PersonResponseDTO']
 export type PersonPage = components['schemas']['PersonPageResponseDTO']
+export type PersonNumbers = components['schemas']['PersonNumbersResponseDTO']
 
 /** Everything that comes from social-service */
 export const socialKey = ['social']
@@ -136,5 +140,21 @@ export const usePersonAction = () => {
     },
     // Not waited for: a page that the action leaves, such as blocking, is gone before its answer comes
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: socialKey }),
+  })
+}
+
+/** What someone the user follows shares, for the period in the address and in the user's main currency */
+export const usePersonNumbers = (handle: string) => {
+  const { period } = usePeriod()
+  const dates = datesOf(period)
+  const currency = useMainCurrency()
+  return useQuery({
+    queryKey: [...socialKey, 'numbers', handle.toLowerCase(), dates, currency],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/people/{handle}/numbers', {
+        params: { path: { handle }, query: { ...dates, currency } },
+      })
+      return data!
+    },
   })
 }

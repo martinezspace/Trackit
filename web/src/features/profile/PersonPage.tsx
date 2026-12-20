@@ -1,7 +1,15 @@
 import { Ban } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useNavigate, useParams } from 'react-router'
-import { usePerson, usePersonAction, useProfile, type PersonPage as Page_ } from '@/api/social'
+import {
+  usePerson,
+  usePersonAction,
+  usePersonNumbers,
+  useProfile,
+  type Person as Person_,
+  type PersonNumbers,
+  type PersonPage as Page_,
+} from '@/api/social'
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -10,9 +18,10 @@ import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { useFormat } from '@/lib/format'
+import { NumbersView, type ShownNumbers } from './NumbersView'
 import { Connection, FollowButton, PersonButton } from './people'
 
-/** Someone else's page. What they share comes later, with following. */
+/** Someone else's page, with what they share once they accept the user as a follower */
 export const PersonPage = () => {
   const { t } = useTranslation()
   const handle = useParams().handle!
@@ -76,9 +85,60 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
         <span>{t('people.followingCount', { count: following })}</span>
       </div>
       {person.bio && <p className="max-w-[720px] break-words">{person.bio}</p>}
+      {person.following === 'FOLLOWING' ? (
+        <TheirNumbers person={person} />
+      ) : (
+        <p className="mt-2 text-muted-foreground">
+          {t(person.following === 'REQUESTED' ? 'people.numbersAfterAccept' : 'people.followToSee', {
+            name: person.displayName,
+          })}
+        </p>
+      )}
     </Page>
   )
 }
+
+/** What they share, which only their followers can ask for */
+const TheirNumbers = ({ person }: { person: Person_ }) => {
+  const { t } = useTranslation()
+  const numbers = usePersonNumbers(person.handle)
+  const data = numbers.data
+  return (
+    <>
+      <NumbersView
+        numbers={data && shownOf(data)}
+        sharing={data?.sharing ?? noSharing}
+        view="follower"
+        title={t('people.theirNumbers', { name: person.displayName })}
+        nothingShared={t('people.sharesNothing', { name: person.displayName })}
+      />
+      {numbers.isError && <ErrorMessage error={numbers.error} />}
+    </>
+  )
+}
+
+const noSharing = {
+  savingsRate: false,
+  performance: false,
+  netWorthGrowth: false,
+  portfolioSplit: false,
+  portfolioInPosts: false,
+  amountSaved: false,
+  netWorth: false,
+}
+
+const number = (value: string | null) => (value === null ? null : Number(value))
+
+const shownOf = (numbers: PersonNumbers): ShownNumbers => ({
+  days: [{ date: numbers.from }, { date: numbers.to }],
+  to: numbers.to,
+  savingsRate: number(numbers.savingsRate),
+  amountSaved: number(numbers.amountSaved),
+  netWorth: number(numbers.netWorth),
+  netWorthGrowth: number(numbers.netWorthGrowth),
+  performance: numbers.performance,
+  holdings: (numbers.holdings ?? []).map(({ instrumentId, name, share }) => ({ id: instrumentId, name, share: Number(share) })),
+})
 
 /** Blocking is easy to undo in Settings, but the other person loses their follow at once, so it's asked first */
 export const BlockWindow = () => {

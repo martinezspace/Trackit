@@ -662,7 +662,8 @@
     "onlyYou": "Only you",
     "whatYouOwn": "What you own",
     "noHoldings": "No holdings in this period.",
-    "otherHoldings": "Everything else"
+    "otherHoldings": "Everything else",
+    "whatTheyOwn": "What they own"
   },
   "people": {
     "connections": "Followers and following",
@@ -704,6 +705,10 @@
     "blocked": "{{name}} is blocked. You can unblock them in Settings.",
     "cancel": "Cancel",
     "notFoundTitle": "Nobody here",
-    "notFound": "Nobody has that handle, or it isn't visible to you."
+    "notFound": "Nobody has that handle, or it isn't visible to you.",
+    "theirNumbers": "What {{name}} shares",
+    "sharesNothing": "{{name}} shares no numbers.",
+    "followToSee": "Follow {{name}} to see the numbers they share.",
+    "numbersAfterAccept": "You'll see what {{name}} shares once they accept your request."
   }
 }
