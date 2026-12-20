@@ -3,8 +3,8 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
-import { useBankAccounts, useBankBalances, type BankAccount, type BankBalances } from '@/api/banking'
-import { usePortfolio, type Holding, type Performance, type Portfolio } from '@/api/portfolio'
+import { useBankAccounts, useBankBalances, type BankAccount } from '@/api/banking'
+import { usePortfolio, type Holding, type Portfolio } from '@/api/portfolio'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useAccountNotices } from '@/components/accountNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
@@ -23,6 +23,7 @@ import { datesOf } from '@/lib/period'
 import { useReturnOf, useReturnText } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { useMainCurrency } from '@/lib/mainCurrency'
+import { bankChange, changeOf, today, withBanks, type WithBanks } from '@/lib/netWorth'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const ValueChart = lazy(() => import('@/components/ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
@@ -107,48 +108,6 @@ const Dashboard = ({ accounts }: { accounts: Account[] }) => {
 }
 
 /** The bank accounts' part of net worth: what they held at the start and end of the period, and each account. */
-type WithBanks = Portfolio & { banks?: { start: number | null; end: number | null; balances: BankBalances } }
-
-const today = () => new Date().toLocaleDateString('sv')
-
-const add = (a: string | null, b: number | null) => (a === null || b === null ? null : String(Number(a) + b))
-
-// Money in bank accounts is net worth too. It earns nothing here, so it counts as if it were put in.
-const withBanks = (portfolio: Portfolio, balances: BankBalances | undefined): WithBanks => {
-  if (!balances?.days.length) return portfolio
-  const balanceOn = new Map(balances.days.map(({ date, balance }) => [date, balance === null ? null : Number(balance)]))
-  const start = balanceOn.get(portfolio.days[0]?.date ?? balances.days[0]!.date) ?? null
-  const end = balanceOn.get(portfolio.days.at(-1)?.date ?? balances.days.at(-1)!.date) ?? null
-  return {
-    ...portfolio,
-    // With no investments yet, the line is the banks' alone
-    days: portfolio.days.length
-      ? portfolio.days.map((day) => {
-          const bank = balanceOn.get(day.date) ?? 0
-          return { ...day, value: add(day.value, bank), withoutEarnings: add(day.withoutEarnings, bank) }
-        })
-      : balances.days.map(({ date, balance }) => ({ date, value: balance, withoutEarnings: balance })),
-    performance: { ...portfolio.performance, value: add(portfolio.performance.value, end) },
-    banks: { start, end, balances },
-  }
-}
-
-const bankChange = ({ banks }: WithBanks) =>
-  !banks ? 0 : banks.start === null || banks.end === null ? null : banks.end - banks.start
-
-/**
- * How much more there is than at the start, with what was put in. Null when it can't be known.
- * When more was put in than there was at the start, the change is mostly new money, and as a share of the start it
- * says nothing: +3,000% for a year in which most of the money came. Then there's only the amount.
- */
-const changeOf = ({ value, putIn, earned }: Performance, banks: number | null = 0) => {
-  if (value === null || putIn === null || earned === null || banks === null) return { amount: null, pct: null }
-  const amount = Number(putIn) + Number(earned) + banks
-  const before = Number(value) - amount
-  const comparable = before > 0 && Math.abs(Number(putIn)) <= before
-  return { amount, pct: comparable ? (amount / before) * 100 : null }
-}
-
 /** The main number, and how much it changed. Unlike on Investments, money put in counts too. */
 const Headline = ({ portfolio }: { portfolio: WithBanks }) => {
   const format = useFormat()
