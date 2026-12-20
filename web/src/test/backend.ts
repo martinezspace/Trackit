@@ -141,6 +141,8 @@ export const bankTransaction = (changes: Partial<BankTransaction> = {}): BankTra
     valueDate: '2026-02-02',
     description: 'DOP. VISA PŁATNOŚĆ KARTĄ',
     merchantName: null,
+    // The backend cleans it from the other party or the description, which tests don't need to repeat
+    payee: changes.merchantName ?? null,
     counterpartyAccount: null,
     balanceAfter: '950.00',
     categoryId: null,
@@ -217,6 +219,13 @@ const matches = (transaction: BankTransaction, query: URLSearchParams) => {
     (query.get('uncategorised') !== 'true' || transaction.categoryId === null) &&
     (!search || `${transaction.merchantName ?? ''} ${transaction.description ?? ''}`.toLowerCase().includes(search))
   )
+}
+
+/** What the backend groups transactions to sort by: the other account, else the payee, and the direction. */
+const sortedWith = ({ id, direction, counterpartyAccount, payee }: BankTransaction) => {
+  const account = counterpartyAccount?.replace(/\D/g, '')
+  if (account) return `${direction} account ${account}`
+  return payee ? `${direction} payee ${payee.toLowerCase()}` : id
 }
 
 export const statementImport = (changes: Partial<StatementImport> = {}): StatementImport => {
@@ -629,24 +638,44 @@ export const server = setupServer(
     backend.ownCategories = backend.ownCategories.filter(({ id }) => id !== params.id)
     return new HttpResponse(null, { status: 204 })
   }),
+  http.get(`${bankingApi}/transactions/uncategorised-groups`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const left = backend.bankTransactions
+      .filter((transaction) => matches(transaction, query) && transaction.categoryId === null)
+      .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate))
+    const groups = new Map<string, BankTransaction[]>()
+    for (const transaction of left) groups.set(sortedWith(transaction), [...(groups.get(sortedWith(transaction)) ?? []), transaction])
+    return HttpResponse.json({
+      transactionCount: left.length,
+      groups: [...groups.values()]
+        .toSorted((a, b) => b.length - a.length)
+        .map((group) => ({ payee: group[0]!.payee, count: group.length, latest: group.slice(0, 3) })),
+    })
+  }),
   http.get(`${bankingApi}/transactions/:id`, ({ params }) => {
     const found = backend.bankTransactions.find(({ id }) => id === params.id)
     return found ? HttpResponse.json(found) : HttpResponse.json({ status: 404, detail: 'Transaction not found' }, { status: 404 })
   }),
   http.patch(`${bankingApi}/transactions/:id`, async ({ params, request }) => {
-    const body = (await request.json()) as { categoryId?: string; notes?: string }
+    const body = (await request.json()) as { categoryId?: string; notes?: string; rememberForMerchant?: boolean }
     backend.transactionChanges.push({ id: String(params.id), body })
     const found = backend.bankTransactions.find(({ id }) => id === params.id)
     if (!found) return HttpResponse.json({ status: 404, detail: 'Transaction not found' }, { status: 404 })
     const category = [...categories, ...backend.ownCategories].find(({ id }) => id === body.categoryId)
     if (category) {
-      Object.assign(found, {
-        categoryId: category.id,
-        categoryName: category.name,
-        categoryCode: category.code,
-        kind: kindOf(category.code, found.direction),
-        categorizationStatus: 'MANUAL',
-      })
+      // Remembering it sorts the others like it, as the backend's rule would
+      const sorted = body.rememberForMerchant
+        ? backend.bankTransactions.filter((other) => other.categoryId === null && sortedWith(other) === sortedWith(found))
+        : []
+      for (const transaction of [...sorted, found]) {
+        Object.assign(transaction, {
+          categoryId: category.id,
+          categoryName: category.name,
+          categoryCode: category.code,
+          kind: kindOf(category.code, transaction.direction),
+          categorizationStatus: transaction === found ? 'MANUAL' : 'AUTO',
+        })
+      }
     }
     if (body.notes !== undefined) found.notes = body.notes || null
     return HttpResponse.json(found)
