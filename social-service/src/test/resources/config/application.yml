@@ -1,0 +1,13 @@
+# Added on top of the main configuration in every test.
+# The jdbc:tc: URL makes Testcontainers start Postgres in Docker, once per test run.
+# TC_TMPFS keeps its data in memory, which makes startup much faster.
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:16-alpine:///trackit?TC_TMPFS=/var/lib/postgresql/data:rw
+    username: test
+    password: test
+    hikari:
+      maximum-pool-size: 4
+  test:
+    database:
+      replace: none
