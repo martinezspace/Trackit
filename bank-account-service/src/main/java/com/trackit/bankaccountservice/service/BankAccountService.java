@@ -15,6 +15,7 @@ import com.trackit.bankaccountservice.repository.SyncLogRepository;
 import com.trackit.bankaccountservice.repository.TransactionRepository;
 import com.trackit.bankaccountservice.category.Categoriser;
 import com.trackit.bankaccountservice.category.RuleBook;
+import com.trackit.bankaccountservice.category.RuleLearner;
 import com.trackit.bankaccountservice.category.SystemCategory;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class BankAccountService {
     private final Categoriser categoriser;
     private final CategoryRepository categoryRepository;
     private final RuleBook ruleBook;
+    private final RuleLearner ruleLearner;
     private final Clock clock;
     private final BankAccountMapper accountMapper;
 
@@ -106,6 +108,8 @@ public class BankAccountService {
     @Transactional
     public void deleteAccount(UUID id, UUID userId) {
         BankAccount account = owned(id, userId);
+        //The categories chosen for its transactions would go with them, so they're kept as rules first
+        ruleLearner.learn(userId);
         //It was the user's, so money moved to and from it stays a transfer between their own accounts
         if (account.getIban() != null && !account.getIban().isBlank()) {
             categoryRepository.findByCode(SystemCategory.OWN_TRANSFER.name()).ifPresent(category ->

@@ -1,5 +1,6 @@
 package com.trackit.bankaccountservice.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,6 +13,8 @@ public class TransactionRuleResponseDTO {
     private String name;
     private String matchField;
     private String matchPattern;
+    //INBOUND or OUTBOUND, null for either way
+    @Nullable private String direction;
     private String amountMin;    // null if no lower bound
     private String amountMax;    // null if no upper bound
     private String categoryId;

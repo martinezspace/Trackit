@@ -38,6 +38,11 @@ public class TransactionRule {
     @Column(name = "match_pattern", nullable = false)
     private String matchPattern;
 
+    //Only money going this way, or either way when null. A person can be paid for one thing and pay back another.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private TransactionDirection direction;
+
     // Optional amount range - null means no limit on that side
     @Column(name = "amount_min", precision = 15, scale = 2)
     private BigDecimal amountMin;

@@ -60,6 +60,14 @@ public class TransactionRuleController {
         return ResponseEntity.ok(service.updateRule(id, userId, request));
     }
 
+    //POST /api/transaction-rules/learn
+    @PostMapping("/learn")
+    @Operation(summary = "Add rules from the categories the user chose without remembering them, where the choices for "
+            + "the same other account or payee agree, then categorise again. Returns how many rules were added.")
+    public ResponseEntity<Integer> learnRules(@RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(service.learnRules(userId));
+    }
+
     //DELETE /api/transaction-rules/{id}
     @DeleteMapping("/{id}")
     @Operation(summary = "Soft delete rule, sets is_active=false so history is preserved but rule no longer runs")

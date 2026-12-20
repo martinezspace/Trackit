@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import com.trackit.bankaccountservice.category.Payees;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -66,6 +67,10 @@ public class Transaction {
     @Column(name = "merchant_name")
     private String merchantName;
 
+    //Who it's with, cleaned of what changes from one payment to the next (Payees). Kept up to date with the two above.
+    @Column(length = 255)
+    private String payee;
+
     @Column(name = "counterparty_account", length = 34)
     private String counterpartyAccount;
 
@@ -102,4 +107,10 @@ public class Transaction {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @PrePersist
+    @PreUpdate
+    void fillPayee() {
+        payee = Payees.of(merchantName, description);
+    }
 }

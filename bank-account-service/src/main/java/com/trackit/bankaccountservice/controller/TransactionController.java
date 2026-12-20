@@ -10,6 +10,7 @@ import com.trackit.bankaccountservice.dto.PagedResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupsResponseDTO;
 import com.trackit.bankaccountservice.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -59,6 +60,17 @@ public class TransactionController {
         TransactionFilter filter = new TransactionFilter(accountIds, categoryId, uncategorised, kind, direction, search,
                 from, to, minAmount, maxAmount);
         return ResponseEntity.ok(service.getTransactions(userId, filter, pageable));
+    }
+
+    //GET /api/transactions/uncategorised-groups
+    @GetMapping("/uncategorised-groups")
+    @Operation(summary = "Uncategorised transactions in groups that remembering one choice sorts together: by the other "
+            + "account's number, else by payee, and by direction. The largest group first, each with its newest few.")
+    public ResponseEntity<UncategorisedGroupsResponseDTO> getUncategorisedGroups(
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(description = "No accounts means all of them")
+            @RequestParam(required = false) List<UUID> accountIds) {
+        return ResponseEntity.ok(service.getUncategorisedGroups(userId, accountIds));
     }
 
     //GET /api/transactions/{id}

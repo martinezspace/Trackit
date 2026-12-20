@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 //Gives every transaction a category, except those the user chose themselves (MANUAL), which are never changed.
+//Also writes down who each one is with (Payees), which rules and sorting go by.
 //In this order: the user's own rules, money moved between their own accounts, then the starter guesses.
 //Runs over all of a user's transactions, so that a new rule or account changes older ones too.
 @Service
@@ -43,7 +44,7 @@ public class Categoriser {
     private final CategoryRepository categoryRepository;
     private final BankAccountRepository accountRepository;
 
-    //Returns how many transactions changed
+    //Returns how many transactions changed category
     @Transactional
     public int categorise(UUID userId) {
         List<TransactionRule> rules = ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId);
@@ -53,7 +54,11 @@ public class Categoriser {
                 .map(BankAccount::getIban).filter(Objects::nonNull).map(Categoriser::compact)
                 .collect(Collectors.toSet());
 
-        List<Transaction> open = transactionRepository.findByUserId(userId).stream()
+        List<Transaction> all = transactionRepository.findByUserId(userId);
+        //Older transactions get theirs here, and all of them a better one when Payees learns more
+        all.forEach(transaction -> transaction.setPayee(Payees.of(transaction.getMerchantName(),
+                transaction.getDescription())));
+        List<Transaction> open = all.stream()
                 .filter(transaction -> transaction.getCategorizationStatus() != CategorizationStatus.MANUAL)
                 .toList();
 
@@ -99,9 +104,13 @@ public class Categoriser {
     static boolean matches(TransactionRule rule, Transaction transaction) {
         if (rule.getAmountMin() != null && transaction.getAmount().compareTo(rule.getAmountMin()) < 0) return false;
         if (rule.getAmountMax() != null && transaction.getAmount().compareTo(rule.getAmountMax()) > 0) return false;
+        if (rule.getDirection() != null && rule.getDirection() != transaction.getDirection()) return false;
         if (rule.getMatchField() == RuleMatchField.ACCOUNT) {
             return transaction.getCounterpartyAccount() != null
                     && compact(transaction.getCounterpartyAccount()).equals(compact(rule.getMatchPattern()));
+        }
+        if (rule.getMatchField() == RuleMatchField.PAYEE) {
+            return transaction.getPayee() != null && transaction.getPayee().equalsIgnoreCase(rule.getMatchPattern());
         }
         String pattern = rule.getMatchPattern().toLowerCase(Locale.ROOT);
         boolean inDescription = contains(transaction.getDescription(), pattern);
@@ -110,7 +119,7 @@ public class Categoriser {
             case DESCRIPTION -> inDescription;
             case MERCHANT -> inMerchant;
             case BOTH -> inDescription || inMerchant;
-            case ACCOUNT -> false;
+            case ACCOUNT, PAYEE -> false;
         };
     }
 

@@ -22,6 +22,8 @@ public class TransactionResponseDTO {
     @Nullable private String valueDate;            // yyyy-MM-dd, null if not provided
     @Nullable private String description;
     @Nullable private String merchantName;
+    //Who it's with, cleaned of card numbers, amounts, shop numbers and towns. Null with nothing to go by.
+    @Nullable private String payee;
     @Nullable private String counterpartyAccount;
     //The account's balance right after it, when the bank gave one
     @Nullable private String balanceAfter;

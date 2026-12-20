@@ -1,5 +1,7 @@
 package com.trackit.bankaccountservice.service;
 
+import com.trackit.bankaccountservice.category.Categoriser;
+import com.trackit.bankaccountservice.category.RuleLearner;
 import com.trackit.bankaccountservice.dto.TransactionRuleCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleUpdateDTO;
@@ -11,6 +13,7 @@ import com.trackit.bankaccountservice.repository.CategoryRepository;
 import com.trackit.bankaccountservice.repository.TransactionRuleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +25,8 @@ public class TransactionRuleService {
     private final TransactionRuleRepository ruleRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRuleMapper mapper;
+    private final RuleLearner ruleLearner;
+    private final Categoriser categoriser;
 
     // Queries
 
@@ -60,6 +65,14 @@ public class TransactionRuleService {
 
         TransactionRule updated = mapper.applyUpdate(existing, request, category);
         return mapper.toResponseDTO(ruleRepository.save(updated));
+    }
+
+    //Rules from the categories the user chose without remembering them, then categorises again. Returns how many.
+    @Transactional
+    public int learnRules(UUID userId) {
+        int added = ruleLearner.learn(userId);
+        if (added > 0) categoriser.categorise(userId);
+        return added;
     }
 
     public void deleteRule(UUID id, UUID userId) {

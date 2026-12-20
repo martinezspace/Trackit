@@ -64,6 +64,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
                 String words = "%" + filter.search().strip().toLowerCase(java.util.Locale.ROOT)
                         .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
                 conditions.add(cb.or(cb.like(cb.lower(transaction.get("merchantName")), words, '\\'),
+                        cb.like(cb.lower(transaction.get("payee")), words, '\\'),
                         cb.like(cb.lower(transaction.get("description")), words, '\\')));
             }
             LocalDate from = filter.from();
@@ -96,6 +97,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
     }
 
     List<Transaction> findByUserId(UUID userId);
+
+    List<Transaction> findByUserIdAndCategoryIsNull(UUID userId);
 
     List<Transaction> findByAccount_IdInAndBookingDateBetween(Collection<UUID> accountIds, LocalDate from, LocalDate to);
 

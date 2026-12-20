@@ -22,6 +22,7 @@ public class TransactionRuleMapper {
         response.setUserId(rule.getUserId().toString());
         response.setName(rule.getName());
         response.setMatchField(rule.getMatchField().name());
+        response.setDirection(rule.getDirection() == null ? null : rule.getDirection().name());
         response.setMatchPattern(rule.getMatchPattern());
         response.setAmountMin(rule.getAmountMin() != null ? rule.getAmountMin().toString() : null);
         response.setAmountMax(rule.getAmountMax() != null ? rule.getAmountMax().toString() : null);

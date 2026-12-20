@@ -1,6 +1,7 @@
 package com.trackit.bankaccountservice.mapper;
 
 import com.trackit.bankaccountservice.category.CategoryKind;
+import com.trackit.bankaccountservice.category.Payees;
 
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
@@ -32,6 +33,7 @@ public class TransactionMapper {
                 ? transaction.getValueDate().format(DATE_ONLY_FORMAT) : null);
         response.setDescription(transaction.getDescription());
         response.setMerchantName(transaction.getMerchantName());
+        response.setPayee(transaction.getPayee());
         response.setCounterpartyAccount(transaction.getCounterpartyAccount());
         response.setBalanceAfter(transaction.getBalanceAfter() == null ? null : transaction.getBalanceAfter().toPlainString());
         response.setCategoryId(transaction.getCategory() != null
@@ -78,7 +80,10 @@ public class TransactionMapper {
             // User explicitly chose a category - mark MANUAL so rule engine never overwrites it
             existing.setCategorizationStatus(CategorizationStatus.MANUAL);
         }
-        if (request.getMerchantName() != null) existing.setMerchantName(request.getMerchantName());
+        if (request.getMerchantName() != null) {
+            existing.setMerchantName(request.getMerchantName());
+            existing.setPayee(Payees.of(existing.getMerchantName(), existing.getDescription()));
+        }
         if (request.getNotes() != null) existing.setNotes(request.getNotes());
         return existing;
     }

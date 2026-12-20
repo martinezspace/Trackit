@@ -6,6 +6,8 @@ import com.trackit.bankaccountservice.dto.PagedResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupResponseDTO;
+import com.trackit.bankaccountservice.dto.UncategorisedGroupsResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.mapper.TransactionMapper;
 import com.trackit.bankaccountservice.model.*;
@@ -16,8 +18,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -37,6 +43,25 @@ public class TransactionService {
                                                                     Pageable pageable) {
         return PagedResponseDTO.from(transactionRepository.findFiltered(userId, filter, pageable)
                 .map(mapper::toResponseDTO));
+    }
+
+    //Uncategorised transactions of these accounts, or of all with none, grouped as remembering a choice for one of
+    //them would sort them: by the other account's number, else by who it's with, and by the way the money went
+    public UncategorisedGroupsResponseDTO getUncategorisedGroups(UUID userId, List<UUID> accountIds) {
+        List<Transaction> open = transactionRepository.findByUserIdAndCategoryIsNull(userId).stream()
+                .filter(transaction -> accountIds == null || accountIds.isEmpty()
+                        || accountIds.contains(transaction.getAccount().getId()))
+                .sorted(NEWEST_FIRST)
+                .toList();
+        Map<String, List<Transaction>> groups = open.stream()
+                .collect(Collectors.groupingBy(TransactionService::sortedWith, LinkedHashMap::new, Collectors.toList()));
+        //The largest first, then the one with the newest transaction
+        List<UncategorisedGroupResponseDTO> largestFirst = groups.values().stream()
+                .sorted(Comparator.comparingInt((List<Transaction> group) -> group.size()).reversed())
+                .map(group -> new UncategorisedGroupResponseDTO(group.getFirst().getPayee(), group.size(),
+                        group.stream().limit(GROUP_EXAMPLES).map(mapper::toResponseDTO).toList()))
+                .toList();
+        return new UncategorisedGroupsResponseDTO(open.size(), largestFirst);
     }
 
     public TransactionResponseDTO getTransactionById(UUID id, UUID userId) {
@@ -72,7 +97,7 @@ public class TransactionService {
         Category category = request.getCategoryId() != null ? category(request.getCategoryId(), userId) : null;
         Transaction updated = transactionRepository.save(mapper.applyUpdate(existing, request, category));
 
-        if (category != null && request.isRememberForMerchant() && remember(userId, updated, category)) {
+        if (category != null && request.isRememberForMerchant() && ruleBook.remember(userId, updated, category)) {
             categoriser.categorise(userId);
         }
         return mapper.toResponseDTO(updated);
@@ -97,28 +122,21 @@ public class TransactionService {
 
     // Helpers
 
+    private static final int GROUP_EXAMPLES = 3;
+    private static final Comparator<Transaction> NEWEST_FIRST =
+            Comparator.comparing(Transaction::getBookingDate).thenComparing(Transaction::getId).reversed();
+
+    //What remembering a choice for it would cover, so that one choice sorts the whole group
+    private static String sortedWith(Transaction transaction) {
+        RuleBook.Cover cover = RuleBook.coverOf(transaction);
+        return cover == null ? "alone " + transaction.getId() : cover.key();
+    }
+
     // One of the categories every user has, or one of the user's own
     private Category category(UUID categoryId, UUID userId) {
         return categoryRepository.findById(categoryId)
                 .filter(found -> found.getUserId() == null || found.getUserId().equals(userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + categoryId));
-    }
-
-    // Newer rules win over older ones, so that the latest choice for a shop counts
-    //By the other side's account number when there is one, because a name can be anyone's. Says whether it did.
-    private boolean remember(UUID userId, Transaction transaction, Category category) {
-        String number = transaction.getCounterpartyAccount();
-        String merchant = transaction.getMerchantName();
-        if (number != null && !Categoriser.compact(number).isBlank()) {
-            String name = merchant != null && !merchant.isBlank() ? merchant.strip() : number.strip();
-            ruleBook.rememberAccount(userId, number, name, category);
-            return true;
-        }
-        if (merchant != null && !merchant.isBlank()) {
-            ruleBook.rememberMerchant(userId, merchant.strip(), category);
-            return true;
-        }
-        return false;
     }
 
     private TransactionResponseDTO saveNewTransaction(TransactionCreateDTO request, BankAccount account, UUID userId) {
