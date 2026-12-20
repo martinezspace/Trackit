@@ -97,8 +97,8 @@ test('the history can be narrowed down', async () => {
   backend.positions = [
     instrumentPosition({
       transactions: [
-        transaction({ id: 't3', type: 'TAX', amountPln: '2.00', quantity: null, price: null }),
-        transaction({ id: 't2', type: 'DIVIDEND', amountPln: '10.00', quantity: null, price: null }),
+        transaction({ id: 't3', type: 'TAX', convertedAmount: '2.00', quantity: null, price: null }),
+        transaction({ id: 't2', type: 'DIVIDEND', convertedAmount: '10.00', quantity: null, price: null }),
         transaction(),
       ],
     }),
@@ -118,7 +118,7 @@ test('trades of one day are one row, as on the chart', async () => {
   backend.positions = [
     instrumentPosition({
       transactions: [
-        transaction({ id: 't2', quantity: '10', price: '60', amount: '600.00', amountPln: '600.00' }),
+        transaction({ id: 't2', quantity: '10', price: '60', amount: '600.00', convertedAmount: '600.00' }),
         transaction({ id: 't1' }),
       ],
     }),
@@ -180,7 +180,7 @@ test('a transaction opens with its details', async () => {
   backend.accounts = [account({ currency: 'EUR' })]
   backend.positions = [
     instrumentPosition({
-      transactions: [transaction({ currency: 'EUR', amount: '100.00', amountPln: '427.12', exchangeRate: '4.2712' })],
+      transactions: [transaction({ currency: 'EUR', amount: '100.00', convertedAmount: '427.12', exchangeRate: '4.2712' })],
     }),
   ]
   open(page)

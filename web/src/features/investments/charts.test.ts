@@ -2,7 +2,7 @@ import { addDays } from 'date-fns'
 import { expect, test } from 'vitest'
 import { chartTicks, valueTicks } from '@/lib/chartTicks'
 import { toDay } from '@/lib/period'
-import { placeSlices } from './circle'
+import { placeSlices } from '@/components/circle'
 
 const daysFrom = (year: number, count: number) =>
   Array.from({ length: count }, (_, index) => toDay(addDays(new Date(year, 0, 1), index)))

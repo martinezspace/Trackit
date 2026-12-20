@@ -153,7 +153,7 @@ test('two dates in the address are the period', async () => {
   await loaded()
 
   expect(main().getAllByText('5 Jan 2026 to 10 Feb 2026')[0]).toBeInTheDocument()
-  expect(backend.portfolioRequests).toContainEqual({ accountIds: [], from: '2026-01-05', to: '2026-02-10', kind: null })
+  expect(backend.portfolioRequests).toContainEqual({ accountIds: [], from: '2026-01-05', to: '2026-02-10', kind: null, currency: 'PLN' })
 })
 
 test('two days in the calendar become the period', async () => {

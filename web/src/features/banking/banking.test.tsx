@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { open } from '@/test/app'
-import { backend, bankAccount, bankTransaction, statementImport } from '@/test/backend'
+import { backend, bankAccount, bankTransaction, categorised, statementImport } from '@/test/backend'
 
 const csv = new File(['made up'], 'historia.csv')
 
@@ -15,50 +15,177 @@ test('without accounts, the page offers importing a statement', async () => {
   expect(await screen.findByRole('dialog', { name: 'Import a bank statement' })).toBeInTheDocument()
 })
 
-test('the accounts are listed with their balances, and the first one is shown', async () => {
-  backend.bankAccounts = [
-    bankAccount(),
-    bankAccount({ id: 'bank-2', name: 'Savings', displayName: 'Savings', currency: 'EUR', currentBalance: '20.50' }),
-  ]
-  backend.bankTransactions = [
-    bankTransaction({ id: 'bt-1', merchantName: 'Firma Testowa', description: 'Przelew przychodzący', direction: 'INBOUND', amount: '200.00', bookingDate: '2026-02-05' }),
-    bankTransaction({ id: 'bt-2' }),
-  ]
-  open('/banking')
+const month = '/banking?month=2026-02'
 
-  const accounts = await screen.findByRole('region', { name: 'Accounts' })
-  expect(within(accounts).getByRole('link', { name: /Erste PLN ··2874.*1,150\.00/ })).toHaveAttribute('aria-current', 'true')
-  expect(within(accounts).getByRole('link', { name: /Savings.*Current account, EUR.*20\.50/ })).toBeInTheDocument()
+const februaryAndJanuary = () => [
+  categorised('SALARY', { id: 'salary', direction: 'INBOUND', amount: '5000.00', bookingDate: '2026-02-10', merchantName: 'Firma Testowa' }),
+  categorised('GROCERIES', { id: 'shop', amount: '300.00', bookingDate: '2026-02-12', merchantName: 'Sklep Testowy' }),
+  categorised('EATING_OUT', { id: 'cafe', amount: '200.00', bookingDate: '2026-02-14', merchantName: 'Kawiarnia' }),
+  categorised('INVESTING', { id: 'broker', amount: '1000.00', bookingDate: '2026-02-15', merchantName: 'Dom Maklerski' }),
+  categorised('OWN_TRANSFER', { id: 'own', amount: '700.00', bookingDate: '2026-02-16' }),
+  categorised('GROCERIES', { id: 'january', amount: '300.00', bookingDate: '2026-01-20', merchantName: 'Piekarnia' }),
+]
 
-  expect(screen.getByText('Balance at the end of 5 Feb 2026')).toBeInTheDocument()
-  const transactions = screen.getByRole('region', { name: 'Transactions' })
-  const rows = await within(transactions).findAllByRole('listitem')
-  expect(rows[0]).toHaveTextContent('Firma Testowa5 Feb 2026 · Przelew przychodzący+200.00 PLN')
-  expect(rows[1]).toHaveTextContent('DOP. VISA PŁATNOŚĆ KARTĄ4 Feb 2026−50.00 PLN')
-})
-
-test('choosing another account shows its own transactions', async () => {
-  backend.bankAccounts = [bankAccount(), bankAccount({ id: 'bank-2', name: 'Savings', displayName: 'Savings' })]
-  backend.bankTransactions = [bankTransaction(), bankTransaction({ id: 'bt-9', accountId: 'bank-2', description: 'Odsetki' })]
-  open('/banking')
-
-  await userEvent.click(await screen.findByRole('link', { name: /Savings/ }))
-
-  expect(await screen.findByText('Odsetki')).toBeInTheDocument()
-  expect(screen.queryByText('DOP. VISA PŁATNOŚĆ KARTĄ')).not.toBeInTheDocument()
-})
-
-test('a long list loads more on request', async () => {
+test("the month's totals leave out investing and moving between own accounts", async () => {
   backend.bankAccounts = [bankAccount()]
-  backend.bankTransactions = Array.from({ length: 60 }, (_, i) => bankTransaction({ id: `bt-${i}`, description: `Wpis ${i}` }))
-  open('/banking')
-  const transactions = await screen.findByRole('region', { name: 'Transactions' })
-  expect(await within(transactions).findAllByRole('listitem')).toHaveLength(50)
+  backend.bankTransactions = februaryAndJanuary()
+  open(month)
 
-  await userEvent.click(within(transactions).getByRole('button', { name: 'Show more' }))
+  const totals = await screen.findByLabelText('The month in numbers')
+  await waitFor(() => expect(totals).toHaveTextContent('Income5,000.00'))
+  expect(totals).toHaveTextContent('Spent500.00+66.7% vs Jan')
+  expect(totals).toHaveTextContent('Saved4,500.0090.0% of income')
+  expect(totals).toHaveTextContent('Invested1,000.00')
+  expect(backend.summaryRequests).toContainEqual({ accountIds: [], from: '2026-02-01', to: '2026-02-28', currency: 'PLN' })
+  // And the month before, to compare with
+  expect(backend.summaryRequests).toContainEqual({ accountIds: [], from: '2026-01-01', to: '2026-01-31', currency: 'PLN' })
+})
+
+test('spending is split into categories, and each opens to its transactions', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = februaryAndJanuary()
+  open(month)
+
+  const spending = await screen.findByRole('region', { name: 'Where it went' })
+  const groceries = await within(spending).findByRole('button', { name: /Groceries/ })
+  await waitFor(() => expect(groceries).toHaveTextContent('Groceries1 transaction300.000.0%'))
+  expect(within(spending).getByRole('button', { name: /Eating out/ })).toHaveTextContent('Eating out1 transaction200.00New')
+  const income = screen.getByRole('region', { name: 'Income by source' })
+  expect(within(income).getByRole('button', { name: /Salary/ })).toHaveTextContent('+5,000.00100.0%')
+  expect(income).toHaveTextContent('Income by source+5,000.00')
+
+  await userEvent.click(groceries)
+  expect(await within(spending).findByRole('link', { name: /Sklep Testowy/ })).toBeInTheDocument()
+})
+
+test('a transaction can get another category, remembered for its shop', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = februaryAndJanuary()
+  open(`${month}`)
+
+  const transactions = await screen.findByRole('region', { name: 'Transactions' })
+  await userEvent.click(await within(transactions).findByRole('link', { name: /Kawiarnia/ }))
+  const window = await screen.findByRole('dialog', { name: 'Transaction' })
+  await userEvent.selectOptions(await within(window).findByLabelText('Category'), 'Groceries')
+  expect(within(window).getByRole('checkbox', { name: 'Use it for Kawiarnia from now on' })).toBeChecked()
+  await userEvent.click(within(window).getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(backend.transactionChanges).toEqual([
+    { id: 'cafe', body: { categoryId: 'cat-GROCERIES', rememberForMerchant: true, notes: '' } },
+  ])
+})
+
+test('transactions without a category, from any month, are sorted one after another', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = [
+    ...februaryAndJanuary(),
+    bankTransaction({ id: 'new', bookingDate: '2026-02-20', merchantName: 'Jan Testowy', counterpartyAccount: "'99 1090 0000 0000 0000 0000 0001" }),
+    bankTransaction({ id: 'old', bookingDate: '2025-06-01', merchantName: 'Sklep Bez Nazwy' }),
+  ]
+  open(month)
+
+  const toSort = await screen.findByRole('region', { name: '2 transactions have no category' })
+  await userEvent.click(within(toSort).getByRole('link', { name: 'Sort them' }))
+  const window = await screen.findByRole('dialog', { name: 'Sort transactions' })
+  expect(await within(window).findByText('2 left')).toBeInTheDocument()
+  expect(within(window).getByText('Jan Testowy')).toBeInTheDocument()
+
+  await userEvent.selectOptions(within(window).getByLabelText('Category'), 'Own transfer')
+  expect(within(window).getByRole('checkbox', { name: 'Use it for every transaction with account ··0001 from now on' })).toBeChecked()
+  await userEvent.click(within(window).getByRole('button', { name: 'Save and next' }))
+
+  expect(await within(window).findByText('Sklep Bez Nazwy')).toBeInTheDocument()
+  expect(backend.transactionChanges).toEqual([
+    { id: 'new', body: { categoryId: 'cat-OWN_TRANSFER', rememberForMerchant: true } },
+  ])
+  await userEvent.click(within(window).getByRole('button', { name: 'Skip' }))
+  expect(within(window).getByText("You've skipped the rest. They stay here for later.")).toBeInTheDocument()
+})
+
+test('a category of your own can be made while choosing one', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = [bankTransaction({ id: 'gift', direction: 'INBOUND', amount: '500.00', bookingDate: '2026-02-03', merchantName: 'Mama' })]
+  open('/banking/transactions/gift?month=2026-02')
+
+  const window = await screen.findByRole('dialog', { name: 'Transaction' })
+  await userEvent.selectOptions(await within(window).findByLabelText('Category'), 'New category…')
+  await userEvent.type(within(window).getByLabelText('Name of the new category'), 'Parents')
+  expect(within(window).getByRole('checkbox', { name: "It's for income" })).toBeChecked()
+  await userEvent.click(within(window).getByRole('button', { name: 'Add category' }))
+
+  await waitFor(() => expect(within(window).getByLabelText('Category')).toHaveDisplayValue('Parents'))
+  await userEvent.click(within(window).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(backend.transactionChanges).toHaveLength(1))
+  expect(backend.transactionChanges[0]!.body).toMatchObject({ categoryId: 'own-1' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(await within(screen.getByRole('region', { name: 'Income by source' })).findByRole('button', { name: /Parents/ }))
+    .toHaveTextContent('+500.00')
+})
+
+test('the transactions of the month are grouped by day, and a long list loads more on request', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = Array.from({ length: 60 }, (_, i) =>
+    bankTransaction({ id: `bt-${i}`, description: `Wpis ${i}`, bookingDate: i < 30 ? '2026-02-04' : '2026-02-03' }),
+  )
+  open(month)
+  const transactions = await screen.findByRole('region', { name: 'Transactions' })
+  expect(await within(transactions).findByRole('region', { name: /4 February 2026/ })).toBeInTheDocument()
+  expect(within(transactions).getAllByRole('link')).toHaveLength(50)
+
+  await userEvent.click(within(transactions).getByRole('button', { name: 'Show more (10 left)' }))
 
   expect(await within(transactions).findByText('Wpis 59')).toBeInTheDocument()
-  expect(within(transactions).queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  expect(within(transactions).queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument()
+})
+
+test('searching looks through every month', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = februaryAndJanuary()
+  open(month)
+  const transactions = await screen.findByRole('region', { name: 'Transactions' })
+  await within(transactions).findByRole('link', { name: /Kawiarnia/ })
+
+  await userEvent.type(within(transactions).getByRole('searchbox', { name: 'Search transactions' }), 'piekarnia')
+
+  expect(await within(transactions).findByRole('link', { name: /Piekarnia/ })).toBeInTheDocument()
+  expect(within(transactions).queryByRole('link', { name: /Kawiarnia/ })).not.toBeInTheDocument()
+})
+
+test('the arrows move a month at a time, and a whole year can be shown', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = februaryAndJanuary()
+  open(month)
+  expect(await screen.findByRole('button', { name: 'February 2026' })).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('link', { name: 'Month before' }))
+
+  expect(await screen.findByRole('button', { name: 'January 2026' })).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByLabelText('The month in numbers')).toHaveTextContent('Spent300.00'))
+  await userEvent.click(screen.getByRole('button', { name: 'Year' }))
+
+  expect(await screen.findByRole('button', { name: '2026' })).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByLabelText('The month in numbers')).toHaveTextContent('Spent800.00'))
+  expect(backend.summaryRequests).toContainEqual({ accountIds: [], from: '2026-01-01', to: '2026-12-31', currency: 'PLN' })
+})
+
+test('the menu lists open bank accounts, and one chosen there is the only one counted', async () => {
+  backend.bankAccounts = [
+    bankAccount(),
+    bankAccount({ id: 'bank-2', name: 'Savings', displayName: 'Savings', currentBalance: '20.50' }),
+    bankAccount({ id: 'old', name: 'Old', displayName: 'Old', active: false, closedOn: '2025-01-01' }),
+  ]
+  open(month)
+
+  expect(await screen.findByRole('checkbox', { name: 'Include Savings' })).toBeChecked()
+  expect(screen.queryByRole('checkbox', { name: 'Include Old' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /All accounts.*1,171/ })).toHaveAttribute('aria-current', 'true')
+
+  await userEvent.click(screen.getByRole('link', { name: /^Savings/ }))
+
+  expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument()
+  await waitFor(() => expect(backend.summaryRequests.at(-1)?.accountIds).toEqual(['bank-2']))
+  expect(screen.getByRole('checkbox', { name: 'Include Erste PLN ··2874' })).not.toBeChecked()
 })
 
 test("a card comes last, and its unknown balance says why", async () => {
@@ -68,10 +195,28 @@ test("a card comes last, and its unknown balance says why", async () => {
   ]
   open('/banking')
 
-  const links = within(await screen.findByRole('region', { name: 'Accounts' })).getAllByRole('link')
-  expect(links.map((link) => link.textContent)).toEqual([expect.stringMatching(/^Zloty/), expect.stringMatching(/^A card.*Credit card, PLN–$/)])
-  await userEvent.click(links[1]!)
+  const boxes = await screen.findAllByRole('checkbox', { name: /^Include/ })
+  expect(boxes.map((box) => box.getAttribute('aria-label'))).toEqual(['Include Zloty', 'Include A card'])
+  await userEvent.click(screen.getByRole('link', { name: /^A card/ }))
   expect(await screen.findByText(/A card's statement doesn't say how much it owes/)).toBeInTheDocument()
+})
+
+test('a closed account leaves the menu, and deleting one needs its name typed', async () => {
+  backend.bankAccounts = [bankAccount(), bankAccount({ id: 'bank-2', name: 'Savings', displayName: 'Savings' })]
+  open('/banking/accounts/bank-2/edit')
+
+  const window = await screen.findByRole('dialog', { name: 'Edit account' })
+  const remove = await within(window).findByRole('button', { name: 'Delete account' })
+  expect(remove).toBeDisabled()
+  await userEvent.type(within(window).getByLabelText('Type Savings to confirm'), 'Savings')
+  expect(remove).toBeEnabled()
+
+  await userEvent.click(within(window).getByRole('button', { name: 'Close account' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(backend.accountActions).toEqual(['close bank-2'])
+  expect(screen.getByRole('status')).toHaveTextContent('Savings was closed.')
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Include Savings' })).not.toBeInTheDocument())
 })
 
 test('an imported statement says what it added, and leads to its account', async () => {
@@ -134,4 +279,17 @@ test('a refused file shows the reason bank-account-service gives, in Polish too'
   await userEvent.upload(await screen.findByLabelText('Wybierz plik', { selector: 'input' }), csv)
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Plik jest pusty')
+})
+
+test('deleting an account says so on the page it leads back to', async () => {
+  backend.bankAccounts = [bankAccount(), bankAccount({ id: 'bank-2', name: 'Savings', displayName: 'Savings' })]
+  open('/banking/accounts/bank-2/edit')
+
+  const window = await screen.findByRole('dialog', { name: 'Edit account' })
+  await userEvent.type(await within(window).findByLabelText('Type Savings to confirm'), 'Savings')
+  await userEvent.click(within(window).getByRole('button', { name: 'Delete account' }))
+
+  expect(await screen.findByRole('status')).toHaveTextContent('Savings was deleted, with its transactions.')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByText("This account doesn't exist.")).not.toBeInTheDocument()
 })

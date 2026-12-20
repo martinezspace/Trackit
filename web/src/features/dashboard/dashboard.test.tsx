@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, holding, instrumentPosition, performance, portfolioAccount } from '@/test/backend'
+import { account, backend, bankAccount, holding, instrumentPosition, performance, portfolioAccount } from '@/test/backend'
 
 const main = () => within(screen.getByRole('main'))
 const table = async (name: string) =>
@@ -77,42 +77,57 @@ test('a kind leads to Investments narrowed to it, with the same period and accou
   )
 })
 
-test('choosing an account shows what it holds, and where it all is goes away', async () => {
+test('an account leads to Investments with only that account', async () => {
   open('/')
   const where = await table('Where it is')
   const links = where.getAllByRole('link')
   expect(links[0]).toHaveAccessibleName('My XTB 900.00 +12.0%')
   expect(links[1]).toHaveAccessibleName('Trading 300.00 −2.0%')
-
-  await userEvent.click(where.getByRole('link', { name: /My XTB/ }))
-
-  const owned = await table('What you own')
-  expect(owned.getByRole('link', { name: /Big/ })).toHaveAttribute('href', '/investments/instruments/n1?accounts=a1')
-  expect(owned.getByText('Waiting at the broker, 8.3%')).toBeInTheDocument()
-  expect(main().queryByRole('heading', { name: 'Where it is' })).not.toBeInTheDocument()
-  expect(main().getByRole('heading', { name: 'Net worth, My XTB, PLN' })).toBeInTheDocument()
+  expect(links[0]).toHaveAttribute('href', '/investments?accounts=a1')
 })
 
-test('a share opened from the dashboard leads back to it, with the same period and account', async () => {
+test('with one account it shows what it holds, and a share leads back with the same period', async () => {
+  backend.accounts = [account()]
+  backend.portfolio = backend.portfolio.slice(0, 1)
   backend.positions = [instrumentPosition({ instrumentId: 'n1', name: 'Big' })]
-  open('/?period=3M&accounts=a1')
-  await userEvent.click(await (await table('What you own')).findByRole('link', { name: /Big/ }))
+  open('/?period=3M')
+  const owned = await table('What you own')
+  expect(owned.getByText('Waiting at the broker, 8.3%')).toBeInTheDocument()
+  await userEvent.click(owned.getByRole('link', { name: /Big/ }))
 
   const back = await main().findByRole('link', { name: 'Dashboard' })
-  expect(back).toHaveAttribute('href', '/?period=3M&accounts=a1')
-  await userEvent.click(back)
-  expect(await main().findByRole('heading', { name: 'Net worth, My XTB, PLN' })).toBeInTheDocument()
+  expect(back).toHaveAttribute('href', '/?period=3M')
 })
 
-test('the accounts in the menu choose what the dashboard shows', async () => {
+test('the dashboard counts every account, and the menu lists them behind an arrow', async () => {
   open('/?accounts=a2')
 
-  expect(await main().findByRole('heading', { name: 'Net worth, Trading, PLN' })).toBeInTheDocument()
-  expect(screen.getAllByRole('link', { name: /Trading/ }).some((link) => link.getAttribute('aria-current') === 'true'))
-    .toBe(true)
+  expect(await main().findByRole('heading', { name: 'Net worth, PLN' })).toBeInTheDocument()
+  const arrow = screen.getByRole('button', { name: 'Investment accounts' })
+  expect(arrow).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(arrow)
+  const list = screen.getByRole('region', { name: 'Investment accounts' })
+  expect(within(list).getByRole('link', { name: /My XTB/ })).toHaveAttribute('href', '/investments?accounts=a1')
 })
 
-test("an account that doesn't add up is pointed out, and can be left out", async () => {
+test('bank accounts count towards net worth, and one whose balance is unknown is said to be left out', async () => {
+  backend.bankAccounts = [
+    bankAccount({ currentBalance: '500.00' }),
+    bankAccount({ id: 'card', name: 'A card', displayName: 'A card', accountType: 'CREDIT', currentBalance: null }),
+  ]
+  open('/')
+
+  expect(await main().findByText('1,700.00')).toBeInTheDocument()
+  expect(await (await table('Where it is')).findByRole('link', { name: /Erste PLN ··2874 500.00/ })).toHaveAttribute(
+    'href',
+    '/banking?accounts=bank-1',
+  )
+  expect(main().getByText("A card isn't counted, because its bank doesn't say how much is on it.")).toBeInTheDocument()
+  // The same every day here, so it adds nothing to the change
+  expect((await table('This year')).getByText('Bank accounts').nextElementSibling).toHaveTextContent('0.00')
+})
+
+test("an account that doesn't add up is pointed out", async () => {
   backend.portfolio[1] = portfolioAccount({
     accountId: 'a2',
     performance: performance({ value: null, putIn: null, earned: null, returnPct: null }),
@@ -122,8 +137,7 @@ test("an account that doesn't add up is pointed out, and can be left out", async
 
   expect(await main().findByText(/Trading doesn't add up/)).toBeInTheDocument()
   expect(main().getByRole('link', { name: 'See its imports' })).toHaveAttribute('href', '/investments/accounts/a2')
-  await userEvent.click(main().getByRole('link', { name: 'Leave it out' }))
-  expect(await main().findByRole('heading', { name: 'Net worth, My XTB, PLN' })).toBeInTheDocument()
+  expect(main().queryByRole('link', { name: 'Leave it out' })).not.toBeInTheDocument()
 })
 
 test('without accounts it offers to add the first one', async () => {
