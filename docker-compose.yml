@@ -152,10 +152,11 @@ services:
       DB_NAME: bankaccountdb
       DB_USERNAME: trackit
       DB_PASSWORD: trackit_local
-      TINK_CLIENT_ID: ${TINK_CLIENT_ID}
-      TINK_CLIENT_SECRET: ${TINK_CLIENT_SECRET}
-      TINK_REDIRECT_URI: ${TINK_REDIRECT_URI}
-      TINK_WEBHOOK_SECRET: ${TINK_WEBHOOK_SECRET}
+      # The key file is read inside the container, so connecting a bank needs it mounted there too
+      INVESTMENT_SERVICE_URL: http://investment-service:8080
+      INTERNAL_KEY: internal-service-key
+      ENABLE_BANKING_APP_ID: ${ENABLE_BANKING_APP_ID:-}
+      ENABLE_BANKING_SESSION_KEY: ${ENABLE_BANKING_SESSION_KEY:-}
     ports:
       - "8081:8081"
     depends_on:
