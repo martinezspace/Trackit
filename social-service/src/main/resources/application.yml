@@ -1,0 +1,29 @@
+# Shared by every environment. Anything without a default here must be supplied:
+# by the `local` profile on your machine, or by environment variables when deployed.
+spring:
+  application:
+    name: social-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  # Flyway creates the tables from db/migration, and Hibernate only checks that they match
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+  # A null for a yes/no field in a request means "leave it", not an error
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+
+server:
+  port: 8083
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

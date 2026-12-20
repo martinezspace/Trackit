@@ -1,0 +1,9 @@
+# Defaults for running on your own machine against docker-compose.yml
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5435}/${DB_NAME:socialdb}
+    username: ${DB_USERNAME:trackit}
+    password: ${DB_PASSWORD:trackit_local}
+  # db/dev adds made-up people to follow and be followed by, only on your own machine
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
