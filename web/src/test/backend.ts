@@ -1,6 +1,6 @@
-import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
-import type { Account, NewAccount } from "@/api/accounts";
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import type { Account, NewAccount } from '@/api/accounts'
 import type {
   Bank,
   BankAccount,
@@ -9,25 +9,16 @@ import type {
   Category,
   StatementImport,
   StatementIssue,
-} from "@/api/banking";
-import type {
-  Instrument,
-  InstrumentPosition,
-  Transaction,
-} from "@/api/instruments";
-import type { Import, ImportIssue } from "@/api/imports";
-import type { AccountTransaction } from "@/api/transactions";
-import type {
-  Holding,
-  Performance,
-  Portfolio,
-  PortfolioAccount,
-} from "@/api/portfolio";
-import type { Profile, ProfileChange, Sharing } from "@/api/social";
+} from '@/api/banking'
+import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
+import type { Import, ImportIssue } from '@/api/imports'
+import type { AccountTransaction } from '@/api/transactions'
+import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
+import type { Person, Profile, ProfileChange, Sharing } from '@/api/social'
 
-const api = `${window.location.origin}/api/investments/api`;
-const bankingApi = `${window.location.origin}/api/banking/api`;
-const socialApi = `${window.location.origin}/api/social/api`;
+const api = `${window.location.origin}/api/investments/api`
+const bankingApi = `${window.location.origin}/api/banking/api`
+const socialApi = `${window.location.origin}/api/social/api`
 
 /** Stands in for the backend. Tests put their data here, and it's emptied after each one. */
 export const backend = {
@@ -38,11 +29,11 @@ export const backend = {
   portfolio: [] as PortfolioAccount[],
   /** Which accounts and dates the page asked for, the newest last */
   portfolioRequests: [] as {
-    accountIds: string[];
-    from: string | null;
-    to: string | null;
-    kind: string | null;
-    currency: string | null;
+    accountIds: string[]
+    from: string | null
+    to: string | null
+    kind: string | null
+    currency: string | null
   }[],
   /** Changes to the numbers of the chosen accounts together, which add up the values of each */
   together: {} as Partial<Portfolio>,
@@ -73,52 +64,63 @@ export const backend = {
   accountActions: [] as string[],
   /** Categories the user made */
   ownCategories: [] as Category[],
-  /** The user's own profile, missing until it's made */
+  /** The user's own profile, missing until it's made. Its counts are worked out from people. */
   profile: undefined as Profile | undefined,
   /** Handles other people have, so that saving one of them is refused */
   takenHandles: [] as string[],
   /** What each change of what followers see sent, the newest last */
   sharingChanges: [] as Partial<Sharing>[],
-};
+  /** Everyone else, as the user sees them, apart from those the user blocked */
+  people: [] as Person[],
+  blocked: [] as Person[],
+  /** How many each person follows and is followed by, on their page. Missing is none. */
+  personCounts: {} as Record<string, { followers: number; following: number }>,
+  /** Following, answering and blocking, as "follow ola", the newest last */
+  personActions: [] as string[],
+}
 
 export const resetBackend = () => {
-  backend.accounts = [];
-  backend.imports = [];
-  backend.issues = [];
-  backend.portfolio = [];
-  backend.portfolioRequests = [];
-  backend.together = {};
-  backend.uploads = [];
-  backend.instruments = [];
-  backend.positions = [];
-  backend.transactions = [];
-  backend.merges = [];
-  backend.bankAccounts = [];
-  backend.bankTransactions = [];
-  backend.dailyBalances = {};
-  backend.statementResult = undefined;
-  backend.statementIssues = [];
-  backend.statementUploads = [];
-  backend.banks = [];
-  backend.connections = [];
-  backend.connectionRequests = [];
-  backend.renames = [];
-  backend.summaryRequests = [];
-  backend.transactionChanges = [];
-  backend.accountActions = [];
-  backend.ownCategories = [];
-  backend.profile = undefined;
-  backend.takenHandles = [];
-  backend.sharingChanges = [];
-};
+  backend.accounts = []
+  backend.imports = []
+  backend.issues = []
+  backend.portfolio = []
+  backend.portfolioRequests = []
+  backend.together = {}
+  backend.uploads = []
+  backend.instruments = []
+  backend.positions = []
+  backend.transactions = []
+  backend.merges = []
+  backend.bankAccounts = []
+  backend.bankTransactions = []
+  backend.dailyBalances = {}
+  backend.statementResult = undefined
+  backend.statementIssues = []
+  backend.statementUploads = []
+  backend.banks = []
+  backend.connections = []
+  backend.connectionRequests = []
+  backend.renames = []
+  backend.summaryRequests = []
+  backend.transactionChanges = []
+  backend.accountActions = []
+  backend.ownCategories = []
+  backend.profile = undefined
+  backend.takenHandles = []
+  backend.sharingChanges = []
+  backend.people = []
+  backend.blocked = []
+  backend.personCounts = {}
+  backend.personActions = []
+}
 
 /** Percentages shared and amounts not, as social-service starts a profile */
 export const profile = (changes: Partial<Profile> = {}): Profile => ({
-  userId: "00000000-0000-0000-0000-000000000001",
-  handle: "marcin",
-  displayName: "Marcin",
+  userId: '00000000-0000-0000-0000-000000000001',
+  handle: 'marcin',
+  displayName: 'Marcin',
   bio: null,
-  createdAt: "2026-12-20",
+  createdAt: '2026-12-20',
   sharing: {
     savingsRate: true,
     performance: true,
@@ -128,211 +130,221 @@ export const profile = (changes: Partial<Profile> = {}): Profile => ({
     amountSaved: false,
     netWorth: false,
   },
+  followers: 0,
+  following: 0,
+  requests: 0,
   ...changes,
-});
+})
 
-export const bankConnection = (
-  changes: Partial<BankConnection> = {},
-): BankConnection => {
+/** Someone the user isn't connected with yet */
+export const person = (changes: Partial<Person> = {}): Person => ({
+  userId: '00000000-0000-0000-0000-000000000002',
+  handle: 'ola',
+  displayName: 'Ola',
+  bio: null,
+  createdAt: '2026-01-10',
+  following: 'NONE',
+  followsYou: false,
+  requestedYou: false,
+  ...changes,
+})
+
+/** Counts come from the people, as social-service counts the follows */
+const withCounts = (own: Profile): Profile => ({
+  ...own,
+  followers: backend.people.filter(({ followsYou }) => followsYou).length,
+  following: backend.people.filter(({ following }) => following === 'FOLLOWING').length,
+  requests: backend.people.filter(({ requestedYou }) => requestedYou).length,
+})
+
+const noProfile = () => HttpResponse.json({ status: 400, detail: 'Make your profile first' }, { status: 400 })
+
+/** Changes someone the user can see, and keeps what was done */
+const changePerson = (action: string, id: unknown, change: Partial<Person>) => {
+  const found = backend.people.find(({ userId }) => userId === id)
+  if (!found) return HttpResponse.json({ status: 404, detail: "That person can't be found" }, { status: 404 })
+  backend.personActions.push(`${action} ${found.handle}`)
+  Object.assign(found, change)
+  return new HttpResponse(null, { status: 204 })
+}
+
+export const bankConnection = (changes: Partial<BankConnection> = {}): BankConnection => {
   return {
-    id: "conn-1",
-    bankName: "Mock ASPSP",
-    country: "PL",
-    status: "ACTIVE",
-    consentExpiresAt: "2027-06-17T11:50:00",
-    lastSyncedAt: "2026-12-19T10:30:00",
+    id: 'conn-1',
+    bankName: 'Mock ASPSP',
+    country: 'PL',
+    status: 'ACTIVE',
+    consentExpiresAt: '2027-06-17T11:50:00',
+    lastSyncedAt: '2026-12-19T10:30:00',
     lastError: null,
-    createdAt: "2026-12-19T10:00:00",
+    createdAt: '2026-12-19T10:00:00',
     ...changes,
-  };
-};
+  }
+}
 
-export const bankAccount = (
-  changes: Partial<BankAccount> = {},
-): BankAccount => {
+export const bankAccount = (changes: Partial<BankAccount> = {}): BankAccount => {
   return {
-    id: "bank-1",
+    id: 'bank-1',
     connectionId: null,
-    userId: "user-1",
+    userId: 'user-1',
     externalAccountId: null,
-    iban: "PL11109010140000071219812874",
-    displayName: "Erste PLN ··2874",
-    name: "Erste PLN ··2874",
-    currency: "PLN",
-    accountType: "CURRENT",
-    currentBalance: "1150.00",
+    iban: 'PL11109010140000071219812874',
+    displayName: 'Erste PLN ··2874',
+    name: 'Erste PLN ··2874',
+    currency: 'PLN',
+    accountType: 'CURRENT',
+    currentBalance: '1150.00',
     availableBalance: null,
-    balanceUpdatedAt: "2026-02-05T00:00:00",
+    balanceUpdatedAt: '2026-02-05T00:00:00',
     active: true,
     closedOn: null,
-    createdAt: "2026-03-10T10:00:00",
-    updatedAt: "2026-03-10T10:00:00",
+    createdAt: '2026-03-10T10:00:00',
+    updatedAt: '2026-03-10T10:00:00',
     ...changes,
-  };
-};
+  }
+}
 
-export const bankTransaction = (
-  changes: Partial<BankTransaction> = {},
-): BankTransaction => {
+export const bankTransaction = (changes: Partial<BankTransaction> = {}): BankTransaction => {
   return {
-    id: "bt-1",
-    accountId: "bank-1",
-    userId: "user-1",
-    externalId: "file:1",
-    amount: "50.00",
-    direction: "OUTBOUND",
-    currency: "PLN",
-    bookingDate: "2026-02-04",
-    valueDate: "2026-02-02",
-    description: "DOP. VISA PŁATNOŚĆ KARTĄ",
+    id: 'bt-1',
+    accountId: 'bank-1',
+    userId: 'user-1',
+    externalId: 'file:1',
+    amount: '50.00',
+    direction: 'OUTBOUND',
+    currency: 'PLN',
+    bookingDate: '2026-02-04',
+    valueDate: '2026-02-02',
+    description: 'DOP. VISA PŁATNOŚĆ KARTĄ',
     merchantName: null,
     // The backend cleans it from the other party or the description, which tests don't need to repeat
     payee: changes.merchantName ?? null,
     counterpartyAccount: null,
-    balanceAfter: "950.00",
+    balanceAfter: '950.00',
     categoryId: null,
     categoryName: null,
     categoryCode: null,
-    kind: changes.direction === "INBOUND" ? "INCOME" : "SPENDING",
-    categorizationStatus: "UNCATEGORIZED",
+    kind: changes.direction === 'INBOUND' ? 'INCOME' : 'SPENDING',
+    categorizationStatus: 'UNCATEGORIZED',
     manual: false,
     notes: null,
-    createdAt: "2026-03-10T10:00:00",
-    updatedAt: "2026-03-10T10:00:00",
+    createdAt: '2026-03-10T10:00:00',
+    updatedAt: '2026-03-10T10:00:00',
     ...changes,
-  };
-};
+  }
+}
 
 const systemCategories: [string, string, string][] = [
-  ["GROCERIES", "Groceries", "DEBIT"],
-  ["EATING_OUT", "Eating out", "DEBIT"],
-  ["HOUSING", "Housing", "DEBIT"],
-  ["FEES", "Bank fees", "DEBIT"],
-  ["SALARY", "Salary", "CREDIT"],
-  ["INVESTING", "Investing", "BOTH"],
-  ["OWN_TRANSFER", "Own transfer", "BOTH"],
-];
+  ['GROCERIES', 'Groceries', 'DEBIT'],
+  ['EATING_OUT', 'Eating out', 'DEBIT'],
+  ['HOUSING', 'Housing', 'DEBIT'],
+  ['FEES', 'Bank fees', 'DEBIT'],
+  ['SALARY', 'Salary', 'CREDIT'],
+  ['INVESTING', 'Investing', 'BOTH'],
+  ['OWN_TRANSFER', 'Own transfer', 'BOTH'],
+]
 
 /** The categories every user has, as bank-account-service lists them, with the id cat-CODE. */
-export const categories: Category[] = systemCategories.map(
-  ([code, name, type], index) => ({
-    id: `cat-${code}`,
-    userId: null,
-    name,
-    type,
-    icon: null,
-    color: null,
-    parentId: null,
-    system: true,
-    sortOrder: (index + 1) * 10,
-    code,
-    createdAt: "2026-03-10T10:00:00",
-    children: [],
-  }),
-);
+export const categories: Category[] = systemCategories.map(([code, name, type], index) => ({
+  id: `cat-${code}`,
+  userId: null,
+  name,
+  type,
+  icon: null,
+  color: null,
+  parentId: null,
+  system: true,
+  sortOrder: (index + 1) * 10,
+  code,
+  createdAt: '2026-03-10T10:00:00',
+  children: [],
+}))
 
 const kindOf = (code: string | null, direction: string) => {
-  if (code === "OWN_TRANSFER") return "TRANSFER";
-  if (code === "INVESTING") return "INVESTING";
-  return direction === "INBOUND" ? "INCOME" : "SPENDING";
-};
+  if (code === 'OWN_TRANSFER') return 'TRANSFER'
+  if (code === 'INVESTING') return 'INVESTING'
+  return direction === 'INBOUND' ? 'INCOME' : 'SPENDING'
+}
 
 /** A transaction placed in one of the categories every user has, as the guesses would. */
-export const categorised = (
-  code: string,
-  changes: Partial<BankTransaction> = {},
-): BankTransaction => {
-  const category = categories.find((each) => each.code === code)!;
-  const transaction = bankTransaction(changes);
+export const categorised = (code: string, changes: Partial<BankTransaction> = {}): BankTransaction => {
+  const category = categories.find((each) => each.code === code)!
+  const transaction = bankTransaction(changes)
   return {
     ...transaction,
     categoryId: category.id,
     categoryName: category.name,
     categoryCode: code,
     kind: kindOf(code, transaction.direction),
-    categorizationStatus: "AUTO",
+    categorizationStatus: 'AUTO',
     ...changes,
-  };
-};
+  }
+}
 
 const matches = (transaction: BankTransaction, query: URLSearchParams) => {
-  const accountIds = query
-    .getAll("accountIds")
-    .flatMap((ids) => ids.split(","));
-  const from = query.get("from");
-  const to = query.get("to");
-  const search = query.get("search")?.toLowerCase();
+  const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))
+  const from = query.get('from')
+  const to = query.get('to')
+  const search = query.get('search')?.toLowerCase()
   return (
     (accountIds.length === 0 || accountIds.includes(transaction.accountId)) &&
     (!from || transaction.bookingDate >= from) &&
     (!to || transaction.bookingDate <= to) &&
-    (!query.get("kind") || transaction.kind === query.get("kind")) &&
-    (!query.get("categoryId") ||
-      transaction.categoryId === query.get("categoryId")) &&
-    (query.get("uncategorised") !== "true" ||
-      transaction.categoryId === null) &&
-    (!search ||
-      `${transaction.merchantName ?? ""} ${transaction.description ?? ""}`
-        .toLowerCase()
-        .includes(search))
-  );
-};
+    (!query.get('kind') || transaction.kind === query.get('kind')) &&
+    (!query.get('categoryId') || transaction.categoryId === query.get('categoryId')) &&
+    (query.get('uncategorised') !== 'true' || transaction.categoryId === null) &&
+    (!search || `${transaction.merchantName ?? ''} ${transaction.description ?? ''}`.toLowerCase().includes(search))
+  )
+}
 
 /** What the backend groups transactions to sort by: the other account, else the payee, and the direction. */
-const sortedWith = ({
-  id,
-  direction,
-  counterpartyAccount,
-  payee,
-}: BankTransaction) => {
-  const account = counterpartyAccount?.replace(/\D/g, "");
-  if (account) return `${direction} account ${account}`;
-  return payee ? `${direction} payee ${payee.toLowerCase()}` : id;
-};
+const sortedWith = ({ id, direction, counterpartyAccount, payee }: BankTransaction) => {
+  const account = counterpartyAccount?.replace(/\D/g, '')
+  if (account) return `${direction} account ${account}`
+  return payee ? `${direction} payee ${payee.toLowerCase()}` : id
+}
 
-export const statementImport = (
-  changes: Partial<StatementImport> = {},
-): StatementImport => {
+export const statementImport = (changes: Partial<StatementImport> = {}): StatementImport => {
   return {
-    id: "statement-1",
-    accountId: "bank-1",
-    accountName: "Erste PLN ··2874",
-    format: "ERSTE_CSV",
-    filename: "historia.csv",
-    status: "COMPLETED",
+    id: 'statement-1',
+    accountId: 'bank-1',
+    accountName: 'Erste PLN ··2874',
+    format: 'ERSTE_CSV',
+    filename: 'historia.csv',
+    status: 'COMPLETED',
     newCount: 3,
     duplicateCount: 0,
     failedCount: 0,
     mismatchCount: 0,
     failureReason: null,
-    createdAt: "2026-03-10T10:00:00Z",
+    createdAt: '2026-03-10T10:00:00Z',
     ...changes,
-  };
-};
+  }
+}
 
 export const account = (changes: Partial<Account> = {}): Account => {
   return {
-    id: "a1",
-    accountType: "BROKERAGE",
-    brokerName: "XTB",
-    displayName: "My XTB",
+    id: 'a1',
+    accountType: 'BROKERAGE',
+    brokerName: 'XTB',
+    displayName: 'My XTB',
     accountNumber: null,
-    currency: "PLN",
+    currency: 'PLN',
     closedOn: null,
     active: true,
     notes: null,
-    createdAt: "2026-01-01T10:00:00Z",
+    createdAt: '2026-01-01T10:00:00Z',
     ...changes,
-  };
-};
+  }
+}
 
 export const finishedImport = (changes: Partial<Import> = {}): Import => {
   return {
-    id: "i1",
-    accountId: "a1",
-    brokerFormat: "XTB_STANDARD",
-    filename: "xtb.xlsx",
-    status: "COMPLETED",
+    id: 'i1',
+    accountId: 'a1',
+    brokerFormat: 'XTB_STANDARD',
+    filename: 'xtb.xlsx',
+    status: 'COMPLETED',
     newCount: 12,
     duplicateCount: 3,
     skippedCount: 0,
@@ -341,215 +353,167 @@ export const finishedImport = (changes: Partial<Import> = {}): Import => {
     mismatchCount: null,
     savedSoFar: null,
     failureReason: null,
-    finishedAt: "2026-01-02T10:00:05Z",
-    createdAt: "2026-01-02T10:00:00Z",
+    finishedAt: '2026-01-02T10:00:05Z',
+    createdAt: '2026-01-02T10:00:00Z',
     ...changes,
-  };
-};
+  }
+}
 
-export const importIssue = (
-  changes: Partial<ImportIssue> = {},
-): ImportIssue => {
-  return {
-    rowNumber: 2,
-    kind: "SKIPPED",
-    reason: "A reason",
-    instrumentId: null,
-    instrumentName: null,
-    ...changes,
-  };
-};
+export const importIssue = (changes: Partial<ImportIssue> = {}): ImportIssue => {
+  return { rowNumber: 2, kind: 'SKIPPED', reason: 'A reason', instrumentId: null, instrumentName: null, ...changes }
+}
 
 /**
  * Returns with and without dividends are the same unless a test gives the one without, and returns on money put in
  * the same as time-weighted ones unless a test gives them.
  */
-export const performance = (
-  changes: Partial<Performance> = {},
-): Performance => {
-  const returnPct =
-    changes.returnPct === undefined ? "5.40" : changes.returnPct;
-  const priceReturnPct =
-    changes.priceReturnPct === undefined ? returnPct : changes.priceReturnPct;
-  const putInReturnPct =
-    changes.putInReturnPct === undefined ? returnPct : changes.putInReturnPct;
+export const performance = (changes: Partial<Performance> = {}): Performance => {
+  const returnPct = changes.returnPct === undefined ? '5.40' : changes.returnPct
+  const priceReturnPct = changes.priceReturnPct === undefined ? returnPct : changes.priceReturnPct
+  const putInReturnPct = changes.putInReturnPct === undefined ? returnPct : changes.putInReturnPct
   return {
-    value: "1000.00",
-    putIn: "100.00",
-    earned: "50.00",
+    value: '1000.00',
+    putIn: '100.00',
+    earned: '50.00',
     returnPct,
     priceReturnPct,
     putInReturnPct,
-    pricePutInReturnPct:
-      changes.putInReturnPct === undefined ? priceReturnPct : putInReturnPct,
+    pricePutInReturnPct: changes.putInReturnPct === undefined ? priceReturnPct : putInReturnPct,
     investedDays: 200,
-    dividends: "7.00",
-    taxes: "1.50",
+    dividends: '7.00',
+    taxes: '1.50',
     ...changes,
-  };
-};
+  }
+}
 
 export const holding = (changes: Partial<Holding> = {}): Holding => {
   return {
-    instrumentId: "n1",
-    name: "Some Company",
-    ticker: "SOME",
-    quantity: "12.5",
+    instrumentId: 'n1',
+    name: 'Some Company',
+    ticker: 'SOME',
+    quantity: '12.5',
     performance: performance(),
-    price: "80.00",
-    priceCurrency: "PLN",
-    priceDate: "2026-03-05",
-    priceSource: "MARKET",
-    averagePrice: "60.00",
-    trend: ["900.00", "1000.00"],
+    price: '80.00',
+    priceCurrency: 'PLN',
+    priceDate: '2026-03-05',
+    priceSource: 'MARKET',
+    averagePrice: '60.00',
+    trend: ['900.00', '1000.00'],
     ...changes,
-  };
-};
+  }
+}
 
-export const portfolioAccount = (
-  changes: Partial<PortfolioAccount> = {},
-): PortfolioAccount => {
+export const portfolioAccount = (changes: Partial<PortfolioAccount> = {}): PortfolioAccount => {
   return {
-    accountId: "a1",
+    accountId: 'a1',
     performance: performance(),
-    paidInThisYear: "0.00",
-    cash: "0.00",
+    paidInThisYear: '0.00',
+    cash: '0.00',
     importing: false,
     missingOlderTransactions: false,
-    trend: ["900.00", "1000.00"],
+    trend: ['900.00', '1000.00'],
     holdings: [holding()],
     ...changes,
-  };
-};
+  }
+}
 
 export const instrument = (changes: Partial<Instrument> = {}): Instrument => {
   return {
-    id: "n1",
-    name: "Some Company",
-    ticker: "SOME",
+    id: 'n1',
+    name: 'Some Company',
+    ticker: 'SOME',
     isin: null,
-    type: "STOCK",
-    country: "PL",
+    type: 'STOCK',
+    country: 'PL',
     logoUrl: null,
     confirmed: true,
     possibleDuplicates: [],
     merged: [],
     ...changes,
-  };
-};
+  }
+}
 
-export const transaction = (
-  changes: Partial<Transaction> = {},
-): Transaction => {
+export const transaction = (changes: Partial<Transaction> = {}): Transaction => {
   return {
-    id: "t1",
-    accountId: "a1",
-    type: "BUY",
-    date: "2026-03-02",
-    quantity: "10",
-    price: "50",
-    priceCurrency: "PLN",
-    amount: "501.00",
-    currency: "PLN",
-    convertedAmount: "501.00",
+    id: 't1',
+    accountId: 'a1',
+    type: 'BUY',
+    date: '2026-03-02',
+    quantity: '10',
+    price: '50',
+    priceCurrency: 'PLN',
+    amount: '501.00',
+    currency: 'PLN',
+    convertedAmount: '501.00',
     exchangeRate: null,
-    fee: "1.00",
+    fee: '1.00',
     tax: null,
     taxCurrency: null,
-    priceChangePct: "60.00",
-    importId: "i1",
+    priceChangePct: '60.00',
+    importId: 'i1',
     saleProfit: null,
     ...changes,
-  };
-};
+  }
+}
 
-export const accountTransaction = (
-  changes: Partial<AccountTransaction> = {},
-): AccountTransaction => {
-  const {
-    id,
-    accountId,
-    type,
-    date,
-    quantity,
-    price,
-    priceCurrency,
-    amount,
-    currency,
-    convertedAmount,
-  } = transaction();
+export const accountTransaction = (changes: Partial<AccountTransaction> = {}): AccountTransaction => {
+  const { id, accountId, type, date, quantity, price, priceCurrency, amount, currency, convertedAmount } = transaction()
   return {
-    ...{
-      id,
-      accountId,
-      type,
-      date,
-      quantity,
-      price,
-      priceCurrency,
-      amount,
-      currency,
-      convertedAmount,
-    },
-    instrumentId: "n1",
-    instrumentName: "Some Company",
-    ticker: "SOME",
+    ...{ id, accountId, type, date, quantity, price, priceCurrency, amount, currency, convertedAmount },
+    instrumentId: 'n1',
+    instrumentName: 'Some Company',
+    ticker: 'SOME',
     ...changes,
-  };
-};
+  }
+}
 
-type PositionChanges = Partial<Omit<InstrumentPosition, "position">> & {
-  position?: Partial<InstrumentPosition["position"]>;
-};
+type PositionChanges = Partial<Omit<InstrumentPosition, 'position'>> & {
+  position?: Partial<InstrumentPosition['position']>
+}
 
-export const instrumentPosition = ({
-  position,
-  ...changes
-}: PositionChanges = {}): InstrumentPosition => {
+export const instrumentPosition = ({ position, ...changes }: PositionChanges = {}): InstrumentPosition => {
   return {
-    instrumentId: "n1",
-    name: "Some Company",
-    ticker: "SOME",
-    type: "STOCK",
+    instrumentId: 'n1',
+    name: 'Some Company',
+    ticker: 'SOME',
+    type: 'STOCK',
     confirmed: true,
     importing: false,
-    heldByAccountIds: ["a1"],
-    price: "80",
-    priceCurrency: "PLN",
-    priceDate: "2026-03-05",
-    priceSource: "MARKET",
-    priceChangePct: "60.00",
+    heldByAccountIds: ['a1'],
+    price: '80',
+    priceCurrency: 'PLN',
+    priceDate: '2026-03-05',
+    priceSource: 'MARKET',
+    priceChangePct: '60.00',
     days: [],
     performance: performance(),
     position: {
-      quantity: "10",
-      value: "800.00",
-      cost: "501.00",
-      profit: "299.00",
-      profitPct: "59.68",
-      realisedProfit: "0.00",
-      dividends: "0.00",
-      realised: "0.00",
-      totalProfit: "299.00",
-      taxThisYear: "0.00",
-      taxIfSold: "56.81",
-      averagePrice: "50",
-      price: "80",
-      sharePct: "12.50",
-      soldWithoutPurchase: "0",
+      quantity: '10',
+      value: '800.00',
+      cost: '501.00',
+      profit: '299.00',
+      profitPct: '59.68',
+      realisedProfit: '0.00',
+      dividends: '0.00',
+      realised: '0.00',
+      totalProfit: '299.00',
+      taxThisYear: '0.00',
+      taxIfSold: '56.81',
+      averagePrice: '50',
+      price: '80',
+      sharePct: '12.50',
+      soldWithoutPurchase: '0',
       ...position,
     },
     transactions: [transaction()],
     ...changes,
-  };
-};
+  }
+}
 
 const addUp = (accounts: PortfolioAccount[]) => {
-  const values = accounts.map((each) => each.performance.value);
-  return values.includes(null)
-    ? null
-    : values.reduce((sum, value) => sum + Number(value), 0).toFixed(2);
-};
+  const values = accounts.map((each) => each.performance.value)
+  return values.includes(null) ? null : values.reduce((sum, value) => sum + Number(value), 0).toFixed(2)
+}
 
 const portfolio = (accountIds: string[]): Portfolio => {
   const accounts = backend.accounts
@@ -557,423 +521,268 @@ const portfolio = (accountIds: string[]): Portfolio => {
     .map(
       ({ id }) =>
         backend.portfolio.find(({ accountId }) => accountId === id) ??
-        portfolioAccount({
-          accountId: id,
-          performance: performance({ value: "0.00" }),
-          trend: [],
-          holdings: [],
-        }),
-    );
+        portfolioAccount({ accountId: id, performance: performance({ value: '0.00' }), trend: [], holdings: [] }),
+    )
   return {
-    currency: "PLN",
-    from: "2025-12-31",
-    to: "2026-03-05",
+    currency: 'PLN',
+    from: '2025-12-31',
+    to: '2026-03-05',
     performance: performance({ value: addUp(accounts) }),
-    taxToPay: "120.00",
+    taxToPay: '120.00',
     days: [],
     accounts,
     kinds: [],
-    cash: "0.00",
+    cash: '0.00',
     ...backend.together,
-  };
-};
+  }
+}
 
 const changeAccount = (id: unknown, changes: Partial<Account>) => {
-  const found = backend.accounts.find((each) => each.id === id);
-  if (!found)
-    return HttpResponse.json({ error: "Account not found" }, { status: 404 });
-  Object.assign(found, changes);
-  return HttpResponse.json(found);
-};
+  const found = backend.accounts.find((each) => each.id === id)
+  if (!found) return HttpResponse.json({ error: 'Account not found' }, { status: 404 })
+  Object.assign(found, changes)
+  return HttpResponse.json(found)
+}
 
-const find = (id: unknown) => backend.imports.find((each) => each.id === id);
-const missing = () =>
-  HttpResponse.json({ error: "Import Batch Not Found" }, { status: 404 });
+const find = (id: unknown) => backend.imports.find((each) => each.id === id)
+const missing = () => HttpResponse.json({ error: 'Import Batch Not Found' }, { status: 404 })
 
 export const server = setupServer(
-  http.get(`${api}/investment-accounts`, () =>
-    HttpResponse.json(backend.accounts),
-  ),
+  http.get(`${api}/investment-accounts`, () => HttpResponse.json(backend.accounts)),
   http.post(`${api}/investment-accounts`, async ({ request }) => {
-    const { displayName, ...rest } = (await request.json()) as NewAccount;
-    const created = account({
-      ...(rest as Partial<Account>),
-      id: "a9",
-      displayName: displayName ?? "",
-    });
-    backend.accounts.push(created);
-    return HttpResponse.json(created, { status: 201 });
+    const { displayName, ...rest } = (await request.json()) as NewAccount
+    const created = account({ ...(rest as Partial<Account>), id: 'a9', displayName: displayName ?? '' })
+    backend.accounts.push(created)
+    return HttpResponse.json(created, { status: 201 })
   }),
   http.patch(`${api}/investment-accounts/:id`, async ({ params, request }) => {
-    const { displayName } = (await request.json()) as { displayName: string };
-    return changeAccount(params.id, { displayName });
+    const { displayName } = (await request.json()) as { displayName: string }
+    return changeAccount(params.id, { displayName })
   }),
   http.post(`${api}/investment-accounts/:id/close`, ({ params }) =>
-    changeAccount(params.id, { active: false, closedOn: "2026-03-05" }),
+    changeAccount(params.id, { active: false, closedOn: '2026-03-05' }),
   ),
   http.delete(`${api}/investment-accounts/:id`, ({ params }) => {
-    if (!backend.accounts.some(({ id }) => id === params.id))
-      return HttpResponse.json({ error: "Account not found" }, { status: 404 });
-    backend.accounts = backend.accounts.filter(({ id }) => id !== params.id);
-    return new HttpResponse(null, { status: 204 });
+    if (!backend.accounts.some(({ id }) => id === params.id)) return HttpResponse.json({ error: 'Account not found' }, { status: 404 })
+    backend.accounts = backend.accounts.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.post(`${api}/investment-accounts/:id/reopen`, ({ params }) =>
     changeAccount(params.id, { active: true, closedOn: null }),
   ),
   http.get(`${api}/portfolio`, ({ request }) => {
-    const query = new URL(request.url).searchParams;
-    const accountIds = query
-      .getAll("accountIds")
-      .flatMap((ids) => ids.split(","));
+    const query = new URL(request.url).searchParams
+    const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))
     backend.portfolioRequests.push({
       accountIds,
-      from: query.get("from"),
-      to: query.get("to"),
-      kind: query.get("kind"),
-      currency: query.get("currency"),
-    });
-    return HttpResponse.json({
-      ...portfolio(accountIds),
-      currency: query.get("currency") ?? "PLN",
-    });
+      from: query.get('from'),
+      to: query.get('to'),
+      kind: query.get('kind'),
+      currency: query.get('currency'),
+    })
+    return HttpResponse.json({ ...portfolio(accountIds), currency: query.get('currency') ?? 'PLN' })
   }),
   http.get(`${api}/portfolio/instruments/:id`, ({ params, request }) => {
-    const found = backend.positions.find(
-      ({ instrumentId }) => instrumentId === params.id,
-    );
-    if (!found)
-      return HttpResponse.json(
-        { error: "Instrument Not Found" },
-        { status: 404 },
-      );
-    const accountIds = new URL(request.url).searchParams
-      .getAll("accountIds")
-      .flatMap((ids) => ids.split(","));
+    const found = backend.positions.find(({ instrumentId }) => instrumentId === params.id)
+    if (!found) return HttpResponse.json({ error: 'Instrument Not Found' }, { status: 404 })
+    const accountIds = new URL(request.url).searchParams.getAll('accountIds').flatMap((ids) => ids.split(','))
     const transactions = found.transactions.filter(
-      ({ accountId }) =>
-        accountIds.length === 0 || accountIds.includes(accountId),
-    );
-    return HttpResponse.json({ ...found, transactions });
+      ({ accountId }) => accountIds.length === 0 || accountIds.includes(accountId),
+    )
+    return HttpResponse.json({ ...found, transactions })
   }),
   http.get(`${api}/portfolio/transactions`, ({ request }) => {
-    const accountIds = new URL(request.url).searchParams
-      .getAll("accountIds")
-      .flatMap((ids) => ids.split(","));
+    const accountIds = new URL(request.url).searchParams.getAll('accountIds').flatMap((ids) => ids.split(','))
     return HttpResponse.json(
-      backend.transactions.filter(
-        ({ accountId }) =>
-          accountIds.length === 0 || accountIds.includes(accountId),
-      ),
-    );
+      backend.transactions.filter(({ accountId }) => accountIds.length === 0 || accountIds.includes(accountId)),
+    )
   }),
-  http.get(`${api}/user-instruments`, () =>
-    HttpResponse.json(backend.instruments),
-  ),
+  http.get(`${api}/user-instruments`, () => HttpResponse.json(backend.instruments)),
   http.put(`${api}/user-instruments/:id`, async ({ params, request }) => {
-    const found = backend.instruments.find(({ id }) => id === params.id)!;
-    Object.assign(found, { country: null }, await request.json(), {
-      confirmed: true,
-    });
-    return HttpResponse.json(found);
+    const found = backend.instruments.find(({ id }) => id === params.id)!
+    Object.assign(found, { country: null }, await request.json(), { confirmed: true })
+    return HttpResponse.json(found)
   }),
-  http.post(
-    `${api}/user-instruments/:id/merge`,
-    async ({ params, request }) => {
-      const { intoInstrumentId } = (await request.json()) as {
-        intoInstrumentId: string;
-      };
-      const from = String(params.id);
-      backend.merges.push({ from, into: intoInstrumentId });
-      const { name, ticker, isin } = backend.instruments.find(
-        ({ id }) => id === from,
-      )!;
-      backend.instruments = backend.instruments
-        .filter(({ id }) => id !== from)
-        .map((each) => ({
-          ...each,
-          possibleDuplicates: each.possibleDuplicates.filter(
-            ({ id }) => id !== from,
-          ),
-          merged:
-            each.id === intoInstrumentId
-              ? [{ id: from, name, ticker, isin }]
-              : each.merged,
-        }));
-      return new HttpResponse(null, { status: 204 });
-    },
-  ),
+  http.post(`${api}/user-instruments/:id/merge`, async ({ params, request }) => {
+    const { intoInstrumentId } = (await request.json()) as { intoInstrumentId: string }
+    const from = String(params.id)
+    backend.merges.push({ from, into: intoInstrumentId })
+    const { name, ticker, isin } = backend.instruments.find(({ id }) => id === from)!
+    backend.instruments = backend.instruments
+      .filter(({ id }) => id !== from)
+      .map((each) => ({
+        ...each,
+        possibleDuplicates: each.possibleDuplicates.filter(({ id }) => id !== from),
+        merged: each.id === intoInstrumentId ? [{ id: from, name, ticker, isin }] : each.merged,
+      }))
+    return new HttpResponse(null, { status: 204 })
+  }),
   http.delete(`${api}/user-instruments/:id/merge`, ({ params }) => {
-    backend.merges = backend.merges.filter(({ from }) => from !== params.id);
-    for (const each of backend.instruments)
-      each.merged = each.merged.filter(({ id }) => id !== params.id);
-    return new HttpResponse(null, { status: 204 });
+    backend.merges = backend.merges.filter(({ from }) => from !== params.id)
+    for (const each of backend.instruments) each.merged = each.merged.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.post(`${api}/import`, ({ request }) => {
-    const query = new URL(request.url).searchParams;
-    backend.uploads.push({
-      accountId: query.get("accountId"),
-      format: query.get("brokerFormat"),
-    });
-    const started = finishedImport({ accountId: query.get("accountId") ?? "" });
-    backend.imports.push(started);
-    return HttpResponse.json(
-      { ...started, status: "PENDING", newCount: null },
-      { status: 202 },
-    );
+    const query = new URL(request.url).searchParams
+    backend.uploads.push({ accountId: query.get('accountId'), format: query.get('brokerFormat') })
+    const started = finishedImport({ accountId: query.get('accountId') ?? '' })
+    backend.imports.push(started)
+    return HttpResponse.json({ ...started, status: 'PENDING', newCount: null }, { status: 202 })
   }),
   http.get(`${api}/import-batches`, () => HttpResponse.json(backend.imports)),
   http.get(`${api}/import-batches/:id`, ({ params }) => {
-    const found = find(params.id);
-    return found ? HttpResponse.json(found) : missing();
+    const found = find(params.id)
+    return found ? HttpResponse.json(found) : missing()
   }),
-  http.get(`${api}/import-batches/:id/issues`, () =>
-    HttpResponse.json(backend.issues),
-  ),
+  http.get(`${api}/import-batches/:id/issues`, () => HttpResponse.json(backend.issues)),
   http.patch(`${api}/import-batches/:id/cancel`, ({ params }) => {
-    const found = find(params.id);
-    if (!found) return missing();
-    found.status = "CANCELLED";
-    return HttpResponse.json(found);
+    const found = find(params.id)
+    if (!found) return missing()
+    found.status = 'CANCELLED'
+    return HttpResponse.json(found)
   }),
-  http.get(`${bankingApi}/bank-accounts`, () =>
-    HttpResponse.json(backend.bankAccounts),
-  ),
+  http.get(`${bankingApi}/bank-accounts`, () => HttpResponse.json(backend.bankAccounts)),
   http.get(`${bankingApi}/bank-accounts/:id/daily-balances`, ({ params }) =>
     HttpResponse.json(
-      (backend.dailyBalances[String(params.id)] ?? []).map((day) => ({
-        ...day,
-        currency: "PLN",
-      })),
+      (backend.dailyBalances[String(params.id)] ?? []).map((day) => ({ ...day, currency: 'PLN' })),
     ),
   ),
-  http.get(`${bankingApi}/categories`, () =>
-    HttpResponse.json([...categories, ...backend.ownCategories]),
-  ),
+  http.get(`${bankingApi}/categories`, () => HttpResponse.json([...categories, ...backend.ownCategories])),
   // Every account is in PLN here, so the amounts need no converting
   http.get(`${bankingApi}/bank-summary`, ({ request }) => {
-    const query = new URL(request.url).searchParams;
-    const accountIds = query
-      .getAll("accountIds")
-      .flatMap((ids) => ids.split(","));
+    const query = new URL(request.url).searchParams
+    const accountIds = query.getAll('accountIds').flatMap((ids) => ids.split(','))
     backend.summaryRequests.push({
       accountIds,
-      from: query.get("from") ?? "",
-      to: query.get("to") ?? "",
-      currency: query.get("currency") ?? "",
-    });
-    const chosen = backend.bankAccounts.filter(
-      ({ id }) => accountIds.length === 0 || accountIds.includes(id),
-    );
-    const flows = new Map<
-      string,
-      {
-        month: string;
-        categoryId: string | null;
-        kind: string;
-        direction: string;
-        amount: number;
-        count: number;
-      }
-    >();
-    for (const transaction of backend.bankTransactions.filter((each) =>
-      matches(each, query),
-    )) {
-      const month = transaction.bookingDate.slice(0, 7);
-      const key = [
-        month,
-        transaction.categoryId,
-        transaction.kind,
-        transaction.direction,
-      ].join("|");
-      const flow = flows.get(key) ?? {
-        month,
-        categoryId: transaction.categoryId,
-        kind: transaction.kind,
-        direction: transaction.direction,
-        amount: 0,
-        count: 0,
-      };
-      flows.set(key, {
-        ...flow,
-        amount: flow.amount + Number(transaction.amount),
-        count: flow.count + 1,
-      });
+      from: query.get('from') ?? '',
+      to: query.get('to') ?? '',
+      currency: query.get('currency') ?? '',
+    })
+    const chosen = backend.bankAccounts.filter(({ id }) => accountIds.length === 0 || accountIds.includes(id))
+    const flows = new Map<string, { month: string; categoryId: string | null; kind: string; direction: string; amount: number; count: number }>()
+    for (const transaction of backend.bankTransactions.filter((each) => matches(each, query))) {
+      const month = transaction.bookingDate.slice(0, 7)
+      const key = [month, transaction.categoryId, transaction.kind, transaction.direction].join('|')
+      const flow = flows.get(key) ?? { month, categoryId: transaction.categoryId, kind: transaction.kind, direction: transaction.direction, amount: 0, count: 0 }
+      flows.set(key, { ...flow, amount: flow.amount + Number(transaction.amount), count: flow.count + 1 })
     }
     return HttpResponse.json({
-      currency: query.get("currency"),
-      from: query.get("from"),
-      to: query.get("to"),
+      currency: query.get('currency'),
+      from: query.get('from'),
+      to: query.get('to'),
       balance: null,
-      accounts: chosen.map(({ id, currentBalance }) => ({
-        accountId: id,
-        balance: currentBalance,
-      })),
-      flows: [...flows.values()].map((flow) => ({
-        ...flow,
-        amount: flow.amount.toFixed(2),
-      })),
-      firstDate:
-        backend.bankTransactions
-          .map(({ bookingDate }) => bookingDate)
-          .toSorted()[0] ?? null,
-    });
+      accounts: chosen.map(({ id, currentBalance }) => ({ accountId: id, balance: currentBalance })),
+      flows: [...flows.values()].map((flow) => ({ ...flow, amount: flow.amount.toFixed(2) })),
+      firstDate: backend.bankTransactions.map(({ bookingDate }) => bookingDate).toSorted()[0] ?? null,
+    })
   }),
   // Every account keeps today's balance on every day asked for
   http.get(`${bankingApi}/bank-balances`, ({ request }) => {
-    const query = new URL(request.url).searchParams;
-    const counted = backend.bankAccounts.filter(
-      ({ currentBalance }) => currentBalance !== null,
-    );
-    const total = counted.reduce(
-      (sum, { currentBalance }) => sum + Number(currentBalance),
-      0,
-    );
-    const days: { date: string; balance: string }[] = [];
-    for (let day = query.get("from")!; day <= query.get("to")!;) {
-      days.push({ date: day, balance: total.toFixed(2) });
-      const next = new Date(`${day}T00:00:00Z`);
-      next.setUTCDate(next.getUTCDate() + 1);
-      day = next.toISOString().slice(0, 10);
+    const query = new URL(request.url).searchParams
+    const counted = backend.bankAccounts.filter(({ currentBalance }) => currentBalance !== null)
+    const total = counted.reduce((sum, { currentBalance }) => sum + Number(currentBalance), 0)
+    const days: { date: string; balance: string }[] = []
+    for (let day = query.get('from')!; day <= query.get('to')!; ) {
+      days.push({ date: day, balance: total.toFixed(2) })
+      const next = new Date(`${day}T00:00:00Z`)
+      next.setUTCDate(next.getUTCDate() + 1)
+      day = next.toISOString().slice(0, 10)
     }
     return HttpResponse.json({
-      currency: query.get("currency"),
+      currency: query.get('currency'),
       days,
       accounts: backend.bankAccounts.map(({ id, currentBalance }) => ({
         accountId: id,
         balance: currentBalance,
         counted: currentBalance !== null,
       })),
-    });
+    })
   }),
   http.post(`${bankingApi}/categories`, async ({ request }) => {
-    const body = (await request.json()) as { name: string; type: string };
-    const made: Category = {
-      ...categories[0]!,
-      id: `own-${backend.ownCategories.length + 1}`,
-      userId: "user-1",
-      name: body.name,
-      type: body.type,
-      code: null,
-      system: false,
-    };
-    backend.ownCategories.push(made);
-    return HttpResponse.json(made, { status: 201 });
+    const body = (await request.json()) as { name: string; type: string }
+    const made: Category = { ...categories[0]!, id: `own-${backend.ownCategories.length + 1}`, userId: 'user-1', name: body.name, type: body.type, code: null, system: false }
+    backend.ownCategories.push(made)
+    return HttpResponse.json(made, { status: 201 })
   }),
   http.patch(`${bankingApi}/categories/:id`, async ({ params, request }) => {
-    const { name } = (await request.json()) as { name: string };
-    const found = backend.ownCategories.find(({ id }) => id === params.id);
-    if (found) found.name = name;
-    return HttpResponse.json(found);
+    const { name } = (await request.json()) as { name: string }
+    const found = backend.ownCategories.find(({ id }) => id === params.id)
+    if (found) found.name = name
+    return HttpResponse.json(found)
   }),
   http.delete(`${bankingApi}/categories/:id`, ({ params }) => {
-    backend.ownCategories = backend.ownCategories.filter(
-      ({ id }) => id !== params.id,
-    );
-    return new HttpResponse(null, { status: 204 });
+    backend.ownCategories = backend.ownCategories.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${bankingApi}/transactions/uncategorised-groups`, ({ request }) => {
-    const query = new URL(request.url).searchParams;
+    const query = new URL(request.url).searchParams
     const left = backend.bankTransactions
-      .filter(
-        (transaction) =>
-          matches(transaction, query) && transaction.categoryId === null,
-      )
-      .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate));
-    const groups = new Map<string, BankTransaction[]>();
-    for (const transaction of left)
-      groups.set(sortedWith(transaction), [
-        ...(groups.get(sortedWith(transaction)) ?? []),
-        transaction,
-      ]);
+      .filter((transaction) => matches(transaction, query) && transaction.categoryId === null)
+      .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate))
+    const groups = new Map<string, BankTransaction[]>()
+    for (const transaction of left) groups.set(sortedWith(transaction), [...(groups.get(sortedWith(transaction)) ?? []), transaction])
     return HttpResponse.json({
       transactionCount: left.length,
       groups: [...groups.values()]
         .toSorted((a, b) => b.length - a.length)
-        .map((group) => ({
-          payee: group[0]!.payee,
-          count: group.length,
-          latest: group.slice(0, 3),
-        })),
-    });
+        .map((group) => ({ payee: group[0]!.payee, count: group.length, latest: group.slice(0, 3) })),
+    })
   }),
   http.get(`${bankingApi}/transactions/:id`, ({ params }) => {
-    const found = backend.bankTransactions.find(({ id }) => id === params.id);
-    return found
-      ? HttpResponse.json(found)
-      : HttpResponse.json(
-          { status: 404, detail: "Transaction not found" },
-          { status: 404 },
-        );
+    const found = backend.bankTransactions.find(({ id }) => id === params.id)
+    return found ? HttpResponse.json(found) : HttpResponse.json({ status: 404, detail: 'Transaction not found' }, { status: 404 })
   }),
   http.patch(`${bankingApi}/transactions/:id`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      categoryId?: string;
-      notes?: string;
-      rememberForMerchant?: boolean;
-    };
-    backend.transactionChanges.push({ id: String(params.id), body });
-    const found = backend.bankTransactions.find(({ id }) => id === params.id);
-    if (!found)
-      return HttpResponse.json(
-        { status: 404, detail: "Transaction not found" },
-        { status: 404 },
-      );
-    const category = [...categories, ...backend.ownCategories].find(
-      ({ id }) => id === body.categoryId,
-    );
+    const body = (await request.json()) as { categoryId?: string; notes?: string; rememberForMerchant?: boolean }
+    backend.transactionChanges.push({ id: String(params.id), body })
+    const found = backend.bankTransactions.find(({ id }) => id === params.id)
+    if (!found) return HttpResponse.json({ status: 404, detail: 'Transaction not found' }, { status: 404 })
+    const category = [...categories, ...backend.ownCategories].find(({ id }) => id === body.categoryId)
     if (category) {
       // Remembering it sorts the others like it, as the backend's rule would
       const sorted = body.rememberForMerchant
-        ? backend.bankTransactions.filter(
-            (other) =>
-              other.categoryId === null &&
-              sortedWith(other) === sortedWith(found),
-          )
-        : [];
+        ? backend.bankTransactions.filter((other) => other.categoryId === null && sortedWith(other) === sortedWith(found))
+        : []
       for (const transaction of [...sorted, found]) {
         Object.assign(transaction, {
           categoryId: category.id,
           categoryName: category.name,
           categoryCode: category.code,
           kind: kindOf(category.code, transaction.direction),
-          categorizationStatus: transaction === found ? "MANUAL" : "AUTO",
-        });
+          categorizationStatus: transaction === found ? 'MANUAL' : 'AUTO',
+        })
       }
     }
-    if (body.notes !== undefined) found.notes = body.notes || null;
-    return HttpResponse.json(found);
+    if (body.notes !== undefined) found.notes = body.notes || null
+    return HttpResponse.json(found)
   }),
   http.post(`${bankingApi}/bank-accounts/:id/close`, ({ params }) => {
-    backend.accountActions.push(`close ${String(params.id)}`);
-    const found = backend.bankAccounts.find(({ id }) => id === params.id);
-    if (found) Object.assign(found, { active: false, closedOn: "2026-12-19" });
-    return HttpResponse.json(found);
+    backend.accountActions.push(`close ${String(params.id)}`)
+    const found = backend.bankAccounts.find(({ id }) => id === params.id)
+    if (found) Object.assign(found, { active: false, closedOn: '2026-12-19' })
+    return HttpResponse.json(found)
   }),
   http.post(`${bankingApi}/bank-accounts/:id/reopen`, ({ params }) => {
-    backend.accountActions.push(`reopen ${String(params.id)}`);
-    const found = backend.bankAccounts.find(({ id }) => id === params.id);
-    if (found) Object.assign(found, { active: true, closedOn: null });
-    return HttpResponse.json(found);
+    backend.accountActions.push(`reopen ${String(params.id)}`)
+    const found = backend.bankAccounts.find(({ id }) => id === params.id)
+    if (found) Object.assign(found, { active: true, closedOn: null })
+    return HttpResponse.json(found)
   }),
   http.delete(`${bankingApi}/bank-accounts/:id`, ({ params }) => {
-    backend.accountActions.push(`delete ${String(params.id)}`);
-    backend.bankAccounts = backend.bankAccounts.filter(
-      ({ id }) => id !== params.id,
-    );
-    backend.bankTransactions = backend.bankTransactions.filter(
-      ({ accountId }) => accountId !== params.id,
-    );
-    return new HttpResponse(null, { status: 204 });
+    backend.accountActions.push(`delete ${String(params.id)}`)
+    backend.bankAccounts = backend.bankAccounts.filter(({ id }) => id !== params.id)
+    backend.bankTransactions = backend.bankTransactions.filter(({ accountId }) => accountId !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${bankingApi}/transactions`, ({ request }) => {
-    const query = new URL(request.url).searchParams;
-    const page = Number(query.get("page") ?? 0);
-    const size = Number(query.get("size") ?? 50);
+    const query = new URL(request.url).searchParams
+    const page = Number(query.get('page') ?? 0)
+    const size = Number(query.get('size') ?? 50)
     const all = backend.bankTransactions
       .filter((transaction) => matches(transaction, query))
-      .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate));
-    const content = all.slice(page * size, (page + 1) * size);
-    const totalPages = Math.ceil(all.length / size);
+      .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate))
+    const content = all.slice(page * size, (page + 1) * size)
+    const totalPages = Math.ceil(all.length / size)
     return HttpResponse.json({
       content,
       page,
@@ -981,119 +790,131 @@ export const server = setupServer(
       totalElements: all.length,
       totalPages,
       last: page + 1 >= totalPages,
-    });
+    })
   }),
   http.post(`${bankingApi}/bank-imports`, ({ request }) => {
-    backend.statementUploads.push(
-      new URL(request.url).searchParams.get("format"),
-    );
+    backend.statementUploads.push(new URL(request.url).searchParams.get('format'))
     return backend.statementResult
       ? HttpResponse.json(backend.statementResult)
-      : HttpResponse.json(
-          { status: 400, title: "Bad Request", detail: "The file is empty" },
-          { status: 400 },
-        );
+      : HttpResponse.json({ status: 400, title: 'Bad Request', detail: 'The file is empty' }, { status: 400 })
   }),
-  http.get(`${bankingApi}/bank-imports/:id/issues`, () =>
-    HttpResponse.json(backend.statementIssues),
-  ),
-  http.get(`${bankingApi}/bank-connections/banks`, () =>
-    HttpResponse.json(backend.banks),
-  ),
-  http.get(`${bankingApi}/bank-connections`, () =>
-    HttpResponse.json(backend.connections),
-  ),
+  http.get(`${bankingApi}/bank-imports/:id/issues`, () => HttpResponse.json(backend.statementIssues)),
+  http.get(`${bankingApi}/bank-connections/banks`, () => HttpResponse.json(backend.banks)),
+  http.get(`${bankingApi}/bank-connections`, () => HttpResponse.json(backend.connections)),
   http.post(`${bankingApi}/bank-connections`, async ({ request }) => {
-    backend.connectionRequests.push({
-      path: "connect",
-      body: await request.json(),
-    });
-    return HttpResponse.json({
-      connectionId: "conn-1",
-      url: "https://bank.example/login",
-    });
+    backend.connectionRequests.push({ path: 'connect', body: await request.json() })
+    return HttpResponse.json({ connectionId: 'conn-1', url: 'https://bank.example/login' })
   }),
   http.post(`${bankingApi}/bank-connections/finish`, async ({ request }) => {
-    const body = (await request.json()) as { code: string | null };
-    backend.connectionRequests.push({ path: "finish", body });
+    const body = (await request.json()) as { code: string | null }
+    backend.connectionRequests.push({ path: 'finish', body })
     if (!body.code) {
       return HttpResponse.json(
-        {
-          status: 400,
-          detail: "The bank didn't give access, so nothing was connected",
-        },
+        { status: 400, detail: "The bank didn't give access, so nothing was connected" },
         { status: 400 },
-      );
+      )
     }
-    const connected = bankConnection();
-    backend.connections = [connected];
-    return HttpResponse.json(connected);
+    const connected = bankConnection()
+    backend.connections = [connected]
+    return HttpResponse.json(connected)
   }),
   http.post(`${bankingApi}/bank-connections/:id/sync`, ({ params }) => {
-    backend.connectionRequests.push({ path: `sync ${String(params.id)}` });
-    const found = backend.connections.find(({ id }) => id === params.id);
-    if (found) found.lastSyncedAt = "2026-12-19T18:00:00";
-    return HttpResponse.json(found);
+    backend.connectionRequests.push({ path: `sync ${String(params.id)}` })
+    const found = backend.connections.find(({ id }) => id === params.id)
+    if (found) found.lastSyncedAt = '2026-12-19T18:00:00'
+    return HttpResponse.json(found)
   }),
   http.delete(`${bankingApi}/bank-connections/:id`, ({ params }) => {
-    backend.connectionRequests.push({
-      path: `disconnect ${String(params.id)}`,
-    });
-    const found = backend.connections.find(({ id }) => id === params.id);
-    if (found) found.status = "REVOKED";
-    return new HttpResponse(null, { status: 204 });
+    backend.connectionRequests.push({ path: `disconnect ${String(params.id)}` })
+    const found = backend.connections.find(({ id }) => id === params.id)
+    if (found) found.status = 'REVOKED'
+    return new HttpResponse(null, { status: 204 })
   }),
   http.patch(`${bankingApi}/bank-accounts/:id`, async ({ params, request }) => {
-    const { displayName } = (await request.json()) as { displayName: string };
-    backend.renames.push({ id: String(params.id), displayName });
-    const found = backend.bankAccounts.find(({ id }) => id === params.id);
-    if (!found)
-      return HttpResponse.json(
-        { status: 404, detail: "Account not found" },
-        { status: 404 },
-      );
-    found.displayName = displayName || found.name;
-    return HttpResponse.json(found);
+    const { displayName } = (await request.json()) as { displayName: string }
+    backend.renames.push({ id: String(params.id), displayName })
+    const found = backend.bankAccounts.find(({ id }) => id === params.id)
+    if (!found) return HttpResponse.json({ status: 404, detail: 'Account not found' }, { status: 404 })
+    found.displayName = displayName || found.name
+    return HttpResponse.json(found)
   }),
   http.get(`${socialApi}/profile`, () =>
     backend.profile
-      ? HttpResponse.json(backend.profile)
-      : HttpResponse.json(
-          { status: 404, detail: "You have no profile yet" },
-          { status: 404 },
-        ),
+      ? HttpResponse.json(withCounts(backend.profile))
+      : HttpResponse.json({ status: 404, detail: 'You have no profile yet' }, { status: 404 }),
   ),
   http.put(`${socialApi}/profile`, async ({ request }) => {
-    const change = (await request.json()) as ProfileChange;
-    const handle = (change.handle ?? '').trim().replace(/^@/, "").toLowerCase();
+    const change = (await request.json()) as ProfileChange
+    const handle = (change.handle ?? '').trim().replace(/^@/, '').toLowerCase()
     if (backend.takenHandles.includes(handle)) {
-      return HttpResponse.json(
-        { status: 400, detail: "That handle is already taken" },
-        { status: 400 },
-      );
+      return HttpResponse.json({ status: 400, detail: 'That handle is already taken' }, { status: 400 })
     }
     backend.profile = {
       ...(backend.profile ?? profile()),
       handle,
       displayName: (change.displayName ?? '').trim(),
       bio: change.bio?.trim() || null,
-    };
-    return HttpResponse.json(backend.profile);
+    }
+    return HttpResponse.json(withCounts(backend.profile))
   }),
   http.patch(`${socialApi}/profile/sharing`, async ({ request }) => {
-    const change = (await request.json()) as Partial<Sharing>;
-    backend.sharingChanges.push(change);
-    if (!backend.profile)
-      return HttpResponse.json(
-        { status: 404, detail: "You have no profile yet" },
-        { status: 404 },
-      );
-    backend.profile = {
-      ...backend.profile,
-      sharing: { ...backend.profile.sharing, ...change },
-    };
-    return HttpResponse.json(backend.profile);
+    const change = (await request.json()) as Partial<Sharing>
+    backend.sharingChanges.push(change)
+    if (!backend.profile) return HttpResponse.json({ status: 404, detail: 'You have no profile yet' }, { status: 404 })
+    backend.profile = { ...backend.profile, sharing: { ...backend.profile.sharing, ...change } }
+    return HttpResponse.json(withCounts(backend.profile))
   }),
-);
+  http.get(`${socialApi}/people`, ({ request }) => {
+    const text = (new URL(request.url).searchParams.get('query') ?? '').trim().replace(/^@/, '').toLowerCase()
+    if (text.length < 2) return HttpResponse.json([])
+    return HttpResponse.json(
+      backend.people.filter(
+        ({ handle, displayName }) => handle.startsWith(text) || displayName.toLowerCase().includes(text),
+      ),
+    )
+  }),
+  http.get(`${socialApi}/people/:handle`, ({ params }) => {
+    const found = backend.people.find(({ handle }) => handle === String(params.handle).toLowerCase())
+    if (!found) return HttpResponse.json({ status: 404, detail: "That person can't be found" }, { status: 404 })
+    return HttpResponse.json({ person: found, followers: 0, following: 0, ...backend.personCounts[found.handle] })
+  }),
+  http.get(`${socialApi}/followers`, () => HttpResponse.json(backend.people.filter(({ followsYou }) => followsYou))),
+  http.get(`${socialApi}/following`, () =>
+    HttpResponse.json(backend.people.filter(({ following }) => following !== 'NONE')),
+  ),
+  http.get(`${socialApi}/follow-requests`, () =>
+    HttpResponse.json(backend.people.filter(({ requestedYou }) => requestedYou)),
+  ),
+  http.get(`${socialApi}/blocks`, () => HttpResponse.json(backend.blocked)),
+  http.post(`${socialApi}/follows/:id`, ({ params }) =>
+    backend.profile ? changePerson('follow', params.id, { following: 'REQUESTED' }) : noProfile(),
+  ),
+  http.delete(`${socialApi}/follows/:id`, ({ params }) => changePerson('unfollow', params.id, { following: 'NONE' })),
+  http.post(`${socialApi}/follow-requests/:id/accept`, ({ params }) =>
+    changePerson('accept', params.id, { requestedYou: false, followsYou: true }),
+  ),
+  http.delete(`${socialApi}/follow-requests/:id`, ({ params }) =>
+    changePerson('decline', params.id, { requestedYou: false }),
+  ),
+  http.delete(`${socialApi}/followers/:id`, ({ params }) =>
+    changePerson('remove', params.id, { followsYou: false }),
+  ),
+  http.put(`${socialApi}/blocks/:id`, ({ params }) => {
+    if (!backend.profile) return noProfile()
+    const answer = changePerson('block', params.id, { following: 'NONE', followsYou: false, requestedYou: false })
+    backend.blocked.push(...backend.people.filter(({ userId }) => userId === params.id))
+    backend.people = backend.people.filter(({ userId }) => userId !== params.id)
+    return answer
+  }),
+  http.delete(`${socialApi}/blocks/:id`, ({ params }) => {
+    const found = backend.blocked.find(({ userId }) => userId === params.id)
+    if (found) {
+      backend.personActions.push(`unblock ${found.handle}`)
+      backend.blocked = backend.blocked.filter((each) => each !== found)
+      backend.people.push(found)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+)
 
-export { api };
+export { api }

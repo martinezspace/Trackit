@@ -1,0 +1,129 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { open } from '@/test/app'
+import { backend, person, profile } from '@/test/backend'
+
+const ola = () => person({ userId: 'o', handle: 'ola', displayName: 'Ola' })
+const kasia = () => person({ userId: 'k', handle: 'kasia', displayName: 'Kasia' })
+
+test('someone found by name is asked to be followed, and stays "Requested" until they accept', async () => {
+  backend.profile = profile()
+  backend.people = [ola(), kasia()]
+  open('/profile')
+
+  await userEvent.click(await screen.findByRole('link', { name: 'Find people' }))
+  const window = await screen.findByRole('dialog', { name: 'Find people' })
+  await userEvent.type(within(window).getByRole('searchbox', { name: 'Name or handle' }), 'ol')
+  const found = await within(window).findByRole('list', { name: 'People found' })
+  expect(within(found).getAllByRole('listitem')).toHaveLength(1)
+
+  await userEvent.click(within(found).getByRole('button', { name: 'Follow: Ola' }))
+
+  expect(await within(found).findByRole('button', { name: 'Requested: Ola' })).toBeInTheDocument()
+  expect(backend.personActions).toEqual(['follow ola'])
+})
+
+test('a request is accepted from the profile, and the person then counts as a follower', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...kasia(), requestedYou: true })]
+  open('/profile')
+
+  await userEvent.click(await screen.findByRole('link', { name: '1 follow request' }))
+  const window = await screen.findByRole('dialog', { name: 'Follow requests' })
+  await userEvent.click(within(window).getByRole('button', { name: 'Accept: Kasia' }))
+
+  expect(await within(window).findByText('No requests wait for an answer.')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(await screen.findByRole('link', { name: '1 follower' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /follow request/ })).not.toBeInTheDocument()
+})
+
+test('a follower is marked as one and can be removed from the list of followers', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), followsYou: true })]
+  open('/profile/followers')
+  const window = await screen.findByRole('dialog', { name: 'Followers' })
+
+  expect(await within(window).findByText('Follows you')).toBeInTheDocument()
+  await userEvent.click(within(window).getByRole('button', { name: 'Remove: Ola' }))
+
+  expect(await within(window).findByText(/Nobody follows you yet/)).toBeInTheDocument()
+  expect(backend.personActions).toEqual(['remove ola'])
+})
+
+test('on the page of a friend, unfollowing leaves them following the user', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), bio: 'Index funds.', following: 'FOLLOWING', followsYou: true })]
+  backend.personCounts = { ola: { followers: 3, following: 1 } }
+  open('/people/ola')
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Ola' })).toBeInTheDocument()
+  expect(screen.getByText('Friends')).toBeInTheDocument()
+  expect(screen.getByText('3 followers')).toBeInTheDocument()
+  expect(screen.getByText('Index funds.')).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Unfollow: Ola' }))
+
+  expect(await screen.findByRole('button', { name: 'Follow back: Ola' })).toBeInTheDocument()
+  expect(screen.getByText('Follows you')).toBeInTheDocument()
+})
+
+test('a request can be answered on the page of the person who sent it', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...kasia(), requestedYou: true })]
+  open('/people/kasia')
+
+  expect(await screen.findByText('Kasia wants to follow you.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Decline: Kasia' }))
+
+  await waitFor(() => expect(screen.queryByText('Kasia wants to follow you.')).not.toBeInTheDocument())
+  expect(backend.personActions).toEqual(['decline kasia'])
+})
+
+test('blocking someone is asked first, then leads back to the profile and lists them in Settings', async () => {
+  backend.profile = profile()
+  backend.people = [ola()]
+  open('/people/ola')
+
+  await userEvent.click(await screen.findByRole('link', { name: 'Block' }))
+  const window = await screen.findByRole('dialog', { name: 'Block Ola?' })
+  await userEvent.click(within(window).getByRole('button', { name: 'Block' }))
+
+  expect(await screen.findByText('Ola is blocked. You can unblock them in Settings.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Marcin' })).toBeInTheDocument()
+  expect(backend.blocked.map(({ handle }) => handle)).toEqual(['ola'])
+})
+
+test('following without a profile says to make one first', async () => {
+  backend.people = [ola()]
+  open('/people/ola')
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Follow: Ola' }))
+
+  expect(await screen.findByText('Make your profile first')).toBeInTheDocument()
+})
+
+test('a handle nobody has, or someone hidden by blocking, shows nobody', async () => {
+  open('/people/nobody')
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Nobody here' })).toBeInTheDocument()
+})
+
+test('the user’s own handle opens their profile', async () => {
+  backend.profile = profile()
+  open('/people/marcin')
+
+  expect(await screen.findByRole('link', { name: 'Edit profile' })).toBeInTheDocument()
+})
+
+test('followers see how many follow and are followed, without the lists', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), followsYou: true, following: 'FOLLOWING' })]
+  open('/profile?view=follower')
+
+  expect(await screen.findByText('1 follower')).toBeInTheDocument()
+  expect(screen.getByText('1 following')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '1 follower' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Find people' })).not.toBeInTheDocument()
+})
