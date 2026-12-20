@@ -3,6 +3,7 @@ package com.trackit.socialservice.controller;
 import com.trackit.socialservice.dto.PersonNumbersResponseDTO;
 import com.trackit.socialservice.dto.PersonPageResponseDTO;
 import com.trackit.socialservice.dto.PersonResponseDTO;
+import com.trackit.socialservice.dto.SuggestionResponseDTO;
 import com.trackit.socialservice.service.FollowService;
 import com.trackit.socialservice.service.NumbersService;
 import com.trackit.socialservice.service.PeopleService;
@@ -42,6 +43,12 @@ public class PeopleController {
     public List<PersonResponseDTO> search(@RequestHeader("X-User-Id") UUID userId,
                                           @RequestParam(defaultValue = "") String query) {
         return people.search(userId, query);
+    }
+
+    @GetMapping("/people/suggestions")
+    @Operation(summary = "People followed by those the user follows, the most connected first, at most 5")
+    public List<SuggestionResponseDTO> suggestions(@RequestHeader("X-User-Id") UUID userId) {
+        return people.suggestions(userId);
     }
 
     @GetMapping("/people/{handle}")

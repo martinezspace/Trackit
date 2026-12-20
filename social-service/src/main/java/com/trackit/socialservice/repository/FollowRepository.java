@@ -17,6 +17,8 @@ public interface FollowRepository extends JpaRepository<Follow, Follow.Key> {
     //Whom someone follows or asked to follow
     List<Follow> findByFollowerId(UUID followerId);
 
+    List<Follow> findByFollowerIdInAndStatus(java.util.Collection<UUID> followerIds, FollowStatus status);
+
     long countByFolloweeIdAndStatus(UUID followeeId, FollowStatus status);
 
     long countByFollowerIdAndStatus(UUID followerId, FollowStatus status);

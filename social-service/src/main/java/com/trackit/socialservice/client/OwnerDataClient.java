@@ -3,11 +3,14 @@ package com.trackit.socialservice.client;
 import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
+import com.trackit.socialservice.dto.client.TradeDTO;
+import org.springframework.core.ParameterizedTypeReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -48,5 +51,14 @@ public class OwnerDataClient {
                 .header("X-User-Id", ownerId.toString())
                 .retrieve()
                 .body(BankBalancesDTO.class);
+    }
+
+    //Buys and sales since the day, the newest first, with what they did to the portfolio in percent
+    public List<TradeDTO> trades(UUID ownerId, LocalDate since) {
+        return investmentRestClient.get()
+                .uri("/api/portfolio/trades?since={since}", since)
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
     }
 }

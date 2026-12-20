@@ -3,6 +3,7 @@ package com.trackit.socialservice.service;
 import com.trackit.socialservice.dto.FollowState;
 import com.trackit.socialservice.dto.PersonPageResponseDTO;
 import com.trackit.socialservice.dto.PersonResponseDTO;
+import com.trackit.socialservice.dto.SuggestionResponseDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.Block;
 import com.trackit.socialservice.model.Follow;
@@ -86,6 +87,34 @@ public class PeopleService {
         List<UUID> ids = blockRepository.findByBlockerIdOrderByBlockedAtDesc(userId).stream()
                 .map(Block::getBlockedId).toList();
         return asSeenBy(userId, profilesOf(ids));
+    }
+
+    /**
+     * People followed by those the user follows, whom the user doesn't follow or ask to follow yet. Never based on
+     * what anyone owns. The most connected first, at most 5.
+     */
+    public List<SuggestionResponseDTO> suggestions(UUID userId) {
+        Map<UUID, Follow> mine = followRepository.findByFollowerId(userId).stream()
+                .collect(Collectors.toMap(Follow::getFolloweeId, Function.identity()));
+        List<UUID> followed = mine.values().stream().filter(Follow::isAccepted).map(Follow::getFolloweeId).toList();
+        if (followed.isEmpty()) return List.of();
+        Map<UUID, List<UUID>> followedBy = new java.util.HashMap<>();
+        followRepository.findByFollowerIdInAndStatus(followed, FollowStatus.ACCEPTED).stream()
+                .filter(follow -> !follow.getFolloweeId().equals(userId) && !mine.containsKey(follow.getFolloweeId()))
+                .forEach(follow -> followedBy.computeIfAbsent(follow.getFolloweeId(), id -> new java.util.ArrayList<>())
+                        .add(follow.getFollowerId()));
+        List<UUID> ids = followedBy.entrySet().stream()
+                .filter(entry -> !blockRepository.existsBetween(userId, entry.getKey()))
+                .sorted(Comparator.comparing((Map.Entry<UUID, List<UUID>> entry) -> entry.getValue().size()).reversed()
+                        .thenComparing(entry -> entry.getKey()))
+                .limit(5).map(Map.Entry::getKey).toList();
+        Map<UUID, Profile> names = profileRepository.findAllById(followed).stream()
+                .collect(Collectors.toMap(Profile::getUserId, Function.identity()));
+        return asSeenBy(userId, profilesOf(ids)).stream().map(person -> {
+            List<UUID> by = followedBy.get(UUID.fromString(person.userId()));
+            return new SuggestionResponseDTO(person, by.stream().map(names::get).filter(Objects::nonNull)
+                    .map(Profile::getDisplayName).sorted(String.CASE_INSENSITIVE_ORDER).limit(2).toList(), by.size());
+        }).toList();
     }
 
     //Profiles in the order of the ids
