@@ -127,3 +127,50 @@ test('followers see how many follow and are followed, without the lists', async 
   expect(screen.queryByRole('link', { name: '1 follower' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Find people' })).not.toBeInTheDocument()
 })
+
+test('the page of someone the user follows shows only what they share, in the main currency', async () => {
+  localStorage.setItem('mainCurrency', 'EUR')
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), following: 'FOLLOWING' })]
+  backend.personNumbers = {
+    ola: {
+      sharing: { ...profile().sharing, netWorthGrowth: false },
+      savingsRate: '0.250',
+      performance: { returnPct: '8.00', priceReturnPct: '6.50', putInReturnPct: '7.10', pricePutInReturnPct: '5.90', investedDays: 300 },
+      holdings: [
+        { instrumentId: 'i1', name: 'Apple', share: '0.750' },
+        { instrumentId: 'i2', name: 'Vanguard FTSE All-World', share: '0.250' },
+      ],
+    },
+  }
+  open('/people/ola')
+
+  const numbers = await screen.findByRole('list', { name: 'What Ola shares' })
+  expect(within(numbers).getByText('25.0%')).toBeInTheDocument()
+  expect(within(numbers).getByText('+5.9%')).toBeInTheDocument()
+  expect(within(numbers).queryByText('Net worth')).not.toBeInTheDocument()
+  expect(within(numbers).queryByText('Net worth growth')).not.toBeInTheDocument()
+  expect(within(numbers).queryByRole('link', { name: 'Followers' })).not.toBeInTheDocument()
+  const owned = screen.getByRole('region', { name: 'What they own' })
+  expect(within(owned).getByText('75.0%')).toBeInTheDocument()
+  expect(backend.numbersRequests.at(-1)?.currency).toBe('EUR')
+})
+
+test('someone who shares nothing says so', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), following: 'FOLLOWING' })]
+  open('/people/ola')
+
+  expect(await screen.findByText('Ola shares no numbers.')).toBeInTheDocument()
+})
+
+test('numbers aren’t asked for before the person accepts', async () => {
+  backend.profile = profile()
+  backend.people = [person({ ...ola(), following: 'REQUESTED' }), person({ ...kasia() })]
+  open('/people/ola')
+
+  expect(await screen.findByText("You'll see what Ola shares once they accept your request.")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Requested: Ola' }))
+  expect(await screen.findByText('Follow Ola to see the numbers they share.')).toBeInTheDocument()
+  expect(backend.numbersRequests).toEqual([])
+})

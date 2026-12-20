@@ -14,7 +14,7 @@ import type { Instrument, InstrumentPosition, Transaction } from '@/api/instrume
 import type { Import, ImportIssue } from '@/api/imports'
 import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
-import type { Person, Profile, ProfileChange, Sharing } from '@/api/social'
+import type { Person, PersonNumbers, Profile, ProfileChange, Sharing } from '@/api/social'
 
 const api = `${window.location.origin}/api/investments/api`
 const bankingApi = `${window.location.origin}/api/banking/api`
@@ -77,6 +77,10 @@ export const backend = {
   personCounts: {} as Record<string, { followers: number; following: number }>,
   /** Following, answering and blocking, as "follow ola", the newest last */
   personActions: [] as string[],
+  /** What each person shares. Missing is nothing. */
+  personNumbers: {} as Record<string, Partial<PersonNumbers>>,
+  /** The query of each request for someone's numbers, the newest last */
+  numbersRequests: [] as Record<string, string>[],
 }
 
 export const resetBackend = () => {
@@ -112,6 +116,8 @@ export const resetBackend = () => {
   backend.blocked = []
   backend.personCounts = {}
   backend.personActions = []
+  backend.personNumbers = {}
+  backend.numbersRequests = []
 }
 
 /** Percentages shared and amounts not, as social-service starts a profile */
@@ -877,6 +883,27 @@ export const server = setupServer(
     const found = backend.people.find(({ handle }) => handle === String(params.handle).toLowerCase())
     if (!found) return HttpResponse.json({ status: 404, detail: "That person can't be found" }, { status: 404 })
     return HttpResponse.json({ person: found, followers: 0, following: 0, ...backend.personCounts[found.handle] })
+  }),
+  http.get(`${socialApi}/people/:handle/numbers`, ({ params, request }) => {
+    backend.numbersRequests.push(Object.fromEntries(new URL(request.url).searchParams))
+    const found = backend.people.find(({ handle }) => handle === params.handle)
+    if (found?.following !== 'FOLLOWING') {
+      return HttpResponse.json({ status: 404, detail: 'Only their followers see their numbers' }, { status: 404 })
+    }
+    const numbers: PersonNumbers = {
+      currency: 'PLN',
+      from: '2025-12-31',
+      to: '2026-12-20',
+      sharing: { ...profile().sharing, savingsRate: false, performance: false, netWorthGrowth: false, portfolioSplit: false },
+      savingsRate: null,
+      amountSaved: null,
+      netWorth: null,
+      netWorthGrowth: null,
+      performance: { returnPct: null, priceReturnPct: null, putInReturnPct: null, pricePutInReturnPct: null, investedDays: null },
+      holdings: null,
+      ...backend.personNumbers[found.handle],
+    }
+    return HttpResponse.json(numbers)
   }),
   http.get(`${socialApi}/followers`, () => HttpResponse.json(backend.people.filter(({ followsYou }) => followsYou))),
   http.get(`${socialApi}/following`, () =>
