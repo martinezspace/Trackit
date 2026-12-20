@@ -9,7 +9,7 @@ import lombok.Setter;
 
 import java.util.List;
 
-//Everything about one instrument on the chosen accounts. Amounts are in PLN, prices in what the instrument trades in.
+//Everything about one instrument on the chosen accounts. Amounts are in the main currency, prices in what the instrument trades in.
 @Getter
 @Setter
 public class InstrumentPositionResponseDTO {

@@ -25,8 +25,9 @@ public class InstrumentTransactionResponseDTO {
     //What moved on the account, with fees and taxes. Always positive.
     private String amount;
     private String currency;
-    @Nullable private String amountPln;
-    //PLN for one unit of currency. Null when the account is in PLN, or when the rate is unknown.
+    //amount in the main currency, at the rate before the trade day
+    @Nullable private String convertedAmount;
+    //The main currency for one unit of currency. Null when they're the same, or when the rate is unknown.
     @Nullable private String exchangeRate;
 
     //Both already included in amount
@@ -40,6 +41,6 @@ public class InstrumentTransactionResponseDTO {
     //The file it came from
     @Nullable private String importId;
 
-    //For a sale: what it earned over what was paid for those shares, in PLN. Null when the purchase isn't known.
+    //For a sale: what it earned over what was paid for those shares, in the main currency. Null when the purchase isn't known.
     @Nullable private String saleProfit;
 }

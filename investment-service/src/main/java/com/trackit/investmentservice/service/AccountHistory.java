@@ -4,6 +4,7 @@ import java.util.Comparator;
 import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.service.AccountHistoryService.Day;
 import com.trackit.investmentservice.service.AccountHistoryService.History;
@@ -23,8 +24,10 @@ import java.util.stream.Stream;
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.sum;
 
-//One account with everything its numbers are worked out from, in PLN
-record AccountHistory(InvestmentAccount account, History history, List<LotSale> sales, boolean importing) {
+//One account with everything its numbers are worked out from, in the user's main currency.
+//Polish tax and yearly limits are in PLN by law, so those ask for PLN.
+record AccountHistory(InvestmentAccount account, History history, List<LotSale> sales, boolean importing,
+                      String currency) {
 
     static final Comparator<InvestmentTransaction> NEWEST_FIRST =
             Comparator.comparing(InvestmentTransaction::getTransactionDate)
@@ -83,38 +86,47 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
 
     //What instruments paid out, after tax, on the day it came. Brokers write the tax in the same row or in one of its own.
     List<Flow> income(UUID instrumentId, Predicate<LocalDate> dates) {
+        return income(instrumentId, dates, currency);
+    }
+
+    List<Flow> income(UUID instrumentId, Predicate<LocalDate> dates, String in) {
         return transactions(instrumentId, dates)
                 .filter(transaction -> transaction.getInstrument() != null && !transaction.isTrade())
-                .map(transaction -> new Flow(transaction.getTransactionDate(), inPln(transaction)))
+                .map(transaction -> new Flow(transaction.getTransactionDate(), amount(transaction, in)))
                 .toList();
     }
 
     //Money put into an instrument, or taken out of it when negative
     Flow trade(InvestmentTransaction trade) {
         BigDecimal amount = trade.isMovedIn()
-                ? AccountHistoryService.worthOnArrival(trade, history.prices(), FxRates.PLN, history.rates())
+                ? AccountHistoryService.worthOnArrival(trade, history.prices(), currency, history.rates())
                 : null;
-        return new Flow(trade.getTransactionDate(), amount != null ? amount : inPln(trade));
+        return new Flow(trade.getTransactionDate(), amount != null ? amount : amount(trade, currency));
     }
 
     //Money paid into the account in one calendar year, which yearly limits such as IKE's count. In PLN.
     BigDecimal paidIn(int year) {
         if (importing) return null;
         return sum(transactions(null, date -> date.getYear() == year)
-                .filter(transaction -> transaction.getTransactionType() == TransactionType.DEPOSIT).toList(), this::inPln);
+                .filter(transaction -> transaction.getTransactionType() == TransactionType.DEPOSIT).toList(),
+                transaction -> amount(transaction, FxRates.PLN));
     }
 
     //Taken by the broker: rows of their own, and what was taken off other rows before they arrived
     BigDecimal taxes(UUID instrumentId, Predicate<LocalDate> dates) {
+        return taxes(instrumentId, dates, currency);
+    }
+
+    BigDecimal taxes(UUID instrumentId, Predicate<LocalDate> dates, String in) {
         if (importing) return null;
         return sum(transactions(instrumentId, dates).toList(), transaction -> {
             BigDecimal taxed = transaction.getTax() == null || transaction.getTax().signum() == 0
                     ? BigDecimal.ZERO
                     : history.rates().convertTrade(transaction.getTax(), transaction.getTaxCurrency() != null
-                            ? transaction.getTaxCurrency() : transaction.getCurrency(), FxRates.PLN,
+                            ? transaction.getTaxCurrency() : transaction.getCurrency(), in,
                             transaction.getTransactionDate()).orElse(null);
             if (transaction.getTransactionType() != TransactionType.TAX) return taxed;
-            BigDecimal row = inPln(transaction);
+            BigDecimal row = amount(transaction, in);
             return row == null ? null : addUnlessUnknown(taxed, row.negate());
         });
     }
@@ -128,14 +140,41 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
     }
 
     //For a trade the money put into the instrument, for anything else the money it brought in
-    BigDecimal inPln(InvestmentTransaction transaction) {
+    BigDecimal amount(InvestmentTransaction transaction, String in) {
         boolean negative = switch (transaction.getTransactionType()) {
             case SELL, FEE, TAX, WITHDRAWAL -> true;
             case BUY, TRANSFER_IN, DIVIDEND, INTEREST, DEPOSIT -> false;
         };
-        return history.rates().convertTrade(transaction.getAmount(), transaction.getCurrency(), FxRates.PLN,
+        return history.rates().convertTrade(transaction.getAmount(), transaction.getCurrency(), in,
                         transaction.getTransactionDate())
                 .map(amount -> negative ? amount.negate() : amount)
                 .orElse(null);
+    }
+
+    //What is still held of a purchase cost, at the rate of the day it was bought
+    BigDecimal remainingCost(Lot lot) {
+        if (FxRates.PLN.equals(currency)) return lot.getRemainingCostPln();
+        return history.rates().convertTrade(lot.getRemainingCost(), lot.getCurrency(), currency, lot.getOpenedOn())
+                .orElse(null);
+    }
+
+    //Each side at the rate of its own day. Null when the purchase isn't known.
+    BigDecimal profit(LotSale sale) {
+        if (sale.getLot() == null) return null;
+        if (FxRates.PLN.equals(currency)) return sale.getProfitPln();
+        BigDecimal proceeds = history.rates()
+                .convertTrade(sale.getProceeds(), sale.getCurrency(), currency, sale.getSoldOn()).orElse(null);
+        BigDecimal cost = history.rates()
+                .convertTrade(sale.getCost(), sale.getCurrency(), currency, sale.getLot().getOpenedOn()).orElse(null);
+        return proceeds == null || cost == null ? null : proceeds.subtract(cost);
+    }
+
+    //Tax is owed in PLN, so it's shown at today's rate
+    BigDecimal fromPln(BigDecimal pln) {
+        return pln == null ? null : history.rates().convertNow(pln, FxRates.PLN, currency).orElse(null);
+    }
+
+    BigDecimal toPln(BigDecimal amount) {
+        return amount == null ? null : history.rates().convertNow(amount, currency, FxRates.PLN).orElse(null);
     }
 }

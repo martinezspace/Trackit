@@ -1,7 +1,6 @@
 package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
-import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import lombok.RequiredArgsConstructor;
@@ -31,9 +30,9 @@ public class PortfolioTransactionService {
     //No accounts means all of them, closed ones too. from and to can be null. Like everywhere else, the first day itself doesn't count.
     @Transactional(readOnly = true)
     public List<PortfolioTransactionResponseDTO> getTransactions(UUID userId, Collection<UUID> accountIds,
-                                                                 LocalDate from, LocalDate to) {
+                                                                 LocalDate from, LocalDate to, String currency) {
         LocalDate end = Period.end(from, to, LocalDate.now(clock));
-        return accountHistoryLoader.load(userId, accountIds).stream()
+        return accountHistoryLoader.load(userId, accountIds, currency).stream()
                 .flatMap(account -> account
                         .transactions(null, date -> (from == null || date.isAfter(from)) && !date.isAfter(end))
                         .map(transaction -> new Entry(account, transaction)))
@@ -61,8 +60,9 @@ public class PortfolioTransactionService {
         response.setPriceCurrency(transaction.getPriceCurrency());
         response.setAmount(money(transaction.getAmount()));
         response.setCurrency(transaction.getCurrency());
-        response.setAmountPln(account.history().rates().convertTrade(transaction.getAmount(), transaction.getCurrency(),
-                FxRates.PLN, transaction.getTransactionDate()).map(Amounts::money).orElse(null));
+        response.setConvertedAmount(account.history().rates().convertTrade(transaction.getAmount(),
+                transaction.getCurrency(), account.currency(), transaction.getTransactionDate())
+                .map(Amounts::money).orElse(null));
         return response;
     }
 }

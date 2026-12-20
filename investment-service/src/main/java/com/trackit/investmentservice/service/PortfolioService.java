@@ -46,7 +46,7 @@ import static com.trackit.investmentservice.service.Amounts.plain;
 import static com.trackit.investmentservice.service.Amounts.plainOrNull;
 import static com.trackit.investmentservice.service.Amounts.sum;
 
-//Several accounts together over a period, in PLN. Worked out on request from the same days as the account history.
+//Several accounts together over a period, in the main currency. Worked out on request from the same days as the account history.
 @Service
 @RequiredArgsConstructor
 public class PortfolioService {
@@ -62,9 +62,9 @@ public class PortfolioService {
     //With a kind, only what is of that kind and held at the end counts, as in the list of kinds, and cash doesn't.
     @Transactional(readOnly = true)
     public PortfolioResponseDTO getPortfolio(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to,
-                                             InstrumentType kind) {
+                                             InstrumentType kind, String currency) {
         LocalDate end = Period.end(from, to, LocalDate.now(clock));
-        List<AccountHistory> accounts = accountHistoryLoader.load(userId, accountIds);
+        List<AccountHistory> accounts = accountHistoryLoader.load(userId, accountIds, currency);
 
         LocalDate first = accounts.stream().map(account -> account.history().days()).filter(days -> !days.isEmpty())
                 .map(days -> days.getFirst().date()).min(Comparator.naturalOrder()).orElse(null);
@@ -75,7 +75,7 @@ public class PortfolioService {
         Period period = new Period(start, end);
 
         PortfolioResponseDTO response = new PortfolioResponseDTO();
-        response.setCurrency(FxRates.PLN);
+        response.setCurrency(currency);
         response.setFrom(nothingYet ? null : start.toString());
         response.setTo(end.toString());
         response.setTaxToPay(money(taxToPay(accounts, end.getYear())));
@@ -121,8 +121,13 @@ public class PortfolioService {
                 sum(accounts, account -> account.taxes(null, period::covers)));
     }
 
-    //Sales are added up over the year, dividends per instrument (BelkaTax)
+    //Sales are added up over the year, dividends per instrument (BelkaTax). Worked out in PLN, as the law says.
     private static BigDecimal taxToPay(List<AccountHistory> accounts, int year) {
+        if (accounts.isEmpty()) return BigDecimal.ZERO;
+        return accounts.getFirst().fromPln(taxToPayInPln(accounts, year));
+    }
+
+    private static BigDecimal taxToPayInPln(List<AccountHistory> accounts, int year) {
         Predicate<LocalDate> inYear = date -> date.getYear() == year;
         List<AccountHistory> taxed = accounts.stream()
                 .filter(account -> account.account().getAccountType().taxedEachYear()).toList();
@@ -135,7 +140,8 @@ public class PortfolioService {
                     .filter(transaction -> transaction.getInstrument() != null && !transaction.isTrade())
                     .map(transaction -> transaction.getInstrument().getId()).distinct().toList();
             return sum(paying, instrumentId -> BelkaTax.onDividends(
-                    sum(account.income(instrumentId, inYear), Flow::amount), account.taxes(instrumentId, inYear)));
+                    sum(account.income(instrumentId, inYear, FxRates.PLN), Flow::amount),
+                    account.taxes(instrumentId, inYear, FxRates.PLN)));
         });
         return BelkaTax.of(saleProfit, onDividends);
     }
@@ -286,7 +292,7 @@ public class PortfolioService {
         });
         response.setTrend(trend(period, period.from(), date -> prices.on(date)
                 .flatMap(price -> account.history().rates()
-                        .convertOn(price.amount(), price.currency(), FxRates.PLN, date))
+                        .convertOn(price.amount(), price.currency(), account.currency(), date))
                 .orElse(null)));
         return response;
     }

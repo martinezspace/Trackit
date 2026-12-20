@@ -30,5 +30,6 @@ public class PortfolioTransactionResponseDTO {
     //What moved on the account, with fees and taxes. Always positive.
     private String amount;
     private String currency;
-    @Nullable private String amountPln;
+    //amount in the main currency, at the rate before the trade day
+    @Nullable private String convertedAmount;
 }

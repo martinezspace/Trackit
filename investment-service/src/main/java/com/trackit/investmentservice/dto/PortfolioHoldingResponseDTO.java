@@ -29,6 +29,6 @@ public class PortfolioHoldingResponseDTO {
     //What one share that is still held cost, without fees, in the same currency as price
     @Nullable private String averagePrice;
 
-    //The price of one share in PLN on evenly spread days, for a small chart
+    //The price of one share in the main currency on evenly spread days, for a small chart
     private List<String> trend;
 }

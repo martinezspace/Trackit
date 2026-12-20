@@ -1,7 +1,6 @@
 package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
-import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.ImportStatus;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
@@ -28,16 +27,16 @@ class AccountHistoryLoader {
     private final AccountHistoryService accountHistoryService;
 
     //No accounts means all of them, closed ones too. Part of the caller's database transaction.
-    List<AccountHistory> load(UUID userId, Collection<UUID> accountIds) {
-        return findAccounts(userId, accountIds).stream().map(this::load).toList();
+    List<AccountHistory> load(UUID userId, Collection<UUID> accountIds, String currency) {
+        return findAccounts(userId, accountIds).stream().map(account -> load(account, currency)).toList();
     }
 
     //An import saves its rows one by one and works out lots at the end. In between they don't fit together.
-    private AccountHistory load(InvestmentAccount account) {
-        return new AccountHistory(account, accountHistoryService.calculate(account, FxRates.PLN),
+    private AccountHistory load(InvestmentAccount account, String currency) {
+        return new AccountHistory(account, accountHistoryService.calculate(account, currency),
                 lotSaleRepository.findByAccount_Id(account.getId()),
                 importBatchRepository.existsByAccount_IdAndStatusIn(
-                        account.getId(), List.of(ImportStatus.PENDING, ImportStatus.PROCESSING)));
+                        account.getId(), List.of(ImportStatus.PENDING, ImportStatus.PROCESSING)), currency);
     }
 
     private List<InvestmentAccount> findAccounts(UUID userId, Collection<UUID> accountIds) {

@@ -1,6 +1,7 @@
 package com.trackit.investmentservice.controller;
 
 import com.trackit.investmentservice.service.PortfolioTransactionService;
+import com.trackit.investmentservice.fx.MainCurrency;
 import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
@@ -27,7 +28,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/portfolio")
 @RequiredArgsConstructor
-@Tag(name = "Portfolio", description = "Chosen accounts and their instruments over a period, in PLN")
+@Tag(name = "Portfolio", description = "Chosen accounts and their instruments over a period, in the main currency")
 public class PortfolioController {
 
     private final PortfolioService portfolioService;
@@ -44,9 +45,11 @@ public class PortfolioController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @Parameter(description = "Only what is of this kind and held at the end, without cash")
             @RequestParam(required = false) InstrumentType kind,
+            @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
+            @RequestParam(required = false) String currency,
             @RequestHeader("X-User-Id") UUID userId
     ) {
-        return ResponseEntity.ok(portfolioService.getPortfolio(userId, accountIds, from, to, kind));
+        return ResponseEntity.ok(portfolioService.getPortfolio(userId, accountIds, from, to, kind, MainCurrency.of(currency)));
     }
 
     @Operation(summary = "Get one instrument on the chosen accounts",
@@ -58,9 +61,12 @@ public class PortfolioController {
             @RequestParam(required = false) List<UUID> accountIds,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
+            @RequestParam(required = false) String currency,
             @RequestHeader("X-User-Id") UUID userId
     ) {
-        return ResponseEntity.ok(instrumentPositionService.getPosition(userId, instrumentId, accountIds, from, to));
+        return ResponseEntity.ok(instrumentPositionService.getPosition(userId, instrumentId, accountIds, from, to,
+                MainCurrency.of(currency)));
     }
 
     @Operation(summary = "Get everything that happened on the chosen accounts",
@@ -70,8 +76,11 @@ public class PortfolioController {
             @RequestParam(required = false) List<UUID> accountIds,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
+            @RequestParam(required = false) String currency,
             @RequestHeader("X-User-Id") UUID userId
     ) {
-        return ResponseEntity.ok(portfolioTransactionService.getTransactions(userId, accountIds, from, to));
+        return ResponseEntity.ok(portfolioTransactionService.getTransactions(userId, accountIds, from, to,
+                MainCurrency.of(currency)));
     }
 }

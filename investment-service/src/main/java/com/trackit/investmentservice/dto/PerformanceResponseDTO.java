@@ -4,7 +4,7 @@ import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
-//What something was worth at the end of a period and how it got there, in PLN
+//What something was worth at the end of a period and how it got there, in the main currency
 //Null amounts are unknown, because a price, an exchange rate or older transactions are missing
 @Getter
 @Setter

@@ -6,7 +6,7 @@ import lombok.Setter;
 
 import java.util.List;
 
-//Chosen accounts together over a period. Every amount is in PLN.
+//Chosen accounts together over a period. Every amount is in the main currency, named in currency.
 @Getter
 @Setter
 public class PortfolioResponseDTO {

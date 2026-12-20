@@ -4,7 +4,7 @@ import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
-//What the user has in one instrument today, in PLN. Null amounts are unknown.
+//What the user has in one instrument today, in the main currency. Null amounts are unknown.
 @Getter
 @Setter
 public class PositionResponseDTO {
