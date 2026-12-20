@@ -126,6 +126,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{handle}/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What someone shares for a period, for them and the followers they accepted
+         * @description Worked out as their own Profile works it out. Anything not shared is null. 404 for anyone else, or when either one blocked the other.
+         */
+        get: operations["numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/following": {
         parameters: {
             query?: never;
@@ -286,6 +306,31 @@ export interface components {
             followers: number;
             /** Format: int64 */
             following: number;
+        };
+        HoldingShareResponseDTO: {
+            instrumentId: string;
+            name: string;
+            share: string;
+        };
+        PersonNumbersResponseDTO: {
+            currency: string;
+            from: string;
+            to: string;
+            sharing: components["schemas"]["SharingResponseDTO"];
+            savingsRate: string | null;
+            amountSaved: string | null;
+            netWorth: string | null;
+            netWorthGrowth: string | null;
+            performance: components["schemas"]["ReturnsResponseDTO"];
+            holdings: components["schemas"]["HoldingShareResponseDTO"][] | null;
+        };
+        ReturnsResponseDTO: {
+            returnPct: string | null;
+            priceReturnPct: string | null;
+            putInReturnPct: string | null;
+            pricePutInReturnPct: string | null;
+            /** Format: int64 */
+            investedDays: number | null;
         };
     };
     responses: never;
@@ -524,6 +569,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonPageResponseDTO"];
+                };
+            };
+        };
+    };
+    numbers: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                /** @description PLN, EUR or USD, the viewer's main currency. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonNumbersResponseDTO"];
                 };
             };
         };
