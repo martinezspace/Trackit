@@ -18,6 +18,8 @@ import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ProfileWindow } from '@/features/profile/ProfileWindow'
+import { PeopleWindow } from '@/features/profile/PeopleWindow'
+import { BlockWindow, PersonPage } from '@/features/profile/PersonPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { Layout } from './Layout'
@@ -72,7 +74,18 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: '/social', element: <NotBuiltPage name="social" /> },
-          { path: '/profile', element: <ProfilePage />, children: [{ path: 'edit', element: <ProfileWindow /> }] },
+          {
+            path: '/profile',
+            element: <ProfilePage />,
+            children: [
+              { path: 'edit', element: <ProfileWindow /> },
+              { path: 'followers', element: <PeopleWindow list="followers" /> },
+              { path: 'following', element: <PeopleWindow list="following" /> },
+              { path: 'requests', element: <PeopleWindow list="requests" /> },
+              { path: 'find', element: <PeopleWindow list="find" /> },
+            ],
+          },
+          { path: '/people/:handle', element: <PersonPage />, children: [{ path: 'block', element: <BlockWindow /> }] },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

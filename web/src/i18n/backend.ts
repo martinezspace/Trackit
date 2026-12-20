@@ -3,6 +3,11 @@
 const polish: Record<string, string> = {
   'You have no profile yet': 'Nie masz jeszcze profilu',
   'That handle is already taken': 'Ta nazwa użytkownika jest już zajęta',
+  'Make your profile first': 'Najpierw utwórz profil',
+  "You can't follow yourself": 'Nie możesz obserwować siebie',
+  "You can't block yourself": 'Nie możesz zablokować siebie',
+  "That person can't be found": 'Nie można znaleźć tej osoby',
+  'That request is gone': 'Tej prośby już nie ma',
   'A handle is 3 to 30 letters, digits, dots or underscores': 'Nazwa użytkownika to od 3 do 30 liter, cyfr, kropek lub podkreśleń',
   'A name is needed': 'Podaj imię',
   'A name can be at most 60 characters': 'Imię może mieć najwyżej 60 znaków',

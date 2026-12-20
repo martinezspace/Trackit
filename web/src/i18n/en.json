@@ -65,7 +65,11 @@
     "testUser": "Test user",
     "actAs": "Act as",
     "you": "You",
-    "testUserHint": "Only on your own machine. Ola, Adam and Kasia are made up, so that following and what followers see can be tried from both sides."
+    "testUserHint": "Only on your own machine. Ola, Adam and Kasia are made up, so that following and what followers see can be tried from both sides.",
+    "blocked": "Blocked people",
+    "blockedHint": "You can't find each other, and neither can follow the other.",
+    "unblock": "Unblock",
+    "unblockPerson": "Unblock {{name}}"
   },
   "page": {
     "notBuilt": "This page isn't ready yet.",
@@ -659,5 +663,47 @@
     "whatYouOwn": "What you own",
     "noHoldings": "No holdings in this period.",
     "otherHoldings": "Everything else"
+  },
+  "people": {
+    "connections": "Followers and following",
+    "followers": "Followers",
+    "following": "Following",
+    "requests": "Follow requests",
+    "find": "Find people",
+    "followersCount_one": "{{count}} follower",
+    "followersCount_other": "{{count}} followers",
+    "followingCount_one": "{{count}} following",
+    "followingCount_other": "{{count}} following",
+    "requestsCount_one": "{{count}} follow request",
+    "requestsCount_other": "{{count}} follow requests",
+    "no": {
+      "followers": "Nobody follows you yet. People ask first, and you choose whom to accept.",
+      "following": "You don't follow anyone yet.",
+      "requests": "No requests wait for an answer."
+    },
+    "searchLabel": "Name or handle",
+    "searchHint": "At least 2 letters",
+    "found": "People found",
+    "nobodyFound": "Nobody has that name or handle.",
+    "follow": "Follow",
+    "followBack": "Follow back",
+    "requested": "Requested",
+    "withdraw": "Withdraw the request",
+    "unfollow": "Unfollow",
+    "accept": "Accept",
+    "decline": "Decline",
+    "remove": "Remove",
+    "removeFollower": "Remove follower",
+    "actionFor": "{{action}}: {{name}}",
+    "friends": "Friends",
+    "followsYou": "Follows you",
+    "wantsToFollow": "{{name}} wants to follow you.",
+    "block": "Block",
+    "blockTitle": "Block {{name}}?",
+    "blockText": "You stop following each other, and neither of you can find the other. {{name}} isn't told. You can unblock them in Settings.",
+    "blocked": "{{name}} is blocked. You can unblock them in Settings.",
+    "cancel": "Cancel",
+    "notFoundTitle": "Nobody here",
+    "notFound": "Nobody has that handle, or it isn't visible to you."
   }
 }

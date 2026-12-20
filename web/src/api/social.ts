@@ -1,14 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { components } from "./social.schema";
-import { ApiError, socialApi } from "./client";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { components } from './social.schema'
+import { ApiError, socialApi } from './client'
 
-export type Profile = components["schemas"]["ProfileResponseDTO"];
-export type Sharing = components["schemas"]["SharingResponseDTO"];
-export type ProfileChange = components["schemas"]["ProfileUpdateDTO"];
+export type Profile = components['schemas']['ProfileResponseDTO']
+export type Sharing = components['schemas']['SharingResponseDTO']
+export type ProfileChange = components['schemas']['ProfileUpdateDTO']
+export type Person = components['schemas']['PersonResponseDTO']
+export type PersonPage = components['schemas']['PersonPageResponseDTO']
 
 /** Everything that comes from social-service */
-export const socialKey = ["social"];
-const profileKey = [...socialKey, "profile"];
+export const socialKey = ['social']
+const profileKey = [...socialKey, 'profile']
 
 /** The user's own profile, or null before they've made one */
 export const useProfile = () => {
@@ -16,38 +18,123 @@ export const useProfile = () => {
     queryKey: profileKey,
     queryFn: async () => {
       try {
-        const { data } = await socialApi.GET("/api/profile");
-        return data!;
+        const { data } = await socialApi.GET('/api/profile')
+        return data!
       } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
+        if (error instanceof ApiError && error.status === 404) return null
+        throw error
       }
     },
-  });
-};
+  })
+}
 
 /** Makes the profile the first time, and changes it after */
 export const useSaveProfile = () => {
-  const queryClient = useQueryClient();
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (change: ProfileChange) => {
-      const { data } = await socialApi.PUT("/api/profile", { body: change });
-      return data!;
+      const { data } = await socialApi.PUT('/api/profile', { body: change })
+      return data!
     },
     onSuccess: (profile) => queryClient.setQueryData(profileKey, profile),
-  });
-};
+  })
+}
 
 /** Turns one or more of what followers see on or off */
 export const useUpdateSharing = () => {
-  const queryClient = useQueryClient();
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (change: Partial<Sharing>) => {
-      const { data } = await socialApi.PATCH("/api/profile/sharing", {
+      const { data } = await socialApi.PATCH('/api/profile/sharing', {
         body: change,
-      });
-      return data!;
+      })
+      return data!
     },
     onSuccess: (profile) => queryClient.setQueryData(profileKey, profile),
-  });
-};
+  })
+}
+
+/** Someone's page by handle, or null when nobody has it or either of the two blocked the other */
+export const usePerson = (handle: string) => {
+  return useQuery({
+    queryKey: [...socialKey, 'person', handle.toLowerCase()],
+    queryFn: async () => {
+      try {
+        const { data } = await socialApi.GET('/api/people/{handle}', { params: { path: { handle } } })
+        return data!
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null
+        throw error
+      }
+    },
+  })
+}
+
+/** People whose handle starts with the text or whose name contains it. Nothing is asked for under 2 letters. */
+export const usePeopleSearch = (query: string) => {
+  const text = query.trim()
+  return useQuery({
+    queryKey: [...socialKey, 'search', text.toLowerCase()],
+    enabled: text.replace(/^@/, '').length >= 2,
+    // The list stays while the next letter is looked up, so it doesn't flicker
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/people', { params: { query: { query: text } } })
+      return data!
+    },
+  })
+}
+
+/** The user's followers, everyone they follow or asked to, requests waiting for them, or whom they blocked */
+export type PeopleList = 'followers' | 'following' | 'requests' | 'blocked'
+
+const listPaths = {
+  followers: '/api/followers',
+  following: '/api/following',
+  requests: '/api/follow-requests',
+  blocked: '/api/blocks',
+} as const
+
+export const usePeople = (list: PeopleList) => {
+  return useQuery({
+    queryKey: [...socialKey, 'list', list],
+    queryFn: async () => {
+      const { data } = await socialApi.GET(listPaths[list])
+      return data!
+    },
+  })
+}
+
+/** Everything that can be done about someone else. Each one changes nothing when it's done twice. */
+export type PersonAction = 'follow' | 'unfollow' | 'accept' | 'decline' | 'removeFollower' | 'block' | 'unblock'
+
+const send = async (action: PersonAction, id: string) => {
+  switch (action) {
+    case 'follow':
+      return socialApi.POST('/api/follows/{otherId}', { params: { path: { otherId: id } } })
+    case 'unfollow':
+      return socialApi.DELETE('/api/follows/{otherId}', { params: { path: { otherId: id } } })
+    case 'accept':
+      return socialApi.POST('/api/follow-requests/{followerId}/accept', { params: { path: { followerId: id } } })
+    case 'decline':
+      return socialApi.DELETE('/api/follow-requests/{followerId}', { params: { path: { followerId: id } } })
+    case 'removeFollower':
+      return socialApi.DELETE('/api/followers/{followerId}', { params: { path: { followerId: id } } })
+    case 'block':
+      return socialApi.PUT('/api/blocks/{otherId}', { params: { path: { otherId: id } } })
+    case 'unblock':
+      return socialApi.DELETE('/api/blocks/{otherId}', { params: { path: { otherId: id } } })
+  }
+}
+
+/** Follows, answers, removes or blocks someone, then asks again for everything social, since counts change too */
+export const usePersonAction = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ action, person }: { action: PersonAction; person: Person }) => {
+      await send(action, person.userId)
+    },
+    // Not waited for: a page that the action leaves, such as blocking, is gone before its answer comes
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: socialKey }),
+  })
+}
