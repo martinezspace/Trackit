@@ -6,7 +6,7 @@ import { Field } from '@/components/Field'
 import { QueryState } from '@/components/QueryState'
 import { Input } from '@/components/ui/input'
 import { Window } from '@/components/Window'
-import { FollowButton, PersonButton, PersonRow } from './people'
+import { FollowButton, PersonButton, PersonRow } from '@/components/people'
 
 export type ListName = 'followers' | 'following' | 'requests'
 

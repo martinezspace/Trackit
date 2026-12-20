@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { usePersonAction, type Person, type PersonAction } from '@/api/social'
-import { Avatar } from '@/components/Avatar'
-import { ErrorMessage } from '@/components/ErrorMessage'
-import { Button } from '@/components/ui/button'
+import { Avatar } from './Avatar'
+import { ErrorMessage } from './ErrorMessage'
+import { Button } from './ui/button'
 
 /** Friends when both follow each other, else whether they follow the user. Following them shows on the button. */
 export const Connection = ({ person }: { person: Person }) => {

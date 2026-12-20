@@ -5,6 +5,7 @@ import {
   usePerson,
   usePersonAction,
   usePersonNumbers,
+  usePersonPosts,
   useProfile,
   type Person as Person_,
   type PersonNumbers,
@@ -14,12 +15,13 @@ import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Page } from '@/components/Page'
+import { PostList } from '@/components/PostList'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { useFormat } from '@/lib/format'
 import { NumbersView, type ShownNumbers } from './NumbersView'
-import { Connection, FollowButton, PersonButton } from './people'
+import { Connection, FollowButton, PersonButton } from '@/components/people'
 
 /** Someone else's page, with what they share once they accept the user as a follower */
 export const PersonPage = () => {
@@ -86,7 +88,10 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
       </div>
       {person.bio && <p className="max-w-[720px] break-words">{person.bio}</p>}
       {person.following === 'FOLLOWING' ? (
-        <TheirNumbers person={person} />
+        <>
+          <TheirNumbers person={person} />
+          <TheirPosts person={person} />
+        </>
       ) : (
         <p className="mt-2 text-muted-foreground">
           {t(person.following === 'REQUESTED' ? 'people.numbersAfterAccept' : 'people.followToSee', {
@@ -95,6 +100,23 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
         </p>
       )}
     </Page>
+  )
+}
+
+const TheirPosts = ({ person }: { person: Person_ }) => {
+  const { t } = useTranslation()
+  const posts = usePersonPosts(person.handle)
+  return (
+    <section className="mt-2 grid max-w-[860px] gap-3" aria-labelledby="posts-title">
+      <h2 id="posts-title" className="text-xl font-medium">
+        {t('posts.title')}
+      </h2>
+      <PostList
+        posts={posts}
+        label={t('posts.title')}
+        empty={<p className="text-muted-foreground">{t('posts.noneOfTheirs', { name: person.displayName })}</p>}
+      />
+    </section>
   )
 }
 

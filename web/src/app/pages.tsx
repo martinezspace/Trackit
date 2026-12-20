@@ -3,16 +3,6 @@ import { ButtonLink } from '@/components/ButtonLink'
 import { Page } from '@/components/Page'
 import { Button } from '@/components/ui/button'
 
-/** Stands in for pages that are in the menu but not built yet. Remove it with the last of them. */
-export const NotBuiltPage = ({ name }: { name: 'dashboard' | 'banking' | 'social' | 'profile' }) => {
-  const { t } = useTranslation()
-  return (
-    <Page title={t(`nav.${name}`)}>
-      <p>{t('page.notBuilt')}</p>
-    </Page>
-  )
-}
-
 export const NotFoundPage = () => {
   const { t } = useTranslation()
   return (

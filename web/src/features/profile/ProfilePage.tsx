@@ -1,10 +1,11 @@
 import { Eye, Pencil, Search, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useSearchParams } from 'react-router'
-import { useProfile, type Profile, type Sharing } from '@/api/social'
+import { usePersonPosts, useProfile, type Profile, type Sharing } from '@/api/social'
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
 import { Page } from '@/components/Page'
+import { PostList } from '@/components/PostList'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { useFormat } from '@/lib/format'
@@ -90,6 +91,7 @@ const MyProfile = ({ profile }: { profile: Profile }) => {
       {profile.bio && <p className="max-w-[720px] break-words">{profile.bio}</p>}
       <Connections profile={profile} asFollower={asFollower} />
       <Numbers sharing={profile.sharing} asFollower={asFollower} />
+      <Posts handle={profile.handle} />
     </Page>
   )
 }
@@ -138,5 +140,18 @@ const Connections = ({ profile, asFollower }: { profile: Profile; asFollower: bo
         {t('people.find')}
       </ButtonLink>
     </nav>
+  )
+}
+
+const Posts = ({ handle }: { handle: string }) => {
+  const { t } = useTranslation()
+  const posts = usePersonPosts(handle)
+  return (
+    <section className="mt-2 grid max-w-[860px] gap-3" aria-labelledby="posts-title">
+      <h2 id="posts-title" className="text-xl font-medium">
+        {t('posts.title')}
+      </h2>
+      <PostList posts={posts} label={t('posts.title')} empty={<p className="text-muted-foreground">{t('posts.noneOfYours')}</p>} />
+    </section>
   )
 }

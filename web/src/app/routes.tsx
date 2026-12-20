@@ -21,10 +21,13 @@ import { ProfileWindow } from '@/features/profile/ProfileWindow'
 import { PeopleWindow } from '@/features/profile/PeopleWindow'
 import { BlockWindow, PersonPage } from '@/features/profile/PersonPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { SocialPage } from '@/features/social/SocialPage'
+import { WriteWindow } from '@/features/social/WriteWindow'
+import { DeletePostWindow, EditPostWindow, PostPage } from '@/features/social/PostPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { Layout } from './Layout'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { ErrorPage, NotBuiltPage, NotFoundPage } from './pages'
+import { ErrorPage, NotFoundPage } from './pages'
 
 export const routes: RouteObject[] = [
   {
@@ -73,7 +76,15 @@ export const routes: RouteObject[] = [
               { path: 'sort', element: <SortWindow /> },
             ],
           },
-          { path: '/social', element: <NotBuiltPage name="social" /> },
+          { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },
+          {
+            path: '/social/posts/:id',
+            element: <PostPage />,
+            children: [
+              { path: 'edit', element: <EditPostWindow /> },
+              { path: 'delete', element: <DeletePostWindow /> },
+            ],
+          },
           {
             path: '/profile',
             element: <ProfilePage />,

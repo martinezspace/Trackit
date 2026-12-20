@@ -9,6 +9,7 @@ import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Page } from '@/components/Page'
 import { QueryState } from '@/components/QueryState'
+import { TradePrompt } from '@/components/TradePrompt'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { backendText } from '@/i18n/backend'
@@ -100,6 +101,7 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
         <>
           <Warnings each={each} broker={broker} />
           <Counts each={each} />
+          {each.newCount ? <TradePrompt /> : null}
           {each.skippedCount || each.failedCount || each.unknownCount || each.mismatchCount ? (
             <ImportIssues accountId={each.accountId} importId={each.id} broker={broker} />
           ) : null}
