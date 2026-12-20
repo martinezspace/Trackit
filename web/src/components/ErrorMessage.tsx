@@ -7,7 +7,9 @@ export const ErrorMessage = ({ error }: { error: Error | null }) => {
   const { t, i18n } = useTranslation()
   if (!error) return null
 
-  const reason = error instanceof ApiError && error.status < 500 ? error.reason : undefined
+  // 502 and 503 are the bank or the provider refusing, which bank-account-service explains
+  const explained = error instanceof ApiError && (error.status < 500 || error.status === 502 || error.status === 503)
+  const reason = explained ? error.reason : undefined
   return (
     <p className="font-medium text-destructive" role="alert">
       {reason ? backendText(reason, i18n.language) : t('error.unknown')}

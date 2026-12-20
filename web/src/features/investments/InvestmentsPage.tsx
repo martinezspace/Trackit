@@ -29,7 +29,8 @@ import {
   useTimeWeightedReturns,
 } from '@/lib/returns'
 import { accountRows, type AccountRow, type Sorting } from './rows'
-import { SplitCircle } from './SplitCircle'
+import { SplitCircle } from '@/components/SplitCircle'
+import { useMainCurrency } from '@/lib/mainCurrency'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const ValueChart = lazy(() => import('@/components/ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
@@ -59,6 +60,7 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
   const kind = useKind()
   const portfolio = usePortfolio(all ? [] : chosen, datesOf(period), kind)
+  const currency = useMainCurrency()
 
   const names = [
     ...(kind ? [t(`holdingKinds.${kind}`)] : []),
@@ -68,7 +70,7 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const header = (
     <div className="relative grid grid-cols-1 items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
       <div className="min-w-0">
-        <h1 className="pr-32 text-foreground/75 desktop:pr-0">{[t('nav.investments'), ...names, t('investments.currency')].join(', ')}</h1>
+        <h1 className="pr-32 text-foreground/75 desktop:pr-0">{[t('nav.investments'), ...names, currency].join(', ')}</h1>
         {portfolio.data && <Headline portfolio={portfolio.data} />}
       </div>
       <ButtonLink

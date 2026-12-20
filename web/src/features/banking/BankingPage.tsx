@@ -1,24 +1,40 @@
-import { Upload } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { Link2, Pencil, Upload } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useSearchParams } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import {
   useBankAccounts,
+  useBankSummary,
   useBankTransactions,
+  useConnections,
   useDailyBalances,
+  useSyncConnection,
   type BankAccount,
-  type BankTransaction,
+  type BankConnection,
+  type SummaryFlow,
 } from '@/api/banking'
 import { ButtonLink } from '@/components/ButtonLink'
+import { ErrorMessage } from '@/components/ErrorMessage'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
-import { toneOf, toNumber, useFormat } from '@/lib/format'
+import { backendText } from '@/i18n/backend'
+import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
+import { useChosenAccounts } from '@/lib/choices'
+import { toNumber, useFormat } from '@/lib/format'
+import { CategoryList } from './CategoryList'
+import { useBankPeriod } from './month'
+import { PeriodChoice } from './PeriodChoice'
+import { SavingsRate } from './SavingsRate'
+import { SpendingCircle } from './SpendingCircle'
+import { byCategory, totalsOf } from './summary'
+import { Totals } from './Totals'
+import { Transactions } from './Transactions'
 
 const BalanceChart = lazy(() => import('./BalanceChart').then(({ BalanceChart }) => ({ default: BalanceChart })))
 
-/** Bank accounts filled from statement files, with their balances and transactions. */
+/** A month of the chosen bank accounts: income, spending by category, savings and the transactions. */
 export const BankingPage = () => {
   const { t } = useTranslation()
   const accounts = useBankAccounts()
@@ -28,17 +44,21 @@ export const BankingPage = () => {
       title={t('nav.banking')}
       actions={
         accounts.data?.length ? (
-          <ButtonLink to="/banking/import">
-            <Upload size={18} aria-hidden />
-            {t('banking.import')}
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink variant="outline" to="/banking/import">
+              <Upload size={18} aria-hidden />
+              {t('banking.import')}
+            </ButtonLink>
+            <ButtonLink to="/banking/connect">
+              <Link2 size={18} aria-hidden />
+              {t('banking.connect')}
+            </ButtonLink>
+          </div>
         ) : undefined
       }
     >
-      <QueryState query={accounts}>
-        {(loaded) => (loaded.length ? <Accounts accounts={inOrder(loaded)} /> : <NoAccounts />)}
-      </QueryState>
-      {/* The window for importing a statement */}
+      <QueryState query={accounts}>{(loaded) => (loaded.length ? <Overview accounts={loaded} /> : <NoAccounts />)}</QueryState>
+      {/* The windows for importing a statement, connecting a bank, editing an account and one transaction */}
       <Outlet />
     </Page>
   )
@@ -50,120 +70,146 @@ const NoAccounts = () => {
     <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center">
       <h2 className="text-lg font-semibold">{t('banking.emptyTitle')}</h2>
       <p className="max-w-[46ch] text-muted-foreground">{t('banking.empty')}</p>
-      <ButtonLink className="mt-2" to="/banking/import">
-        {t('banking.import')}
-      </ButtonLink>
+      <div className="mt-2 flex flex-wrap justify-center gap-2">
+        <ButtonLink to="/banking/connect">{t('banking.connect')}</ButtonLink>
+        <ButtonLink variant="outline" to="/banking/import">
+          {t('banking.import')}
+        </ButtonLink>
+      </div>
     </section>
   )
 }
 
-const nameOf = ({ displayName, name }: BankAccount) => displayName || name
-
-// Cards last, because their balance isn't known, so the page opens on an account that has one
-const inOrder = (accounts: BankAccount[]) =>
-  accounts.toSorted(
-    (a, b) =>
-      Number(a.accountType === 'CREDIT') - Number(b.accountType === 'CREDIT') || nameOf(a).localeCompare(nameOf(b)),
-  )
-
-const Accounts = ({ accounts }: { accounts: BankAccount[] }) => {
+const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
   const { t } = useTranslation()
-  const format = useFormat()
-  const [search] = useSearchParams()
-  const chosen = accounts.find(({ id }) => id === search.get('account')) ?? accounts[0]!
+  const open = openInOrder(accounts)
+  const { chosen, all } = useChosenAccounts(open.map(({ id }) => id))
+  const { period } = useBankPeriod()
+  // No accounts means all of them, closed ones too, because their past still counts
+  const accountIds = all ? [] : chosen
+  const only = chosen.length === 1 ? open.find(({ id }) => id === chosen[0]) : undefined
+  const summary = useBankSummary(accountIds, period.from, period.to)
+  const [highlighted, setHighlighted] = useState<string>()
+  const firstDate = summary.data?.firstDate ?? null
+  // Nothing to compare with before the first transaction
+  const comparable = !firstDate || firstDate <= period.before.to
+  const earlier = useBankSummary(accountIds, period.before.from, period.before.to, comparable).data?.flows
+  const before = comparable ? earlier : undefined
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] desktop:items-start">
-      <Panel title={t('banking.accounts')}>
-        <ul className="-mx-2 grid gap-1">
-          {accounts.map((account) => (
-            <li key={account.id}>
-              <Link
-                to={`?account=${account.id}`}
-                replace
-                aria-current={account.id === chosen.id ? 'true' : undefined}
-                className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-accent aria-[current]:bg-accent"
-              >
-                <span className="grid min-w-0">
-                  <span className="truncate font-semibold">{nameOf(account)}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {t(account.accountType === 'CREDIT' ? 'banking.card' : 'banking.current')}, {account.currency}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right tabular-nums">{format.money(toNumber(account.currentBalance))}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-      {/* Starts again at the top of the list for another account */}
-      <Account key={chosen.id} account={chosen} />
-    </div>
+    <>
+      {only && <AccountPanel key={only.id} account={only} />}
+      {!open.length && <p className="text-muted-foreground">{t('banking.allClosed')}</p>}
+      <ToSort accountIds={accountIds} />
+      <PeriodChoice firstYear={Number((firstDate ?? period.from).slice(0, 4))} />
+      <QueryState query={summary}>
+        {({ flows }) => {
+          const spending = byCategory(flows, 'SPENDING')
+          const income = byCategory(flows, 'INCOME')
+          return (
+            <div className={`grid gap-3.5 transition-opacity desktop:gap-5 ${summary.isPlaceholderData ? 'opacity-60' : ''}`}>
+              <Totals flows={flows} before={before} period={period} />
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desktop:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desktop:items-start desktop:gap-5">
+                <section className="grid justify-items-center rounded-xl bg-card px-4 py-4" aria-label={t('banking.spendingSplit')}>
+                  <SpendingCircle totals={spending} highlighted={highlighted} onHighlight={setHighlighted} />
+                </section>
+                <Panel title={t('banking.whereItWent')}>
+                  <CategoryList
+                    totals={spending}
+                    before={before && byCategory(before, 'SPENDING')}
+                    kind="SPENDING"
+                    period={period}
+                    accountIds={accountIds}
+                    highlighted={highlighted === 'rest' ? undefined : highlighted}
+                    onHighlight={setHighlighted}
+                  />
+                </Panel>
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desktop:grid-cols-2 desktop:items-start desktop:gap-5">
+                <Panel
+                  title={t('banking.incomeBySource')}
+                  action={<IncomeTotal flows={flows} />}
+                >
+                  <CategoryList
+                    totals={income}
+                    before={before && byCategory(before, 'INCOME')}
+                    kind="INCOME"
+                    period={period}
+                    accountIds={accountIds}
+                  />
+                </Panel>
+                <SavingsRate accountIds={accountIds} period={period} firstDate={firstDate} />
+              </div>
+            </div>
+          )
+        }}
+      </QueryState>
+      <Transactions accountIds={accountIds} period={period} />
+    </>
   )
 }
 
-const Account = ({ account }: { account: BankAccount }) => {
+const IncomeTotal = ({ flows }: { flows: SummaryFlow[] }) => {
+  const format = useFormat()
+  return <span className="font-semibold text-profit tabular-nums">{format.change(totalsOf(flows).income)}</span>
+}
+
+/** Transactions without a category, from any month, offered to sort one after another. */
+const ToSort = ({ accountIds }: { accountIds: string[] }) => {
+  const { t } = useTranslation()
+  const { search } = useLocation()
+  const count = useBankTransactions({ accountIds, uncategorised: true }, 1).data?.pages[0]?.totalElements ?? 0
+  if (count === 0) return null
+
+  return (
+    <section
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-card px-4 py-3.5 desktop:px-6"
+      aria-label={t('banking.toSort', { count })}
+    >
+      <div className="grid">
+        <p className="font-semibold">{t('banking.toSort', { count })}</p>
+        <p className="text-sm text-muted-foreground">{t('banking.toSortHint')}</p>
+      </div>
+      <ButtonLink to={{ pathname: '/banking/sort', search }}>{t('banking.sortThem')}</ButtonLink>
+    </section>
+  )
+}
+
+/** The one chosen account: its balance over time and where it comes from. */
+const AccountPanel = ({ account }: { account: BankAccount }) => {
   const { t } = useTranslation()
   const format = useFormat()
   const balances = useDailyBalances(account.id)
+  const connection = useConnections().data?.find(({ id }) => id === account.connectionId)
+  const name = bankAccountName(account)
 
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-      <Panel title={nameOf(account)}>
-        <div className="grid gap-1">
-          <p className="text-2xl font-semibold tabular-nums">
-            {format.money(toNumber(account.currentBalance))} <span className="text-base">{account.currency}</span>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {account.balanceUpdatedAt
-              ? t('banking.balanceOn', { date: format.date(account.balanceUpdatedAt.slice(0, 10)) })
-              : t(account.accountType === 'CREDIT' ? 'banking.cardBalanceUnknown' : 'banking.balanceUnknown')}
-          </p>
-        </div>
-        <QueryState query={balances}>
-          {(days) =>
-            days.length > 1 && (
-              <Suspense fallback={<div className="h-65 desktop:h-82.5" />}>
-                <BalanceChart name={nameOf(account)} days={days} currency={account.currency} />
-              </Suspense>
-            )
-          }
-        </QueryState>
-      </Panel>
-      <Transactions account={account} />
-    </div>
-  )
-}
-
-const Transactions = ({ account }: { account: BankAccount }) => {
-  const { t } = useTranslation()
-  const transactions = useBankTransactions(account.id)
-  const loaded = transactions.data?.pages.flatMap(({ content }) => content)
-
-  return (
-    <Panel title={t('banking.transactions')}>
-      <QueryState query={transactions}>
-        {() =>
-          loaded?.length ? (
-            <div className="grid gap-3">
-              <ul className="grid divide-y divide-border">
-                {loaded.map((transaction) => (
-                  <TransactionRow key={transaction.id} transaction={transaction} />
-                ))}
-              </ul>
-              {transactions.hasNextPage && (
-                <Button
-                  variant="outline"
-                  className="justify-self-center"
-                  disabled={transactions.isFetchingNextPage}
-                  onClick={() => void transactions.fetchNextPage()}
-                >
-                  {t('banking.more')}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">{t('banking.noTransactions')}</p>
+    <Panel
+      title={name}
+      action={
+        <ButtonLink variant="ghost" to={`/banking/accounts/${account.id}/edit`}>
+          <Pencil size={16} aria-hidden />
+          {t('accounts.edit')}
+        </ButtonLink>
+      }
+    >
+      <div className="grid gap-1">
+        <p className="text-2xl font-semibold tabular-nums">
+          {format.money(toNumber(account.currentBalance))} <span className="text-base">{account.currency}</span>
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {account.balanceUpdatedAt
+            ? t('banking.balanceOn', { date: format.date(account.balanceUpdatedAt.slice(0, 10)) })
+            : t(account.accountType === 'CREDIT' ? 'banking.cardBalanceUnknown' : 'banking.balanceUnknown')}
+        </p>
+      </div>
+      {connection && <Connection connection={connection} />}
+      <QueryState query={balances}>
+        {(days) =>
+          days.length > 1 && (
+            <Suspense fallback={<div className="h-65 desktop:h-82.5" />}>
+              <BalanceChart name={name} days={days} currency={account.currency} />
+            </Suspense>
           )
         }
       </QueryState>
@@ -171,28 +217,49 @@ const Transactions = ({ account }: { account: BankAccount }) => {
   )
 }
 
-const TransactionRow = ({ transaction }: { transaction: BankTransaction }) => {
+/** Where the account comes from, how fresh it is, and fetching what's new. */
+const Connection = ({ connection }: { connection: BankConnection }) => {
+  const { t, i18n } = useTranslation()
   const format = useFormat()
-  const { merchantName, description, bookingDate, direction, currency } = transaction
-  const amount = Number(transaction.amount) * (direction === 'OUTBOUND' ? -1 : 1)
-  // The other party says the most. Without one, the bank's description has to do.
-  const title = merchantName ?? description ?? ''
-  const detail = merchantName ? description : null
+  const sync = useSyncConnection()
+  const active = connection.status === 'ACTIVE'
 
   return (
-    <li className="flex items-start justify-between gap-3 py-2.5">
-      <span className="grid min-w-0">
-        <span className="truncate font-medium" title={title}>
-          {title}
-        </span>
-        <span className="truncate text-sm text-muted-foreground" title={detail ?? undefined}>
-          {format.date(bookingDate)}
-          {detail && ` · ${detail}`}
-        </span>
-      </span>
-      <span className={`shrink-0 text-right tabular-nums ${toneOf(amount)}`}>
-        {format.change(amount)} <span className="text-sm">{currency}</span>
-      </span>
-    </li>
+    <div className="grid gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p>
+          {active
+            ? t('banking.connectedThrough', { bank: connection.bankName })
+            : t('banking.connectionEnded', { bank: connection.bankName })}
+          {active && connection.lastSyncedAt && (
+            <span className="text-muted-foreground">
+              {' · '}
+              {t('banking.updated', { when: format.dateTime(connection.lastSyncedAt) })}
+            </span>
+          )}
+          {active && connection.consentExpiresAt && (
+            <span className="text-muted-foreground">
+              {' · '}
+              {t('banking.accessUntil', { date: format.date(connection.consentExpiresAt.slice(0, 10)) })}
+            </span>
+          )}
+        </p>
+        {active ? (
+          <Button variant="outline" disabled={sync.isPending} onClick={() => sync.mutate(connection.id)}>
+            {t(sync.isPending ? 'banking.updating' : 'banking.updateNow')}
+          </Button>
+        ) : (
+          <ButtonLink variant="outline" to="/banking/connect">
+            {t('banking.connectAgain')}
+          </ButtonLink>
+        )}
+      </div>
+      {connection.lastError && (
+        <p className="font-medium text-destructive" role="alert">
+          {backendText(connection.lastError, i18n.language)}
+        </p>
+      )}
+      <ErrorMessage error={sync.error} />
+    </div>
   )
 }

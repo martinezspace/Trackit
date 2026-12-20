@@ -15,7 +15,7 @@ export const StatementWindow = () => {
   const navigate = useNavigate()
   const upload = useImportStatement()
   const accountId = upload.data?.accountId
-  const close = () => navigate(accountId ? `/banking?account=${accountId}` : '/banking')
+  const close = () => navigate(accountId ? `/banking?accounts=${accountId}` : '/banking')
 
   return (
     <Window title={t('banking.importTitle')} description={t('banking.importIntro')} onClose={close}>

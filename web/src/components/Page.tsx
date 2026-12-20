@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 type Props = {
   title: string
@@ -14,6 +14,8 @@ type Props = {
 
 /** The heading, the browser tab's title and the space around a page. */
 export const Page = ({ title, subtitle, back, actions, children }: Props) => {
+  // What was just done somewhere else, such as deleting an account, said once on the page it led to
+  const confirmation = (useLocation().state as { confirmation?: string } | null)?.confirmation
   return (
     <div className="grid max-w-[1560px] grid-cols-1 gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-7">
       <title>{`${title} | TrackIt`}</title>
@@ -30,6 +32,9 @@ export const Page = ({ title, subtitle, back, actions, children }: Props) => {
         </div>
         {actions && <div className="flex max-w-full flex-wrap gap-2.5">{actions}</div>}
       </div>
+      {confirmation && (
+        <output className="block rounded-xl bg-accent px-4 py-3 font-medium">{confirmation}</output>
+      )}
       {children}
     </div>
   )

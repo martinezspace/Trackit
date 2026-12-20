@@ -51,7 +51,7 @@ const merge = (parts: Transaction[]): Merged => {
     priceCurrency,
     amount: sum(parts.map((each) => each.amount)) ?? newest.amount,
     currency: same(parts.map((each) => each.currency)) ?? newest.currency,
-    amountPln: sum(parts.map((each) => each.amountPln)),
+    convertedAmount: sum(parts.map((each) => each.convertedAmount)),
     exchangeRate: same(parts.map((each) => each.exchangeRate)),
     fee: sumOfSome(parts.map((each) => each.fee)),
     tax: sumOfSome(parts.map((each) => each.tax)),

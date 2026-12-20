@@ -1,12 +1,16 @@
-import { Eye, EyeOff, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useAccounts } from '@/api/accounts'
+import { useBankAccounts } from '@/api/banking'
+import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { pageWithAccounts } from '@/lib/choices'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { setTheme, useTheme } from '@/lib/theme'
 import { AccountChooser } from './AccountChooser'
 import { AccountList } from './AccountList'
+import { BankAccountList } from './BankAccountList'
 import { Logo } from './Logo'
 
 const settings = { to: '/settings', name: 'settings', Icon: Settings } as const
@@ -29,18 +33,66 @@ const bottomItem =
 const topBarItem =
   'grid size-11 place-items-center rounded-lg text-muted-foreground aria-[current]:bg-accent aria-[current]:text-foreground'
 
-const SidebarAccounts = () => {
+// Banking lists bank accounts, the other pages investment accounts
+const useListedAccounts = (banking: boolean) => {
+  const investment = useAccounts().data ?? []
+  const bank = openInOrder(useBankAccounts().data ?? [])
+  return banking
+    ? bank.map((account) => ({ id: account.id, name: bankAccountName(account) }))
+    : investment.map(({ id, displayName }) => ({ id, name: displayName }))
+}
+
+type Section = 'investments' | 'banking'
+
+/** A page with accounts of its own lists them under its name: open on that page, and behind an arrow elsewhere. */
+const SidebarSection = ({ section, to, Icon }: { section: Section; to: string; Icon: typeof Landmark }) => {
   const { t } = useTranslation()
-  if (!useAccounts().data?.length) return null
+  const { pathname } = useLocation()
+  const here = pathname.startsWith(to)
+  const [opened, setOpened] = useState(false)
+  const accounts = useListedAccounts(section === 'banking')
+  const open = here || opened
+  const listId = `${section}-accounts`
+
   return (
-    <section className="min-w-0">
-      <h2 className="px-3 pb-1.5 text-sm text-muted-foreground">{t('accounts.list')}</h2>
-      <AccountList />
-    </section>
+    <div className="grid gap-0.5">
+      <div className="relative">
+        <NavLink className={`${sidebarItem} pr-12`} to={to}>
+          <Icon size={20} aria-hidden />
+          {t(`nav.${section}`)}
+        </NavLink>
+        {accounts.length > 0 && !here && (
+          <button
+            type="button"
+            className="absolute top-0 right-0 grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-label={t(section === 'banking' ? 'nav.bankAccounts' : 'nav.investmentAccounts')}
+            onClick={() => setOpened(!opened)}
+          >
+            <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+          </button>
+        )}
+      </div>
+      {open && accounts.length > 0 && (
+        <section id={listId} className="mb-1.5 ml-4 min-w-0" aria-label={t(section === 'banking' ? 'nav.bankAccounts' : 'nav.investmentAccounts')}>
+          {section === 'banking' ? <BankAccountList /> : <AccountList />}
+        </section>
+      )}
+    </div>
   )
 }
 
-const PhoneAccounts = () => (useAccounts().data?.length ? <AccountChooser /> : <Logo />)
+const PhoneAccounts = ({ banking }: { banking: boolean }) => {
+  const accounts = useListedAccounts(banking)
+  if (!accounts.length) return <Logo />
+  return (
+    <AccountChooser
+      accounts={accounts}
+      list={(onChoose) => (banking ? <BankAccountList onChoose={onChoose} /> : <AccountList onChoose={onChoose} />)}
+    />
+  )
+}
 
 /** Everything around a page: the sidebar, or the top and bottom bars on a phone. */
 export const Layout = () => {
@@ -50,8 +102,7 @@ export const Layout = () => {
   const hidden = useAmountsHidden()
   const EyeIcon = hidden ? EyeOff : Eye
   const { pathname } = useLocation()
-  // The Dashboard follows the investment accounts too, until bank accounts are part of it
-  const withAccounts = pathname === '/' || pathname.startsWith('/investments')
+  const banking = pathname.startsWith('/banking')
 
   return (
     <div className="desktop:grid desktop:grid-cols-[290px_minmax(0,1fr)]">
@@ -62,14 +113,17 @@ export const Layout = () => {
       <aside className="sticky top-0 hidden h-dvh flex-col gap-4.5 overflow-y-auto border-r bg-sidebar px-4 pt-6 pb-4 desktop:flex">
         <Logo />
         <nav className="grid gap-0.75" aria-label={t('nav.label')}>
-          {[...pages, settings].map(({ to, name, Icon }) => (
-            <NavLink key={to} className={sidebarItem} to={to} end={to === '/'}>
-              <Icon size={20} aria-hidden />
-              {t(`nav.${name}`)}
-            </NavLink>
-          ))}
+          {[...pages, settings].map(({ to, name, Icon }) =>
+            name === 'investments' || name === 'banking' ? (
+              <SidebarSection key={to} section={name} to={to} Icon={Icon} />
+            ) : (
+              <NavLink key={to} className={sidebarItem} to={to} end={to === '/'}>
+                <Icon size={20} aria-hidden />
+                {t(`nav.${name}`)}
+              </NavLink>
+            ),
+          )}
         </nav>
-        {withAccounts && <SidebarAccounts />}
         <div className="mt-auto border-t pt-3">
           <button type="button" className={sidebarItem} onClick={() => setAmountsHidden(!hidden)}>
             <EyeIcon size={20} aria-hidden />
@@ -83,7 +137,7 @@ export const Layout = () => {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-sidebar px-3 py-2 desktop:hidden">
-        {pageWithAccounts(pathname) ? <PhoneAccounts /> : <Logo />}
+        {pageWithAccounts(pathname) ? <PhoneAccounts banking={banking} /> : <Logo />}
         <div className="flex">
           <button
             type="button"

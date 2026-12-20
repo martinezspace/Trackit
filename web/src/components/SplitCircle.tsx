@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useFormat } from '@/lib/format'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { placeSlices } from './circle'
+import { useMainCurrency } from '@/lib/mainCurrency'
 
 export type Part = { id: string; name: string; shortName: string; value: number; colour: string; logo?: ReactNode }
 
@@ -17,8 +17,8 @@ type Props = {
 
 /** How the total is split. The table below has the same numbers, so screen readers skip this. */
 export const SplitCircle = ({ parts, total, highlighted, onHighlight, onSelect }: Props) => {
-  const { t } = useTranslation()
   const format = useFormat()
+  const currency = useMainCurrency()
   const isDesktop = useIsDesktop()
 
   const size = isDesktop ? 222 : 190
@@ -59,7 +59,7 @@ export const SplitCircle = ({ parts, total, highlighted, onHighlight, onSelect }
           {format.money(shown ? shown.value : total, 0)}
         </p>
         <p className="max-w-36 text-sm text-foreground/75">
-          {shown ? `${shown.name}, ${format.share(shown.share)}` : t('investments.currency')}
+          {shown ? `${shown.name}, ${format.share(shown.share)}` : currency}
         </p>
       </div>
 

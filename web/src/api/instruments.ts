@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMainCurrency } from '@/lib/mainCurrency'
 import type { Dates } from '@/lib/period'
 import { investmentsApi } from './client'
 import type { components } from './investments.schema'
@@ -25,11 +26,12 @@ export const useInstruments = () => {
 
 /** One instrument on the given accounts. The dates choose the prices and what was earned. No accounts means all of them. */
 export const useInstrumentPosition = (instrumentId: string, accountIds: string[], dates: Partial<Dates>) => {
+  const currency = useMainCurrency()
   return useQuery({
-    queryKey: [...instrumentsKey, instrumentId, accountIds, dates],
+    queryKey: [...instrumentsKey, instrumentId, accountIds, dates, currency],
     queryFn: async () => {
       const { data } = await investmentsApi.GET('/api/portfolio/instruments/{instrumentId}', {
-        params: { path: { instrumentId }, query: { accountIds, ...dates } },
+        params: { path: { instrumentId }, query: { accountIds, ...dates, currency } },
       })
       return data!
     },

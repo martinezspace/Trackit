@@ -1,8 +1,11 @@
+import { Landmark } from 'lucide-react'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
+import { useBankAccounts, useBankBalances, type BankAccount, type BankBalances } from '@/api/banking'
 import { usePortfolio, type Holding, type Performance, type Portfolio } from '@/api/portfolio'
+import { bankAccountName } from '@/lib/bankAccounts'
 import { useAccountNotices } from '@/components/accountNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { ButtonLink } from '@/components/ButtonLink'
@@ -19,6 +22,7 @@ import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
 import { useReturnOf, useReturnText } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
+import { useMainCurrency } from '@/lib/mainCurrency'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const ValueChart = lazy(() => import('@/components/ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
@@ -34,16 +38,18 @@ const kindColours: Record<Kind, string> = {
   OTHER: 'var(--chart-5)',
 }
 
-/** Everything together. Until bank accounts and other things are part of it, it's the investment accounts. */
+/** Everything together: the investment accounts and the bank accounts. It always counts all of them. */
 export const DashboardPage = () => {
   const { t } = useTranslation()
   const accounts = useAccounts()
+  const bankAccounts = useBankAccounts()
 
-  return accounts.data?.length ? (
+  // Bank accounts alone are enough for a net worth
+  return accounts.data && (accounts.data.length || bankAccounts.data?.length) ? (
     <Dashboard accounts={accounts.data} />
   ) : (
     <Page title={t('nav.dashboard')}>
-      <QueryState query={accounts}>{() => <NoAccounts />}</QueryState>
+      <QueryState query={accounts}>{() => (bankAccounts.isPending ? null : <NoAccounts />)}</QueryState>
     </Page>
   )
 }
@@ -51,15 +57,23 @@ export const DashboardPage = () => {
 const Dashboard = ({ accounts }: { accounts: Account[] }) => {
   const { t } = useTranslation()
   const { period } = usePeriod()
-  const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
-  const portfolio = usePortfolio(all ? [] : chosen, datesOf(period))
-  const names = all ? [] : accounts.filter(({ id }) => chosen.includes(id)).map(({ displayName }) => displayName)
+  const dates = datesOf(period)
+  const portfolio = usePortfolio([], dates)
+  const currency = useMainCurrency()
+  const days = portfolio.data?.days ?? []
+  // The same days as the investments, or the period's when there are none yet
+  const banks = useBankBalances(
+    days[0]?.date ?? dates.from ?? today(),
+    days.at(-1)?.date ?? dates.to ?? today(),
+  ).data
+  const bankAccounts = useBankAccounts().data ?? []
+  const shown = portfolio.data && withBanks(portfolio.data, bankAccounts.length ? banks : undefined)
 
   const header = (
     <div className="grid grid-cols-1 items-start gap-3 px-4 desktop:grid-cols-[1fr_auto] desktop:px-9">
       <div className="min-w-0">
-        <h1 className="text-foreground/75">{[t('dashboard.netWorth'), ...names, t('investments.currency')].join(', ')}</h1>
-        {portfolio.data && <Headline portfolio={portfolio.data} />}
+        <h1 className="text-foreground/75">{[t('dashboard.netWorth'), currency].join(', ')}</h1>
+        {shown && <Headline portfolio={shown} />}
       </div>
       <PeriodPicker />
     </div>
@@ -70,11 +84,11 @@ const Dashboard = ({ accounts }: { accounts: Account[] }) => {
       <title>{`${t('nav.dashboard')} | TrackIt`}</title>
       <section className="grid gap-4 bg-(image:--sky) pt-4 pb-4 desktop:pt-7">
         {header}
-        {portfolio.data ? (
-          portfolio.data.days.length > 1 &&
-          portfolio.data.days.some(({ value }) => value !== null) && (
+        {shown ? (
+          shown.days.length > 1 &&
+          shown.days.some(({ value }) => value !== null) && (
             <Suspense fallback={<div className="h-60 desktop:h-72.5" />}>
-              <ValueChart days={portfolio.data.days} label={t('dashboard.chart')} />
+              <ValueChart days={shown.days} label={t('dashboard.chart')} />
             </Suspense>
           )
         ) : (
@@ -83,33 +97,63 @@ const Dashboard = ({ accounts }: { accounts: Account[] }) => {
           </div>
         )}
       </section>
-      {portfolio.data && (
+      {shown && (
         <div className={`transition-opacity ${portfolio.isPlaceholderData ? 'opacity-60' : ''}`}>
-          <Tables portfolio={portfolio.data} accounts={accounts} />
+          <Tables portfolio={shown} accounts={accounts} bankAccounts={bankAccounts} />
         </div>
       )}
     </>
   )
 }
 
+/** The bank accounts' part of net worth: what they held at the start and end of the period, and each account. */
+type WithBanks = Portfolio & { banks?: { start: number | null; end: number | null; balances: BankBalances } }
+
+const today = () => new Date().toLocaleDateString('sv')
+
+const add = (a: string | null, b: number | null) => (a === null || b === null ? null : String(Number(a) + b))
+
+// Money in bank accounts is net worth too. It earns nothing here, so it counts as if it were put in.
+const withBanks = (portfolio: Portfolio, balances: BankBalances | undefined): WithBanks => {
+  if (!balances?.days.length) return portfolio
+  const balanceOn = new Map(balances.days.map(({ date, balance }) => [date, balance === null ? null : Number(balance)]))
+  const start = balanceOn.get(portfolio.days[0]?.date ?? balances.days[0]!.date) ?? null
+  const end = balanceOn.get(portfolio.days.at(-1)?.date ?? balances.days.at(-1)!.date) ?? null
+  return {
+    ...portfolio,
+    // With no investments yet, the line is the banks' alone
+    days: portfolio.days.length
+      ? portfolio.days.map((day) => {
+          const bank = balanceOn.get(day.date) ?? 0
+          return { ...day, value: add(day.value, bank), withoutEarnings: add(day.withoutEarnings, bank) }
+        })
+      : balances.days.map(({ date, balance }) => ({ date, value: balance, withoutEarnings: balance })),
+    performance: { ...portfolio.performance, value: add(portfolio.performance.value, end) },
+    banks: { start, end, balances },
+  }
+}
+
+const bankChange = ({ banks }: WithBanks) =>
+  !banks ? 0 : banks.start === null || banks.end === null ? null : banks.end - banks.start
+
 /**
  * How much more there is than at the start, with what was put in. Null when it can't be known.
  * When more was put in than there was at the start, the change is mostly new money, and as a share of the start it
  * says nothing: +3,000% for a year in which most of the money came. Then there's only the amount.
  */
-const changeOf = ({ value, putIn, earned }: Performance) => {
-  if (value === null || putIn === null || earned === null) return { amount: null, pct: null }
-  const amount = Number(putIn) + Number(earned)
+const changeOf = ({ value, putIn, earned }: Performance, banks: number | null = 0) => {
+  if (value === null || putIn === null || earned === null || banks === null) return { amount: null, pct: null }
+  const amount = Number(putIn) + Number(earned) + banks
   const before = Number(value) - amount
   const comparable = before > 0 && Math.abs(Number(putIn)) <= before
   return { amount, pct: comparable ? (amount / before) * 100 : null }
 }
 
 /** The main number, and how much it changed. Unlike on Investments, money put in counts too. */
-const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
+const Headline = ({ portfolio }: { portfolio: WithBanks }) => {
   const format = useFormat()
   const periodName = usePeriodName(portfolio.days)
-  const change = changeOf(portfolio.performance)
+  const change = changeOf(portfolio.performance, bankChange(portfolio))
 
   return (
     <>
@@ -128,23 +172,35 @@ const Headline = ({ portfolio }: { portfolio: Portfolio }) => {
   )
 }
 
-const Tables = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Account[] }) => {
-  const { chosen, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))
+type TablesProps = { portfolio: WithBanks; accounts: Account[]; bankAccounts: BankAccount[] }
+
+const Tables = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
+  const { chosen, linkTo } = useChosenAccounts(accounts.map(({ id }) => id))
   // Closed accounts are named too, because their past still counts
   const every = useEveryAccount().data ?? accounts
   // One account lists what it holds, and there's no point in saying where it all is
   const only = portfolio.accounts.length === 1 ? portfolio.accounts[0] : undefined
+  const { t } = useTranslation()
+  const uncounted = bankAccounts.filter(
+    ({ id }) => portfolio.banks?.balances.accounts.find((each) => each.accountId === id)?.counted === false,
+  )
   const notices = useAccountNotices(
     portfolio.accounts.map((each) => ({
       ...each,
       name: every.find(({ id }) => id === each.accountId)?.displayName ?? '',
     })),
-    only ? undefined : linkToToggled,
+    // The Dashboard always counts every account, so there's nothing to leave out here
+    undefined,
   )
 
   return (
     <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
       <NoticeList notices={notices} />
+      {uncounted.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t('dashboard.banksNotCounted', { count: uncounted.length, names: uncounted.map(bankAccountName).join(', ') })}
+        </p>
+      )}
       <div
         className={`grid grid-cols-1 items-start gap-3.5 desktop:gap-5 ${only ? 'desktop:grid-cols-[2fr_3fr]' : 'desktop:grid-cols-3'}`}
       >
@@ -159,7 +215,7 @@ const Tables = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Accou
         ) : (
           <KindsTable portfolio={portfolio} linkToInvestments={linkTo(chosen, '/investments')} />
         )}
-        {!only && <AccountsTable portfolio={portfolio} accounts={every} />}
+        {!only && <AccountsTable portfolio={portfolio} accounts={every} bankAccounts={bankAccounts} />}
       </div>
       {only && only.holdings.length > 0 && <LogoCredit />}
     </div>
@@ -181,17 +237,18 @@ const Bar = ({ share, colour }: { share: number | null; colour: string }) => (
 )
 
 /** Where the change came from: money put in, or earned by the investments. */
-const ChangeTable = ({ portfolio }: { portfolio: Portfolio }) => {
+const ChangeTable = ({ portfolio }: { portfolio: WithBanks }) => {
   const { t } = useTranslation()
   const format = useFormat()
   const periodName = usePeriodName(portfolio.days)
   const returnOf = useReturnOf()
   const returnText = useReturnText()
   const { performance } = portfolio
-  const change = changeOf(performance)
+  const banks = bankChange(portfolio)
+  const change = changeOf(performance, banks)
   const shown = returnOf(performance)
-  const parts = [performance.putIn, performance.earned].map((amount) => Math.abs(Number(amount ?? 0)))
-  const whole = parts[0]! + parts[1]!
+  const parts = [performance.putIn, performance.earned, banks].map((amount) => Math.abs(Number(amount ?? 0)))
+  const whole = parts[0]! + parts[1]! + parts[2]!
   const shareOf = (part: number) => (whole > 0 ? part / whole : null)
 
   return (
@@ -214,6 +271,15 @@ const ChangeTable = ({ portfolio }: { portfolio: Portfolio }) => {
           </div>
           <Bar share={shareOf(parts[1]!)} colour="var(--primary)" />
         </div>
+        {portfolio.banks && (
+          <div className="grid gap-1.5">
+            <div className="flex justify-between gap-3">
+              <dt>{t('dashboard.inBanks')}</dt>
+              <dd className="font-semibold">{format.change(banks)}</dd>
+            </div>
+            <Bar share={shareOf(parts[2]!)} colour="var(--blue)" />
+          </div>
+        )}
         <div className="flex justify-between gap-3 border-t pt-3">
           <dt>
             <span>{t('dashboard.return')}</span>
@@ -231,6 +297,8 @@ type RowProps = {
   detail?: ReactNode
   value: string | null
   shown?: ReturnType<ReturnType<typeof useReturnOf>>
+  /** Money that has no return, like a bank balance */
+  noReturn?: boolean
   icon?: ReactNode
   bar?: { share: number | null; colour: string }
   to?: string
@@ -239,7 +307,7 @@ type RowProps = {
 }
 
 /** A name with its value and change, and a bar or an icon. A link when it leads somewhere. */
-const Row = ({ name, detail, value, shown, icon, bar, to, state }: RowProps) => {
+const Row = ({ name, detail, value, shown, noReturn = false, icon, bar, to, state }: RowProps) => {
   const format = useFormat()
   const returnText = useReturnText()
   const content = (
@@ -253,9 +321,11 @@ const Row = ({ name, detail, value, shown, icon, bar, to, state }: RowProps) => 
         </span>{' '}
         <span className="text-right whitespace-nowrap">
           <span className="block font-semibold">{format.money(value)}</span>{' '}
-          <span className={`block text-sm ${shown ? toneOf(shown.pct) : 'text-muted-foreground'}`}>
-            {shown ? returnText(shown, 'short') : '–'}
-          </span>
+          {!noReturn && (
+            <span className={`block text-sm ${shown ? toneOf(shown.pct) : 'text-muted-foreground'}`}>
+              {shown ? returnText(shown, 'short') : '–'}
+            </span>
+          )}
         </span>
       </span>
       {bar && <Bar share={bar.share} colour={bar.colour} />}
@@ -379,7 +449,7 @@ const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProp
 }
 
 /** Each account's value, biggest first. Choosing one shows only that one. */
-const AccountsTable = ({ portfolio, accounts }: { portfolio: Portfolio; accounts: Account[] }) => {
+const AccountsTable = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
   const { t } = useTranslation()
   const returnOf = useReturnOf()
   const { linkTo } = useChosenAccounts(accounts.filter(({ active }) => active).map(({ id }) => id))
@@ -389,6 +459,14 @@ const AccountsTable = ({ portfolio, accounts }: { portfolio: Portfolio; accounts
       return account ? [{ ...numbers, account }] : []
     })
     .toSorted((a, b) => Number(b.performance.value ?? 0) - Number(a.performance.value ?? 0))
+  const banks = (portfolio.banks?.balances.accounts ?? [])
+    .flatMap((numbers) => {
+      const account = bankAccounts.find(({ id }) => id === numbers.accountId)
+      return account && numbers.counted && numbers.balance !== null && Number(numbers.balance) !== 0
+        ? [{ ...numbers, account }]
+        : []
+    })
+    .toSorted((a, b) => Number(b.balance) - Number(a.balance))
 
   return (
     <Card title={t('dashboard.where')}>
@@ -401,6 +479,20 @@ const AccountsTable = ({ portfolio, accounts }: { portfolio: Portfolio; accounts
             value={performance.value}
             shown={returnOf(performance)}
             to={account.active ? linkTo([accountId]) : `/investments/accounts/${accountId}`}
+          />
+        ))}
+        {banks.map(({ accountId, account, balance }) => (
+          <Row
+            key={accountId}
+            icon={
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                <Landmark size={16} aria-hidden />
+              </span>
+            }
+            name={bankAccountName(account)}
+            value={balance}
+            noReturn
+            to={account.active ? `/banking?accounts=${accountId}` : '/settings'}
           />
         ))}
       </ul>

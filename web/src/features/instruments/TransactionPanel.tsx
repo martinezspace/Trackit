@@ -9,6 +9,7 @@ import { toneOf, useFormat } from '@/lib/format'
 import { amountTone, signedAmount } from '@/lib/transactions'
 import { useTransactionName } from '@/lib/useTransactionName'
 import { findMerged, type Merged } from './sameDay'
+import { useMainCurrency } from '@/lib/mainCurrency'
 
 /** What the instrument's page gives to the windows over it. */
 export type InstrumentContext = {
@@ -22,6 +23,7 @@ export type InstrumentContext = {
 export const TransactionPanel = () => {
   const { t } = useTranslation()
   const format = useFormat()
+  const main = useMainCurrency()
   const name = useTransactionName()
   const navigate = useNavigate()
   const { transactionId } = useParams()
@@ -45,7 +47,7 @@ export const TransactionPanel = () => {
         </DialogTitle>
         <p className={`mt-2 text-4xl font-light tracking-tight ${amountTone(transaction)}`}>
           {format.change(signedAmount(transaction))}{' '}
-          <span className="text-base font-normal tracking-normal text-muted-foreground">{t('investments.currency')}</span>
+          <span className="text-base font-normal tracking-normal text-muted-foreground">{main}</span>
         </p>
         <p className="mt-2 text-muted-foreground">
           {format.longDate(date)}
@@ -73,14 +75,14 @@ export const TransactionPanel = () => {
               {format.percentChange(priceChangePct)}
             </Fact>
           )}
-          {currency !== 'PLN' && (
+          {currency !== main && (
             <>
               <Fact name={t('instruments.onAccount')}>
                 {format.money(amount)} {currency}
               </Fact>
               {exchangeRate !== null && (
                 <Fact name={t('instruments.exchangeRate')}>
-                  1 {currency} = {format.rate(exchangeRate)} PLN
+                  1 {currency} = {format.rate(exchangeRate)} {main}
                 </Fact>
               )}
             </>

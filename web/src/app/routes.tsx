@@ -1,6 +1,11 @@
 import type { RouteObject } from 'react-router'
+import { BankAccountWindow } from '@/features/banking/BankAccountWindow'
 import { BankingPage } from '@/features/banking/BankingPage'
+import { ConnectedWindow } from '@/features/banking/ConnectedWindow'
+import { ConnectWindow } from '@/features/banking/ConnectWindow'
 import { StatementWindow } from '@/features/banking/StatementWindow'
+import { SortWindow } from '@/features/banking/SortWindow'
+import { TransactionWindow } from '@/features/banking/TransactionWindow'
 import { ImportPage } from '@/features/imports/ImportPage'
 import { ImportWindow } from '@/features/imports/ImportWindow'
 import { CheckWindow } from '@/features/instruments/CheckWindow'
@@ -51,7 +56,19 @@ export const routes: RouteObject[] = [
             children: [{ path: 'edit', element: <AccountWindow /> }],
           },
           { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
-          { path: '/banking', element: <BankingPage />, children: [{ path: 'import', element: <StatementWindow /> }] },
+          {
+            path: '/banking',
+            element: <BankingPage />,
+            children: [
+              { path: 'import', element: <StatementWindow /> },
+              { path: 'connect', element: <ConnectWindow /> },
+              // Where the bank sends the user back. It's registered at Enable Banking, so it can't move.
+              { path: 'connected', element: <ConnectedWindow /> },
+              { path: 'accounts/:accountId/edit', element: <BankAccountWindow /> },
+              { path: 'transactions/:transactionId', element: <TransactionWindow /> },
+              { path: 'sort', element: <SortWindow /> },
+            ],
+          },
           { path: '/social', element: <NotBuiltPage name="social" /> },
           { path: '/profile', element: <NotBuiltPage name="profile" /> },
           { path: '/settings', element: <SettingsPage /> },

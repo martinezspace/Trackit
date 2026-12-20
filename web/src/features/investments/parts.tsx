@@ -2,7 +2,7 @@ import type { Holding } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import type { AccountRow } from './rows'
-import type { Part } from './SplitCircle'
+import type { Part } from '@/components/SplitCircle'
 
 const colours = [1, 2, 3, 4, 5, 6].map((number) => `var(--chart-${number})`)
 const rest = 'var(--chart-rest)'

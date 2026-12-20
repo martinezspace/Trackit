@@ -1,18 +1,26 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { components } from './banking.schema'
+import { leaveFor } from '@/lib/leave'
+import { useMainCurrency } from '@/lib/mainCurrency'
 import { bankingApi } from './client'
 
 export type BankAccount = components['schemas']['BankAccountResponseDTO']
 export type BankTransaction = components['schemas']['TransactionResponseDTO']
 export type StatementImport = components['schemas']['StatementImportResponseDTO']
 export type StatementIssue = components['schemas']['StatementIssueResponseDTO']
+export type Bank = components['schemas']['BankResponseDTO']
+export type BankConnection = components['schemas']['BankConnectionResponseDTO']
+export type Category = components['schemas']['CategoryResponseDTO']
+export type BankSummary = components['schemas']['BankSummaryResponseDTO']
+export type SummaryFlow = components['schemas']['SummaryFlowResponseDTO']
+export type FlowKind = SummaryFlow['kind']
 
 /** Everything that comes from bank-account-service, so that an import can refresh all of it. */
 export const bankingKey = ['banking']
 
 const pageSize = 50
 
-/** The user's bank accounts, also the ones filled from statement files. */
+/** The user's bank accounts, also the ones filled from statement files, and closed ones. */
 export const useBankAccounts = () => {
   return useQuery({
     queryKey: [...bankingKey, 'accounts'],
@@ -36,18 +44,169 @@ export const useDailyBalances = (accountId: string) => {
   })
 }
 
-/** An account's transactions, newest first, a page at a time. */
-export const useBankTransactions = (accountId: string) => {
+export type TransactionFilter = {
+  /** None means all of them */
+  accountIds: string[]
+  from?: string
+  to?: string
+  kind?: FlowKind
+  categoryId?: string
+  uncategorised?: boolean
+  search?: string
+}
+
+/** Transactions, newest first, a page at a time. */
+export const useBankTransactions = (filter: TransactionFilter, size = pageSize) => {
   return useInfiniteQuery({
-    queryKey: [...bankingKey, 'transactions', accountId],
+    queryKey: [...bankingKey, 'transactions', filter, size],
     queryFn: async ({ pageParam }) => {
+      const { search, ...rest } = filter
       const { data } = await bankingApi.GET('/api/transactions', {
-        params: { query: { accountId, page: pageParam, size: pageSize } },
+        params: { query: { ...rest, search: search?.trim() || undefined, page: pageParam, size } },
       })
       return data!
     },
     initialPageParam: 0,
     getNextPageParam: (page) => (page.last ? undefined : page.page + 1),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export const useBankTransaction = (id: string) => {
+  return useQuery({
+    queryKey: [...bankingKey, 'transactions', id],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/transactions/{id}', { params: { path: { id } } })
+      return data!
+    },
+  })
+}
+
+/** Every category the user can choose: the ones every user has, then their own. */
+export const useCategories = () => {
+  return useQuery({
+    queryKey: [...bankingKey, 'categories'],
+    queryFn: async () => {
+      const { data = [] } = await bankingApi.GET('/api/categories')
+      return data
+    },
+    staleTime: Infinity,
+  })
+}
+
+/** Income and spending per month and category, in the main currency. No accounts means all of them. */
+export const useBankSummary = (accountIds: string[], from: string, to: string, enabled = true) => {
+  const currency = useMainCurrency()
+  return useQuery({
+    enabled,
+    queryKey: [...bankingKey, 'summary', accountIds, from, to, currency],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/bank-summary', {
+        params: { query: { accountIds, from, to, currency } },
+      })
+      return data!
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+
+export type BankBalances = components['schemas']['BankBalancesResponseDTO']
+
+/** What all bank accounts held together on each day, in the main currency, for net worth. */
+export const useBankBalances = (from: string | undefined, to: string | undefined) => {
+  const currency = useMainCurrency()
+  return useQuery({
+    queryKey: [...bankingKey, 'balances', from, to, currency],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/bank-balances', { params: { query: { from: from!, to: to!, currency } } })
+      return data!
+    },
+    enabled: Boolean(from && to),
+    placeholderData: keepPreviousData,
+  })
+}
+
+type TransactionChange = { categoryId?: string; notes?: string; rememberForMerchant?: boolean }
+
+/** A category chosen here is never changed by guesses again. Remembering it adds a rule for the shop or person. */
+export const useUpdateTransaction = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (change: TransactionChange) => {
+      const { data } = await bankingApi.PATCH('/api/transactions/{id}', { params: { path: { id } }, body: change })
+      return data!
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** One of the user's own categories, for spending or for income. */
+export const useCreateCategory = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ name, income }: { name: string; income: boolean }) => {
+      const { data } = await bankingApi.POST('/api/categories', { body: { name, type: income ? 'CREDIT' : 'DEBIT' } })
+      return data!
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...bankingKey, 'categories'] }),
+  })
+}
+
+export const useRenameCategory = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) => {
+      const { data } = await bankingApi.PATCH('/api/categories/{id}', { params: { path: { id } }, body: { name } })
+      return data!
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** Its transactions are categorised again, and its rules go. */
+export const useDeleteCategory = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await bankingApi.DELETE('/api/categories/{id}', { params: { path: { id } } })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+const accountAction = (action: 'close' | 'reopen') => (id: string) =>
+  bankingApi.POST(action === 'close' ? '/api/bank-accounts/{id}/close' : '/api/bank-accounts/{id}/reopen', {
+    params: { path: { id } },
+  })
+
+/** Closing hides an account from the menu, and its history still counts. */
+export const useCloseBankAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: accountAction('close'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+export const useReopenBankAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: accountAction('reopen'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** For good, with its transactions and imported files. */
+export const useDeleteBankAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await bankingApi.DELETE('/api/bank-accounts/{id}', { params: { path: { id } } })
+    },
+    // Not waited for, so that the window can close before the list without the account comes back
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: bankingKey })
+    },
   })
 }
 
@@ -63,6 +222,90 @@ export const useImportStatement = () => {
         // The generated type can't describe a file, so the form is passed through as it is
         body: form as unknown as { file: string },
         bodySerializer: (body) => body as unknown as FormData,
+      })
+      return data!
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** Banks that can be connected, in Poland for now. */
+export const useBanks = () => {
+  return useQuery({
+    queryKey: [...bankingKey, 'banks'],
+    queryFn: async () => {
+      const { data = [] } = await bankingApi.GET('/api/bank-connections/banks', { params: { query: { country: 'PL' } } })
+      return data
+    },
+    // The list hardly ever changes
+    staleTime: 60 * 60 * 1000,
+  })
+}
+
+/** The user's connections, also ended ones. */
+export const useConnections = () => {
+  return useQuery({
+    queryKey: [...bankingKey, 'connections'],
+    queryFn: async () => {
+      const { data = [] } = await bankingApi.GET('/api/bank-connections')
+      return data
+    },
+  })
+}
+
+/** Asks for the bank's address and goes there. The bank sends the user back to /banking/connected. */
+export const useConnectBank = () => {
+  return useMutation({
+    mutationFn: async (bankName: string) => {
+      const { data } = await bankingApi.POST('/api/bank-connections', { body: { bankName, country: 'PL' } })
+      return data!
+    },
+    onSuccess: ({ url }) => leaveFor(url),
+  })
+}
+
+// React runs effects twice while developing, and the bank's answer can be used only once
+const finishing = new Map<string, Promise<BankConnection>>()
+
+/** Hands what the bank sent back to the backend, which also fetches the history. */
+export const finishConnecting = (answer: { state: string; code: string | null; error: string | null }) => {
+  const started =
+    finishing.get(answer.state) ??
+    bankingApi.POST('/api/bank-connections/finish', { body: answer }).then(({ data }) => data!)
+  finishing.set(answer.state, started)
+  return started
+}
+
+export const useSyncConnection = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await bankingApi.POST('/api/bank-connections/{id}/sync', { params: { path: { id } } })
+      return data!
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** Ends the consent. The accounts and their history stay. */
+export const useDisconnect = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await bankingApi.DELETE('/api/bank-connections/{id}', { params: { path: { id } } })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** An empty name goes back to the one the bank or the file gave. */
+export const useRenameBankAccount = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (displayName: string) => {
+      const { data } = await bankingApi.PATCH('/api/bank-accounts/{id}', {
+        params: { path: { id } },
+        body: { displayName },
       })
       return data!
     },

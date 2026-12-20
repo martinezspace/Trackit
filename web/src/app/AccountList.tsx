@@ -15,10 +15,15 @@ export const AccountList = ({ onChoose }: { onChoose?: () => void }) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const format = useFormat()
-  const onPage = pageWithAccounts(useLocation().pathname) !== undefined
+  const page = pageWithAccounts(useLocation().pathname)
+  const onPage = page !== undefined && page.startsWith('/investments')
+  // From another page, the list leads to Investments
+  const to = (ids: string[]) => (onPage ? linkTo(ids) : linkTo(ids, '/investments'))
 
   const accounts = useAccounts().data ?? []
-  const { chosen, all, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))
+  const { chosen: chosenHere, all: allHere, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))
+  const chosen = onPage ? chosenHere : accounts.map(({ id }) => id)
+  const all = onPage ? allHere : true
   const today = usePortfolio([], datesOf('1D')).data
   const valueOf = (accountId: string) =>
     today?.accounts.find((each) => each.accountId === accountId)?.performance.value ?? null
@@ -28,7 +33,7 @@ export const AccountList = ({ onChoose }: { onChoose?: () => void }) => {
       {accounts.length > 1 && (
         <Link
           className={`${row} min-h-11 justify-between pr-11 pl-3 ${onPage && all ? chosenRow : ''}`}
-          to={linkTo([])}
+          to={to([])}
           aria-current={onPage && all ? 'true' : undefined}
           onClick={onChoose}
         >
@@ -43,7 +48,7 @@ export const AccountList = ({ onChoose }: { onChoose?: () => void }) => {
             <li key={id} className={`${row} ${isChosen ? chosenRow : ''}`}>
               <Link
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-3"
-                to={linkTo([id])}
+                to={to([id])}
                 aria-current={isChosen ? 'true' : undefined}
                 onClick={onChoose}
               >
@@ -58,7 +63,11 @@ export const AccountList = ({ onChoose }: { onChoose?: () => void }) => {
                     className="size-4.5 cursor-pointer accent-muted-foreground"
                     checked={chosen.includes(id)}
                     aria-label={t('accounts.include', { account: displayName })}
-                    onChange={() => navigate(linkToToggled(id), { preventScrollReset: true })}
+                    onChange={() =>
+                      navigate(onPage ? linkToToggled(id) : to(chosen.filter((each) => each !== id)), {
+                        preventScrollReset: true,
+                      })
+                    }
                   />
                 </label>
               ) : (

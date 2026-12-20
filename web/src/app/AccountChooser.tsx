@@ -1,22 +1,25 @@
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useAccounts } from '@/api/accounts'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { useChosenAccounts } from '@/lib/choices'
-import { AccountList } from './AccountList'
+
+type Props = {
+  accounts: { id: string; name: string }[]
+  /** The list to choose from, which closes the window when one is chosen */
+  list: (onChoose: () => void) => ReactNode
+}
 
 /** On a phone, the account list opens from the top bar. */
-export const AccountChooser = () => {
+export const AccountChooser = ({ accounts, list }: Props) => {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const accounts = useAccounts().data ?? []
   const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
   const only = chosen.length === 1 ? accounts.find(({ id }) => id === chosen[0]) : undefined
 
   const text = () => {
-    if (only) return only.displayName
+    if (only) return only.name
     return all ? t('accounts.all') : t('accounts.some', { count: chosen.length })
   }
 
@@ -28,7 +31,7 @@ export const AccountChooser = () => {
       </Button>
       {open && (
         <Window title={t('accounts.list')} onClose={() => setOpen(false)}>
-          <AccountList onChoose={() => setOpen(false)} />
+          {list(() => setOpen(false))}
         </Window>
       )}
     </>

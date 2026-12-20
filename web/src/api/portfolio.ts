@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useMainCurrency } from '@/lib/mainCurrency'
 import type { Dates } from '@/lib/period'
 import { investmentsApi } from './client'
 import type { InstrumentType } from './instruments'
@@ -12,15 +13,16 @@ export type Performance = components['schemas']['PerformanceResponseDTO']
 export const portfolioKey = ['portfolio']
 
 /**
- * Value and earnings of accounts over a period, in PLN. No accounts means all of them. With a kind, only what's of
+ * Value and earnings of accounts over a period, in the main currency. No accounts means all of them. With a kind, only what's of
  * that kind and held at the end, without cash.
  */
 export const usePortfolio = (accountIds: string[], dates: Partial<Dates>, kind?: InstrumentType) => {
+  const currency = useMainCurrency()
   return useQuery({
-    queryKey: [...portfolioKey, accountIds, dates, kind],
+    queryKey: [...portfolioKey, accountIds, dates, kind, currency],
     queryFn: async () => {
       const { data } = await investmentsApi.GET('/api/portfolio', {
-        params: { query: { accountIds, ...dates, kind } },
+        params: { query: { accountIds, ...dates, kind, currency } },
       })
       return data!
     },

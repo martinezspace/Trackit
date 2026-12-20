@@ -72,6 +72,24 @@ const polish: Record<string, string> = {
   'This file is for an account in another currency than the one with its number':
     'Ten plik jest dla konta w innej walucie niż konto o tym numerze',
   "TrackIt can't read this kind of statement yet": 'TrackIt nie umie jeszcze odczytać takiego wyciągu',
+  "Connecting a bank isn't set up on this server": 'Łączenie z bankiem nie jest skonfigurowane na tym serwerze',
+  "TrackIt can't connect to this bank": 'TrackIt nie może połączyć się z tym bankiem',
+  "This answer from the bank doesn't belong to a connection you started":
+    'Ta odpowiedź banku nie należy do połączenia, które rozpoczęto',
+  'This answer from the bank was already used': 'Ta odpowiedź banku została już użyta',
+  'Connecting took too long. Start again.': 'Łączenie trwało zbyt długo. Zacznij od nowa.',
+  "The bank didn't give access, so nothing was connected": 'Bank nie udzielił dostępu, więc nic nie zostało połączone',
+  'This connection has ended. Connect the bank again.': 'To połączenie wygasło. Połącz bank ponownie.',
+  "The bank's consent has ended. Connect the bank again.": 'Zgoda udzielona bankowi wygasła. Połącz bank ponownie.',
+  'The bank allows only a few updates a day. Try again later.':
+    'Bank pozwala tylko na kilka aktualizacji dziennie. Spróbuj później.',
+  "The bank's answer can't be used anymore. Connect the bank again.":
+    'Odpowiedzi banku nie można już użyć. Połącz bank ponownie.',
+  "The bank didn't answer properly. Try again later.": 'Bank nie odpowiedział poprawnie. Spróbuj później.',
+  'Enable Banking refused the request. Try again later.': 'Enable Banking odrzucił żądanie. Spróbuj później.',
+  "Enable Banking can't be reached. Try again later.": 'Nie można połączyć się z Enable Banking. Spróbuj później.',
+  "This connection can't be read anymore. Connect the bank again.":
+    'Tego połączenia nie da się już odczytać. Połącz bank ponownie.',
 }
 
 const missingTable = "Couldn't find a table with the columns "

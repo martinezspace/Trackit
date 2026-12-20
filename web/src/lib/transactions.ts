@@ -19,14 +19,14 @@ export const kindColour: Record<Kind, string> = {
 }
 
 /** What it did to the account, in PLN. The backend's amounts have no sign. */
-export const signedAmount = ({ type, amountPln }: Pick<Transaction, 'type' | 'amountPln'>): number | null => {
-  if (amountPln === null) return null
+export const signedAmount = ({ type, convertedAmount }: Pick<Transaction, 'type' | 'convertedAmount'>): number | null => {
+  if (convertedAmount === null) return null
   const isCost = kindOf({ type }) === 'BUY' || type === 'TAX' || type === 'FEE' || type === 'WITHDRAWAL'
-  return isCost ? -Number(amountPln) : Number(amountPln)
+  return isCost ? -Number(convertedAmount) : Number(convertedAmount)
 }
 
 /** Spending money isn't a loss, so a purchase has no colour. Neither has moving your own money. */
-export const amountTone = (transaction: Pick<Transaction, 'type' | 'amountPln'>) =>
+export const amountTone = (transaction: Pick<Transaction, 'type' | 'convertedAmount'>) =>
   kindOf(transaction) !== 'MONEY' && (signedAmount(transaction) ?? 0) > 0 ? 'text-profit' : ''
 
 export type Filter = Kind | 'ALL'
