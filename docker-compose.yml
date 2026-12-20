@@ -59,6 +59,25 @@ services:
       timeout: 5s
       retries: 5
 
+  social-postgres:
+    image: postgres:16-alpine
+    container_name: trackit-social-postgres
+    environment:
+      POSTGRES_DB: socialdb
+      POSTGRES_USER: trackit
+      POSTGRES_PASSWORD: trackit_local
+    ports:
+      - "5435:5432"
+    volumes:
+      - social_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U trackit -d socialdb"]
+      # The first start creates the database, which can take a minute
+      start_period: 90s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   keycloak-postgres:
     image: postgres:16-alpine
     container_name: trackit-keycloak-postgres
@@ -185,9 +204,29 @@ services:
       analytics-postgres:
         condition: service_healthy
 
+  social-service:
+    build:
+      context: .
+      args:
+        SERVICE: social-service
+    container_name: trackit-social-service
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: social-postgres
+      DB_PORT: 5432
+      DB_NAME: socialdb
+      DB_USERNAME: trackit
+      DB_PASSWORD: trackit_local
+    ports:
+      - "8083:8083"
+    depends_on:
+      social-postgres:
+        condition: service_healthy
+
 volumes:
   investment_postgres_data:
   bank_account_postgres_data:
   analytics_postgres_data:
+  social_postgres_data:
   keycloak_postgres_data:
   localstack_data:

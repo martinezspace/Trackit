@@ -20,6 +20,7 @@
         <module>investment-service</module>
         <module>bank-account-service</module>
         <module>analytics-service</module>
+        <module>social-service</module>
         <!-- Plain Lambda, so it deliberately does not inherit from this POM -->
         <module>price-worker</module>
     </modules>

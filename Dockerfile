@@ -11,6 +11,7 @@ COPY pom.xml .
 COPY investment-service/pom.xml investment-service/
 COPY bank-account-service/pom.xml bank-account-service/
 COPY analytics-service/pom.xml analytics-service/
+COPY social-service/pom.xml social-service/
 COPY price-worker/pom.xml price-worker/
 
 COPY ${SERVICE}/src ${SERVICE}/src
