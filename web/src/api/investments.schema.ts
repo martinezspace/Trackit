@@ -899,7 +899,7 @@ export interface components {
             priceCurrency: string | null;
             amount: string;
             currency: string;
-            amountPln: string | null;
+            convertedAmount: string | null;
         };
         InstrumentDayResponseDTO: {
             date: string;
@@ -937,7 +937,7 @@ export interface components {
             priceCurrency: string | null;
             amount: string;
             currency: string;
-            amountPln: string | null;
+            convertedAmount: string | null;
             exchangeRate: string | null;
             fee: string | null;
             tax: string | null;
@@ -1692,6 +1692,8 @@ export interface operations {
                 to?: string;
                 /** @description Only what is of this kind and held at the end, without cash */
                 kind?: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
             };
             header?: {
                 "X-User-Id"?: string;
@@ -1718,6 +1720,8 @@ export interface operations {
                 accountIds?: string[];
                 from?: string;
                 to?: string;
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
             };
             header?: {
                 "X-User-Id"?: string;
@@ -1744,6 +1748,8 @@ export interface operations {
                 accountIds?: string[];
                 from?: string;
                 to?: string;
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
             };
             header?: {
                 "X-User-Id"?: string;

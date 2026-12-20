@@ -57,57 +57,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/tink/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Receive Tink webhook events */
-        post: operations["webhook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tink/sync/{connectionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Manually trigger a sync for a specific connection */
-        post: operations["sync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tink/connect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Initiate bank connection — returns Tink Link URL for the user to visit */
-        post: operations["connect"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -154,11 +103,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get all connections for authenticated user */
-        get: operations["getAllConnections"];
+        /** The user's connections, also ended ones */
+        get: operations["connections"];
         put?: never;
-        /** Create connection, status defaults to PENDING */
-        post: operations["createConnection"];
+        /**
+         * Start connecting a bank
+         * @description Answers with the address where the user approves at the bank
+         */
+        post: operations["connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-connections/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch what's new now
+         * @description A failure is in the answer's lastError, not an error status
+         */
+        post: operations["sync"];
         delete?: never;
         options?: never;
         head?: never;
@@ -183,6 +155,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank-connections/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish connecting with what the bank sent back
+         * @description Also runs the first sync
+         */
+        post: operations["finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-accounts": {
         parameters: {
             query?: never;
@@ -190,11 +182,51 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get all active accounts for authenticated user */
+        /**
+         * Get every account of the user
+         * @description Closed ones too, with closedOn.
+         */
         get: operations["getAllAccounts"];
         put?: never;
         /** Creates new account */
         post: operations["createAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-accounts/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a closed bank account */
+        post: operations["reopenAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-accounts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a bank account
+         * @description It leaves the menu, and its history still counts until today. A connected bank stops updating it.
+         */
+        post: operations["closeAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -246,7 +278,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get single category by id, no ownership check as categories can be read freely */
+        /** Get one of the categories every user has, or one of the user's own */
         get: operations["getCategory"];
         put?: never;
         post?: never;
@@ -256,25 +288,6 @@ export interface paths {
         head?: never;
         /** Update user category, returns 400 if attempting to modify a system category */
         patch: operations["updateCategory"];
-        trace?: never;
-    };
-    "/api/bank-connections/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Single connection if it belongs to the user */
-        get: operations["getConnection"];
-        put?: never;
-        post?: never;
-        /** Delete specific Bank Connection */
-        delete: operations["deleteConnection"];
-        options?: never;
-        head?: never;
-        /** Update an existing Bank Connection */
-        patch: operations["updateConnection"];
         trace?: never;
     };
     "/api/bank-connections/{connectionId}/syncs/{syncLogId}/fail": {
@@ -290,7 +303,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mark sync as failed, called by sync logic when Tink import fails */
+        /** Mark sync as failed, called by sync logic when an import fails */
         patch: operations["failSyncLog"];
         trace?: never;
     };
@@ -307,7 +320,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mark sync as completed, called by sync logic when Tink import finishes successfully */
+        /** Mark sync as completed, called by sync logic when an import finishes */
         patch: operations["completeSyncLog"];
         trace?: never;
     };
@@ -322,8 +335,11 @@ export interface paths {
         get: operations["getAccount"];
         put?: never;
         post?: never;
-        /** Deactive specific Bank Account */
-        delete: operations["deactiveAccount"];
+        /**
+         * Delete a bank account for good
+         * @description With its transactions and imported files.
+         */
+        delete: operations["deleteAccount"];
         options?: never;
         head?: never;
         /** Updates specific account */
@@ -347,32 +363,18 @@ export interface paths {
         patch: operations["updateBalance"];
         trace?: never;
     };
-    "/api/tink/institutions": {
+    "/api/bank-summary": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List available banks for a given country */
-        get: operations["getInstitutions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tink/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Tink OAuth callback — activates connection and triggers initial sync */
-        get: operations["callback"];
+        /**
+         * Get income and spending per month and category
+         * @description Without accounts it covers all of them, closed ones too. Transfers between the user's own accounts are kind TRANSFER, and money moved to or from investments INVESTING.
+         */
+        get: operations["getSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -398,6 +400,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank-connections/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Banks that can be connected in a country */
+        get: operations["banks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the balance of all bank accounts together for each day of a period
+         * @description An account counts from its first known day until it was closed. One whose balance the bank never gave isn't counted, and says so.
+         */
+        get: operations["getBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-accounts/{id}/daily-balances": {
         parameters: {
             query?: never;
@@ -413,6 +452,26 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect
+         * @description Ends the consent at the bank. The accounts and their history stay.
+         */
+        delete: operations["disconnect"];
         options?: never;
         head?: never;
         patch?: never;
@@ -457,6 +516,9 @@ export interface components {
             balanceAfter: string | null;
             categoryId: string | null;
             categoryName: string | null;
+            categoryCode: string | null;
+            /** @enum {string} */
+            kind: "SPENDING" | "INCOME" | "INVESTING" | "TRANSFER";
             categorizationStatus: string;
             manual: boolean;
             notes: string | null;
@@ -466,7 +528,7 @@ export interface components {
         TransactionRuleCreateDTO: {
             name: string;
             /** @enum {string} */
-            matchField: "DESCRIPTION" | "MERCHANT" | "BOTH";
+            matchField: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT";
             matchPattern: string;
             amountMin?: number;
             amountMax?: number;
@@ -491,14 +553,6 @@ export interface components {
             createdAt: string;
             updatedAt: string;
         };
-        BankConnectionCreateDTO: {
-            institutionId: string;
-            institutionName: string;
-        };
-        TinkConnectResponseDTO: {
-            connectionId: string;
-            linkUrl: string;
-        };
         CategoryCreateDTO: {
             name: string;
             icon?: string;
@@ -510,12 +564,13 @@ export interface components {
         };
         CategoryResponseDTO: {
             id: string;
-            userId: string;
+            userId: string | null;
             name: string;
-            icon: string;
-            color: string;
+            code: string | null;
+            icon: string | null;
+            color: string | null;
             type: string;
-            parentId: string;
+            parentId: string | null;
             system: boolean;
             /** Format: int32 */
             sortOrder: number;
@@ -542,18 +597,24 @@ export interface components {
             failureReason: string | null;
             createdAt: string;
         };
+        ConnectRequestDTO: {
+            bankName: string;
+            country?: string;
+        };
+        ConnectResponseDTO: {
+            connectionId: string;
+            url: string;
+        };
         BankConnectionResponseDTO: {
             id: string;
-            userId: string;
-            institutionId: string;
-            institutionName: string;
-            tinkUserId: string;
-            credentialsId: string;
-            status: string;
-            expiresAt: string;
-            lastSyncedAt: string;
+            bankName: string;
+            country: string;
+            /** @enum {string} */
+            status: "PENDING" | "ACTIVE" | "EXPIRED" | "ERROR" | "REVOKED";
+            consentExpiresAt: string | null;
+            lastSyncedAt: string | null;
+            lastError: string | null;
             createdAt: string;
-            updatedAt: string;
         };
         SyncLogResponseDTO: {
             id: string;
@@ -570,6 +631,11 @@ export interface components {
             errorMessage: string;
             startedAt: string;
             completedAt: string;
+        };
+        FinishConnectionDTO: {
+            state: string;
+            code?: string | null;
+            error?: string | null;
         };
         BankAccountCreateDTO: {
             /** Format: uuid */
@@ -596,6 +662,7 @@ export interface components {
             availableBalance: string | null;
             balanceUpdatedAt: string | null;
             active: boolean;
+            closedOn: string | null;
             createdAt: string;
             updatedAt: string;
         };
@@ -604,11 +671,12 @@ export interface components {
             categoryId?: string;
             merchantName?: string;
             notes?: string;
+            rememberForMerchant?: boolean;
         };
         TransactionRuleUpdateDTO: {
             name?: string;
             /** @enum {string} */
-            matchField?: "DESCRIPTION" | "MERCHANT" | "BOTH";
+            matchField?: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT";
             matchPattern?: string;
             amountMin?: number;
             amountMax?: number;
@@ -623,11 +691,6 @@ export interface components {
             color?: string;
             /** @enum {string} */
             type?: "DEBIT" | "CREDIT" | "BOTH";
-        };
-        BankConnectionUpdateDTO: {
-            /** @enum {string} */
-            status?: "PENDING" | "ACTIVE" | "EXPIRED" | "ERROR" | "REVOKED";
-            expiresAt?: string;
         };
         BankAccountUpdateDTO: {
             displayName?: string;
@@ -644,18 +707,28 @@ export interface components {
             totalPages: number;
             last: boolean;
         };
-        Images: {
-            icon?: string;
-            banner?: string;
+        BankSummaryResponseDTO: {
+            currency: string;
+            from: string;
+            to: string;
+            balance: string | null;
+            accounts: components["schemas"]["SummaryAccountResponseDTO"][];
+            flows: components["schemas"]["SummaryFlowResponseDTO"][];
+            firstDate: string | null;
         };
-        TinkProviderDTO: {
-            name?: string;
-            displayName?: string;
-            type?: string;
-            status?: string;
-            market?: string;
-            currency?: string;
-            images?: components["schemas"]["Images"];
+        SummaryAccountResponseDTO: {
+            accountId: string;
+            balance: string | null;
+        };
+        SummaryFlowResponseDTO: {
+            month: string;
+            categoryId: string | null;
+            /** @enum {string} */
+            kind: "SPENDING" | "INCOME" | "INVESTING" | "TRANSFER";
+            direction: string;
+            amount: string | null;
+            /** Format: int32 */
+            count: number;
         };
         StatementIssueResponseDTO: {
             /** Format: int32 */
@@ -676,6 +749,25 @@ export interface components {
             totalPages: number;
             last: boolean;
         };
+        BankResponseDTO: {
+            name: string;
+            country: string;
+            logo: string | null;
+        };
+        BalanceAccountResponseDTO: {
+            accountId: string;
+            balance: string | null;
+            counted: boolean;
+        };
+        BalanceDayResponseDTO: {
+            date: string;
+            balance: string | null;
+        };
+        BankBalancesResponseDTO: {
+            currency: string;
+            days: components["schemas"]["BalanceDayResponseDTO"][];
+            accounts: components["schemas"]["BalanceAccountResponseDTO"][];
+        };
         DailyBalanceResponseDTO: {
             date: string;
             balance: string;
@@ -693,9 +785,16 @@ export interface operations {
     getTransactions: {
         parameters: {
             query?: {
-                accountId?: string;
+                /** @description No accounts means all of them */
+                accountIds?: string[];
                 categoryId?: string;
+                /** @description Only those without a category */
+                uncategorised?: boolean;
+                /** @description SPENDING, INCOME, INVESTING or TRANSFER */
+                kind?: "SPENDING" | "INCOME" | "INVESTING" | "TRANSFER";
                 direction?: "INBOUND" | "OUTBOUND";
+                /** @description Words in the shop's or person's name, or in the title */
+                search?: string;
                 from?: string;
                 to?: string;
                 minAmount?: number;
@@ -818,78 +917,6 @@ export interface operations {
             };
         };
     };
-    webhook: {
-        parameters: {
-            query?: never;
-            header: {
-                "X-Tink-Signature": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": string;
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sync: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path: {
-                connectionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    connect: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankConnectionCreateDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TinkConnectResponseDTO"];
-                };
-            };
-        };
-    };
     getAllCategories: {
         parameters: {
             query?: never;
@@ -993,7 +1020,7 @@ export interface operations {
             };
         };
     };
-    getAllConnections: {
+    connections: {
         parameters: {
             query?: never;
             header?: {
@@ -1015,7 +1042,7 @@ export interface operations {
             };
         };
     };
-    createConnection: {
+    connect: {
         parameters: {
             query?: never;
             header?: {
@@ -1026,9 +1053,33 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BankConnectionCreateDTO"];
+                "application/json": components["schemas"]["ConnectRequestDTO"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectResponseDTO"];
+                };
+            };
+        };
+    };
+    sync: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -1092,6 +1143,32 @@ export interface operations {
             };
         };
     };
+    finish: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishConnectionDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankConnectionResponseDTO"];
+                };
+            };
+        };
+    };
     getAllAccounts: {
         parameters: {
             query?: never;
@@ -1128,6 +1205,54 @@ export interface operations {
                 "application/json": components["schemas"]["BankAccountCreateDTO"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankAccountResponseDTO"];
+                };
+            };
+        };
+    };
+    reopenAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankAccountResponseDTO"];
+                };
+            };
+        };
+    };
+    closeAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -1291,7 +1416,9 @@ export interface operations {
     getCategory: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1356,80 +1483,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoryResponseDTO"];
-                };
-            };
-        };
-    };
-    getConnection: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BankConnectionResponseDTO"];
-                };
-            };
-        };
-    };
-    deleteConnection: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    updateConnection: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankConnectionUpdateDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BankConnectionResponseDTO"];
                 };
             };
         };
@@ -1510,7 +1563,7 @@ export interface operations {
             };
         };
     };
-    deactiveAccount: {
+    deleteAccount: {
         parameters: {
             query?: never;
             header?: {
@@ -1587,35 +1640,18 @@ export interface operations {
             };
         };
     };
-    getInstitutions: {
-        parameters: {
-            query?: {
-                country?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TinkProviderDTO"][];
-                };
-            };
-        };
-    };
-    callback: {
+    getSummary: {
         parameters: {
             query: {
-                credentialsId: string;
-                state: string;
+                accountIds?: string[];
+                from: string;
+                to: string;
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
             };
-            header?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1627,9 +1663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
+                    "*/*": components["schemas"]["BankSummaryResponseDTO"];
                 };
             };
         };
@@ -1658,6 +1692,55 @@ export interface operations {
             };
         };
     };
+    banks: {
+        parameters: {
+            query?: {
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankResponseDTO"][];
+                };
+            };
+        };
+    };
+    getBalances: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankBalancesResponseDTO"];
+                };
+            };
+        };
+    };
     getDailyBalances: {
         parameters: {
             query?: never;
@@ -1679,6 +1762,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DailyBalanceResponseDTO"][];
                 };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
