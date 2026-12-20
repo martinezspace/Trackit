@@ -72,6 +72,22 @@ export const useBankTransactions = (filter: TransactionFilter, size = pageSize) 
   })
 }
 
+export type UncategorisedGroup = components['schemas']['UncategorisedGroupResponseDTO']
+
+/**
+ * What's left without a category, in groups that remembering one choice sorts together: the same other account, or
+ * the same shop or person, and money going the same way. The largest first. No accounts means all of them.
+ */
+export const useUncategorisedGroups = (accountIds: string[]) => {
+  return useQuery({
+    queryKey: [...bankingKey, 'transactions', 'uncategorised-groups', accountIds],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/transactions/uncategorised-groups', { params: { query: { accountIds } } })
+      return data!
+    },
+  })
+}
+
 export const useBankTransaction = (id: string) => {
   return useQuery({
     queryKey: [...bankingKey, 'transactions', id],
@@ -128,7 +144,10 @@ export const useBankBalances = (from: string | undefined, to: string | undefined
 
 type TransactionChange = { categoryId?: string; notes?: string; rememberForMerchant?: boolean }
 
-/** A category chosen here is never changed by guesses again. Remembering it adds a rule for the shop or person. */
+/**
+ * A category chosen here is never changed by guesses again. Remembering it adds a rule for the other account, or for
+ * the shop or person, which sorts the others like it too.
+ */
 export const useUpdateTransaction = (id: string) => {
   const queryClient = useQueryClient()
   return useMutation({

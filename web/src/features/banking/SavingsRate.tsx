@@ -6,7 +6,7 @@ import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { useFormat } from '@/lib/format'
-import { addMonths, firstDay, lastDay, monthsBetween, useBankPeriod, type BankPeriod } from './month'
+import { addMonths, firstDay, lastDay, monthsBetween, thisMonth, useBankPeriod, type BankPeriod, type Month } from './month'
 import { savingsChoices, totalsOf, type SavingsChoice, type Totals } from './summary'
 
 type Props = {
@@ -16,9 +16,21 @@ type Props = {
   firstDate: string | null
 }
 
-type Bar = Totals & { key: string; name: string; short: string; link: string; current: boolean }
+type Bar = Totals & { key: string; name: string; short: string; link: string; current: boolean; future: boolean }
 
-/** What share of income was left, month by month or year by year, up to the period shown. A bar leads to its period. */
+/**
+ * The months the chart shows. They follow the calendar rather than end at the period shown, so that choosing a bar
+ * only moves the highlight: a whole year, its half, or the year before it too. "All" and years run up to today.
+ */
+const shownMonths = (choice: SavingsChoice, last: Month, first: Month) => {
+  if (choice === 'all' || choice === 'years') return { start: first, end: thisMonth() }
+  const size = Number(choice)
+  const year = last.slice(0, 4)
+  const end = size === 6 && Number(last.slice(5, 7)) <= 6 ? `${year}-06` : `${year}-12`
+  return { start: addMonths(end, 1 - size), end }
+}
+
+/** What share of income was left, month by month or year by year. A bar leads to its period. */
 export const SavingsRate = ({ accountIds, period, firstDate }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
@@ -26,12 +38,13 @@ export const SavingsRate = ({ accountIds, period, firstDate }: Props) => {
   const [choice, setChoice] = useState<SavingsChoice>('12')
   const last = period.lastMonth
   const first = (firstDate ?? firstDay(last)).slice(0, 7)
-  const start = choice === 'all' || choice === 'years' ? first : addMonths(last, 1 - Number(choice))
-  const summary = useBankSummary(accountIds, firstDay(start), lastDay(last))
+  const { start, end } = shownMonths(choice, last, first)
+  const today = thisMonth()
+  const summary = useBankSummary(accountIds, firstDay(start), lastDay(end < today ? end : today))
 
   const bars = (flows: Parameters<typeof totalsOf>[0]): Bar[] => {
     if (choice === 'years') {
-      const years = Array.from({ length: Number(last.slice(0, 4)) - Number(start.slice(0, 4)) + 1 }, (_, index) =>
+      const years = Array.from({ length: Number(end.slice(0, 4)) - Number(start.slice(0, 4)) + 1 }, (_, index) =>
         String(Number(start.slice(0, 4)) + index),
       )
       return years.map((year) => ({
@@ -40,16 +53,18 @@ export const SavingsRate = ({ accountIds, period, firstDate }: Props) => {
         short: year,
         link: linkTo({ year: Number(year) }),
         current: period.kind === 'year' && period.from.startsWith(year),
+        future: false,
         ...totalsOf(flows, (month) => month.startsWith(year)),
       }))
     }
-    const many = monthsBetween(start, last).length > 12
-    return monthsBetween(start, last).map((month) => ({
+    const many = monthsBetween(start, end).length > 12
+    return monthsBetween(start, end).map((month) => ({
       key: month,
       name: format.monthAndYear(firstDay(month)),
       short: !many || month.endsWith('-01') ? format.month(firstDay(month)) : '',
       link: linkTo({ month }),
       current: period.kind === 'month' && period.lastMonth === month,
+      future: month > today,
       ...totalsOf(flows, (each) => each === month),
     }))
   }
@@ -116,6 +131,15 @@ const Bars = ({ bars, average, labels }: { bars: Bar[]; average: number | null; 
             spent: format.money(bar.spent, 0),
             saved: format.money(bar.saved, 0),
           })
+          // Nothing to show or open yet, only its place in the year
+          if (bar.future) {
+            return (
+              <li key={bar.key} className="grid min-w-0 flex-1 grid-rows-[1fr_1.75rem]" aria-hidden>
+                <span />
+                <span className="truncate pt-1.5 text-center text-xs text-muted-foreground/60 first-letter:uppercase">{bar.short}</span>
+              </li>
+            )
+          }
           return (
             <li key={bar.key} className="group relative min-w-0 flex-1">
               <Link

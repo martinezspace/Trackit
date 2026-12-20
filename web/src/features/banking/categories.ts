@@ -69,9 +69,12 @@ export const colourOf = (code: string | null | undefined) => (code && colours[co
 export const iconOf = (code: string | null | undefined, own = false): LucideIcon =>
   (code && icons[code]) || (own ? Tag : CircleDashed)
 
-/** The other party says the most. Without one, the bank's description has to do. */
-export const transactionTitle = ({ merchantName, description }: Pick<BankTransaction, 'merchantName' | 'description'>) =>
-  merchantName ?? description ?? ''
+/** Who it's with, as the backend cleans it. Without anyone, the bank's description has to do. */
+export const transactionTitle = ({
+  payee,
+  merchantName,
+  description,
+}: Pick<BankTransaction, 'payee' | 'merchantName' | 'description'>) => payee ?? merchantName ?? description ?? ''
 
 /** The categories every user has are named in the user's language, the user's own as they wrote them. */
 export const categoryName = (category: Pick<Category, 'code' | 'name'> | undefined, t: TFunction) => {
@@ -79,13 +82,24 @@ export const categoryName = (category: Pick<Category, 'code' | 'name'> | undefin
   return category.code ? t(`categories.${category.code}` as 'categories.none') : category.name
 }
 
-/** What "remember" means for a transaction: every one with the other account, or with the same shop or person. */
-export const rememberText = (
-  t: TFunction,
-  { counterpartyAccount, merchantName }: { counterpartyAccount: string | null; merchantName: string | null },
-): string | undefined => {
+type Remembered = Pick<BankTransaction, 'counterpartyAccount' | 'payee'>
+
+const accountEnd = ({ counterpartyAccount }: Remembered) => {
   const digits = counterpartyAccount?.replace(/\D/g, '') ?? ''
-  if (digits.length >= 4) return t('banking.rememberAccount', { end: digits.slice(-4) })
-  if (merchantName?.trim()) return t('banking.rememberFor', { merchant: merchantName.trim() })
+  return digits.length >= 4 ? digits.slice(-4) : undefined
+}
+
+/** What "remember" means for a transaction: every one with the other account, or with the same shop or person. */
+export const rememberText = (t: TFunction, transaction: Remembered): string | undefined => {
+  const end = accountEnd(transaction)
+  if (end) return t('banking.rememberAccount', { end })
+  if (transaction.payee) return t('banking.rememberFor', { merchant: transaction.payee })
   return undefined
+}
+
+/** The same for a group of them, which are all sorted at once. */
+export const rememberAllText = (t: TFunction, transaction: Remembered, count: number): string => {
+  const end = accountEnd(transaction)
+  if (end) return t('banking.sortAllAccount', { count, end })
+  return t('banking.sortAllFor', { count, payee: transaction.payee ?? '' })
 }

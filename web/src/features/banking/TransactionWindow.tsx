@@ -64,7 +64,7 @@ const Details = ({ transaction, onDone }: { transaction: BankTransaction; onDone
       </div>
       <Facts>
         {account && <Fact name={t('banking.account')}>{bankAccountName(account)}</Fact>}
-        {transaction.merchantName && transaction.description && (
+        {transaction.description && transaction.description !== transactionTitle(transaction) && (
           <Fact name={t('banking.description')} className="break-words font-normal">{transaction.description}</Fact>
         )}
         {transaction.counterpartyAccount && <Fact name={t('banking.counterpartyAccount')} className="break-all">{transaction.counterpartyAccount}</Fact>}
