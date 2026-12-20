@@ -363,6 +363,23 @@ export interface paths {
         patch: operations["updateBalance"];
         trace?: never;
     };
+    "/api/transactions/uncategorised-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uncategorised transactions in groups that remembering one choice sorts together: by the other account's number, else by payee, and by direction. The largest group first, each with its newest few. */
+        get: operations["getUncategorisedGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-summary": {
         parameters: {
             query?: never;
@@ -512,6 +529,7 @@ export interface components {
             valueDate: string | null;
             description: string | null;
             merchantName: string | null;
+            payee: string | null;
             counterpartyAccount: string | null;
             balanceAfter: string | null;
             categoryId: string | null;
@@ -528,7 +546,7 @@ export interface components {
         TransactionRuleCreateDTO: {
             name: string;
             /** @enum {string} */
-            matchField: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT";
+            matchField: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT" | "PAYEE";
             matchPattern: string;
             amountMin?: number;
             amountMax?: number;
@@ -543,6 +561,7 @@ export interface components {
             name: string;
             matchField: string;
             matchPattern: string;
+            direction: string | null;
             amountMin: string;
             amountMax: string;
             categoryId: string;
@@ -676,7 +695,7 @@ export interface components {
         TransactionRuleUpdateDTO: {
             name?: string;
             /** @enum {string} */
-            matchField?: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT";
+            matchField?: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT" | "PAYEE";
             matchPattern?: string;
             amountMin?: number;
             amountMax?: number;
@@ -706,6 +725,17 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
             last: boolean;
+        };
+        UncategorisedGroupResponseDTO: {
+            payee: string | null;
+            /** Format: int32 */
+            count: number;
+            latest: components["schemas"]["TransactionResponseDTO"][];
+        };
+        UncategorisedGroupsResponseDTO: {
+            /** Format: int32 */
+            transactionCount: number;
+            groups: components["schemas"]["UncategorisedGroupResponseDTO"][];
         };
         BankSummaryResponseDTO: {
             currency: string;
@@ -1636,6 +1666,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccountResponseDTO"];
+                };
+            };
+        };
+    };
+    getUncategorisedGroups: {
+        parameters: {
+            query?: {
+                /** @description No accounts means all of them */
+                accountIds?: string[];
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UncategorisedGroupsResponseDTO"];
                 };
             };
         };
