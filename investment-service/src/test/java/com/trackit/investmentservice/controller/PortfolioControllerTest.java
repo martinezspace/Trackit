@@ -3,6 +3,8 @@ package com.trackit.investmentservice.controller;
 import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
 import com.trackit.investmentservice.service.PortfolioTransactionService;
+import com.trackit.investmentservice.service.TradeSplitService;
+import com.trackit.investmentservice.dto.TradeResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
@@ -29,6 +31,8 @@ class PortfolioControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    private TradeSplitService tradeSplitService;
     @MockitoBean
     private PortfolioService portfolioService;
     @MockitoBean
@@ -109,5 +113,16 @@ class PortfolioControllerTest {
                         .param("accountIds", accountId.toString()).param("from", "2026-01-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].instrumentName").value("Share"));
+    }
+
+    @Test
+    void getTrades_givesSharesSinceTheDay() throws Exception {
+        when(tradeSplitService.recentTrades(userId, LocalDate.of(2026, 12, 6))).thenReturn(List.of(new TradeResponseDTO(
+                "t1", "2026-12-19", "BUY", "i1", "Novo Nordisk", "NVO", "10", "0.0", "3.0", List.of(), List.of(),
+                "5.0", "4.9")));
+
+        mockMvc.perform(get("/api/portfolio/trades").header("X-User-Id", userId).param("since", "2026-12-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].percentAfter").value("3.0"));
     }
 }
