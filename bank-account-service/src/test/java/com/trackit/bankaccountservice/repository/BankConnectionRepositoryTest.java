@@ -37,16 +37,16 @@ public class BankConnectionRepositoryTest {
         activeConnection = new BankConnection();
         activeConnection.setUserId(userId);
         activeConnection.setInstitutionId("MONZO_MONZGB2L");
+        activeConnection.setCountry("PL");
         activeConnection.setInstitutionName("Monzo");
-        activeConnection.setCredentialsId("req-monzo-001");
         activeConnection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(activeConnection);
 
         expiredConnection = new BankConnection();
         expiredConnection.setUserId(userId);
         expiredConnection.setInstitutionId("ING_PL");
+        expiredConnection.setCountry("PL");
         expiredConnection.setInstitutionName("ING Bank");
-        expiredConnection.setCredentialsId("req-ing-001");
         expiredConnection.setStatus(ConnectionStatus.EXPIRED);
         bankConnectionRepository.save(expiredConnection);
 
@@ -54,8 +54,8 @@ public class BankConnectionRepositoryTest {
         BankConnection otherUserConnection = new BankConnection();
         otherUserConnection.setUserId(otherUserId);
         otherUserConnection.setInstitutionId("PKO_PL");
+        otherUserConnection.setCountry("PL");
         otherUserConnection.setInstitutionName("PKO BP");
-        otherUserConnection.setCredentialsId("req-pko-001");
         otherUserConnection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(otherUserConnection);
     }
@@ -111,24 +111,6 @@ public class BankConnectionRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-    // findByCredentialsId
-
-    @Test
-    public void findByCredentialsId_returnsConnection_whenExists() {
-        Optional<BankConnection> result = bankConnectionRepository
-                .findByCredentialsId("req-monzo-001");
-
-        assertThat(result).isPresent();
-        assertThat(result.get().getId()).isEqualTo(activeConnection.getId());
-    }
-
-    @Test
-    public void findByCredentialsId_returnsEmpty_whenNotFound() {
-        Optional<BankConnection> result = bankConnectionRepository
-                .findByCredentialsId("req-nonexistent");
-
-        assertThat(result).isEmpty();
-    }
 
     // persistence
 
@@ -137,8 +119,8 @@ public class BankConnectionRepositoryTest {
         BankConnection connection = new BankConnection();
         connection.setUserId(userId);
         connection.setInstitutionId("PEKAO_PL");
+        connection.setCountry("PL");
         connection.setInstitutionName("Pekao SA");
-        connection.setCredentialsId("req-pekao-001");
         connection.setStatus(ConnectionStatus.PENDING);
         connection.setExpiresAt(LocalDateTime.now().plusDays(90));
         bankConnectionRepository.save(connection);

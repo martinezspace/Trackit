@@ -69,8 +69,8 @@ public class CategoryRepositoryTest {
         List<Category> result = categoryRepository
                 .findByUserIdIsNullOrUserIdOrderBySortOrderAsc(userId);
 
-        // 2 system + 1 own = 3, other user's category excluded
-        assertThat(result).hasSize(3);
+        // 20 starter ones from the migration, 2 more system ones and 1 own; the other user's is left out
+        assertThat(result).hasSize(23);
         assertThat(result).anyMatch(c -> c.getName().equals("Food & Dining") && c.isSystem());
         assertThat(result).anyMatch(c -> c.getName().equals("Transport") && c.isSystem());
         assertThat(result).anyMatch(c -> c.getName().equals("My Savings Goal") && !c.isSystem());
@@ -101,7 +101,7 @@ public class CategoryRepositoryTest {
     public void findBySystemTrue_returnsOnlySystemCategories() {
         List<Category> result = categoryRepository.findBySystemTrue();
 
-        assertThat(result).hasSize(2);
+        assertThat(result).hasSize(22);
         assertThat(result).allMatch(Category::isSystem);
         assertThat(result).noneMatch(c -> c.getUserId() != null);
     }

@@ -83,19 +83,19 @@ public class CategoryControllerTest {
 
     @Test
     public void getCategory_returns200_whenFound() throws Exception {
-        when(categoryService.getCategoryById(categoryId)).thenReturn(testResponseDTO);
+        when(categoryService.getCategoryById(categoryId, userId)).thenReturn(testResponseDTO);
 
-        mockMvc.perform(get("/api/categories/{id}", categoryId))
+        mockMvc.perform(get("/api/categories/{id}", categoryId).header("X-User-Id", userId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Food & Dining"));
     }
 
     @Test
     public void getCategory_returns404_whenNotFound() throws Exception {
-        when(categoryService.getCategoryById(categoryId))
+        when(categoryService.getCategoryById(categoryId, userId))
                 .thenThrow(new ResourceNotFoundException("Category not found: " + categoryId));
 
-        mockMvc.perform(get("/api/categories/{id}", categoryId))
+        mockMvc.perform(get("/api/categories/{id}", categoryId).header("X-User-Id", userId))
                 .andExpect(status().isNotFound());
     }
 

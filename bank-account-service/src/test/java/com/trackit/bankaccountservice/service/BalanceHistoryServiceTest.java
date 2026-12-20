@@ -48,8 +48,8 @@ class BalanceHistoryServiceTest {
         BankConnection connection = new BankConnection();
         connection.setUserId(userId);
         connection.setInstitutionId("BANK");
+        connection.setCountry("PL");
         connection.setInstitutionName("Bank");
-        connection.setCredentialsId("credentials");
         connection.setStatus(ConnectionStatus.ACTIVE);
         connectionRepository.save(connection);
 

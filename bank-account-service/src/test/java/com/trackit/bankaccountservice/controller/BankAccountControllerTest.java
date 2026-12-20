@@ -179,18 +179,30 @@ public class BankAccountControllerTest {
     // DELETE /api/bank-accounts/{id}
 
     @Test
-    public void deactivateAccount_returns204_whenSuccessful() throws Exception {
+    public void deleteAccount_returns204_whenSuccessful() throws Exception {
         mockMvc.perform(delete("/api/bank-accounts/{id}", accountId)
                         .header("X-User-Id", userId.toString()))
                 .andExpect(status().isNoContent());
 
-        verify(bankAccountService, times(1)).deactivateAccount(accountId, userId);
+        verify(bankAccountService, times(1)).deleteAccount(accountId, userId);
     }
 
     @Test
-    public void deactivateAccount_returns404_whenNotFound() throws Exception {
+    public void closeAccount_returnsTheClosedAccount() throws Exception {
+        testResponseDTO.setActive(false);
+        testResponseDTO.setClosedOn("2026-12-19");
+        when(bankAccountService.closeAccount(accountId, userId)).thenReturn(testResponseDTO);
+
+        mockMvc.perform(post("/api/bank-accounts/{id}/close", accountId)
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.closedOn").value("2026-12-19"));
+    }
+
+    @Test
+    public void deleteAccount_returns404_whenNotFound() throws Exception {
         doThrow(new ResourceNotFoundException("Account not found"))
-                .when(bankAccountService).deactivateAccount(any(), any());
+                .when(bankAccountService).deleteAccount(any(), any());
 
         mockMvc.perform(delete("/api/bank-accounts/{id}", accountId)
                         .header("X-User-Id", userId.toString()))

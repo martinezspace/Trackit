@@ -1,14 +1,11 @@
 package com.trackit.bankaccountservice.controller;
 
-import tools.jackson.databind.ObjectMapper;
-import com.trackit.bankaccountservice.dto.BankConnectionCreateDTO;
+import com.trackit.bankaccountservice.connection.BankConnectionService;
+import com.trackit.bankaccountservice.connection.BankingUnavailableException;
+import com.trackit.bankaccountservice.connection.ProviderException;
 import com.trackit.bankaccountservice.dto.BankConnectionResponseDTO;
-import com.trackit.bankaccountservice.dto.BankConnectionUpdateDTO;
+import com.trackit.bankaccountservice.dto.ConnectResponseDTO;
 import com.trackit.bankaccountservice.exception.GlobalExceptionHandler;
-import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
-import com.trackit.bankaccountservice.model.ConnectionStatus;
-import com.trackit.bankaccountservice.service.BankConnectionService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -17,191 +14,87 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// @WebMvcTest loads only the web layer - controller, filters, validation
-// @Import(GlobalExceptionHandler.class) ensures correct status codes match production
 @WebMvcTest(BankConnectionController.class)
 @Import(GlobalExceptionHandler.class)
-public class BankConnectionControllerTest {
+class BankConnectionControllerTest {
+
+    private static final UUID USER = UUID.randomUUID();
 
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
     @MockitoBean
-    private BankConnectionService bankConnectionService;
-
-    private UUID userId;
-    private UUID connectionId;
-    private BankConnectionResponseDTO testResponseDTO;
-
-    @BeforeEach
-    void setUp() {
-        userId = UUID.randomUUID();
-        connectionId = UUID.randomUUID();
-
-        testResponseDTO = new BankConnectionResponseDTO();
-        testResponseDTO.setId(connectionId.toString());
-        testResponseDTO.setInstitutionId("SANDBOXFINANCE_SFIN0000");
-        testResponseDTO.setInstitutionName("Sandbox Finance");
-        testResponseDTO.setStatus("ACTIVE");
-    }
-
-    // GET /api/bank-connections
+    private BankConnectionService connectionService;
 
     @Test
-    public void getAllConnections_returns200_withList() throws Exception {
-        when(bankConnectionService.getAllConnectionsForUser(userId))
-                .thenReturn(List.of(testResponseDTO));
+    void connect_returnsTheBanksAddress() throws Exception {
+        when(connectionService.start(USER, "Mock ASPSP", "PL")).thenReturn(new ConnectResponseDTO("c-1", "https://bank.example"));
 
-        mockMvc.perform(get("/api/bank-connections")
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(post("/api/bank-connections").header("X-User-Id", USER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"bankName\": \"Mock ASPSP\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].institutionId").value("SANDBOXFINANCE_SFIN0000"))
-                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+                .andExpect(jsonPath("$.url").value("https://bank.example"));
     }
 
     @Test
-    public void getAllConnections_returns200_withEmptyList_whenUserHasNoConnections() throws Exception {
-        when(bankConnectionService.getAllConnectionsForUser(userId)).thenReturn(List.of());
+    void finish_returns400WithTheReason_whenTheStateIsntTheUsers() throws Exception {
+        when(connectionService.finish(USER, "s-1", "code", null))
+                .thenThrow(new IllegalArgumentException("This answer from the bank doesn't belong to a connection you started"));
 
-        mockMvc.perform(get("/api/bank-connections")
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$").isEmpty());
-    }
-
-    // GET /api/bank-connections/{id}
-
-    @Test
-    public void getConnection_returns200_whenFound() throws Exception {
-        when(bankConnectionService.getConnectionById(connectionId, userId))
-                .thenReturn(testResponseDTO);
-
-        mockMvc.perform(get("/api/bank-connections/{id}", connectionId)
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.institutionId").value("SANDBOXFINANCE_SFIN0000"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
+        mockMvc.perform(post("/api/bank-connections/finish").header("X-User-Id", USER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"state\": \"s-1\", \"code\": \"code\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("This answer from the bank doesn't belong to a connection you started"));
     }
 
     @Test
-    public void getConnection_returns404_whenConnectionNotFound() throws Exception {
-        when(bankConnectionService.getConnectionById(connectionId, userId))
-                .thenThrow(new ResourceNotFoundException("Connection not found: " + connectionId));
+    void finish_returns502_whenTheBankRefuses() throws Exception {
+        when(connectionService.finish(USER, "s-1", "code", null))
+                .thenThrow(new ProviderException("The bank's answer can't be used anymore. Connect the bank again.", false));
 
-        mockMvc.perform(get("/api/bank-connections/{id}", connectionId)
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isNotFound());
-    }
-
-    // POST /api/bank-connections
-
-    @Test
-    public void createConnection_returns201_withCreatedDTO() throws Exception {
-        BankConnectionCreateDTO createDTO = new BankConnectionCreateDTO();
-        createDTO.setInstitutionId("SANDBOXFINANCE_SFIN0000");
-        createDTO.setInstitutionName("Sandbox Finance");
-
-        when(bankConnectionService.createConnection(eq(userId), any(BankConnectionCreateDTO.class)))
-                .thenReturn(testResponseDTO);
-
-        mockMvc.perform(post("/api/bank-connections")
-                        .header("X-User-Id", userId.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.institutionId").value("SANDBOXFINANCE_SFIN0000"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
+        mockMvc.perform(post("/api/bank-connections/finish").header("X-User-Id", USER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"state\": \"s-1\", \"code\": \"code\"}"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.detail").value("The bank's answer can't be used anymore. Connect the bank again."));
     }
 
     @Test
-    public void createConnection_returns422_whenInstitutionIdMissing() throws Exception {
-        BankConnectionCreateDTO createDTO = new BankConnectionCreateDTO();
-        createDTO.setInstitutionName("Sandbox Finance");
-        // institutionId intentionally missing - should fail @NotBlank validation
+    void banks_returns503_whenConnectingIsntSetUp() throws Exception {
+        when(connectionService.banks("PL")).thenThrow(new BankingUnavailableException());
 
-        mockMvc.perform(post("/api/bank-connections")
-                        .header("X-User-Id", userId.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.errors.institutionId").exists());
+        mockMvc.perform(get("/api/bank-connections/banks"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("Connecting a bank isn't set up on this server"));
     }
 
     @Test
-    public void createConnection_returns422_whenInstitutionNameMissing() throws Exception {
-        BankConnectionCreateDTO createDTO = new BankConnectionCreateDTO();
-        createDTO.setInstitutionId("SANDBOXFINANCE_SFIN0000");
-        // institutionName intentionally missing - should fail @NotBlank validation
+    void sync_returnsTheConnection() throws Exception {
+        UUID id = UUID.randomUUID();
+        BankConnectionResponseDTO synced = new BankConnectionResponseDTO();
+        synced.setStatus("ACTIVE");
+        when(connectionService.sync(USER, id)).thenReturn(synced);
 
-        mockMvc.perform(post("/api/bank-connections")
-                        .header("X-User-Id", userId.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createDTO)))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.errors.institutionName").exists());
-    }
-
-    // PATCH /api/bank-connections/{id}
-
-    @Test
-    public void updateConnection_returns200_whenValid() throws Exception {
-        BankConnectionUpdateDTO updateDTO = new BankConnectionUpdateDTO();
-        updateDTO.setStatus(ConnectionStatus.ACTIVE);
-
-        when(bankConnectionService.updateConnection(eq(connectionId), eq(userId), any(BankConnectionUpdateDTO.class)))
-                .thenReturn(testResponseDTO);
-
-        mockMvc.perform(patch("/api/bank-connections/{id}", connectionId)
-                        .header("X-User-Id", userId.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDTO)))
+        mockMvc.perform(post("/api/bank-connections/{id}/sync", id).header("X-User-Id", USER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
     @Test
-    public void updateConnection_returns404_whenNotFound() throws Exception {
-        when(bankConnectionService.updateConnection(any(), any(), any()))
-                .thenThrow(new ResourceNotFoundException("Connection not found"));
+    void disconnect_returns204() throws Exception {
+        UUID id = UUID.randomUUID();
 
-        mockMvc.perform(patch("/api/bank-connections/{id}", connectionId)
-                        .header("X-User-Id", userId.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isNotFound());
-    }
-
-    // DELETE /api/bank-connections/{id}
-
-    @Test
-    public void deleteConnection_returns204_whenSuccessful() throws Exception {
-        mockMvc.perform(delete("/api/bank-connections/{id}", connectionId)
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(delete("/api/bank-connections/{id}", id).header("X-User-Id", USER))
                 .andExpect(status().isNoContent());
-
-        verify(bankConnectionService, times(1)).deleteConnection(connectionId, userId);
-    }
-
-    @Test
-    public void deleteConnection_returns404_whenNotFound() throws Exception {
-        doThrow(new ResourceNotFoundException("Connection not found"))
-                .when(bankConnectionService).deleteConnection(any(), any());
-
-        mockMvc.perform(delete("/api/bank-connections/{id}", connectionId)
-                        .header("X-User-Id", userId.toString()))
-                .andExpect(status().isNotFound());
+        verify(connectionService).disconnect(USER, id);
     }
 }

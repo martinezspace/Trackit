@@ -12,8 +12,15 @@ spring:
     database:
       replace: none
 
-tink:
-  client-id: test-client-id
-  client-secret: test-client-secret
-  redirect-uri: http://localhost/callback
-  webhook-secret: test-webhook-secret
+# Nothing listens there, so rates are unknown unless a test supplies them
+services:
+  investment:
+    base-url: http://localhost:9
+    internal-key: test
+
+enable-banking:
+  app-id: ""
+  key-path: ""
+  # Made up for tests
+  session-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  redirect-url: http://localhost/banking/connected

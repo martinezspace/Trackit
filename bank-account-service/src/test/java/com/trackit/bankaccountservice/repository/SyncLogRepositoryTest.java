@@ -38,16 +38,16 @@ public class SyncLogRepositoryTest {
         connection = new BankConnection();
         connection.setUserId(userId);
         connection.setInstitutionId("MONZO_GB");
+        connection.setCountry("PL");
         connection.setInstitutionName("Monzo");
-        connection.setCredentialsId("req-monzo-001");
         connection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(connection);
 
         otherConnection = new BankConnection();
         otherConnection.setUserId(UUID.randomUUID());
         otherConnection.setInstitutionId("ING_PL");
+        otherConnection.setCountry("PL");
         otherConnection.setInstitutionName("ING");
-        otherConnection.setCredentialsId("req-ing-001");
         otherConnection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(otherConnection);
 
@@ -101,8 +101,8 @@ public class SyncLogRepositoryTest {
         BankConnection emptyConnection = new BankConnection();
         emptyConnection.setUserId(UUID.randomUUID());
         emptyConnection.setInstitutionId("PEKAO_PL");
+        emptyConnection.setCountry("PL");
         emptyConnection.setInstitutionName("Pekao");
-        emptyConnection.setCredentialsId("req-pekao-001");
         emptyConnection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(emptyConnection);
 

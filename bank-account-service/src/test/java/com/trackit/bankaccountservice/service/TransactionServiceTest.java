@@ -1,5 +1,9 @@
 package com.trackit.bankaccountservice.service;
 
+import com.trackit.bankaccountservice.category.Categoriser;
+import com.trackit.bankaccountservice.category.RuleBook;
+import org.mockito.ArgumentCaptor;
+
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
@@ -28,8 +32,9 @@ public class TransactionServiceTest {
     @Mock private TransactionRepository transactionRepository;
     @Mock private BankAccountRepository accountRepository;
     @Mock private CategoryRepository categoryRepository;
-    @Mock private TransactionRuleRepository ruleRepository;
+    @Mock private RuleBook ruleBook;
     @Mock private TransactionMapper transactionMapper;
+    @Mock private Categoriser categoriser;
 
     @InjectMocks
     private TransactionService transactionService;
@@ -156,40 +161,19 @@ public class TransactionServiceTest {
     }
 
     @Test
-    public void createTransaction_autoCategorizesViaMerchantRule_whenPatternMatches() {
+    public void createTransaction_categorisesTheUsersTransactions_whenNoCategoryIsGiven() {
         TransactionCreateDTO createDTO = buildCreateDTO(accountId, null);
         createDTO.setMerchantName("Lidl Polska sp. z o.o.");
-        testTransaction.setMerchantName("Lidl Polska sp. z o.o.");
 
         when(accountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
         when(transactionRepository.findByAccountIdAndExternalId(any(), any())).thenReturn(Optional.empty());
-        when(ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId)).thenReturn(List.of(lidlRule));
         when(transactionMapper.toEntity(createDTO, testAccount, userId)).thenReturn(testTransaction);
         when(transactionRepository.save(any())).thenReturn(testTransaction);
         when(transactionMapper.toResponseDTO(testTransaction)).thenReturn(testResponseDTO);
 
         transactionService.createTransaction(userId, createDTO);
 
-        assertThat(testTransaction.getCategory()).isEqualTo(foodCategory);
-        assertThat(testTransaction.getCategorizationStatus()).isEqualTo(CategorizationStatus.AUTO);
-    }
-
-    @Test
-    public void createTransaction_remainsUncategorized_whenNoRulesMatch() {
-        TransactionCreateDTO createDTO = buildCreateDTO(accountId, null);
-        createDTO.setMerchantName("Unknown Shop XYZ");
-
-        when(accountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
-        when(transactionRepository.findByAccountIdAndExternalId(any(), any())).thenReturn(Optional.empty());
-        when(ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId)).thenReturn(List.of());
-        when(transactionMapper.toEntity(createDTO, testAccount, userId)).thenReturn(testTransaction);
-        when(transactionRepository.save(any())).thenReturn(testTransaction);
-        when(transactionMapper.toResponseDTO(testTransaction)).thenReturn(testResponseDTO);
-
-        transactionService.createTransaction(userId, createDTO);
-
-        assertThat(testTransaction.getCategory()).isNull();
-        assertThat(testTransaction.getCategorizationStatus()).isEqualTo(CategorizationStatus.UNCATEGORIZED);
+        verify(categoriser).categorise(userId);
     }
 
     @Test
@@ -261,6 +245,61 @@ public class TransactionServiceTest {
                 .hasMessageContaining("Category not found");
     }
 
+    @Test
+    public void updateTransaction_addsARuleForTheShop_whenAskedToRememberIt() {
+        UUID categoryId = UUID.randomUUID();
+        TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
+        updateDTO.setCategoryId(categoryId);
+        updateDTO.setRememberForMerchant(true);
+        testTransaction.setMerchantName(" Lidl Polska ");
+        lidlRule.setPriority(7);
+
+        when(transactionRepository.findByIdAndUserId(transactionId, userId)).thenReturn(Optional.of(testTransaction));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
+        when(transactionMapper.applyUpdate(testTransaction, updateDTO, foodCategory)).thenReturn(testTransaction);
+        when(transactionRepository.save(testTransaction)).thenReturn(testTransaction);
+
+        transactionService.updateTransaction(transactionId, userId, updateDTO);
+
+        verify(ruleBook).rememberMerchant(userId, "Lidl Polska", foodCategory);
+        verify(categoriser).categorise(userId);
+    }
+
+    @Test
+    public void updateTransaction_remembersTheOtherAccount_whenTheTransactionNamesOne() {
+        UUID categoryId = UUID.randomUUID();
+        TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
+        updateDTO.setCategoryId(categoryId);
+        updateDTO.setRememberForMerchant(true);
+        testTransaction.setMerchantName("Jan Testowy");
+        testTransaction.setCounterpartyAccount("'99 1090 0000 0000 0000 0000 0001");
+
+        when(transactionRepository.findByIdAndUserId(transactionId, userId)).thenReturn(Optional.of(testTransaction));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
+        when(transactionMapper.applyUpdate(testTransaction, updateDTO, foodCategory)).thenReturn(testTransaction);
+        when(transactionRepository.save(testTransaction)).thenReturn(testTransaction);
+
+        transactionService.updateTransaction(transactionId, userId, updateDTO);
+
+        verify(ruleBook).rememberAccount(userId, "'99 1090 0000 0000 0000 0000 0001", "Jan Testowy", foodCategory);
+        verify(ruleBook, never()).rememberMerchant(any(), any(), any());
+    }
+
+    @Test
+    public void updateTransaction_throwsException_whenTheCategoryIsAnotherUsers() {
+        UUID categoryId = UUID.randomUUID();
+        TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
+        updateDTO.setCategoryId(categoryId);
+        foodCategory.setUserId(UUID.randomUUID());
+
+        when(transactionRepository.findByIdAndUserId(transactionId, userId)).thenReturn(Optional.of(testTransaction));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
+
+        assertThatThrownBy(() -> transactionService.updateTransaction(transactionId, userId, updateDTO))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(transactionRepository, never()).save(any());
+    }
+
     // deleteTransaction
 
     @Test
@@ -300,13 +339,10 @@ public class TransactionServiceTest {
     // reapplyRules
 
     @Test
-    public void reapplyRules_returnsZero_whenUserHasNoActiveRules() {
-        when(ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId)).thenReturn(List.of());
+    public void reapplyRules_categorisesAgain_andCountsWhatChanged() {
+        when(categoriser.categorise(userId)).thenReturn(3);
 
-        int count = transactionService.reapplyRules(userId);
-
-        assertThat(count).isEqualTo(0);
-        verify(transactionRepository, never()).save(any());
+        assertThat(transactionService.reapplyRules(userId)).isEqualTo(3);
     }
 
     private TransactionCreateDTO buildCreateDTO(UUID accountId, String externalId) {

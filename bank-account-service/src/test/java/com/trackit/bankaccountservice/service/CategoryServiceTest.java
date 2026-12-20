@@ -8,6 +8,9 @@ import com.trackit.bankaccountservice.mapper.CategoryMapper;
 import com.trackit.bankaccountservice.model.Category;
 import com.trackit.bankaccountservice.model.CategoryType;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
+import com.trackit.bankaccountservice.category.Categoriser;
+import com.trackit.bankaccountservice.repository.TransactionRepository;
+import com.trackit.bankaccountservice.repository.TransactionRuleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -28,6 +31,15 @@ public class CategoryServiceTest {
 
     @Mock
     private CategoryMapper categoryMapper;
+
+    @Mock
+    private TransactionRepository transactionRepository;
+
+    @Mock
+    private TransactionRuleRepository ruleRepository;
+
+    @Mock
+    private Categoriser categoriser;
 
     @InjectMocks
     private CategoryService categoryService;
@@ -73,7 +85,7 @@ public class CategoryServiceTest {
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(userCategory));
         when(categoryMapper.toResponseDTO(eq(userCategory), any())).thenReturn(testResponseDTO);
 
-        CategoryResponseDTO result = categoryService.getCategoryById(categoryId);
+        CategoryResponseDTO result = categoryService.getCategoryById(categoryId, userId);
 
         assertThat(result.getName()).isEqualTo("My Savings");
     }
@@ -82,9 +94,17 @@ public class CategoryServiceTest {
     public void getCategoryById_throwsException_whenCategoryNotFound() {
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> categoryService.getCategoryById(categoryId))
+        assertThatThrownBy(() -> categoryService.getCategoryById(categoryId, userId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Category not found");
+    }
+
+    @Test
+    public void getCategoryById_throwsException_whenTheCategoryIsAnotherUsers() {
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(userCategory));
+
+        assertThatThrownBy(() -> categoryService.getCategoryById(categoryId, UUID.randomUUID()))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     // createCategory
@@ -189,11 +209,24 @@ public class CategoryServiceTest {
 
     @Test
     public void deleteCategory_deletesWhenOwnerAndNotSystem() {
+        userCategory.setId(categoryId);
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(userCategory));
 
         categoryService.deleteCategory(categoryId, userId);
 
         verify(categoryRepository, times(1)).delete(userCategory);
+    }
+
+    @Test
+    public void deleteCategory_leavesItsTransactionsToBeCategorisedAgain_andDropsItsRules() {
+        userCategory.setId(categoryId);
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(userCategory));
+
+        categoryService.deleteCategory(categoryId, userId);
+
+        verify(transactionRepository).forgetCategory(categoryId);
+        verify(ruleRepository).deleteByCategoryId(categoryId);
+        verify(categoriser).categorise(userId);
     }
 
     @Test

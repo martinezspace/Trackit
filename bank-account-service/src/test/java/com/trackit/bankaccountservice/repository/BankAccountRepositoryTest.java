@@ -38,8 +38,8 @@ public class BankAccountRepositoryTest {
         connection = new BankConnection();
         connection.setUserId(userId);
         connection.setInstitutionId("MONZO_GB");
+        connection.setCountry("PL");
         connection.setInstitutionName("Monzo");
-        connection.setCredentialsId("req-monzo-001");
         connection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(connection);
 
@@ -66,8 +66,8 @@ public class BankAccountRepositoryTest {
         BankConnection otherConnection = new BankConnection();
         otherConnection.setUserId(otherUserId);
         otherConnection.setInstitutionId("ING_PL");
+        otherConnection.setCountry("PL");
         otherConnection.setInstitutionName("ING Bank");
-        otherConnection.setCredentialsId("req-ing-001");
         otherConnection.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(otherConnection);
 

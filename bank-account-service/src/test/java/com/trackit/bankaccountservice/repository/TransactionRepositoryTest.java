@@ -48,8 +48,8 @@ public class TransactionRepositoryTest {
         BankConnection conn = new BankConnection();
         conn.setUserId(userId);
         conn.setInstitutionId("MONZO_GB");
+        conn.setCountry("PL");
         conn.setInstitutionName("Monzo");
-        conn.setCredentialsId("req-monzo-001");
         conn.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(conn);
 
@@ -100,8 +100,8 @@ public class TransactionRepositoryTest {
         BankConnection otherConn = new BankConnection();
         otherConn.setUserId(otherUserId);
         otherConn.setInstitutionId("ING_PL");
+        otherConn.setCountry("PL");
         otherConn.setInstitutionName("ING");
-        otherConn.setCredentialsId("req-ing-001");
         otherConn.setStatus(ConnectionStatus.ACTIVE);
         bankConnectionRepository.save(otherConn);
 
@@ -175,8 +175,7 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_noFilters_returnsAllTransactionsForUser() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, null, null, null, null, null,
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, null, null, null, null, null),
                 PageRequest.of(0, 10));
 
         assertThat(result.getTotalElements()).isEqualTo(3);
@@ -185,8 +184,7 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_doesNotReturnOtherUsersTransactions() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, null, null, null, null, null,
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, null, null, null, null, null),
                 PageRequest.of(0, 10));
 
         assertThat(result.getContent()).noneMatch(t -> t.getUserId().equals(otherUserId));
@@ -194,9 +192,8 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_byDirection_returnsOnlyInbound() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, TransactionDirection.INBOUND,
-                null, null, null, null, PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, TransactionDirection.INBOUND, null, null, null, null),
+                PageRequest.of(0, 10));
 
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent()).allMatch(t -> t.getDirection() == TransactionDirection.INBOUND);
@@ -204,9 +201,8 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_byDirection_returnsOnlyOutbound() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, TransactionDirection.OUTBOUND,
-                null, null, null, null, PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, TransactionDirection.OUTBOUND, null, null, null, null),
+                PageRequest.of(0, 10));
 
         assertThat(result.getTotalElements()).isEqualTo(2);
         assertThat(result.getContent()).allMatch(t -> t.getDirection() == TransactionDirection.OUTBOUND);
@@ -214,9 +210,7 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_byMinAmount_returnsOnlyAboveThreshold() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, null,
-                null, null, new BigDecimal("100.00"), null, PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, null, null, null, new BigDecimal("100.00"), null), PageRequest.of(0, 10));
 
         assertThat(result.getContent()).allMatch(t -> t.getAmount().compareTo(new BigDecimal("100.00")) >= 0);
         assertThat(result.getTotalElements()).isEqualTo(2);
@@ -224,9 +218,7 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_byMaxAmount_returnsOnlyBelowThreshold() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, null,
-                null, null, null, new BigDecimal("100.00"), PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, null, null, null, null, new BigDecimal("100.00")), PageRequest.of(0, 10));
 
         assertThat(result.getContent()).allMatch(t -> t.getAmount().compareTo(new BigDecimal("100.00")) <= 0);
         assertThat(result.getTotalElements()).isEqualTo(2);
@@ -234,18 +226,14 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_byDateRange_returnsOnlyInRange() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, null,
-                LocalDate.now().minusDays(1), LocalDate.now(),
-                null, null, PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, null, LocalDate.now().minusDays(1), LocalDate.now(), null, null), PageRequest.of(0, 10));
 
         assertThat(result.getTotalElements()).isEqualTo(2);
     }
 
     @Test
     public void findFiltered_orderedByBookingDateDesc() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, null, null, null, null, null, null, null,
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(null, null, null, null, null, null, null),
                 PageRequest.of(0, 10));
 
         List<LocalDate> dates = result.getContent().stream()
@@ -265,10 +253,7 @@ public class TransactionRepositoryTest {
         outboundSmall.setCategory(groceries);
         transactionRepository.save(outboundSmall);
 
-        Page<Transaction> result = transactionRepository.findFiltered(
-                userId, account.getId(), groceries.getId(), TransactionDirection.OUTBOUND,
-                LocalDate.now().minusDays(7), LocalDate.now(),
-                new BigDecimal("10.00"), new BigDecimal("50.00"), PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(userId, filter(account.getId(), groceries.getId(), TransactionDirection.OUTBOUND, LocalDate.now().minusDays(7), LocalDate.now(), new BigDecimal("10.00"), new BigDecimal("50.00")), PageRequest.of(0, 10));
 
         assertThat(result.getContent()).extracting(Transaction::getId)
                 .containsExactly(outboundSmall.getId());
@@ -276,9 +261,7 @@ public class TransactionRepositoryTest {
 
     @Test
     public void findFiltered_byAccount_returnsEmpty_whenAccountBelongsToOtherUser() {
-        Page<Transaction> result = transactionRepository.findFiltered(
-                otherUserId, account.getId(), null, null, null, null, null, null,
-                PageRequest.of(0, 10));
+        Page<Transaction> result = transactionRepository.findFiltered(otherUserId, filter(account.getId(), null, null, null, null, null, null), PageRequest.of(0, 10));
 
         assertThat(result.getContent()).isEmpty();
     }
@@ -299,8 +282,8 @@ public class TransactionRepositoryTest {
 
         List<String> ids = new ArrayList<>();
         for (int page = 0; page < 4; page++) {
-            transactionRepository.findFiltered(userId, null, null, null, sameDay, sameDay, null, null,
-                            PageRequest.of(page, 2))
+            transactionRepository.findFiltered(userId, filter(null, null, null, sameDay, sameDay, null, null),
+                PageRequest.of(page, 2))
                     .forEach(t -> ids.add(t.getId().toString()));
         }
 
@@ -326,5 +309,11 @@ public class TransactionRepositoryTest {
 
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent().get(0).isManual()).isTrue();
+    }
+
+    private static TransactionFilter filter(UUID accountId, UUID categoryId, TransactionDirection direction,
+                                            LocalDate from, LocalDate to, BigDecimal minAmount, BigDecimal maxAmount) {
+        return new TransactionFilter(accountId == null ? null : List.of(accountId), categoryId, false, null, direction,
+                null, from, to, minAmount, maxAmount);
     }
 }

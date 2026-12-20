@@ -53,6 +53,7 @@ public class SyncLogServiceTest {
         activeConnection = new BankConnection();
         activeConnection.setUserId(userId);
         activeConnection.setInstitutionId("MONZO_GB");
+        activeConnection.setCountry("PL");
         activeConnection.setInstitutionName("Monzo");
         activeConnection.setStatus(ConnectionStatus.ACTIVE);
 
@@ -60,6 +61,7 @@ public class SyncLogServiceTest {
         expiredConnection = new BankConnection();
         expiredConnection.setUserId(userId);
         expiredConnection.setInstitutionId("ING_PL");
+        expiredConnection.setCountry("PL");
         expiredConnection.setInstitutionName("ING");
         expiredConnection.setStatus(ConnectionStatus.EXPIRED);
 

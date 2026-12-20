@@ -1,5 +1,19 @@
 package com.trackit.bankaccountservice.service;
 
+import com.trackit.bankaccountservice.category.Categoriser;
+import com.trackit.bankaccountservice.category.RuleBook;
+import com.trackit.bankaccountservice.model.Category;
+import com.trackit.bankaccountservice.repository.CategoryRepository;
+import com.trackit.bankaccountservice.repository.ImportBatchRepository;
+import com.trackit.bankaccountservice.repository.ImportIssueRepository;
+import com.trackit.bankaccountservice.repository.SyncLogRepository;
+import com.trackit.bankaccountservice.repository.TransactionRepository;
+import org.mockito.Spy;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
 import com.trackit.bankaccountservice.dto.BankAccountCreateDTO;
 import com.trackit.bankaccountservice.dto.BankAccountResponseDTO;
 import com.trackit.bankaccountservice.dto.BankAccountUpdateDTO;
@@ -35,6 +49,15 @@ public class BankAccountServiceTest {
     @Mock
     private BankAccountMapper bankAccountMapper;
 
+    @Mock private TransactionRepository transactionRepository;
+    @Mock private ImportBatchRepository importBatchRepository;
+    @Mock private ImportIssueRepository importIssueRepository;
+    @Mock private SyncLogRepository syncLogRepository;
+    @Mock private Categoriser categoriser;
+    @Mock private CategoryRepository categoryRepository;
+    @Mock private RuleBook ruleBook;
+    @Spy private Clock clock = Clock.fixed(Instant.parse("2026-12-19T10:00:00Z"), ZoneOffset.UTC);
+
     @InjectMocks
     private BankAccountService bankAccountService;
 
@@ -56,6 +79,7 @@ public class BankAccountServiceTest {
         testConnection = new BankConnection();
         testConnection.setUserId(userId);
         testConnection.setInstitutionId("MONZO_GB");
+        testConnection.setCountry("PL");
         testConnection.setInstitutionName("Monzo");
 
         // Build reusable test entity
@@ -79,7 +103,7 @@ public class BankAccountServiceTest {
 
     @Test
     public void getAllAccountsForUser_returnsListOfDTOs() {
-        when(bankAccountRepository.findByUserIdAndActiveTrue(userId))
+        when(bankAccountRepository.findByUserId(userId))
                 .thenReturn(List.of(testAccount));
         when(bankAccountMapper.toResponseDTO(testAccount))
                 .thenReturn(testResponseDTO);
@@ -92,7 +116,7 @@ public class BankAccountServiceTest {
 
     @Test
     public void getAllAccountsForUser_returnsEmptyList_whenUserHasNoAccounts() {
-        when(bankAccountRepository.findByUserIdAndActiveTrue(userId)).thenReturn(List.of());
+        when(bankAccountRepository.findByUserId(userId)).thenReturn(List.of());
 
         List<BankAccountResponseDTO> result = bankAccountService.getAllAccountsForUser(userId);
 
@@ -252,28 +276,65 @@ public class BankAccountServiceTest {
                 .hasMessageContaining("Account not found");
     }
 
-    // deactivateAccount
+    // closeAccount, reopenAccount, deleteAccount
 
     @Test
-    public void deactivateAccount_setsActiveFalse() {
-        when(bankAccountRepository.findByIdAndUserId(accountId, userId))
-                .thenReturn(Optional.of(testAccount));
+    public void closeAccount_hidesItFromToday() {
+        when(bankAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
 
-        bankAccountService.deactivateAccount(accountId, userId);
+        bankAccountService.closeAccount(accountId, userId);
 
         assertThat(testAccount.isActive()).isFalse();
-        verify(bankAccountRepository, times(1)).save(testAccount);
+        assertThat(testAccount.getClosedOn()).isEqualTo(LocalDate.of(2026, 12, 19));
+        verify(bankAccountRepository).save(testAccount);
     }
 
     @Test
-    public void deactivateAccount_throwsException_whenAccountNotFound() {
-        when(bankAccountRepository.findByIdAndUserId(accountId, userId))
-                .thenReturn(Optional.empty());
+    public void reopenAccount_bringsItBack() {
+        testAccount.setActive(false);
+        testAccount.setClosedOn(LocalDate.of(2026, 1, 1));
+        when(bankAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
 
-        assertThatThrownBy(() -> bankAccountService.deactivateAccount(accountId, userId))
+        bankAccountService.reopenAccount(accountId, userId);
+
+        assertThat(testAccount.isActive()).isTrue();
+        assertThat(testAccount.getClosedOn()).isNull();
+    }
+
+    @Test
+    public void closeAccount_throwsException_whenAccountNotFound() {
+        when(bankAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bankAccountService.closeAccount(accountId, userId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Account not found");
 
         verify(bankAccountRepository, never()).save(any());
+    }
+
+    @Test
+    public void deleteAccount_keepsItsNumberAsTheUsers_soTransfersToItStayTheirOwn() {
+        Category ownTransfer = new Category();
+        testAccount.setIban("PL99109000000000000000000001");
+        when(bankAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+        when(categoryRepository.findByCode("OWN_TRANSFER")).thenReturn(Optional.of(ownTransfer));
+
+        bankAccountService.deleteAccount(accountId, userId);
+
+        verify(ruleBook).rememberAccount(eq(userId), eq("PL99109000000000000000000001"), any(), eq(ownTransfer));
+        verify(transactionRepository).deleteByAccountId(testAccount.getId());
+        verify(bankAccountRepository).delete(testAccount);
+        verify(categoriser).categorise(userId);
+    }
+
+    @Test
+    public void deleteAccount_throwsException_whenAccountNotFound() {
+        when(bankAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bankAccountService.deleteAccount(accountId, userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(transactionRepository, never()).deleteByAccountId(any());
+        verify(bankAccountRepository, never()).delete(any());
     }
 }
