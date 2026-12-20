@@ -3,6 +3,7 @@ package com.trackit.socialservice.service;
 import com.trackit.socialservice.config.ClockConfig;
 import com.trackit.socialservice.dto.PersonPageResponseDTO;
 import com.trackit.socialservice.dto.PersonResponseDTO;
+import com.trackit.socialservice.dto.SuggestionResponseDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.repository.ProfileRepository;
@@ -12,10 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 //Against the real database, because who can be seen depends on the queries
 @DataJpaTest
@@ -108,6 +111,32 @@ class PeopleServiceTest {
         follows.unblock(ola, me);
 
         assertThat(people.page(me, "ola_k").person().following()).isEqualTo("NONE");
+    }
+
+    @Test
+    void suggestions_arePeopleFollowedByThoseTheUserFollows_notYetFollowedOrBlocked() {
+        UUID kasia = profile("kasia", "Kasia");
+        UUID ewa = profile("ewa", "Ewa");
+        follows.follow(me, ola);
+        follows.accept(ola, me);
+        follows.follow(me, adam);
+        follows.accept(adam, me);
+        for (UUID by : List.of(ola, adam)) {
+            follows.follow(by, kasia);
+            follows.accept(kasia, by);
+        }
+        follows.follow(ola, ewa);
+        follows.accept(ewa, ola);
+        follows.follow(adam, me);
+        follows.accept(me, adam);
+
+        assertThat(people.suggestions(me)).extracting(each -> each.person().handle(), SuggestionResponseDTO::followedBy,
+                        SuggestionResponseDTO::followedByCount)
+                .containsExactly(tuple("kasia", List.of("Adam", "Ola Kowalska"), 2L), tuple("ewa", List.of("Ola Kowalska"), 1L));
+
+        follows.follow(me, kasia);
+        follows.block(me, ewa);
+        assertThat(people.suggestions(me)).isEmpty();
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.dto.PersonNumbersResponseDTO;
 import com.trackit.socialservice.dto.ReturnsResponseDTO;
 import com.trackit.socialservice.dto.SharingResponseDTO;
+import com.trackit.socialservice.dto.SuggestionResponseDTO;
 import com.trackit.socialservice.service.FollowService;
 import com.trackit.socialservice.service.NumbersService;
 import com.trackit.socialservice.service.PeopleService;
@@ -53,6 +54,18 @@ class PeopleControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].handle").value("ola"))
                 .andExpect(jsonPath("$[0].following").value("REQUESTED"));
+    }
+
+    @Test
+    void suggestions_isNotTakenForAHandle() throws Exception {
+        when(people.suggestions(me)).thenReturn(List.of(new SuggestionResponseDTO(
+                new PersonResponseDTO(ola.toString(), "ola", "Ola", null, "2026-01-10", "NONE", false, false),
+                List.of("Adam"), 1)));
+
+        mockMvc.perform(get("/api/people/suggestions").header("X-User-Id", me.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].person.handle").value("ola"))
+                .andExpect(jsonPath("$[0].followedBy[0]").value("Adam"));
     }
 
     @Test
