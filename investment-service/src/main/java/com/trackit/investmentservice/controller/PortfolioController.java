@@ -1,8 +1,10 @@
 package com.trackit.investmentservice.controller;
 
 import com.trackit.investmentservice.service.PortfolioTransactionService;
+import com.trackit.investmentservice.service.TradeSplitService;
 import com.trackit.investmentservice.fx.MainCurrency;
 import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
+import com.trackit.investmentservice.dto.TradeResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.service.InstrumentPositionService;
@@ -34,6 +36,7 @@ public class PortfolioController {
     private final PortfolioService portfolioService;
     private final InstrumentPositionService instrumentPositionService;
     private final PortfolioTransactionService portfolioTransactionService;
+    private final TradeSplitService tradeSplitService;
 
     @Operation(summary = "Get value and earnings over a period",
             description = "Without accounts it covers all of them, closed ones up to the day they were closed. "
@@ -82,5 +85,17 @@ public class PortfolioController {
     ) {
         return ResponseEntity.ok(portfolioTransactionService.getTransactions(userId, accountIds, from, to,
                 MainCurrency.of(currency)));
+    }
+
+    @Operation(summary = "Get recent buys and sales with what they did to the portfolio, in percent",
+            description = "The newest first, since the given day. For social-service, which offers them as posts. "
+                    + "Shares of the whole portfolio, every account together, at the end of the day before and of the "
+                    + "trade's day.")
+    @GetMapping("/trades")
+    public ResponseEntity<List<TradeResponseDTO>> getTrades(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate since,
+            @RequestHeader("X-User-Id") UUID userId
+    ) {
+        return ResponseEntity.ok(tradeSplitService.recentTrades(userId, since));
     }
 }
