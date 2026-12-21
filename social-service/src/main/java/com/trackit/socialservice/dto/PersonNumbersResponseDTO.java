@@ -15,8 +15,8 @@ public record PersonNumbersResponseDTO(String currency, String from, String to, 
                                        @Nullable String netWorth,
                                        //In percent, deposits included
                                        @Nullable String netWorthGrowth,
-                                       //Every field null when not shared
+                                       //Of the shared accounts together. Every field null when not shared.
                                        ReturnsResponseDTO performance,
-                                       //Biggest first. Empty when they share it but own nothing.
-                                       @Nullable List<HoldingShareResponseDTO> holdings) {
+                                       //Each shared investment account, in the order they were shared
+                                       List<AccountNumbersResponseDTO> accounts) {
 }

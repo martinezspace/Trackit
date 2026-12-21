@@ -1,6 +1,7 @@
 package com.trackit.socialservice.service;
 
 import com.trackit.socialservice.client.OwnerDataClient;
+import com.trackit.socialservice.dto.AccountNumbersResponseDTO;
 import com.trackit.socialservice.dto.PersonNumbersResponseDTO;
 import com.trackit.socialservice.dto.ReturnsResponseDTO;
 import com.trackit.socialservice.dto.client.BankBalancesDTO;
@@ -21,6 +22,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -43,6 +45,7 @@ public class NumbersService {
     private final SharingRepository sharingRepository;
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
+    private final AccountSharing accountSharing;
     private final OwnerDataClient owners;
     private final Clock clock;
 
@@ -62,15 +65,19 @@ public class NumbersService {
             if (!follows) throw new ResourceNotFoundException(FOLLOWERS_ONLY);
         }
         Sharing sharing = sharingRepository.findById(ownerId).orElseGet(() -> ProfileService.nothingShared(ownerId));
-        boolean investments = sharing.isPerformance() || sharing.isPortfolioSplit() || sharing.isNetWorth()
-                || sharing.isNetWorthGrowth();
+        List<AccountSharing.Shared> accounts = accountSharing.openOf(ownerId);
         boolean savings = sharing.isSavingsRate() || sharing.isAmountSaved();
         boolean balances = sharing.isNetWorth() || sharing.isNetWorthGrowth();
 
         LocalDate today = LocalDate.now(clock);
-        //The investments' days decide the period of the rest too, as on the owner's own Profile
-        PortfolioDTO portfolio = investments || savings
+        //Every account, for net worth and for each shared account's split. The investments' days decide the period of
+        //the rest too, as on the owner's own Profile.
+        PortfolioDTO portfolio = balances || savings || !accounts.isEmpty()
                 ? ask("Investments", () -> owners.portfolio(ownerId, from, to, mainCurrency)) : null;
+        //The shared accounts together, for their return
+        List<UUID> sharedIds = accounts.stream().map(AccountSharing.Shared::accountId).toList();
+        PortfolioDTO together = sharing.isPerformance() && !accounts.isEmpty()
+                ? ask("Shared investments", () -> owners.portfolio(ownerId, from, to, mainCurrency, sharedIds)) : null;
         LocalDate first = ProfileNumbers.firstDay(portfolio, from, today);
         LocalDate last = ProfileNumbers.lastDay(portfolio, to, today);
         BankSummaryDTO summary = savings
@@ -86,8 +93,18 @@ public class NumbersService {
                 sharing.isAmountSaved() ? ProfileNumbers.rounded(saved.saved(), 0) : null,
                 sharing.isNetWorth() ? ProfileNumbers.rounded(netWorth.value(), 0) : null,
                 sharing.isNetWorthGrowth() ? ProfileNumbers.rounded(netWorth.growthPct(), 2) : null,
-                sharing.isPerformance() && portfolio != null ? returnsOf(portfolio.performance()) : ReturnsResponseDTO.NONE,
-                sharing.isPortfolioSplit() && portfolio != null ? ProfileNumbers.holdings(portfolio) : null);
+                together != null ? returnsOf(together.performance()) : ReturnsResponseDTO.NONE,
+                accounts.stream().map(account -> numbersOf(account, portfolio, sharing.isPerformance())).toList());
+    }
+
+    //Unknown when the investments couldn't be read
+    private static AccountNumbersResponseDTO numbersOf(AccountSharing.Shared shared, PortfolioDTO portfolio,
+                                                       boolean returns) {
+        PortfolioDTO.Account account = portfolio == null ? null : portfolio.accounts().stream()
+                .filter(each -> shared.accountId().equals(each.accountId())).findFirst().orElse(null);
+        return new AccountNumbersResponseDTO(shared.accountType(), shared.broker(), shared.publicName(),
+                returns && account != null ? returnsOf(account.performance()) : ReturnsResponseDTO.NONE,
+                account == null ? null : ProfileNumbers.holdings(List.of(account)));
     }
 
     private static ReturnsResponseDTO returnsOf(PortfolioDTO.PerformanceDTO performance) {

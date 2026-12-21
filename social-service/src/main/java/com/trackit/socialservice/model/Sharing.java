@@ -34,10 +34,6 @@ public class Sharing {
     @Column(name = "share_net_worth_growth", nullable = false)
     private boolean netWorthGrowth = true;
 
-    //Each holding as a share of the portfolio
-    @Column(name = "share_portfolio_split", nullable = false)
-    private boolean portfolioSplit = true;
-
     //The portfolio before and after each trade written about
     @Column(name = "share_portfolio_in_posts", nullable = false)
     private boolean portfolioInPosts = false;

@@ -17,9 +17,10 @@ public record PortfolioDTO(PerformanceDTO performance, List<Day> days, List<Acco
     public record Day(LocalDate date) {
     }
 
-    public record Account(List<Holding> holdings) {
+    public record Account(java.util.UUID accountId, PerformanceDTO performance, List<Holding> holdings,
+                          java.math.BigDecimal cash) {
     }
 
-    public record Holding(String instrumentId, String name, PerformanceDTO performance) {
+    public record Holding(String instrumentId, String name, String ticker, PerformanceDTO performance) {
     }
 }

@@ -40,6 +40,10 @@ public class Post {
     private UUID instrumentId;
     private String instrumentName;
     private String ticker;
+    //The account it was in, as followers saw it named. Null on posts from before accounts were shared one by one.
+    private String accountType;
+    private String broker;
+    private String accountName;
     private BigDecimal percentBefore;
     private BigDecimal percentAfter;
     private String body;

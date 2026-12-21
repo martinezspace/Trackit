@@ -20,3 +20,17 @@ insert into follows (follower_id, followee_id, status, requested_at, accepted_at
     ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004', 'ACCEPTED', '2026-03-22', '2026-03-22'),
     ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000002', 'REQUESTED', '2026-03-22', null)
 on conflict do nothing;
+
+-- Ola and Kasia show their portfolio in posts, Adam doesn't, so that both kinds of post can be seen.
+-- The posts themselves come from MadeUpPosts, about the trades investment-service's MadeUpPortfolios gives them.
+update settings set share_portfolio_in_posts = true
+where user_id in ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000004');
+
+-- Once you've made your profile: you follow Kasia, and Adam asks to follow you
+insert into follows (follower_id, followee_id, status, requested_at, accepted_at)
+select follower_id::uuid, followee_id::uuid, status, requested_at::timestamp, accepted_at::timestamp from (values
+    ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004', 'ACCEPTED', '2026-12-01', '2026-12-01'),
+    ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', 'REQUESTED', '2026-12-19', null)
+) as made_up (follower_id, followee_id, status, requested_at, accepted_at)
+where exists (select 1 from profiles where user_id = '00000000-0000-0000-0000-000000000001')
+on conflict do nothing;

@@ -1,5 +1,6 @@
 package com.trackit.socialservice.client;
 
+import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
@@ -26,15 +27,30 @@ public class OwnerDataClient {
 
     //Every account. Without from, since the first transaction.
     public PortfolioDTO portfolio(UUID ownerId, LocalDate from, LocalDate to, String currency) {
+        return portfolio(ownerId, from, to, currency, List.of());
+    }
+
+    //Only the accounts given, or every one when none are
+    public PortfolioDTO portfolio(UUID ownerId, LocalDate from, LocalDate to, String currency, List<UUID> accountIds) {
         return investmentRestClient.get()
                 .uri(uri -> uri.path("/api/portfolio")
                         .queryParamIfPresent("from", java.util.Optional.ofNullable(from))
                         .queryParamIfPresent("to", java.util.Optional.ofNullable(to))
                         .queryParam("currency", currency)
+                        .queryParam("accountIds", accountIds.toArray())
                         .build())
                 .header("X-User-Id", ownerId.toString())
                 .retrieve()
                 .body(PortfolioDTO.class);
+    }
+
+    //Open and closed ones
+    public List<AccountDTO> accounts(UUID ownerId) {
+        return investmentRestClient.get()
+                .uri("/api/investment-accounts")
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
     }
 
     public BankSummaryDTO bankSummary(UUID ownerId, LocalDate from, LocalDate to, String currency) {

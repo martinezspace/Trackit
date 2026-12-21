@@ -9,7 +9,7 @@ import java.util.UUID;
  * What social-service reads of investment-service's /api/portfolio/trades. Mirrors TradeResponseDTO by hand, so change
  * both together. Percentages only, apart from the quantity, which only the trade's owner is shown.
  */
-public record TradeDTO(UUID id, LocalDate date, String type, UUID instrumentId, String instrumentName, String ticker,
+public record TradeDTO(UUID id, LocalDate date, String type, UUID accountId, UUID instrumentId, String instrumentName, String ticker,
                        BigDecimal quantity, BigDecimal percentBefore, BigDecimal percentAfter,
                        List<Share> before, List<Share> after, BigDecimal cashBefore, BigDecimal cashAfter) {
 

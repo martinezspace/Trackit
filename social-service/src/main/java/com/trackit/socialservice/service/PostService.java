@@ -13,6 +13,7 @@ import com.trackit.socialservice.model.DismissedTrade;
 import com.trackit.socialservice.model.Follow;
 import com.trackit.socialservice.model.Post;
 import com.trackit.socialservice.model.Profile;
+import com.trackit.socialservice.repository.CommentRepository;
 import com.trackit.socialservice.repository.DismissedTradeRepository;
 import com.trackit.socialservice.repository.FollowRepository;
 import com.trackit.socialservice.repository.PostRepository;
@@ -45,9 +46,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Posts about trades. A trade is offered for 14 days, until it has a post or the user dismisses it. A post keeps what
- * the trade did to the portfolio, in percent, as it was when posted. It's seen by the author and the followers they
- * accepted, and only the author can change or delete it.
+ * Posts about trades. A trade in a shared account is offered for 14 days, until it has a post or the user dismisses it.
+ * A post keeps what the trade did to its account, in percent, and the account's name, as they were when posted. It's
+ * seen by the author and the followers they accepted, and only the author can change or delete it.
  */
 @Slf4j
 @Service
@@ -68,6 +69,8 @@ public class PostService {
     private final ProfileRepository profileRepository;
     private final FollowRepository followRepository;
     private final SharingRepository sharingRepository;
+    private final CommentRepository commentRepository;
+    private final AccountSharing accountSharing;
     private final OwnerDataClient owners;
     private final Clock clock;
 
@@ -75,9 +78,15 @@ public class PostService {
     @Transactional(readOnly = true)
     public List<OfferedTradeResponseDTO> offered(UUID userId) {
         if (!profileRepository.existsById(userId)) return List.of();
-        return unwritten(userId).stream().map(trade -> new OfferedTradeResponseDTO(trade.id().toString(),
-                trade.date().toString(), trade.type(), trade.instrumentName(), trade.ticker(),
-                plain(trade.quantity()), plain(trade.percentBefore()), plain(trade.percentAfter()))).toList();
+        Map<UUID, AccountSharing.Shared> shared = sharedOf(userId);
+        if (shared.isEmpty()) return List.of();
+        return unwritten(userId).stream().filter(trade -> shared.containsKey(trade.accountId())).map(trade -> {
+            AccountSharing.Shared account = shared.get(trade.accountId());
+            return new OfferedTradeResponseDTO(trade.id().toString(), trade.date().toString(), trade.type(),
+                    trade.instrumentId().toString(), trade.instrumentName(), account.accountType(), account.broker(),
+                    account.publicName(), trade.ticker(), plain(trade.quantity()), plain(trade.percentBefore()),
+                    plain(trade.percentAfter()));
+        }).toList();
     }
 
     public void dismiss(UUID userId, List<String> tradeIds) {
@@ -99,6 +108,10 @@ public class PostService {
         //What the trade did comes from investment-service, never from what the browser sent
         TradeDTO trade = trades(userId).stream().filter(each -> each.id().equals(id)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("That trade can't be posted about anymore"));
+        AccountSharing.Shared account = sharedOf(userId).get(trade.accountId());
+        if (account == null) {
+            throw new IllegalArgumentException("Only trades in accounts you share can be posted about");
+        }
 
         Post post = new Post();
         post.setId(UUID.randomUUID());
@@ -109,6 +122,9 @@ public class PostService {
         post.setInstrumentId(trade.instrumentId());
         post.setInstrumentName(trade.instrumentName());
         post.setTicker(trade.ticker());
+        post.setAccountType(account.accountType());
+        post.setBroker(account.broker());
+        post.setAccountName(account.publicName());
         post.setPercentBefore(trade.percentBefore());
         post.setPercentAfter(trade.percentAfter());
         post.setBody(body);
@@ -116,7 +132,7 @@ public class PostService {
         boolean sharesPortfolio = sharingRepository.findById(userId).map(sharing -> sharing.isPortfolioInPosts())
                 .orElse(false);
         if (sharesPortfolio) post.setSplit(splitOf(trade));
-        return toResponse(postRepository.save(post), author, userId);
+        return toResponse(postRepository.save(post), author, userId, 0);
     }
 
     public PostResponseDTO edit(UUID userId, UUID postId, String text) {
@@ -127,7 +143,8 @@ public class PostService {
             post.setBody(body);
             post.setEditedAt(now());
         }
-        return toResponse(post, profileRepository.findById(userId).orElseThrow(), userId);
+        return toResponse(post, profileRepository.findById(userId).orElseThrow(), userId,
+                commentCounts(List.of(postId), userId).getOrDefault(postId, 0L));
     }
 
     public void delete(UUID userId, UUID postId) {
@@ -155,7 +172,8 @@ public class PostService {
     public PostResponseDTO post(UUID viewerId, UUID postId) {
         Post post = postRepository.findById(postId).filter(found -> canSee(viewerId, found.getAuthorId()))
                 .orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND));
-        return toResponse(post, profileRepository.findById(post.getAuthorId()).orElseThrow(), viewerId);
+        return toResponse(post, profileRepository.findById(post.getAuthorId()).orElseThrow(), viewerId,
+                commentCounts(List.of(postId), viewerId).getOrDefault(postId, 0L));
     }
 
     //Blocking ends follows, so a follow is enough
@@ -170,9 +188,15 @@ public class PostService {
         List<Post> shown = posts.stream().limit(PAGE).toList();
         Map<UUID, Profile> profiles = profileRepository.findAllById(shown.stream().map(Post::getAuthorId)
                 .collect(Collectors.toSet())).stream().collect(Collectors.toMap(Profile::getUserId, Function.identity()));
-        return new FeedResponseDTO(
-                shown.stream().map(post -> toResponse(post, profiles.get(post.getAuthorId()), viewerId)).toList(),
+        Map<UUID, Long> comments = commentCounts(shown.stream().map(Post::getId).toList(), viewerId);
+        return new FeedResponseDTO(shown.stream().map(post -> toResponse(post, profiles.get(post.getAuthorId()),
+                        viewerId, comments.getOrDefault(post.getId(), 0L))).toList(),
                 posts.size() > PAGE ? instant(shown.getLast().getPublishedAt()) : null);
+    }
+
+    private Map<UUID, AccountSharing.Shared> sharedOf(UUID userId) {
+        return accountSharing.openOf(userId).stream()
+                .collect(Collectors.toMap(AccountSharing.Shared::accountId, Function.identity()));
     }
 
     //Trades of the last two weeks, without those written about or dismissed
@@ -233,14 +257,23 @@ public class PostService {
         return before != null && before.signum() == 0 ? PostLabel.NEW : PostLabel.INCREASED;
     }
 
-    private PostResponseDTO toResponse(Post post, Profile author, UUID viewerId) {
+    //How many comments each post has for the viewer. A post without any isn't in it.
+    private Map<UUID, Long> commentCounts(List<UUID> postIds, UUID viewerId) {
+        if (postIds.isEmpty()) return Map.of();
+        return commentRepository.countsOn(postIds, viewerId).stream()
+                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    private PostResponseDTO toResponse(Post post, Profile author, UUID viewerId, long comments) {
         return new PostResponseDTO(post.getId().toString(),
                 new AuthorResponseDTO(author.getUserId().toString(), author.getHandle(), author.getDisplayName()),
                 post.getAuthorId().equals(viewerId), post.getSide(),
                 labelOf(post.getSide(), post.getPercentBefore(), post.getPercentAfter()).name(),
-                post.getTradedOn().toString(), post.getInstrumentName(), post.getTicker(),
+                post.getTradedOn().toString(), post.getInstrumentId().toString(), post.getInstrumentName(),
+                post.getTicker(), post.getAccountType(), post.getBroker(), post.getAccountName(),
                 plain(post.getPercentBefore()), plain(post.getPercentAfter()), post.getBody(),
                 instant(post.getPublishedAt()), post.getEditedAt() == null ? null : instant(post.getEditedAt()),
+                comments,
                 post.getSplit().stream().map(share -> new PostShareResponseDTO(
                         share.getInstrumentId() == null ? null : share.getInstrumentId().toString(), share.getName(),
                         share.getTicker(), plain(share.getPercentBefore()), plain(share.getPercentAfter())))

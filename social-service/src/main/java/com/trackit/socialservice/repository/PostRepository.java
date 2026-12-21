@@ -18,6 +18,8 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
 
     boolean existsByAuthorIdAndTradeId(UUID authorId, UUID tradeId);
 
+    boolean existsByAuthorId(UUID authorId);
+
     @Query("select p.tradeId from Post p where p.authorId = :authorId and p.tradeId in :tradeIds")
     List<UUID> postedOf(@Param("authorId") UUID authorId, @Param("tradeIds") Collection<UUID> tradeIds);
 

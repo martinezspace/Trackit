@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The numbers on a profile, worked out exactly as the web app works out the user's own (features/profile/numbers.ts,
@@ -91,22 +92,32 @@ final class ProfileNumbers {
                 ? change.divide(before, PRECISE).multiply(BigDecimal.valueOf(100)) : null);
     }
 
-    //Each instrument as a share of all of them, the same one in different accounts together. Biggest first.
-    static List<HoldingShareResponseDTO> holdings(PortfolioDTO portfolio) {
+    /**
+     * Each instrument, and the cash, as a share of what the accounts hold, the same instrument in different accounts
+     * together. Biggest first.
+     */
+    static List<HoldingShareResponseDTO> holdings(List<PortfolioDTO.Account> accounts) {
         Map<String, BigDecimal> values = new LinkedHashMap<>();
-        Map<String, String> names = new LinkedHashMap<>();
-        portfolio.accounts().stream().flatMap(account -> account.holdings().stream())
+        Map<String, PortfolioDTO.Holding> held = new LinkedHashMap<>();
+        accounts.stream().flatMap(account -> account.holdings().stream())
                 .filter(holding -> holding.performance().value() != null)
                 .forEach(holding -> {
                     values.merge(holding.instrumentId(), holding.performance().value(), BigDecimal::add);
-                    names.putIfAbsent(holding.instrumentId(), holding.name());
+                    held.putIfAbsent(holding.instrumentId(), holding);
                 });
+        BigDecimal cash = accounts.stream().map(PortfolioDTO.Account::cash).filter(Objects::nonNull)
+                .filter(amount -> amount.signum() > 0).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (cash.signum() > 0) values.put(null, cash);
         BigDecimal total = values.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         if (total.signum() <= 0) return List.of();
         return values.entrySet().stream()
                 .sorted(Map.Entry.<String, BigDecimal>comparingByValue(Comparator.reverseOrder()))
-                .map(entry -> new HoldingShareResponseDTO(entry.getKey(), names.get(entry.getKey()),
-                        rounded(entry.getValue().divide(total, PRECISE), 3)))
+                .map(entry -> {
+                    PortfolioDTO.Holding holding = held.get(entry.getKey());
+                    return new HoldingShareResponseDTO(entry.getKey(), holding == null ? "" : holding.name(),
+                            holding == null ? null : holding.ticker(),
+                            rounded(entry.getValue().divide(total, PRECISE), 3));
+                })
                 .toList();
     }
 
