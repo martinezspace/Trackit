@@ -1,4 +1,5 @@
 import { Ban } from 'lucide-react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useNavigate, useParams } from 'react-router'
 import {
@@ -14,11 +15,13 @@ import {
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PostList } from '@/components/PostList'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
+import { publicNameOf } from '@/lib/accountNames'
 import { useFormat } from '@/lib/format'
 import { NumbersView, type ShownNumbers } from './NumbersView'
 import { Connection, FollowButton, PersonButton } from '@/components/people'
@@ -91,6 +94,7 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
         <>
           <TheirNumbers person={person} />
           <TheirPosts person={person} />
+          <LogoCredit always />
         </>
       ) : (
         <p className="mt-2 text-muted-foreground">
@@ -128,7 +132,7 @@ const TheirNumbers = ({ person }: { person: Person_ }) => {
   return (
     <>
       <NumbersView
-        numbers={data && shownOf(data)}
+        numbers={data && shownOf(data, t)}
         sharing={data?.sharing ?? noSharing}
         view="follower"
         title={t('people.theirNumbers', { name: person.displayName })}
@@ -143,7 +147,6 @@ const noSharing = {
   savingsRate: false,
   performance: false,
   netWorthGrowth: false,
-  portfolioSplit: false,
   portfolioInPosts: false,
   amountSaved: false,
   netWorth: false,
@@ -151,7 +154,7 @@ const noSharing = {
 
 const number = (value: string | null) => (value === null ? null : Number(value))
 
-const shownOf = (numbers: PersonNumbers): ShownNumbers => ({
+const shownOf = (numbers: PersonNumbers, t: TFunction): ShownNumbers => ({
   days: [{ date: numbers.from }, { date: numbers.to }],
   to: numbers.to,
   savingsRate: number(numbers.savingsRate),
@@ -159,7 +162,19 @@ const shownOf = (numbers: PersonNumbers): ShownNumbers => ({
   netWorth: number(numbers.netWorth),
   netWorthGrowth: number(numbers.netWorthGrowth),
   performance: numbers.performance,
-  holdings: (numbers.holdings ?? []).map(({ instrumentId, name, share }) => ({ id: instrumentId, name, share: Number(share) })),
+  accounts: numbers.accounts.map((account, index) => ({
+    id: String(index),
+    publicName: publicNameOf(t, account),
+    shared: true,
+    performance: account.performance,
+    holdings:
+      account.holdings?.map(({ instrumentId, name, ticker, share }) => ({
+        id: instrumentId,
+        name,
+        ticker,
+        share: Number(share),
+      })) ?? null,
+  })),
 })
 
 /** Blocking is easy to undo in Settings, but the other person loses their follow at once, so it's asked first */

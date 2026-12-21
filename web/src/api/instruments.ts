@@ -11,6 +11,12 @@ export type InstrumentType = Instrument['type']
 export type InstrumentPosition = components['schemas']['InstrumentPositionResponseDTO']
 export type Transaction = components['schemas']['InstrumentTransactionResponseDTO']
 
+/**
+ * Where any instrument's logo is, also one the user doesn't own: investment-service sends the browser on to
+ * Elbstream, or answers 404 when there's none.
+ */
+export const instrumentLogo = (id: string) => `${window.location.origin}/api/investments/api/instruments/${id}/logo`
+
 // Under the portfolio's key, so that whatever changes the portfolio refreshes these too
 const instrumentsKey = [...portfolioKey, 'instruments']
 

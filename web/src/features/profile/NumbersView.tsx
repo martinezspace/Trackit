@@ -1,16 +1,18 @@
 import { Lock, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Sharing } from '@/api/social'
+import { HoldingList, type HoldingRow } from '@/components/HoldingList'
+import { CashTile, InstrumentTile } from '@/components/InstrumentTile'
 import { Panel } from '@/components/Panel'
 import { PeriodPicker } from '@/components/PeriodPicker'
+import { SplitCircle, type Part } from '@/components/SplitCircle'
 import { toneOf, useFormat } from '@/lib/format'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { useReturnOf, useReturnText } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
-
-type Returns = Parameters<ReturnType<typeof useReturnOf>>[0]
+import type { AccountPanel, Holding, Returns } from './numbers'
 
 /** The numbers of a profile for a period, the user's own or someone's they follow. Null where unknown. */
 export type ShownNumbers = {
@@ -23,8 +25,10 @@ export type ShownNumbers = {
   netWorth: number | null
   /** In percent */
   netWorthGrowth: number | null
+  /** Of the shared accounts together */
   performance?: Returns | null
-  holdings: { id: string; name: string; share: number }[]
+  /** Each investment account, the shared ones first */
+  accounts: AccountPanel[]
 }
 
 type Props = {
@@ -38,7 +42,9 @@ type Props = {
   nothingShared: string
 }
 
-/** Each number with the period, and what's owned as shares. A follower sees only what's shared. */
+/**
+ * Each number with the period, and each investment account's holdings as shares. A follower sees only what's shared.
+ */
 export const NumbersView = ({ numbers, sharing, view, title, nothingShared }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
@@ -48,6 +54,7 @@ export const NumbersView = ({ numbers, sharing, view, title, nothingShared }: Pr
   const periodName = usePeriodName(numbers?.days ?? [])
   const asFollower = view === 'follower'
   const performance = numbers?.performance ? returnOf(numbers.performance) : null
+  const anyShared = numbers?.accounts.some(({ shared }) => shared) ?? false
 
   const cards: CardProps[] = numbers
     ? [
@@ -74,7 +81,7 @@ export const NumbersView = ({ numbers, sharing, view, title, nothingShared }: Pr
           name: t('profile.performance'),
           value: performance ? returnText(performance) : '–',
           tone: performance?.pct == null ? undefined : toneOf(performance.pct),
-          detail: t('profile.performanceDetail'),
+          detail: t(anyShared ? 'profile.performanceDetail' : 'profile.noAccountShared'),
           shared: sharing.performance,
         },
         {
@@ -87,7 +94,7 @@ export const NumbersView = ({ numbers, sharing, view, title, nothingShared }: Pr
       ]
     : []
   const shown = asFollower ? cards.filter(({ shared }) => shared) : cards
-  const showHoldings = !asFollower || sharing.portfolioSplit
+  const accounts = (numbers?.accounts ?? []).filter(({ shared }) => !asFollower || shared)
 
   return (
     <>
@@ -97,7 +104,7 @@ export const NumbersView = ({ numbers, sharing, view, title, nothingShared }: Pr
       </div>
       {!numbers ? (
         <p className="text-muted-foreground">{t('profile.loading')}</p>
-      ) : shown.length === 0 && !showHoldings ? (
+      ) : shown.length === 0 && accounts.length === 0 ? (
         <p className="text-muted-foreground">{nothingShared}</p>
       ) : (
         <>
@@ -108,7 +115,15 @@ export const NumbersView = ({ numbers, sharing, view, title, nothingShared }: Pr
               ))}
             </ul>
           )}
-          {showHoldings && <Holdings shared={sharing.portfolioSplit} asFollower={asFollower} holdings={numbers.holdings} />}
+          {accounts.map((account) => (
+            <AccountHoldings
+              key={account.id}
+              account={account}
+              asFollower={asFollower}
+              periodName={periodName}
+              returnsShared={sharing.performance}
+            />
+          ))}
         </>
       )}
     </>
@@ -142,38 +157,129 @@ const SharedBadge = ({ shared }: { shared: boolean }) => {
   )
 }
 
-type HoldingsProps = { holdings: ShownNumbers['holdings']; shared: boolean; asFollower: boolean }
+type AccountProps = {
+  account: AccountPanel
+  asFollower: boolean
+  periodName: string
+  /** Followers see an account's return only when returns are shared */
+  returnsShared: boolean
+}
 
-/** Each holding as a share of all of them, never an amount, so it's the same for the user and their followers */
-const Holdings = ({ holdings, shared, asFollower }: HoldingsProps) => {
+/**
+ * One investment account: its return for the period and what it holds. Followers know it by its public name, and the
+ * user by their own, with who sees it.
+ */
+const AccountHoldings = ({ account, asFollower, periodName, returnsShared }: AccountProps) => {
   const { t } = useTranslation()
-  const format = useFormat()
-  const top = holdings.slice(0, 8)
-  const rest = holdings.slice(8).reduce((sum, { share }) => sum + share, 0)
-  const rows = [...top, ...(rest > 0 ? [{ id: 'rest', name: t('profile.otherHoldings'), share: rest }] : [])]
+  const returnOf = useReturnOf()
+  const returnText = useReturnText()
+  const performance = account.performance ? returnOf(account.performance) : null
+  const showReturn = performance?.pct != null && (!asFollower || returnsShared)
+  const title = asFollower ? account.publicName : (account.ownName ?? account.publicName)
 
   return (
-    <Panel
-      title={t(asFollower ? 'profile.whatTheyOwn' : 'profile.whatYouOwn')}
-      action={asFollower ? undefined : <SharedBadge shared={shared} />}
-    >
-      {holdings.length === 0 ? (
-        <p className="text-muted-foreground">{t('profile.noHoldings')}</p>
+    <Panel title={title} action={asFollower ? undefined : <SharedBadge shared={account.shared} />}>
+      {(showReturn || (!asFollower && account.shared)) && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          {showReturn && (
+            <p className="flex items-baseline gap-2">
+              <span className={`text-2xl tabular-nums ${toneOf(performance.pct!)}`}>{returnText(performance)}</span>
+              <span className="text-sm text-muted-foreground">
+                {t('profile.accountReturn')} · {periodName}
+              </span>
+            </p>
+          )}
+          {!asFollower && account.shared && (
+            <p className="text-sm text-muted-foreground">{t('profile.seenAs', { name: account.publicName })}</p>
+          )}
+        </div>
+      )}
+      {account.holdings === null ? (
+        <p className="text-muted-foreground">{t('profile.holdingsUnknown')}</p>
       ) : (
-        <ul className="grid gap-2.5 desktop:grid-cols-2 desktop:gap-x-8">
-          {rows.map((holding) => (
-            <li key={holding.id} className="grid gap-1">
-              <span className="flex justify-between gap-3">
-                <span className="truncate font-semibold">{holding.name}</span>
-                <span className="tabular-nums">{format.share(holding.share)}</span>
-              </span>
-              <span className="h-1.5 rounded-full bg-accent" aria-hidden>
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${holding.share * 100}%` }} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <Holdings holdings={account.holdings} label={title} />
       )}
     </Panel>
+  )
+}
+
+const colours = [1, 2, 3, 4, 5, 6].map((number) => `var(--chart-${number})`)
+
+/**
+ * Each holding as a share of the account, never an amount, so it's the same for the user and their followers: the
+ * biggest in their own colour in the circle, and all of them in the list. Pointing at one highlights it in both.
+ */
+const Holdings = ({ holdings, label }: { holdings: Holding[]; label: string }) => {
+  const { t } = useTranslation()
+  const [highlighted, setHighlighted] = useState<string>()
+  const instruments = holdings.filter(({ id }) => id !== null)
+  const coloured = instruments.length > colours.length ? colours.length - 1 : colours.length
+  const colourOf = (id: string | null) => {
+    if (id === null) return 'var(--chart-cash)'
+    const index = instruments.findIndex((each) => each.id === id)
+    return index < coloured ? colours[index]! : 'var(--chart-rest)'
+  }
+  const rows: HoldingRow[] = holdings.map(({ id, name, ticker, share }) => ({
+    id,
+    name: id === null ? t('holdings.cash') : name,
+    ticker,
+    share,
+    colour: colourOf(id),
+  }))
+  const rest = instruments.slice(coloured)
+  const parts: Part[] = [
+    ...rows
+      .filter(({ id }) => id !== null && instruments.findIndex((each) => each.id === id) < coloured)
+      .map(({ id, name, ticker, share, colour }) => ({
+        id: id!,
+        name,
+        shortName: ticker ?? name,
+        value: share ?? 0,
+        colour: colour!,
+        logo: <InstrumentTile id={id!} name={name} colour={colour} size="small" />,
+      })),
+    ...(rest.length
+      ? [
+          {
+            id: 'rest',
+            name: t('holdings.rest'),
+            shortName: t('holdings.rest'),
+            value: rest.reduce((sum, { share }) => sum + share, 0),
+            colour: 'var(--chart-rest)',
+          },
+        ]
+      : []),
+    ...rows
+      .filter(({ id }) => id === null)
+      .map(({ name, share }) => ({
+        id: 'cash',
+        name,
+        shortName: name,
+        value: share ?? 0,
+        colour: 'var(--chart-cash)',
+        logo: <CashTile colour="var(--chart-cash)" size="small" />,
+      })),
+  ]
+  if (holdings.length === 0) return <p className="text-muted-foreground">{t('profile.noHoldings')}</p>
+
+  return (
+    <div className="grid items-center gap-x-8 desktop:grid-cols-[440px_minmax(0,1fr)]">
+      <div className="grid place-items-center">
+        <SplitCircle
+          parts={parts}
+          total={null}
+          middle={{ value: String(instruments.length), label: t('holdings.count', { count: instruments.length }) }}
+          highlighted={rest.some(({ id }) => id === highlighted) ? 'rest' : highlighted}
+          onHighlight={setHighlighted}
+        />
+      </div>
+      <HoldingList
+        rows={rows}
+        label={label}
+        limit={6}
+        highlighted={highlighted === 'rest' ? undefined : highlighted}
+        onHighlight={setHighlighted}
+      />
+    </div>
   )
 }

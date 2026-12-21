@@ -4,9 +4,10 @@ import { Link, Outlet } from 'react-router'
 import { useFeed, usePeople, useProfile, useSuggestions } from '@/api/social'
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
-import { PersonButton, PersonRow, FollowButton } from '@/components/people'
+import { FollowButton, PersonButton } from '@/components/people'
 import { PostList } from '@/components/PostList'
 import { TradePrompt } from '@/components/TradePrompt'
 import { useFormat } from '@/lib/format'
@@ -27,7 +28,7 @@ export const SocialPage = () => {
         </div>
       ) : (
         <div className="grid items-start gap-4 desktop:grid-cols-[minmax(0,1fr)_340px] desktop:gap-6">
-          <div className="grid gap-4">
+          <div className="grid min-w-0 gap-4">
             <TradePrompt />
             <Feed />
           </div>
@@ -38,6 +39,7 @@ export const SocialPage = () => {
           </aside>
         </div>
       )}
+      <LogoCredit always />
       <Outlet />
     </Page>
   )
@@ -71,10 +73,19 @@ const Requests = () => {
     <Panel title={t('posts.wantToFollow')}>
       <ul className="divide-y">
         {requests.map((person) => (
-          <PersonRow key={person.userId} person={person}>
-            <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />
-            <PersonButton person={person} action="decline" text={t('people.decline')} />
-          </PersonRow>
+          <li key={person.userId} className="grid gap-2.5 py-2.5">
+            <Link to={`/people/${person.handle}`} className="flex min-w-0 items-center gap-3 hover:underline">
+              <Avatar name={person.displayName} handle={person.handle} />
+              <span className="grid min-w-0">
+                <span className="truncate font-semibold">{person.displayName}</span>
+                <span className="truncate text-sm text-muted-foreground">@{person.handle}</span>
+              </span>
+            </Link>
+            <div className="grid grid-cols-2 gap-2.5">
+              <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />
+              <PersonButton person={person} action="decline" text={t('people.decline')} />
+            </div>
+          </li>
         ))}
       </ul>
     </Panel>
@@ -121,18 +132,22 @@ const Suggestions = () => {
     <Panel title={t('posts.mayKnow')}>
       <ul className="divide-y">
         {suggestions.map(({ person, followedBy, followedByCount }) => (
-          <PersonRow key={person.userId} person={person}>
+          <li key={person.userId} className="flex items-center gap-3 py-2.5">
+            <Avatar name={person.displayName} handle={person.handle} />
+            <Link to={`/people/${person.handle}`} className="grid min-w-0 flex-1 hover:underline">
+              <span className="truncate font-semibold">{person.displayName}</span>
+              <span className="text-sm text-muted-foreground">
+                {t('posts.followedBy', {
+                  names: format.list(
+                    followedByCount > followedBy.length
+                      ? [...followedBy, t('posts.others', { count: followedByCount - followedBy.length })]
+                      : followedBy,
+                  ),
+                })}
+              </span>
+            </Link>
             <FollowButton person={person} />
-            <span className="w-full text-sm text-muted-foreground">
-              {t('posts.followedBy', {
-                names: format.list(
-                  followedByCount > followedBy.length
-                    ? [...followedBy, t('posts.others', { count: followedByCount - followedBy.length })]
-                    : followedBy,
-                ),
-              })}
-            </span>
-          </PersonRow>
+          </li>
         ))}
       </ul>
     </Panel>

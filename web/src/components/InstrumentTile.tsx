@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useInstruments } from '@/api/instruments'
+import { Wallet } from 'lucide-react'
+import { instrumentLogo, useInstruments } from '@/api/instruments'
 
 type Props = { id: string; name: string; colour?: string; size?: 'small' | 'normal' | 'large' }
 
@@ -11,12 +12,14 @@ const sizes = {
 
 /**
  * The company's logo, or its first letter when there is none. The colour is the one it has in the circle chart.
- * A page with logos has to end with a LogoCredit.
+ * Someone else's instrument, as on a post, is found through investment-service. A page with logos has to end with a
+ * LogoCredit.
  */
 export const InstrumentTile = ({ id, name, colour, size = 'normal' }: Props) => {
   const instruments = useInstruments()
   const [missing, setMissing] = useState<string>()
-  const logoUrl = instruments.data?.find((each) => each.id === id)?.logoUrl ?? undefined
+  const own = instruments.data?.find((each) => each.id === id)
+  const logoUrl = own ? (own.logoUrl ?? undefined) : instruments.data ? instrumentLogo(id) : undefined
   const hasLogo = logoUrl !== undefined && logoUrl !== missing
 
   return (
@@ -40,3 +43,14 @@ export const InstrumentTile = ({ id, name, colour, size = 'normal' }: Props) => 
     </span>
   )
 }
+
+/** Stands in for a logo next to the cash */
+export const CashTile = ({ colour, size = 'normal' }: Pick<Props, 'colour' | 'size'>) => (
+  <span
+    className={`grid shrink-0 place-items-center border-transparent bg-secondary text-secondary-foreground ${sizes[size]}`}
+    style={{ borderColor: colour }}
+    aria-hidden
+  >
+    <Wallet className={size === 'small' ? 'size-3.5' : size === 'large' ? 'size-6' : 'size-4.5'} />
+  </span>
+)

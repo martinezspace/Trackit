@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Outlet, useNavigate, useParams } from 'react-router'
 import { useDeletePost, useEditPost, usePost, type Post } from '@/api/social'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PostCard } from '@/components/PostCard'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
+import { Comments } from './Comments'
 import { PostEditor } from './PostEditor'
 
 /** One post on its own page, where the author changes or deletes it */
@@ -18,8 +20,16 @@ export const PostPage = () => {
   return (
     <Page title={t('posts.title')} back={{ to: '/social', text: t('nav.social') }}>
       <div className="grid max-w-[860px] gap-4">
-        <QueryState query={post}>{(found) => <PostCard post={found} />}</QueryState>
+        <QueryState query={post}>
+          {(found) => (
+            <>
+              <PostCard post={found} onItsPage />
+              <Comments postId={found.id} />
+            </>
+          )}
+        </QueryState>
       </div>
+      <LogoCredit always />
       <Outlet />
     </Page>
   )

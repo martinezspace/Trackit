@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { isRunning, useImport, useUndoImport, type Import } from '@/api/imports'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { QueryState } from '@/components/QueryState'
 import { TradePrompt } from '@/components/TradePrompt'
@@ -101,7 +102,12 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
         <>
           <Warnings each={each} broker={broker} />
           <Counts each={each} />
-          {each.newCount ? <TradePrompt /> : null}
+          {each.newCount ? (
+            <>
+              <TradePrompt />
+              <LogoCredit />
+            </>
+          ) : null}
           {each.skippedCount || each.failedCount || each.unknownCount || each.mismatchCount ? (
             <ImportIssues accountId={each.accountId} importId={each.id} broker={broker} />
           ) : null}

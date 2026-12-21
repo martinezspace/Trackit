@@ -1,9 +1,10 @@
 import { Eye, Pencil, Search, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useSearchParams } from 'react-router'
-import { usePersonPosts, useProfile, type Profile, type Sharing } from '@/api/social'
+import { usePersonPosts, useProfile, type Profile } from '@/api/social'
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
+import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PostList } from '@/components/PostList'
 import { Panel } from '@/components/Panel'
@@ -90,19 +91,20 @@ const MyProfile = ({ profile }: { profile: Profile }) => {
       )}
       {profile.bio && <p className="max-w-[720px] break-words">{profile.bio}</p>}
       <Connections profile={profile} asFollower={asFollower} />
-      <Numbers sharing={profile.sharing} asFollower={asFollower} />
+      <Numbers profile={profile} asFollower={asFollower} />
       <Posts handle={profile.handle} />
+      <LogoCredit always />
     </Page>
   )
 }
 
-const Numbers = ({ sharing, asFollower }: { sharing: Sharing; asFollower: boolean }) => {
+const Numbers = ({ profile, asFollower }: { profile: Profile; asFollower: boolean }) => {
   const { t } = useTranslation()
-  const numbers = useProfileNumbers()
+  const numbers = useProfileNumbers(profile.accounts)
   return (
     <NumbersView
       numbers={numbers.loading ? undefined : { ...numbers, netWorth: numbers.netWorth === null ? null : Number(numbers.netWorth) }}
-      sharing={sharing}
+      sharing={profile.sharing}
       view={asFollower ? 'follower' : 'own'}
       title={t(asFollower ? 'profile.theirNumbers' : 'profile.yourNumbers')}
       nothingShared={t('profile.nothingShared')}

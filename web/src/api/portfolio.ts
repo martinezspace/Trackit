@@ -14,11 +14,12 @@ export const portfolioKey = ['portfolio']
 
 /**
  * Value and earnings of accounts over a period, in the main currency. No accounts means all of them. With a kind, only what's of
- * that kind and held at the end, without cash.
+ * that kind and held at the end, without cash. Nothing is asked while enabled is false.
  */
-export const usePortfolio = (accountIds: string[], dates: Partial<Dates>, kind?: InstrumentType) => {
+export const usePortfolio = (accountIds: string[], dates: Partial<Dates>, kind?: InstrumentType, enabled = true) => {
   const currency = useMainCurrency()
   return useQuery({
+    enabled,
     queryKey: [...portfolioKey, accountIds, dates, kind, currency],
     queryFn: async () => {
       const { data } = await investmentsApi.GET('/api/portfolio', {

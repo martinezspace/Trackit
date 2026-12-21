@@ -8,15 +8,17 @@ export type Part = { id: string; name: string; shortName: string; value: number;
 
 type Props = {
   parts: Part[]
-  /** What's written in the middle while nothing is highlighted */
+  /** What's written in the middle while nothing is highlighted, an amount */
   total: string | null
+  /** Written in the middle instead of the total, when the parts are shares and not amounts */
+  middle?: { value: string; label: string }
   highlighted?: string
   onHighlight: (id?: string) => void
   onSelect?: (id: string) => void
 }
 
 /** How the total is split. The table below has the same numbers, so screen readers skip this. */
-export const SplitCircle = ({ parts, total, highlighted, onHighlight, onSelect }: Props) => {
+export const SplitCircle = ({ parts, total, middle, highlighted, onHighlight, onSelect }: Props) => {
   const format = useFormat()
   const currency = useMainCurrency()
   const isDesktop = useIsDesktop()
@@ -55,12 +57,23 @@ export const SplitCircle = ({ parts, total, highlighted, onHighlight, onSelect }
       </svg>
 
       <div className="pointer-events-none absolute inset-8 grid place-content-center justify-items-center text-center">
-        <p className="text-[1.6rem] leading-tight font-medium tracking-tight">
-          {format.money(shown ? shown.value : total, 0)}
-        </p>
-        <p className="max-w-36 text-sm text-foreground/75">
-          {shown ? `${shown.name}, ${format.share(shown.share)}` : currency}
-        </p>
+        {middle ? (
+          <>
+            <p className="text-[1.6rem] leading-tight font-medium tracking-tight">
+              {shown ? format.share(shown.share) : middle.value}
+            </p>
+            <p className="max-w-36 truncate text-sm text-foreground/75">{shown ? shown.name : middle.label}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-[1.6rem] leading-tight font-medium tracking-tight">
+              {format.money(shown ? shown.value : total, 0)}
+            </p>
+            <p className="max-w-36 text-sm text-foreground/75">
+              {shown ? `${shown.name}, ${format.share(shown.share)}` : currency}
+            </p>
+          </>
+        )}
       </div>
 
       {named.map(({ id, shortName, share, side, x, y, logo }) => (

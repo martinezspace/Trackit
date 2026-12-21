@@ -50,11 +50,9 @@
       "savingsRate": "Savings rate",
       "savingsRateHint": "A percentage",
       "performance": "Performance",
-      "performanceHint": "What your investments earned, in percent",
+      "performanceHint": "What your shared accounts earned together, in percent",
       "netWorthGrowth": "Net worth growth",
       "netWorthGrowthHint": "A percentage",
-      "portfolioSplit": "What you own",
-      "portfolioSplitHint": "Each holding as a share of your portfolio",
       "portfolioInPosts": "Portfolio circles in posts",
       "portfolioInPostsHint": "Before and after each trade you write about",
       "amountSaved": "Amount saved",
@@ -69,7 +67,14 @@
     "blocked": "Blocked people",
     "blockedHint": "You can't find each other, and neither can follow the other.",
     "unblock": "Unblock",
-    "unblockPerson": "Unblock {{name}}"
+    "unblockPerson": "Unblock {{name}}",
+    "sharedAccounts": "Accounts followers see",
+    "sharedAccountsHint": "Followers see each account you share on its own: what it holds, as shares, and its return when Performance is on. You can post only about trades in these.",
+    "seenAs": "Followers see it as {{name}}",
+    "notShared": "Only you see it",
+    "shareAccount": "Share {{name}}",
+    "publicName": "Public name of {{name}}",
+    "noInvestmentAccounts": "You have no investment accounts yet."
   },
   "page": {
     "notFoundTitle": "Page not found",
@@ -654,15 +659,16 @@
     "netWorth": "Net worth",
     "netWorthOn": "{{currency}}, {{date}}",
     "performance": "Performance",
-    "performanceDetail": "What investments earned",
+    "performanceDetail": "Shared accounts together",
     "netWorthGrowth": "Net worth growth",
     "netWorthGrowthDetail": "Deposits included",
     "followersSee": "Followers",
     "onlyYou": "Only you",
-    "whatYouOwn": "What you own",
     "noHoldings": "No holdings in this period.",
-    "otherHoldings": "Everything else",
-    "whatTheyOwn": "What they own"
+    "noAccountShared": "No account is shared",
+    "accountReturn": "Return",
+    "seenAs": "Followers see it as {{name}}",
+    "holdingsUnknown": "Not known until the import is done."
   },
   "people": {
     "connections": "Followers and following",
@@ -727,7 +733,6 @@
     "before": "before",
     "after": "after",
     "portfolio": "Portfolio before and after",
-    "cash": "Cash",
     "edit": "Edit",
     "delete": "Delete",
     "older": "Show older posts",
@@ -746,7 +751,7 @@
     "nothingYet": "Nothing to preview yet.",
     "bought": "You bought {{quantity}} {{name}} on {{date}}",
     "sold": "You sold {{quantity}} {{name}} on {{date}}",
-    "shareChange": "{{before}} → {{after}} of your portfolio.",
+    "shareChange": "{{before}} → {{after}} of {{account}}.",
     "writeTitle": "Write a post",
     "writeIntro": "Tell the people who follow you why you made a trade.",
     "noTrades": "There are no trades from the last two weeks left to write about.",
@@ -775,6 +780,32 @@
     "others_one": "{{count}} other",
     "others_other": "{{count}} others",
     "noneOfYours": "You haven't posted yet. After an import, Social asks whether you want to write about new trades.",
-    "noneOfTheirs": "{{name}} hasn't posted yet."
+    "noneOfTheirs": "{{name}} hasn't posted yet.",
+    "ofYourAccount": "of your {{account}}",
+    "ofTheirAccount": "of {{name}}'s {{account}}",
+    "onlyShared": "Only trades in accounts you share can be posted about.",
+    "chooseAccounts": "Choose accounts"
+  },
+  "holdings": {
+    "cash": "Cash",
+    "rest": "Everything else",
+    "all_one": "All {{count}} holdings",
+    "all_other": "All {{count}} holdings",
+    "count_one": "holding",
+    "count_other": "holdings"
+  },
+  "comments": {
+    "title": "Comments",
+    "none": "No comments yet.",
+    "write": "Comment",
+    "count_one": "{{count}} comment",
+    "count_other": "{{count}} comments",
+    "label": "Your comment",
+    "placeholder": "Write a comment",
+    "send": "Comment",
+    "editLabel": "Change your comment",
+    "deleteOf": "Delete the comment of {{name}}",
+    "deleteTitle": "Delete this comment?",
+    "deleteTheirs": "It's on your post, so you can remove it. They won't be told."
   }
 }

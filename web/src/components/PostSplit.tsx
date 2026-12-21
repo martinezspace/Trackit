@@ -1,81 +1,69 @@
 import { useTranslation } from 'react-i18next'
-import type { PostShare } from '@/api/social'
+import type { Post } from '@/api/social'
 import { useFormat } from '@/lib/format'
+import { HoldingList, type HoldingRow } from './HoldingList'
 
-type Props = {
-  split: PostShare[]
-  /** The instrument the post is about, which stands out in both circles */
-  instrumentName: string
-  percentBefore: string | null
-  percentAfter: string | null
-}
+const fraction = (percent: string | null) => (percent === null ? null : Number(percent) / 100)
 
 /**
- * The author's portfolio before and after the trade, as two circles and a list. Only in percent, and only when the
- * author shares it in posts. Screen readers get the list, which has the same numbers.
+ * The author's portfolio before and after the trade, as two circles and a list: the instrument of the post first,
+ * then the biggest, and all of them a click away. Only in percent, and only when the author shares it in posts.
+ * Screen readers get the list, which has the same numbers.
  */
-export const PostSplit = ({ split, instrumentName, percentBefore, percentAfter }: Props) => {
+export const PostSplit = ({ post }: { post: Post }) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const isTheOne = (share: PostShare) => share.name === instrumentName && share.instrumentId !== null
+  const rows: HoldingRow[] = post.split
+    .map((share) => ({
+      id: share.instrumentId,
+      name: share.instrumentId === null ? t('holdings.cash') : share.name,
+      ticker: share.ticker,
+      share: fraction(share.percentAfter),
+      before: fraction(share.percentBefore),
+      standsOut: share.instrumentId === post.instrumentId,
+    }))
+    .toSorted((a, b) => Number(b.standsOut) - Number(a.standsOut))
   const percent = (value: string | null) => (value === null ? '–' : format.share(Number(value) / 100))
 
   return (
-    <div className="grid items-center gap-4 rounded-xl bg-accent/60 p-4 desktop:grid-cols-[auto_auto_auto_1fr]">
-      <Ring split={split} moment="percentBefore" isTheOne={isTheOne} text={percent(percentBefore)} label={t('posts.before')} />
-      <span className="hidden text-muted-foreground desktop:block" aria-hidden>
-        →
-      </span>
-      <Ring split={split} moment="percentAfter" isTheOne={isTheOne} text={percent(percentAfter)} label={t('posts.after')} />
-      <ul className="grid gap-1.5 text-sm" aria-label={t('posts.portfolio')}>
-        {split.map((share) => (
-          <li key={share.instrumentId ?? 'cash'} className="flex justify-between gap-3">
-            <span className={`truncate ${isTheOne(share) ? 'font-semibold' : ''}`}>
-              {share.instrumentId === null ? t('posts.cash') : (share.ticker ?? share.name)}
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              {share.percentBefore === share.percentAfter
-                ? percent(share.percentAfter)
-                : `${percent(share.percentBefore ?? '0')} → ${percent(share.percentAfter ?? '0')}`}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="grid items-center gap-4 rounded-xl bg-accent/60 p-4 desktop:grid-cols-[auto_minmax(0,1fr)] desktop:gap-8 desktop:p-5">
+      <div className="flex items-center justify-center gap-3 desktop:gap-4">
+        <Ring rows={rows} moment="before" text={percent(post.percentBefore)} label={t('posts.before')} />
+        <span className="text-muted-foreground" aria-hidden>
+          →
+        </span>
+        <Ring rows={rows} moment="share" text={percent(post.percentAfter)} label={t('posts.after')} />
+      </div>
+      <HoldingList rows={rows} label={t('posts.portfolio')} limit={5} compact />
     </div>
   )
 }
 
-type RingProps = {
-  split: PostShare[]
-  moment: 'percentBefore' | 'percentAfter'
-  isTheOne: (share: PostShare) => boolean
-  text: string
-  label: string
-}
+type RingProps = { rows: HoldingRow[]; moment: 'before' | 'share'; text: string; label: string }
 
 const radius = 40
 const around = 2 * Math.PI * radius
 
 // The instrument in the main colour, cash in its own and everything else in two quiet shades
-const Ring = ({ split, moment, isTheOne, text, label }: RingProps) => {
-  const parts = split.map((share) => Number(share[moment] ?? 0) / 100)
+const Ring = ({ rows, moment, text, label }: RingProps) => {
+  const parts = rows.map((row) => row[moment] ?? 0)
   const starts = parts.map((_, index) => parts.slice(0, index).reduce((sum, part) => sum + part, 0))
   return (
-    <div className="relative mx-auto size-28" aria-hidden>
+    <div className="relative size-30 shrink-0 desktop:size-36" aria-hidden>
       <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--muted)" strokeWidth="14" />
-        {split.map((share, index) => (
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--muted)" strokeWidth="13" />
+        {rows.map((row, index) => (
           <circle
-            key={share.instrumentId ?? 'cash'}
+            key={row.id ?? 'cash'}
             cx="50"
             cy="50"
             r={radius}
             fill="none"
-            strokeWidth="14"
+            strokeWidth="13"
             stroke={
-              isTheOne(share)
+              row.standsOut
                 ? 'var(--primary)'
-                : share.instrumentId === null
+                : row.id === null
                   ? 'var(--chart-cash)'
                   : index % 2
                     ? 'var(--chart-rest)'
@@ -87,7 +75,7 @@ const Ring = ({ split, moment, isTheOne, text, label }: RingProps) => {
         ))}
       </svg>
       <span className="absolute inset-0 grid place-content-center text-center">
-        <span className="text-lg font-semibold tabular-nums">{text}</span>
+        <span className="text-lg font-semibold tabular-nums desktop:text-xl">{text}</span>
         <span className="text-xs text-muted-foreground">{label}</span>
       </span>
     </div>

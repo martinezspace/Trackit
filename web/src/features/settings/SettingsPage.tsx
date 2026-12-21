@@ -2,7 +2,7 @@ import { ChevronRight, Eye, Landmark, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useEveryAccount } from '@/api/accounts'
+import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { useBankAccounts, useCategories, useDeleteCategory, useRenameCategory, type Category } from '@/api/banking'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Input } from '@/components/ui/input'
@@ -25,7 +25,17 @@ import { useFormat } from '@/lib/format'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { Switch } from '@/components/Switch'
 import { currentTestUser, switchTestUser, testUsers } from '@/lib/devUser'
-import { useProfile, usePeople, usePersonAction, useUpdateSharing, type Sharing } from '@/api/social'
+import {
+  useProfile,
+  usePeople,
+  usePersonAction,
+  useShareAccount,
+  useStopSharingAccount,
+  useUpdateSharing,
+  type SharedAccount,
+  type Sharing,
+} from '@/api/social'
+import { publicNameOf } from '@/lib/accountNames'
 import { ButtonLink } from '@/components/ButtonLink'
 import { QueryState } from '@/components/QueryState'
 
@@ -269,7 +279,6 @@ const sharingItems: (keyof Sharing)[] = [
   'savingsRate',
   'performance',
   'netWorthGrowth',
-  'portfolioSplit',
   'portfolioInPosts',
   'amountSaved',
   'netWorth',
@@ -318,6 +327,7 @@ const SharingPanel = () => {
                 ))}
               </ul>
               <ErrorMessage error={update.error} />
+              <SharedAccounts shared={found.accounts} />
               <p className="text-sm text-muted-foreground">{t('settings.neverShared')}</p>
             </>
           ) : (
@@ -331,6 +341,93 @@ const SharingPanel = () => {
         }
       </QueryState>
     </Panel>
+  )
+}
+
+/**
+ * Each open investment account, shared with followers or not. A new one isn't until the user says so. Followers know
+ * a shared one by the public name it's given here, else by its kind and broker, never by the user's own name for it.
+ */
+const SharedAccounts = ({ shared }: { shared: SharedAccount[] }) => {
+  const { t } = useTranslation()
+  const accounts = useAccounts()
+  return (
+    <div className="mt-2 grid gap-1 border-t pt-4">
+      <h3 className="font-semibold">{t('settings.sharedAccounts')}</h3>
+      <p className="text-sm text-muted-foreground">{t('settings.sharedAccountsHint')}</p>
+      <QueryState query={accounts}>
+        {(found) =>
+          found.length ? (
+            <ul className="divide-y" aria-label={t('settings.sharedAccounts')}>
+              {found.map((account) => (
+                <SharedAccountRow
+                  key={account.id}
+                  account={account}
+                  shared={shared.find(({ accountId }) => accountId === account.id)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">{t('settings.noInvestmentAccounts')}</p>
+          )
+        }
+      </QueryState>
+    </div>
+  )
+}
+
+const SharedAccountRow = ({ account, shared }: { account: Account; shared?: SharedAccount }) => {
+  const { t } = useTranslation()
+  const share = useShareAccount()
+  const stop = useStopSharingAccount()
+  const saved = shared?.publicName ?? ''
+  const [name, setName] = useState(saved)
+  const kindAndBroker = publicNameOf(t, { accountType: account.accountType, broker: account.brokerName })
+  const busy = share.isPending || stop.isPending
+
+  return (
+    <li className="grid gap-2 pb-3">
+      <div className={row}>
+        <span className="grid">
+          {account.displayName}
+          <span className="text-sm font-normal text-muted-foreground">
+            {shared ? t('settings.seenAs', { name: saved || kindAndBroker }) : t('settings.notShared')}
+          </span>
+        </span>
+        <Switch
+          label={t('settings.shareAccount', { name: account.displayName })}
+          checked={!!shared}
+          disabled={busy}
+          onChange={(checked) =>
+            checked ? share.mutate({ accountId: account.id, publicName: name.trim() || null }) : stop.mutate(account.id)
+          }
+        />
+      </div>
+      {shared && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            share.mutate({ accountId: account.id, publicName: name.trim() || null })
+          }}
+        >
+          <Input
+            className="min-w-0 flex-1"
+            maxLength={40}
+            aria-label={t('settings.publicName', { name: account.displayName })}
+            placeholder={kindAndBroker}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          {name.trim() !== saved && (
+            <Button type="submit" variant="outline" disabled={busy}>
+              {t('settings.save')}
+            </Button>
+          )}
+        </form>
+      )}
+      <ErrorMessage error={share.error ?? stop.error} />
+    </li>
   )
 }
 

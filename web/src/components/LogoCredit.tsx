@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { useInstruments } from '@/api/instruments'
 
-/** Elbstream's logos are free as long as every page with one links back, in text of at least 12 points (16 px). */
-export const LogoCredit = () => {
+/**
+ * Elbstream's logos are free as long as every page with one links back, in text of at least 12 points (16 px).
+ * `always` is for pages with other people's instruments, which the user's own list doesn't tell about.
+ */
+export const LogoCredit = ({ always = false }: { always?: boolean }) => {
   const { t } = useTranslation()
   const instruments = useInstruments()
-  if (!instruments.data?.some(({ logoUrl }) => logoUrl !== null)) return null
+  if (!always && !instruments.data?.some(({ logoUrl }) => logoUrl !== null)) return null
 
   return (
     <p className="text-base text-muted-foreground">

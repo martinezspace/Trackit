@@ -1,4 +1,11 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import type { components } from './social.schema'
 import { ApiError, socialApi } from './client'
 import { usePeriod } from '@/lib/choices'
@@ -15,6 +22,9 @@ export type Post = components['schemas']['PostResponseDTO']
 export type PostShare = components['schemas']['PostShareResponseDTO']
 export type OfferedTrade = components['schemas']['OfferedTradeResponseDTO']
 export type Suggestion = components['schemas']['SuggestionResponseDTO']
+export type Comment = components['schemas']['CommentResponseDTO']
+export type SharedAccount = components['schemas']['SharedAccountResponseDTO']
+export type AccountNumbers = components['schemas']['AccountNumbersResponseDTO']
 
 /** Everything that comes from social-service */
 export const socialKey = ['social']
@@ -59,6 +69,43 @@ export const useUpdateSharing = () => {
       return data!
     },
     onSuccess: (profile) => queryClient.setQueryData(profileKey, profile),
+  })
+}
+
+/** What's offered to post about changes with the accounts shared, so the rest of social is asked again */
+const afterSharing = async (queryClient: QueryClient, profile: Profile) => {
+  queryClient.setQueryData(profileKey, profile)
+  await queryClient.invalidateQueries({ queryKey: socialKey, predicate: ({ queryKey }) => queryKey[1] !== 'profile' })
+}
+
+/**
+ * Shares an investment account with followers, or renames one that's shared. It changes what's offered to post about
+ * too, so everything social is asked again.
+ */
+export const useShareAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ accountId, publicName }: { accountId: string; publicName: string | null }) => {
+      const { data } = await socialApi.PUT('/api/profile/accounts/{accountId}', {
+        params: { path: { accountId } },
+        body: { publicName },
+      })
+      return data!
+    },
+    onSuccess: (profile) => afterSharing(queryClient, profile),
+  })
+}
+
+export const useStopSharingAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (accountId: string) => {
+      const { data } = await socialApi.DELETE('/api/profile/accounts/{accountId}', {
+        params: { path: { accountId } },
+      })
+      return data!
+    },
+    onSuccess: (profile) => afterSharing(queryClient, profile),
   })
 }
 
@@ -186,7 +233,9 @@ export const useOfferedTrades = () => {
 }
 
 /** Posts 20 at a time, the newest first: the feed, or one person's */
-const usePosts = (key: unknown[], load: (before: string | undefined) => Promise<{ posts: Post[]; older: string | null }>) =>
+type PostPage = { posts: Post[]; older: string | null }
+
+const usePosts = (key: unknown[], load: (before: string | undefined) => Promise<PostPage>) =>
   useInfiniteQuery({
     queryKey: [...socialKey, 'posts', ...key],
     queryFn: ({ pageParam }) => load(pageParam),
@@ -218,7 +267,7 @@ export const usePost = (id: string) => {
   })
 }
 
-/** Publishing, editing, deleting and dismissing change the feed and what's offered, so everything social is asked again */
+/** Publishing, editing, deleting, dismissing and comments change the feed, so everything social is asked again */
 const usePostChange = <Input,>(send: (input: Input) => Promise<unknown>) => {
   const queryClient = useQueryClient()
   return useMutation({
@@ -244,3 +293,32 @@ export const useDeletePost = () =>
 
 export const useDismissTrades = () =>
   usePostChange((tradeIds: string[]) => socialApi.POST('/api/offered-trades/dismiss', { body: { tradeIds } }))
+
+/** A post's comments, the oldest first */
+export const useComments = (postId: string) => {
+  return useQuery({
+    queryKey: [...socialKey, 'comments', postId],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/posts/{id}/comments', { params: { path: { id: postId } } })
+      return data!
+    },
+  })
+}
+
+export const useWriteComment = (postId: string) =>
+  usePostChange(async (body: string) => {
+    const { data } = await socialApi.POST('/api/posts/{id}/comments', {
+      params: { path: { id: postId } },
+      body: { body },
+    })
+    return data!
+  })
+
+export const useEditComment = () =>
+  usePostChange(async ({ id, body }: { id: string; body: string }) => {
+    const { data } = await socialApi.PATCH('/api/comments/{id}', { params: { path: { id } }, body: { body } })
+    return data!
+  })
+
+export const useDeleteComment = () =>
+  usePostChange((id: string) => socialApi.DELETE('/api/comments/{id}', { params: { path: { id } } }))
