@@ -45,6 +45,7 @@ public class PeopleService {
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
     private final PartnershipRepository partnershipRepository;
+    private final Audience audience;
 
     //Handles that start with the text and names that contain it. Anyone blocked either way is left out.
     public List<PersonResponseDTO> search(UUID userId, String query) {
@@ -63,7 +64,7 @@ public class PeopleService {
         UUID id = person.getUserId();
         return new PersonPageResponseDTO(asSeenBy(userId, List.of(person)).getFirst(),
                 followRepository.countByFolloweeIdAndStatus(id, FollowStatus.ACCEPTED),
-                followRepository.countByFollowerIdAndStatus(id, FollowStatus.ACCEPTED));
+                followRepository.countByFollowerIdAndStatus(id, FollowStatus.ACCEPTED), audience.sees(userId, id));
     }
 
     //Accepted followers, by name

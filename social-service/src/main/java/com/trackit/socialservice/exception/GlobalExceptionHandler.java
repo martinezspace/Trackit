@@ -28,6 +28,12 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The request can't be read");
     }
 
+    // 502 - another service didn't answer
+    @ExceptionHandler(UnavailableException.class)
+    public ProblemDetail handleUnavailable(UnavailableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
     // 500 - anything unexpected, without its details
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneral(Exception ex) {

@@ -39,6 +39,7 @@ public class ProfileService {
     static final int LONGEST_BIO = 300;
     static final String TAKEN = "That handle is already taken";
     static final int LONGEST_PUBLIC_NAME = 40;
+    static final String UNREADABLE = "Your accounts can't be read right now. Try again in a moment.";
     static final String NO_ACCOUNT = "That account can't be found";
 
     private final ProfileRepository profileRepository;
@@ -115,7 +116,7 @@ public class ProfileService {
         try {
             accounts = owners.accounts(userId);
         } catch (RestClientException e) {
-            throw new IllegalStateException("Your accounts can't be read right now. Try again in a moment.");
+            throw new IllegalStateException(UNREADABLE);
         }
         boolean open = accounts != null && accounts.stream()
                 .anyMatch(account -> account.id().equals(accountId) && account.active());

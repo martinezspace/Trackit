@@ -27,7 +27,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * What someone shares, for the owner, the people they accepted as followers and their partner. Their own data is
+ * What someone shares, for the owner, the people they accepted as followers and a partner they let. Their own data is
  * asked for only when something that needs it is shared, and only what is shared leaves this service. Refuse when
  * unsure: anyone else is answered as if there were nothing to see.
  */
@@ -49,8 +49,7 @@ public class NumbersService {
 
     public PersonNumbersResponseDTO numbers(UUID viewerId, String handle, LocalDate from, LocalDate to,
                                             String currency) {
-        String mainCurrency = currency == null ? "PLN" : currency.toUpperCase(Locale.ROOT);
-        if (!CURRENCIES.contains(mainCurrency)) throw new IllegalArgumentException("The main currency is PLN, EUR or USD");
+        String mainCurrency = mainCurrency(currency);
         Profile owner = profileRepository.findByHandle(handle.toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new ResourceNotFoundException(PeopleService.NOT_FOUND));
         UUID ownerId = owner.getUserId();
@@ -103,7 +102,13 @@ public class NumbersService {
                 account == null ? null : ProfileNumbers.holdings(List.of(account)));
     }
 
-    private static ReturnsResponseDTO returnsOf(PortfolioDTO.PerformanceDTO performance) {
+    static String mainCurrency(String currency) {
+        String main = currency == null ? "PLN" : currency.toUpperCase(Locale.ROOT);
+        if (!CURRENCIES.contains(main)) throw new IllegalArgumentException("The main currency is PLN, EUR or USD");
+        return main;
+    }
+
+    static ReturnsResponseDTO returnsOf(PortfolioDTO.PerformanceDTO performance) {
         return new ReturnsResponseDTO(performance.returnPct(), performance.priceReturnPct(),
                 performance.putInReturnPct(), performance.pricePutInReturnPct(), performance.investedDays());
     }

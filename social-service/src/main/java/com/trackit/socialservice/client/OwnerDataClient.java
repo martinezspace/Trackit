@@ -1,10 +1,13 @@
 package com.trackit.socialservice.client;
 
 import com.trackit.socialservice.dto.client.AccountDTO;
+import com.trackit.socialservice.dto.client.BankAccountDTO;
 import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
+import com.trackit.socialservice.dto.client.CategoryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
 import com.trackit.socialservice.dto.client.TradeDTO;
+import com.trackit.socialservice.dto.client.TransactionsDTO;
 import org.springframework.core.ParameterizedTypeReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -67,6 +70,81 @@ public class OwnerDataClient {
                 .header("X-User-Id", ownerId.toString())
                 .retrieve()
                 .body(BankBalancesDTO.class);
+    }
+
+    //Open and closed ones
+    public List<BankAccountDTO> bankAccounts(UUID ownerId) {
+        return bankAccountRestClient.get()
+                .uri("/api/bank-accounts")
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
+    //The ones everyone has and the owner's own
+    public List<CategoryDTO> categories(UUID ownerId) {
+        return bankAccountRestClient.get()
+                .uri("/api/categories")
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
+    //For a partner: only these accounts, and nothing the owner marked Personal
+    public BankSummaryDTO sharedSummary(UUID ownerId, List<UUID> accountIds, LocalDate from, LocalDate to,
+                                        String currency) {
+        return bankAccountRestClient.get()
+                .uri(uri -> uri.path("/api/bank-summary")
+                        .queryParam("accountIds", some(accountIds))
+                        .queryParam("from", from).queryParam("to", to).queryParam("currency", currency)
+                        .queryParam("withoutPersonal", true).build())
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(BankSummaryDTO.class);
+    }
+
+    public BankBalancesDTO sharedBalances(UUID ownerId, List<UUID> accountIds, LocalDate from, LocalDate to,
+                                          String currency) {
+        return bankAccountRestClient.get()
+                .uri(uri -> uri.path("/api/bank-balances")
+                        .queryParam("accountIds", some(accountIds))
+                        .queryParam("from", from).queryParam("to", to).queryParam("currency", currency).build())
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(BankBalancesDTO.class);
+    }
+
+    public PortfolioDTO sharedPortfolio(UUID ownerId, List<UUID> accountIds, LocalDate from, LocalDate to,
+                                        String currency) {
+        some(accountIds);
+        return portfolio(ownerId, from, to, currency, accountIds);
+    }
+
+    //What was paid from these accounts, the newest first, without what the owner marked Personal. Categories narrow it.
+    public TransactionsDTO sharedPayments(UUID ownerId, List<UUID> accountIds, LocalDate from, LocalDate to,
+                                          Paid paid, int size) {
+        return bankAccountRestClient.get()
+                .uri(uri -> uri.path("/api/transactions")
+                        .queryParam("accountIds", some(accountIds))
+                        .queryParam("from", from).queryParam("to", to).queryParam("kind", "SPENDING")
+                        .queryParam("withoutPersonal", true)
+                        .queryParamIfPresent("categoryId", java.util.Optional.ofNullable(paid.categoryId()))
+                        .queryParam("uncategorised", paid.uncategorised())
+                        .queryParam("size", size).build())
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(TransactionsDTO.class);
+    }
+
+    //Payments of one category, of none, or all of them
+    public record Paid(UUID categoryId, boolean uncategorised) {
+        public static final Paid ALL = new Paid(null, false);
+    }
+
+    //The other services take no accounts for every account, which would show a partner everything
+    private static Object[] some(List<UUID> accountIds) {
+        if (accountIds.isEmpty()) throw new IllegalArgumentException("No accounts to ask about");
+        return accountIds.toArray();
     }
 
     //Buys and sales since the day, the newest first, with what they did to the portfolio in percent

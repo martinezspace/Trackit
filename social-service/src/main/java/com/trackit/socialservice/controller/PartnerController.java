@@ -1,6 +1,7 @@
 package com.trackit.socialservice.controller;
 
 import com.trackit.socialservice.dto.HouseholdResponseDTO;
+import com.trackit.socialservice.dto.HouseholdSharingDTO;
 import com.trackit.socialservice.service.PartnerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -42,9 +45,10 @@ public class PartnerController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Invite someone to share a household. They have to accept.",
             description = "400 when the user has a partner or another invitation waiting, or when this person already "
-                    + "invited them.")
-    public void invite(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID otherId) {
-        partners.invite(userId, otherId);
+                    + "invited them. What to share is seen only once they accept. Without it, nothing is.")
+    public void invite(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID otherId,
+                       @RequestBody(required = false) HouseholdSharingDTO sharing) {
+        partners.invite(userId, otherId, sharing);
     }
 
     @DeleteMapping("/partner-invitations/{otherId}")
@@ -57,7 +61,18 @@ public class PartnerController {
     @PostMapping("/partner-invitations/{inviterId}/accept")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Share a household with someone who invited the user. 404 when they withdrew it.")
-    public void accept(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID inviterId) {
-        partners.accept(userId, inviterId);
+    public void accept(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID inviterId,
+                       @RequestBody(required = false) HouseholdSharingDTO sharing) {
+        partners.accept(userId, inviterId, sharing);
+    }
+
+    @PutMapping("/household/{otherId}/sharing")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Choose what the partner sees, all at once",
+            description = "For the partner, or someone the user invited, else 404. An account that isn't listed isn't "
+                    + "shared. Only the user's own open accounts can be.")
+    public void share(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID otherId,
+                      @RequestBody HouseholdSharingDTO sharing) {
+        partners.share(userId, otherId, sharing);
     }
 }
