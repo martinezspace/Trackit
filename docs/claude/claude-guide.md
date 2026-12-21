@@ -54,6 +54,7 @@ The web app, from `web/`. It needs Node 22.22 or newer:
 ```bash
 npm ci                              # once, and after package-lock.json changes
 npm run dev                         # http://localhost:5173, updates as files are saved
+npm run dev -- --host               # the same, also for other devices on the home network
 npm run lint && npm test && npm run build    # same as CI
 npx vitest run src/app/routes.test.tsx       # one test file
 npm run api                         # regenerate the API types, with investment-service on 8080, bank-account-service on 8081 and social-service on 8083
@@ -167,13 +168,14 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 - `SplitCircle` (`src/components/`) is the ring with names around it, on Investments and Banking.
 - Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
 - Connecting a bank leaves the app through `leaveFor` (`src/lib/leave.ts`), which tests replace. The bank's answer can be used once, so `finishConnecting` sends it only once even when React runs an effect twice.
-- The dev server sends `/api/investments/**` to port 8080, `/api/banking/**` to 8081 and `/api/social/**` to 8083, and adds the `X-User-Id` of one test user (`vite.config.ts`), or of a made-up one chosen in Settings, "Test user" (`src/lib/devUser.ts`, a cookie, only in development). The app itself never sends a user. `investmentsApi`, `bankingApi` and `socialApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
+- The dev server sends `/api/investments/**` to port 8080, `/api/banking/**` to 8081 and `/api/social/**` to 8083, and adds the `X-User-Id` of one test user (`vite.config.ts`), or of a made-up one chosen in Settings, "Test user" (`src/lib/devUser.ts`, a cookie, only in development). Opened by any address other than `localhost`, it starts as Guest, so that someone else at home gets their own accounts. The app itself never sends a user. `investmentsApi`, `bankingApi` and `socialApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
 - Styles are Tailwind classes in the component. Colours come only from `src/styles/tokens.css`, which has every colour for both themes under shadcn's names (`bg-card`, `text-muted-foreground`), plus `profit`, `loss` and `blue`. `src/styles/global.css` turns them into classes and sets text sizes and corners.
 - `npx shadcn@latest add <name>` copies a component into `src/components/ui/`, and from then on it's our code. Adjust it to the design: remove its focus ring (`outline-none` and `focus-visible:ring-*`), because `global.css` outlines whatever is focused, and make sure it's 44 px high on a phone. Check that the command didn't change `global.css`.
 - Import with `@/` for `src/`, and `./` within a folder.
 - Every visible text goes in both `src/i18n/en.json` and `pl.json`. Keys are type-checked, and a test fails when the two files differ.
+- `hover:` works when any input can hover (`global.css`), not only the main one, because a laptop's touch screen can count as the main one.
 - Classes without a prefix are for phones, and `desktop:` starts at 821 px wide. Touch targets on a phone are 44 px.
 - The theme is set by `public/theme.js` before the page is drawn and changed only through `src/lib/theme.ts`.
 

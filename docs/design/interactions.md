@@ -29,7 +29,7 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 - Hovering shows a vertical line on the nearest day, with the date, value, money put in and the difference.
 - Dragging from one day to another shows the change between them, and "Zoom in" makes that the period. (proposed)
 - Circle charts: hovering a slice highlights it and its row in the list, and shows its name, amount and share in the middle. Clicking does the same as clicking the row.
-- Hovering a row highlights only that row. For a stock inside an account, the account's slice lights up too.
+- Hovering a row highlights only that row. For a stock inside an account, the account's slice lights up too, or its own while the circle shows holdings.
 
 **Details, messages and waiting** (proposed)
 - A transaction opens in a panel on the right, so the list stays in place. On a phone it slides up from the bottom. Instruments and people get their own page.
@@ -156,7 +156,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.
 - Without a profile, the page is a form for name, handle and a few words. Editing them later is a window over the page.
 - What you own is shown as each holding's share, never an amount, so it reads the same for you and your followers.
-- On your own machine only, Settings has "Test user", to act as one of the made-up people.
+- On your own machine only, Settings has "Test user", to act as one of the made-up people, or as Guest, whom another device on the home network starts as.
 - Under the bio: followers, following and, when there are some, requests waiting, each opening its list in a window, and "Find people". Followers see only the numbers.
 - A person's page shows Follow (or Follow back), which turns into "Requested" until they accept, and withdraws the request when pressed. A request from them is answered at the top of their page.
 - Once they accept you, a person's page shows what they share for the period you pick, in your main currency and with returns the way you chose in Settings. Before that it says what to do.
