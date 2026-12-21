@@ -15,32 +15,36 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `PATCH /api/profile/sharing` | Turns switches on or off. A missing one is left as it is |
 | `GET /api/people?query=` | Handles that start with the text and names that contain it, at most 20, from 2 letters |
 | `GET /api/people/{handle}` | Someone's page: who they are, how the user is connected to them, and their counts |
-| `GET /api/people/{handle}/numbers?from=&to=&currency=` | What someone shares for a period, for them and the followers they accepted |
+| `GET /api/people/{handle}/numbers?from=&to=&currency=` | What someone shares for a period, for them, the followers they accepted and their partner |
 | `GET /api/followers`, `/following`, `/follow-requests`, `/blocks` | The user's lists. Following includes requests not yet answered |
 | `POST`/`DELETE /api/follows/{id}` | Ask to follow, or unfollow and withdraw |
 | `POST /api/follow-requests/{id}/accept`, `DELETE /api/follow-requests/{id}` | Answer a request |
 | `DELETE /api/followers/{id}` | Remove a follower |
 | `PUT`/`DELETE /api/blocks/{id}` | Block and unblock |
+| `GET /api/household`, `DELETE /api/household` | The user's partner and since when, whom they invited and who invited them. Deleting ends it for both |
+| `POST`/`DELETE /api/partner-invitations/{id}`, `POST /api/partner-invitations/{id}/accept` | Invite a partner, withdraw or decline, accept |
 | `GET /api/people/suggestions` | People followed by those the user follows, at most 5 |
 | `GET /api/offered-trades`, `POST /api/offered-trades/dismiss` | Trades of the last 14 days without a post, and stop offering them |
 | `POST /api/posts`, `GET`/`PATCH`/`DELETE /api/posts/{id}` | Write about an offered trade, read one post, change its text, delete it |
-| `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user and those they follow, or of one person, 20 at a time |
+| `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user, those they follow and their partner, or of one person, 20 at a time |
 | `GET /api/notifications?before=`, `GET /api/notifications/new`, `PUT /api/notifications/seen` | What others did that concerns the user, 20 at a time, how many are new, and marking them seen up to a moment |
 | `GET`/`POST /api/posts/{id}/comments`, `PATCH`/`DELETE /api/comments/{id}` | A post's comments, the oldest first, write one, change your own, delete your own or any on your post |
 
 - `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
-- `PeopleService` shows other people with how the user is connected to them (`PersonResponseDTO`: `following` is `NONE`, `REQUESTED` or `FOLLOWING`, plus `followsYou` and `requestedYou`). `FollowService` changes follows. Each action is safe to repeat, and the profile counts followers, following and requests waiting.
+- `PeopleService` shows other people with how the user is connected to them (`PersonResponseDTO`: `following` is `NONE`, `REQUESTED` or `FOLLOWING`, plus `followsYou`, `requestedYou` and `partner`: `NONE`, `INVITED`, `INVITED_YOU` or `PARTNER`, always with the user, never with somebody else). `FollowService` changes follows. Each action is safe to repeat, and the profile counts followers, following and requests waiting.
 - Following and blocking need the user's own profile ("Make your profile first"). Someone blocked either way is answered as missing everywhere: search, their page and following. Blocking back is allowed, so that one side unblocking doesn't undo both.
-- `NumbersService` answers someone's numbers only to them and to followers they accepted (404 for anyone else and when blocked). It asks only for what's shared: nothing at all when nothing is, no bank data when only investment numbers are. `OwnerDataClient` calls investment-service's `/api/portfolio` and bank-account-service's `/api/bank-summary` and `/api/bank-balances` as the owner, with their `X-User-Id`, as analytics-service does. So, like those, these services must never be reachable from outside except through the gateway.
+- `Audience` is the one place that says who sees what someone shares: they, the followers they accepted and their partner. Only `CommentRepository.toldTo` repeats it, inside its query, so change both.
+- `PartnerService` connects partners. It locks both profiles first, as blocking does, so two things done at once can't give anyone two partners or connect people one of whom just blocked the other, and the key of the `partners` table refuses a second partner in any case.
+- `NumbersService` answers someone's numbers only to those `Audience` names (404 for anyone else and when blocked). It asks only for what's shared: nothing at all when nothing is, no bank data when only investment numbers are. `OwnerDataClient` calls investment-service's `/api/portfolio` and bank-account-service's `/api/bank-summary` and `/api/bank-balances` as the owner, with their `X-User-Id`, as analytics-service does. So, like those, these services must never be reachable from outside except through the gateway.
 - `ProfileNumbers` works the numbers out exactly as the web app's Profile does (`features/profile/numbers.ts`, `lib/savings.ts`, `lib/netWorth.ts`), so that followers see what the owner sees. Change them together. Returns are sent as their four percentages, so each viewer sees the kind they chose. Rates and shares are rounded to a tenth of a percent, amounts to whole units, and a service that can't be reached makes its numbers unknown.
 - The web app's "View as follower" is worked out in the browser from the switches.
-- `PostService` asks investment-service's `/api/portfolio/trades` as the user for the trades it offers, and again when one is posted, so what a post says about the portfolio never comes from the browser. A post is seen by its author and the followers they accepted (404 for anyone else), and only the author changes or deletes it. Pages go by `published_at`: `older` is what to send as `before` for the next one.
+- `PostService` asks investment-service's `/api/portfolio/trades` as the user for the trades it offers, and again when one is posted, so what a post says about the portfolio never comes from the browser. A post is seen by those `Audience` names (404 for anyone else), and only the author changes or deletes it. Pages go by `published_at`: `older` is what to send as `before` for the next one.
 - What someone owns (`holdings`) is each instrument, with its ticker, and the cash (without an instrument), as a share of all of it, the same way the web app's Profile works it out.
 - Suggestions are never based on what anyone owns, only on who follows whom, and leave out people the user follows, asked to follow or blocked either way.
 - Investment accounts are shared one by one (`shared_accounts`, `PUT`/`DELETE /api/profile/accounts/{accountId}`), and only an open account investment-service says is the user's can be. `AccountSharing` says which shared ones are still open, asking investment-service, and none when it can't answer. `NumbersService` gives each one's holdings and, when returns are shared, its return, under its public name, else its kind and broker, and the return of the shared accounts together. Net worth and savings stay of everything.
 - `CommentService` keeps comments. Whoever sees a post sees its comments and can write one, and a comment by someone blocked either way with the reader is missing for them, in the count on the post too. Deleting removes it for good.
-- `NotificationService` stores no notifications. It reads them from `follows` and `comments` each time: requests to follow the user, requests of theirs that were accepted, comments on their posts, and comments written after theirs on a post they still see. So a withdrawn request, a deleted comment, or anyone blocked disappears by itself. Only the time of the newest one seen is kept (`profiles.notifications_seen_at`), and it never goes back. A request already answered isn't counted as new. A new kind of notification needs a query between two moments, and a `NotificationType`.
+- `NotificationService` stores no notifications. It reads them from `follows`, `partnerships` and `comments` each time: requests to follow the user, requests of theirs that were accepted, invitations to share a household and those of theirs that were accepted, comments on their posts, and comments written after theirs on a post they still see. So a withdrawn request, a deleted comment, or anyone blocked disappears by itself. Only the time of the newest one seen is kept (`profiles.notifications_seen_at`), and it never goes back. A request already answered isn't counted as new. A new kind of notification needs a query between two moments, and a `NotificationType`.
 - `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Once you have a profile, you follow Kasia and Adam asks to follow you. Ola and Kasia show their portfolio in posts, Adam doesn't. Each shares all their accounts, and Kasia calls her Trading 212 one "Dividends". investment-service's `MadeUpPortfolios` gives them accounts and trades at real prices, and `MadeUpPosts` then publishes their posts about those trades the way the app does, and a few comments. Both run only under `local`, for someone who has none yet, so deleting their data and restarting makes them again. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
@@ -49,9 +53,9 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 |---|---|---|---|---|
 | Name, handle and picture | Yes | Yes | Yes | Yes |
 | Trade posts and comments | No | Yes | Yes | Yes |
-| Savings rate, performance and growth, in percent | No | If you allow it | Yes | Yes |
-| Each shared investment account: holdings in percent and its return | No | Only the accounts you share | If you allow it | Yes |
-| Net worth and amount saved | No | If you allow it, off at the start | If you allow it | Yes |
+| Savings rate, performance and growth, in percent | No | If you allow it | As a follower | Yes |
+| Each shared investment account: holdings in percent and its return | No | Only the accounts you share | As a follower, and in full if the account is household | Yes |
+| Net worth and amount saved | No | If you allow it, off at the start | As a follower | Yes |
 | Amounts of single holdings | No | **Never** | If the account is household | Yes |
 | Bank transactions | No | **Never** | Only those marked household | Yes |
 
@@ -74,10 +78,26 @@ Two people who follow each other are shown as friends. Blocking removes both fol
 
 ## Partner
 
-- One person invites, the other accepts. One partner at a time.
-- Either can end it at any moment, effective on the next request.
-- The partner sees only what is marked household. Each bank transaction is marked Personal or Household when it comes in, and nothing is assumed: an unsorted one counts as personal.
-- The invitation lists exactly what will be shared before it's accepted.
+Linking is built. Sharing accounts and transactions isn't yet.
+
+- One person invites, the other accepts. One partner at a time, and one invitation of the user's own at a time.
+- A partner sees what followers see, without having to follow. It ends with the partnership, unless they also follow.
+- Either can end it at any moment, effective on the next request. Blocking ends it too.
+- Inviting and accepting both list exactly what the other will see first.
+- Inviting someone who has a partner isn't refused, because that would tell the user they have one. The invitation waits, and they can't accept it until they end theirs.
+- Nothing is kept of a partnership that ended or an invitation that was declined. Another one with the same person has another id, so what was marked household for the first one must carry its id and doesn't come back.
+
+Next, in this order:
+
+1. **Shared accounts.** A switch for each investment and bank account, off at the start. A shared investment account is seen in full, a bank account only as its balance. Dashboard and Investments get the Me / Household switch.
+2. **Shared spending.** Each transaction is Personal or Household, and nothing is assumed: an unsorted one counts as personal.
+   - An account's new transactions are "Ask me" (the default) or "Always household", for a joint account.
+   - Marking one can be remembered for its shop, off by default, for new ones only, with the choice to mark earlier ones too.
+   - A choice made for one transaction wins over both, and everything shared by itself is listed for the user, to make it personal in one click.
+   - Only new transactions wait to be sorted. Older ones can be marked if the user wants.
+   - The partner sees the payee, date, amount, category and note, never account numbers or the bank's own text.
+
+Investments and Banking ask this service about the partnership on every request, and share nothing when it doesn't answer.
 
 ## Trade posts
 
@@ -95,7 +115,7 @@ Not built yet: if the underlying trade is cancelled, the author is asked whether
 
 Comments are visible to whoever can see the post. The post's author can remove any comment, and comment authors can remove their own. Built.
 
-In-app notifications cover follow requests, accepted requests and comments, on the user's posts and after theirs on someone else's. Built. Partner invitations join them with partners.
+In-app notifications cover follow requests, accepted requests and comments, on the user's posts and after theirs on someone else's. Partner invitations and their acceptance too. Built.
 
 ## Trip groups (after 1.0)
 

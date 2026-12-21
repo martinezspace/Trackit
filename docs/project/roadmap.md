@@ -147,8 +147,10 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Privacy settings and public portfolio in percentages (20 December 2026: a followed person's page shows what they share for a period, worked out by social-service)
 - [x] Trade prompt after import, posts with formatting, editing and comments (20 December 2026: the prompt is on Social and a finished import, posts show the portfolio before and after when shared, comments on the post's page, people you may know, made-up people with portfolios and posts to try it with)
 - [x] Investment accounts shared one by one, under a public name, each its own panel on the profile, and posts about the account they were in (20 December 2026)
-- [ ] Partner linking, private items, separate and merged views
-- [x] In-app notifications (21 December 2026: follow requests, accepted requests and comments, opened from Social, with a count on it in the menu. Partner invitations join them with partners)
+- [x] Partner linking (21 December 2026: inviting, answering, ending, and a partner seeing what followers see)
+- [ ] Accounts shared with a partner, one by one, and the Me / Household switch on Dashboard and Investments
+- [ ] Personal or Household transactions, sorting new ones, and the Household view of Banking
+- [x] In-app notifications (21 December 2026: follow requests, accepted requests and comments, opened from Social, with a count on it in the menu, and partner invitations)
 - [ ] Security review focused on who can see what
 - [ ] Privacy policy and terms, then invite the first people
 

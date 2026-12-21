@@ -141,14 +141,15 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 ## Notifications
 
 - They're part of Social, not a menu item of their own, so that the menu keeps only the main sections. The Social item, in the sidebar and at the bottom on a phone, shows how many are new, checked every minute. "Notifications" at the top of Social opens them.
-- The page lists follow requests, accepted requests, comments on your posts, and comments written after yours on someone else's post. Opening it marks all of them as seen, and those that were new stay marked until you leave.
+- The page lists follow requests, accepted requests, invitations to share a household and their acceptance, comments on your posts, and comments written after yours on someone else's post. Opening it marks all of them as seen, and those that were new stay marked until you leave.
 - A request is answered in its row, which then offers to follow back. A comment shows its first two lines and opens the post at that comment. The rest open the person's page. (proposed)
 
 ## Profile and settings
 
 - Savings rate, amount saved, net worth, performance %, net worth growth %, followers, following and household.
 - Performance and net worth growth are labelled separately, because deposits also make net worth grow.
-- Followers and following open a list. Household shows who it is, and is where the link is made or ended. (proposed)
+- Followers and following open a list. Household names the partner and leads to its panel in Settings: who it is and since when, invitations, and ending it.
+- "Share a household" is on a person's page, unless you already have a partner. Inviting, answering and ending are a window over it. Before inviting or accepting it lists exactly what the other will see. An invitation is therefore never accepted straight from Notifications: "Answer" opens that window.
 - Milestones and dividends are there too, visible only to you.
 - Settings decide what is shared, one switch per item, and one per investment account, each off at the start, with a public name to give it (else its kind and broker). Only trades in shared accounts can be posted about, and "Write a post" says so when there's nothing to offer. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.

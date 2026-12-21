@@ -15,7 +15,7 @@ erDiagram
 
 ## Version 1.0
 
-Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`). Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`); `partnerships` and `partners` (`V7__partnerships.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles
@@ -46,11 +46,15 @@ blocks
   blocker_id, blocked_id
   key (blocker_id, blocked_id)
 
-partnerships
-  inviter_id, invitee_id
-  status           INVITED | ACTIVE | ENDED
-  accepted_at?, ended_at?, ended_by?
-  at most one ACTIVE per person
+partnerships                an invitation until accepted, deleted when declined, withdrawn or ended (V7)
+  id                        what's marked household will carry it, so a later partnership doesn't bring it back
+  inviter_id, invitee_id    reference profiles, deleted with them
+  invited_at, accepted_at?
+  unique pair, whoever invited, and one waiting invitation per inviter
+
+partners                    both people of each accepted partnership (V7)
+  user_id                   the key, so nobody has two partners
+  partnership_id            deleted with it
 
 posts
   author_id, trade_id, side (BUY | SELL), traded_on
@@ -81,8 +85,8 @@ deletion_progress           GDPR deletion across services
   user_id, service, completed_at?
 ```
 
-- **One active partner** needs care: a person can be either the inviter or the invitee, so a simple unique index isn't enough. Store one row per person in a helper table, with the person as the key.
-- **Notifications have no table.** They're read from `follows` and `comments`, so they can't outlive what they're about.
+- **One active partner** needs care: a person can be either the inviter or the invitee, so a simple unique index isn't enough. That's what `partners` is for, with one row per person.
+- **Notifications have no table.** They're read from `follows`, `partnerships` and `comments`, so they can't outlive what they're about.
 - **The percentages can still hint at amounts** if someone knows how many shares a person bought. They're rounded to one decimal place, and the number of shares is never stored.
 
 ## After 1.0: trip groups
