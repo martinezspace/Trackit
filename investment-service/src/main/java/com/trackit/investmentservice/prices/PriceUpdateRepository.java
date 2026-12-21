@@ -81,7 +81,8 @@ public class PriceUpdateRepository {
                         """)
                 .param("ids", instrumentIds)
                 .query((row, i) -> Map.entry(row.getObject(1, UUID.class), row.getString(2)))
-                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                //Not .stream() right away: it keeps the database connection until someone closes it
+                .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public void saveSymbol(UUID listingId, String provider, String symbol, String symbolCurrency, Instant checkedAt) {
