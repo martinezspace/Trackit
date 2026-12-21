@@ -44,7 +44,7 @@ class PeopleControllerTest {
     private final UUID me = UUID.randomUUID();
     private final UUID ola = UUID.randomUUID();
     private final PersonResponseDTO olaSeen = new PersonResponseDTO(ola.toString(), "ola", "Ola", null, "2026-01-10",
-            "REQUESTED", false, false);
+            "REQUESTED", false, false, "NONE");
 
     @Test
     void search_returnsThePeopleFound() throws Exception {
@@ -59,7 +59,7 @@ class PeopleControllerTest {
     @Test
     void suggestions_isNotTakenForAHandle() throws Exception {
         when(people.suggestions(me)).thenReturn(List.of(new SuggestionResponseDTO(
-                new PersonResponseDTO(ola.toString(), "ola", "Ola", null, "2026-01-10", "NONE", false, false),
+                new PersonResponseDTO(ola.toString(), "ola", "Ola", null, "2026-01-10", "NONE", false, false, "NONE"),
                 List.of("Adam"), 1)));
 
         mockMvc.perform(get("/api/people/suggestions").header("X-User-Id", me.toString()))

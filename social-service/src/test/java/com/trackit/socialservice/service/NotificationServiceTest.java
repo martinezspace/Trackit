@@ -30,11 +30,12 @@ import static org.mockito.Mockito.when;
 //Against the real database, because who is told what depends on the queries. Every action happens a minute later.
 @DataJpaTest
 @Import({NotificationService.class, PeopleService.class, FollowService.class, CommentService.class, PostService.class,
-        AccountSharing.class})
+        AccountSharing.class, Audience.class, PartnerService.class})
 class NotificationServiceTest {
 
     @Autowired private NotificationService notifications;
     @Autowired private FollowService follows;
+    @Autowired private PartnerService partners;
     @Autowired private CommentService comments;
     @Autowired private ProfileRepository profiles;
     @Autowired private PostRepository posts;
@@ -111,6 +112,47 @@ class NotificationServiceTest {
         comments.write(me, post, "Mine");
         comments.write(ola, post, "Hers");
         follows.unfollow(me, ola);
+
+        assertThat(notifications.notifications(me, null).notifications()).isEmpty();
+    }
+
+    @Test
+    void notifications_tellBothSidesAboutAPartnerInvitation_untilItIsWithdrawn() {
+        partners.invite(ola, me);
+        partners.invite(adam, me);
+
+        assertThat(notifications.countNew(me)).isEqualTo(2);
+        assertThat(notifications.notifications(me, null).notifications())
+                .extracting(NotificationResponseDTO::type, each -> each.person().handle(),
+                        each -> each.person().partner())
+                .containsExactly(tuple("PARTNER_INVITATION", "adam", "INVITED_YOU"),
+                        tuple("PARTNER_INVITATION", "ola", "INVITED_YOU"));
+
+        partners.removeInvitation(adam, me);
+        partners.accept(me, ola);
+
+        assertThat(notifications.countNew(me)).isZero();
+        assertThat(notifications.countNew(ola)).isEqualTo(1);
+        assertThat(notifications.notifications(ola, null).notifications())
+                .extracting(NotificationResponseDTO::type, each -> each.person().handle())
+                .containsExactly(tuple("PARTNER_ACCEPTED", "marcin"));
+
+        partners.end(me);
+        assertThat(notifications.notifications(me, null).notifications()).isEmpty();
+        assertThat(notifications.notifications(ola, null).notifications()).isEmpty();
+    }
+
+    @Test
+    void notifications_tellAPartnerAboutCommentsAfterTheirs_untilItEnds() {
+        partners.invite(me, ola);
+        partners.accept(ola, me);
+        seeEverything();
+        UUID post = post(ola, "Novo Nordisk");
+        comments.write(me, post, "Mine");
+        comments.write(ola, post, "Hers");
+        assertThat(notifications.countNew(me)).isEqualTo(1);
+
+        partners.end(ola);
 
         assertThat(notifications.notifications(me, null).notifications()).isEmpty();
     }

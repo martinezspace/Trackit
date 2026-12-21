@@ -39,11 +39,13 @@ import static org.mockito.Mockito.when;
 
 //Against the real database, because who sees which posts depends on the queries
 @DataJpaTest
-@Import({PostService.class, FollowService.class, AccountSharing.class, ClockConfig.class})
+@Import({PostService.class, FollowService.class, AccountSharing.class, Audience.class,
+        PartnerService.class, PeopleService.class, ClockConfig.class})
 class PostServiceTest {
 
     @Autowired private PostService posts;
     @Autowired private FollowService follows;
+    @Autowired private PartnerService partners;
     @Autowired private ProfileRepository profiles;
     @Autowired private SharingRepository sharings;
     @Autowired private SharedAccountRepository sharedAccounts;
@@ -163,6 +165,21 @@ class PostServiceTest {
                 .containsExactlyInAnyOrder(tuple("ola", false), tuple("marcin", true));
         assertThat(posts.postsOf(me, "ola", null).posts()).hasSize(1);
         assertThat(posts.feed(adam, null).posts()).isEmpty();
+    }
+
+    @Test
+    void feed_hasThePartnersPosts_untilItEnds() {
+        posts.publish(ola, bought.id().toString(), "Ola's");
+        partners.invite(ola, me);
+        assertThat(posts.feed(me, null).posts()).isEmpty();
+
+        partners.accept(me, ola);
+        assertThat(posts.feed(me, null).posts()).hasSize(1);
+        assertThat(posts.postsOf(me, "ola", null).posts()).hasSize(1);
+
+        partners.end(ola);
+        assertThat(posts.feed(me, null).posts()).isEmpty();
+        assertThatThrownBy(() -> posts.postsOf(me, "ola", null)).hasMessage("Only their followers see their posts");
     }
 
     @Test

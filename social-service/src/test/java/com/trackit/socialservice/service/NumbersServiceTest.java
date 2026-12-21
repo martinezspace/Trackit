@@ -13,6 +13,7 @@ import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.model.Sharing;
 import com.trackit.socialservice.repository.BlockRepository;
 import com.trackit.socialservice.repository.FollowRepository;
+import com.trackit.socialservice.repository.PartnershipRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import com.trackit.socialservice.repository.SharingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +54,7 @@ class NumbersServiceTest {
     @Mock private SharingRepository sharingRepository;
     @Mock private FollowRepository followRepository;
     @Mock private BlockRepository blockRepository;
+    @Mock private PartnershipRepository partnershipRepository;
     @Mock private OwnerDataClient owners;
     @Mock private AccountSharing accountSharing;
     private NumbersService service;
@@ -67,8 +69,8 @@ class NumbersServiceTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         Clock clock = Clock.fixed(Instant.parse("2026-12-20T10:00:00Z"), ZoneId.of("UTC"));
-        service = new NumbersService(profileRepository, sharingRepository, followRepository, blockRepository,
-                accountSharing, owners, clock);
+        service = new NumbersService(profileRepository, sharingRepository,
+                new Audience(followRepository, partnershipRepository), blockRepository, accountSharing, owners, clock);
         Profile profile = new Profile();
         profile.setUserId(ola);
         profile.setHandle("ola");
@@ -112,6 +114,18 @@ class NumbersServiceTest {
         assertThat(numbers.amountSaved()).isNull();
         assertThat(numbers.netWorth()).isNull();
         assertThat(numbers.from()).isEqualTo("2026-01-01");
+    }
+
+    @Test
+    void numbers_showsAPartnerWhatFollowersSee_withoutFollowing() {
+        when(partnershipRepository.arePartners(me, ola)).thenReturn(true);
+
+        PersonNumbersResponseDTO numbers = service.numbers(me, "ola", null, null, null);
+
+        assertThat(numbers.savingsRate()).isEqualTo("0.250");
+        assertThat(numbers.accounts()).hasSize(1);
+        assertThat(numbers.amountSaved()).isNull();
+        assertThat(numbers.netWorth()).isNull();
     }
 
     @Test

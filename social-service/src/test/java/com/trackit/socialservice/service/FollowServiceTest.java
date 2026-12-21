@@ -6,6 +6,7 @@ import com.trackit.socialservice.model.Follow;
 import com.trackit.socialservice.model.FollowStatus;
 import com.trackit.socialservice.repository.BlockRepository;
 import com.trackit.socialservice.repository.FollowRepository;
+import com.trackit.socialservice.repository.PartnershipRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ class FollowServiceTest {
     @Mock private ProfileRepository profileRepository;
     @Mock private FollowRepository followRepository;
     @Mock private BlockRepository blockRepository;
+    @Mock private PartnershipRepository partnershipRepository;
     private FollowService service;
 
     private final UUID me = UUID.randomUUID();
@@ -41,7 +43,7 @@ class FollowServiceTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        service = new FollowService(profileRepository, followRepository, blockRepository, clock);
+        service = new FollowService(profileRepository, followRepository, blockRepository, partnershipRepository, clock);
         when(profileRepository.existsById(me)).thenReturn(true);
         when(profileRepository.existsById(ola)).thenReturn(true);
     }
@@ -118,11 +120,12 @@ class FollowServiceTest {
     }
 
     @Test
-    void block_endsFollowsBothWays() {
+    void block_endsFollowsBothWays_andThePartnership() {
         service.block(me, ola);
 
         verify(followRepository).deleteById(new Follow.Key(me, ola));
         verify(followRepository).deleteById(new Follow.Key(ola, me));
+        verify(partnershipRepository).deleteBetween(me, ola);
         ArgumentCaptor<Block> saved = ArgumentCaptor.forClass(Block.class);
         verify(blockRepository).save(saved.capture());
         assertThat(saved.getValue().getBlockedId()).isEqualTo(ola);

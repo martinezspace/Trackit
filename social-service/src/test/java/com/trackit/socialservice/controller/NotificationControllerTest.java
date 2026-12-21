@@ -39,7 +39,7 @@ class NotificationControllerTest {
     @Test
     void notifications_listsAPage() throws Exception {
         PersonResponseDTO ola = new PersonResponseDTO(UUID.randomUUID().toString(), "ola", "Ola", null, "2026-01-10",
-                "NONE", true, false);
+                "NONE", true, false, "NONE");
         when(notifications.notifications(me, AT)).thenReturn(new NotificationsResponseDTO(
                 List.of(new NotificationResponseDTO("c", "COMMENT", AT, ola,
                         new NotificationCommentResponseDTO("c", "Good call.", "p", "ASML", true))), null, AT));

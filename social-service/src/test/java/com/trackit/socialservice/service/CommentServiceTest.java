@@ -33,7 +33,8 @@ import static org.mockito.Mockito.when;
 
 //Against the real database, because who sees which comments depends on the queries
 @DataJpaTest
-@Import({CommentService.class, PostService.class, FollowService.class, AccountSharing.class, ClockConfig.class})
+@Import({CommentService.class, PostService.class, FollowService.class, AccountSharing.class, Audience.class,
+        ClockConfig.class})
 class CommentServiceTest {
 
     @Autowired private CommentService comments;
