@@ -118,7 +118,7 @@ class PortfolioControllerTest {
     @Test
     void getTrades_givesSharesSinceTheDay() throws Exception {
         when(tradeSplitService.recentTrades(userId, LocalDate.of(2026, 12, 6))).thenReturn(List.of(new TradeResponseDTO(
-                "t1", "2026-12-19", "BUY", "i1", "Novo Nordisk", "NVO", "10", "0.0", "3.0", List.of(), List.of(),
+                "t1", "2026-12-19", "BUY", "a1", "i1", "Novo Nordisk", "NVO", "10", "0.0", "3.0", List.of(), List.of(),
                 "5.0", "4.9")));
 
         mockMvc.perform(get("/api/portfolio/trades").header("X-User-Id", userId).param("since", "2026-12-06"))

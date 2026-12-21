@@ -15,6 +15,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(InstrumentController.class)
@@ -51,6 +53,17 @@ public class InstrumentControllerTest {
         testResponseDTO.setName("CD Projekt SA");
         testResponseDTO.setInstrumentType("STOCK");
         testResponseDTO.setCurrency("PLN");
+    }
+
+    @Test
+    void logo_sendsTheBrowserToElbstream_or404() throws Exception {
+        when(instrumentService.logoOf(instrumentId)).thenReturn(Optional.of("https://api.elbstream.com/logos/isin/PL0009999944"));
+
+        mockMvc.perform(get("/api/instruments/" + instrumentId + "/logo"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "https://api.elbstream.com/logos/isin/PL0009999944"));
+        mockMvc.perform(get("/api/instruments/" + UUID.randomUUID() + "/logo"))
+                .andExpect(status().isNotFound());
     }
 
     //GET /api/instruments/{id}

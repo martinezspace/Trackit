@@ -6,6 +6,7 @@ import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.InstrumentMapper;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentType;
+import com.trackit.investmentservice.prices.PriceUpdateRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,9 @@ public class InstrumentServiceTest {
 
     @Mock
     private InstrumentMapper instrumentMapper;
+
+    @Mock
+    private PriceUpdateRepository priceUpdateRepository;
 
     @InjectMocks
     private InstrumentService instrumentService;
@@ -166,5 +170,15 @@ public class InstrumentServiceTest {
                 .hasMessageContaining("Instrument already exists with ISIN");
 
         verify(instrumentRepository, never()).save(any());
+    }
+
+    @Test
+    void logoOf_isFoundByIsin_andIsNoneForAnUnknownInstrument() {
+        when(instrumentRepository.findById(instrumentId)).thenReturn(Optional.of(testInstrument));
+        when(priceUpdateRepository.findSymbols(List.of(instrumentId))).thenReturn(java.util.Map.of());
+
+        assertThat(instrumentService.logoOf(instrumentId))
+                .contains("https://api.elbstream.com/logos/isin/PL0009999944?format=png&size=128");
+        assertThat(instrumentService.logoOf(UUID.randomUUID())).isEmpty();
     }
 }

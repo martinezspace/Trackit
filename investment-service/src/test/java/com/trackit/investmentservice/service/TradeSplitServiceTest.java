@@ -106,6 +106,35 @@ class TradeSplitServiceTest {
     }
 
     @Test
+    void recentTrades_mergeTheDaysPartsOfOneTrade_inOneAccount_withAnIdThatStaysTheSame() {
+        String before = service.recentTrades(userId, LocalDate.of(2026, 1, 7)).getFirst().id();
+        //XTB sells the whole shares and the fraction as two rows
+        transaction(account, apple, SELL, 7, "0.5", "50");
+        holdingService.recalculateHoldings(account.getId());
+
+        List<TradeResponseDTO> trades = service.recentTrades(userId, LocalDate.of(2026, 1, 7));
+
+        assertThat(trades).extracting(TradeResponseDTO::type, TradeResponseDTO::quantity)
+                .containsExactly(tuple("SELL", "2.5"));
+        assertThat(trades.getFirst().id()).isEqualTo(before);
+    }
+
+    @Test
+    void recentTrades_areOfTheirOwnAccount_eachOnItsOwn() {
+        InvestmentAccount other = account(userId);
+        transaction(other, null, DEPOSIT, 2, null, "100");
+        transaction(other, apple, BUY, 7, "1", "100");
+        holdingService.recalculateHoldings(other.getId());
+
+        List<TradeResponseDTO> trades = service.recentTrades(userId, LocalDate.of(2026, 1, 7));
+
+        assertThat(trades).extracting(TradeResponseDTO::accountId, TradeResponseDTO::type,
+                        TradeResponseDTO::percentBefore, TradeResponseDTO::percentAfter)
+                .containsExactlyInAnyOrder(tuple(account.getId().toString(), "SELL", "19.9", "0.0"),
+                        tuple(other.getId().toString(), "BUY", "0.0", "100.0"));
+    }
+
+    @Test
     void recentTrades_areNone_withoutTrades() {
         assertThat(service.recentTrades(UUID.randomUUID(), LocalDate.of(2026, 1, 1))).isEmpty();
     }
