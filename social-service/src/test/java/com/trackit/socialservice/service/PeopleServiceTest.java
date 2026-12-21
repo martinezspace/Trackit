@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 //Against the real database, because who can be seen depends on the queries
 @DataJpaTest
-@Import({PeopleService.class, FollowService.class, ClockConfig.class})
+@Import({PeopleService.class, Audience.class, FollowService.class, ClockConfig.class})
 class PeopleServiceTest {
 
     @Autowired private PeopleService people;

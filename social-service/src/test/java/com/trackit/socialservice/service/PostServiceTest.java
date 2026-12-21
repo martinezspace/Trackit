@@ -2,6 +2,7 @@ package com.trackit.socialservice.service;
 
 import com.trackit.socialservice.client.OwnerDataClient;
 import com.trackit.socialservice.config.ClockConfig;
+import com.trackit.socialservice.dto.HouseholdSharingDTO;
 import com.trackit.socialservice.dto.FeedResponseDTO;
 import com.trackit.socialservice.dto.OfferedTradeResponseDTO;
 import com.trackit.socialservice.dto.PostLabel;
@@ -40,7 +41,7 @@ import static org.mockito.Mockito.when;
 //Against the real database, because who sees which posts depends on the queries
 @DataJpaTest
 @Import({PostService.class, FollowService.class, AccountSharing.class, Audience.class,
-        PartnerService.class, PeopleService.class, ClockConfig.class})
+        PartnerService.class, HouseholdChoices.class, PeopleService.class, ClockConfig.class})
 class PostServiceTest {
 
     @Autowired private PostService posts;
@@ -68,8 +69,8 @@ class PostServiceTest {
         adam = profile("adam");
         when(owners.trades(eq(me), any())).thenReturn(List.of(bought, sold));
         when(owners.trades(eq(ola), any())).thenReturn(List.of(bought));
-        when(owners.accounts(any())).thenReturn(List.of(new AccountDTO(IKE, "IKE", "XTB", true),
-                new AccountDTO(HIDDEN, "BROKERAGE", "XTB", true)));
+        when(owners.accounts(any())).thenReturn(List.of(new AccountDTO(IKE, "IKE", "XTB", true, "My XTB"),
+                new AccountDTO(HIDDEN, "BROKERAGE", "XTB", true, "My XTB")));
     }
 
     @Test
@@ -90,7 +91,7 @@ class PostServiceTest {
 
     @Test
     void offered_isNothing_onceTheAccountIsClosed() {
-        when(owners.accounts(any())).thenReturn(List.of(new AccountDTO(IKE, "IKE", "XTB", false)));
+        when(owners.accounts(any())).thenReturn(List.of(new AccountDTO(IKE, "IKE", "XTB", false, "My XTB")));
 
         assertThat(posts.offered(me)).isEmpty();
     }
@@ -170,10 +171,10 @@ class PostServiceTest {
     @Test
     void feed_hasThePartnersPosts_untilItEnds() {
         posts.publish(ola, bought.id().toString(), "Ola's");
-        partners.invite(ola, me);
+        partners.invite(ola, me, new HouseholdSharingDTO(true, List.of()));
         assertThat(posts.feed(me, null).posts()).isEmpty();
 
-        partners.accept(me, ola);
+        partners.accept(me, ola, new HouseholdSharingDTO(true, List.of()));
         assertThat(posts.feed(me, null).posts()).hasSize(1);
         assertThat(posts.postsOf(me, "ola", null).posts()).hasSize(1);
 

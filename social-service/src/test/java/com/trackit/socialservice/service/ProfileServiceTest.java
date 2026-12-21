@@ -157,7 +157,7 @@ class ProfileServiceTest {
     void shareAccount_savesAnOpenAccountOfTheirOwn_underItsPublicName() {
         UUID ike = UUID.randomUUID();
         when(profileRepository.findById(userId)).thenReturn(Optional.of(profile(userId, "marcin")));
-        when(owners.accounts(userId)).thenReturn(List.of(new AccountDTO(ike, "IKE", "XTB", true)));
+        when(owners.accounts(userId)).thenReturn(List.of(new AccountDTO(ike, "IKE", "XTB", true, "My XTB")));
         when(sharedAccountRepository.findById(any())).thenReturn(Optional.empty());
 
         service.shareAccount(userId, ike, "  Long term ");
@@ -172,7 +172,7 @@ class ProfileServiceTest {
     void shareAccount_refusesSomeoneElsesOrAClosedOne_andALongName() {
         UUID closed = UUID.randomUUID();
         when(profileRepository.findById(userId)).thenReturn(Optional.of(profile(userId, "marcin")));
-        when(owners.accounts(userId)).thenReturn(List.of(new AccountDTO(closed, "IKE", "XTB", false)));
+        when(owners.accounts(userId)).thenReturn(List.of(new AccountDTO(closed, "IKE", "XTB", false, "My XTB")));
 
         assertThatThrownBy(() -> service.shareAccount(userId, closed, null))
                 .isInstanceOf(ResourceNotFoundException.class).hasMessage("That account can't be found");

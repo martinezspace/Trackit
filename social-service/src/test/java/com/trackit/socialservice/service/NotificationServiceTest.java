@@ -1,6 +1,7 @@
 package com.trackit.socialservice.service;
 
 import com.trackit.socialservice.client.OwnerDataClient;
+import com.trackit.socialservice.dto.HouseholdSharingDTO;
 import com.trackit.socialservice.dto.NotificationResponseDTO;
 import com.trackit.socialservice.dto.NotificationsResponseDTO;
 import com.trackit.socialservice.model.Post;
@@ -30,7 +31,7 @@ import static org.mockito.Mockito.when;
 //Against the real database, because who is told what depends on the queries. Every action happens a minute later.
 @DataJpaTest
 @Import({NotificationService.class, PeopleService.class, FollowService.class, CommentService.class, PostService.class,
-        AccountSharing.class, Audience.class, PartnerService.class})
+        AccountSharing.class, Audience.class, PartnerService.class, HouseholdChoices.class})
 class NotificationServiceTest {
 
     @Autowired private NotificationService notifications;
@@ -118,8 +119,8 @@ class NotificationServiceTest {
 
     @Test
     void notifications_tellBothSidesAboutAPartnerInvitation_untilItIsWithdrawn() {
-        partners.invite(ola, me);
-        partners.invite(adam, me);
+        partners.invite(ola, me, new HouseholdSharingDTO(true, List.of()));
+        partners.invite(adam, me, new HouseholdSharingDTO(true, List.of()));
 
         assertThat(notifications.countNew(me)).isEqualTo(2);
         assertThat(notifications.notifications(me, null).notifications())
@@ -129,7 +130,7 @@ class NotificationServiceTest {
                         tuple("PARTNER_INVITATION", "ola", "INVITED_YOU"));
 
         partners.removeInvitation(adam, me);
-        partners.accept(me, ola);
+        partners.accept(me, ola, new HouseholdSharingDTO(true, List.of()));
 
         assertThat(notifications.countNew(me)).isZero();
         assertThat(notifications.countNew(ola)).isEqualTo(1);
@@ -144,8 +145,8 @@ class NotificationServiceTest {
 
     @Test
     void notifications_tellAPartnerAboutCommentsAfterTheirs_untilItEnds() {
-        partners.invite(me, ola);
-        partners.accept(ola, me);
+        partners.invite(me, ola, new HouseholdSharingDTO(true, List.of()));
+        partners.accept(ola, me, new HouseholdSharingDTO(true, List.of()));
         seeEverything();
         UUID post = post(ola, "Novo Nordisk");
         comments.write(me, post, "Mine");

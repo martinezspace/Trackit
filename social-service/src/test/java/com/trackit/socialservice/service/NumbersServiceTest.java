@@ -13,6 +13,7 @@ import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.model.Sharing;
 import com.trackit.socialservice.repository.BlockRepository;
 import com.trackit.socialservice.repository.FollowRepository;
+import com.trackit.socialservice.repository.HouseholdSharingRepository;
 import com.trackit.socialservice.repository.PartnershipRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import com.trackit.socialservice.repository.SharingRepository;
@@ -55,6 +56,7 @@ class NumbersServiceTest {
     @Mock private FollowRepository followRepository;
     @Mock private BlockRepository blockRepository;
     @Mock private PartnershipRepository partnershipRepository;
+    @Mock private HouseholdSharingRepository householdSharingRepository;
     @Mock private OwnerDataClient owners;
     @Mock private AccountSharing accountSharing;
     private NumbersService service;
@@ -70,7 +72,8 @@ class NumbersServiceTest {
         MockitoAnnotations.openMocks(this);
         Clock clock = Clock.fixed(Instant.parse("2026-12-20T10:00:00Z"), ZoneId.of("UTC"));
         service = new NumbersService(profileRepository, sharingRepository,
-                new Audience(followRepository, partnershipRepository), blockRepository, accountSharing, owners, clock);
+                new Audience(followRepository, partnershipRepository, householdSharingRepository), blockRepository,
+                accountSharing, owners, clock);
         Profile profile = new Profile();
         profile.setUserId(ola);
         profile.setHandle("ola");
@@ -78,7 +81,8 @@ class NumbersServiceTest {
         when(sharingRepository.findById(ola)).thenReturn(Optional.of(sharing));
         when(accountSharing.openOf(ola)).thenReturn(List.of(new AccountSharing.Shared(ike, "IKE", "XTB", null)));
         when(owners.portfolio(ola, null, null, "PLN")).thenReturn(new PortfolioDTO(
-                performance("12000", "1000", "1000"), List.of(new PortfolioDTO.Day(START), new PortfolioDTO.Day(END)),
+                performance("12000", "1000", "1000"),
+                List.of(new PortfolioDTO.Day(START, null, null), new PortfolioDTO.Day(END, null, null)),
                 List.of(new PortfolioDTO.Account(ike, performance("3000", "0", "0"),
                                 List.of(holding("i1", "Apple", "3000")), null),
                         new PortfolioDTO.Account(UUID.randomUUID(), performance("9000", "0", "0"),
@@ -117,8 +121,8 @@ class NumbersServiceTest {
     }
 
     @Test
-    void numbers_showsAPartnerWhatFollowersSee_withoutFollowing() {
-        when(partnershipRepository.arePartners(me, ola)).thenReturn(true);
+    void numbers_showsAPartnerWhatFollowersSee_whenTheyWereLet() {
+        when(householdSharingRepository.showsFollowerView(ola, me)).thenReturn(true);
 
         PersonNumbersResponseDTO numbers = service.numbers(me, "ola", null, null, null);
 

@@ -70,7 +70,7 @@ class PeopleControllerTest {
 
     @Test
     void page_returnsCounts() throws Exception {
-        when(people.page(me, "ola")).thenReturn(new PersonPageResponseDTO(olaSeen, 3, 5));
+        when(people.page(me, "ola")).thenReturn(new PersonPageResponseDTO(olaSeen, 3, 5, false));
 
         mockMvc.perform(get("/api/people/ola").header("X-User-Id", me.toString()))
                 .andExpect(status().isOk())

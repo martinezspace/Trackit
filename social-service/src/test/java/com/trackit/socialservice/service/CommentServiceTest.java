@@ -57,7 +57,7 @@ class CommentServiceTest {
         kasia = profile("kasia");
         UUID account = UUID.randomUUID();
         sharedAccounts.save(new SharedAccount(ola, account));
-        when(owners.accounts(ola)).thenReturn(List.of(new AccountDTO(account, "IKE", "XTB", true)));
+        when(owners.accounts(ola)).thenReturn(List.of(new AccountDTO(account, "IKE", "XTB", true, "My XTB")));
         TradeDTO trade = new TradeDTO(UUID.randomUUID(), LocalDate.of(2026, 12, 18), "BUY", account, UUID.randomUUID(), "ASML",
                 "ASML", BigDecimal.ONE, new BigDecimal("7.5"), new BigDecimal("10.0"), List.of(), List.of(), null, null);
         when(owners.trades(eq(ola), any())).thenReturn(List.of(trade));

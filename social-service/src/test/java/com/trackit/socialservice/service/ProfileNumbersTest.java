@@ -20,7 +20,7 @@ class ProfileNumbersTest {
 
     static PortfolioDTO portfolio(String value, String putIn, String earned, List<PortfolioDTO.Holding> holdings) {
         return new PortfolioDTO(performance(value, putIn, earned),
-                List.of(new PortfolioDTO.Day(START), new PortfolioDTO.Day(END)),
+                List.of(new PortfolioDTO.Day(START, null, null), new PortfolioDTO.Day(END, null, null)),
                 List.of(new PortfolioDTO.Account(UUID.randomUUID(), performance(value, putIn, earned), holdings, null)));
     }
 
@@ -35,7 +35,7 @@ class ProfileNumbersTest {
 
     static BankBalancesDTO balances(String start, String end) {
         return new BankBalancesDTO(List.of(new BankBalancesDTO.Day(START, decimal(start)),
-                new BankBalancesDTO.Day(END, decimal(end))));
+                new BankBalancesDTO.Day(END, decimal(end))), List.of());
     }
 
     static BankSummaryDTO summary(BankSummaryDTO.Flow... flows) {
@@ -43,7 +43,7 @@ class ProfileNumbersTest {
     }
 
     static BankSummaryDTO.Flow flow(String kind, String direction, String amount) {
-        return new BankSummaryDTO.Flow(kind, direction, decimal(amount));
+        return new BankSummaryDTO.Flow(kind, direction, decimal(amount), null, 1);
     }
 
     private static BigDecimal decimal(String value) {
@@ -90,7 +90,7 @@ class ProfileNumbersTest {
     @Test
     void netWorth_hasNoGrowth_whenMoreWasPutInThanThereWasAtTheStart() {
         ProfileNumbers.NetWorth netWorth = ProfileNumbers.netWorth(portfolio("12000", "11000", "0", List.of()),
-                new BankBalancesDTO(List.of()));
+                new BankBalancesDTO(List.of(), List.of()));
 
         assertThat(netWorth.value()).isEqualByComparingTo("12000");
         assertThat(netWorth.growthPct()).isNull();
