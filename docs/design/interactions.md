@@ -131,8 +131,12 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Above both is "Wants to follow you", with Accept and Decline, when someone asks.
 - New trades are offered above the posts and on a finished import: the newest, or how many wait, with "Not now", which stops offering them, and "Write a post". The window lists every one waiting to pick from, says who will see the post, and can stop offering all of them.
 - The author's own posts have Edit and Delete, each a window over the post's page. A changed post says "edited".
+- A post shows how many comments it has, which opens its page with the comments under it, the oldest first, and a box to write one. Your own comment has Edit, in place, and Delete. On your own post you can delete anyone's comment, after confirming.
 - The right side stays in view while the posts scroll. On a phone there is no right side, so Social has two tabs, Posts and People, and People shows how many want to follow you. (proposed: for now the people come after the posts)
 - A person's full split is on their profile.
+- A post's portfolio lists the instrument of the post first, then the biggest, five in all, each with its logo, before → after. "All N holdings" opens every one in a window.
+- On the profile, each investment account is a panel: its return for the period, and what it holds as the circle with names around it, "N holdings" in the middle, and the list with logos beside it, the biggest six, the rest in a window. Pointing at one highlights it in both. Your own view shows every open account under your name for it, shared ones first, each with its badge and the name followers see. Followers see only the shared ones, under that name.
+- A post says whose account it's about: "of Kasia's Dividends", "of your IKE · XTB".
 
 ## Profile and settings
 
@@ -140,7 +144,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Performance and net worth growth are labelled separately, because deposits also make net worth grow.
 - Followers and following open a list. Household shows who it is, and is where the link is made or ended. (proposed)
 - Milestones and dividends are there too, visible only to you.
-- Settings decide what is shared, one switch per item. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
+- Settings decide what is shared, one switch per item, and one per investment account, each off at the start, with a public name to give it (else its kind and broker). Only trades in shared accounts can be posted about, and "Write a post" says so when there's nothing to offer. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.
 - Without a profile, the page is a form for name, handle and a few words. Editing them later is a window over the page.
 - What you own is shown as each holding's share, never an amount, so it reads the same for you and your followers.

@@ -16,7 +16,7 @@ erDiagram
 
 ## Version 1.0
 
-Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`). Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles
@@ -27,9 +27,15 @@ profiles
 settings                    what followers see, made with the profile
   user_id                   references profiles, deleted with it
   share_savings_rate, share_performance, share_net_worth_growth    on by default
-  share_portfolio_split     on by default, in percent only
   share_portfolio_in_posts  off by default
   share_amount_saved, share_net_worth                             off by default
+
+shared_accounts             investment accounts followers see, none at the start (V5)
+  user_id                   references profiles, deleted with it
+  account_id                investment-service's, no foreign key
+  public_name?              what followers call it, else its kind and broker
+  shared_at
+  key (user_id, account_id)
 
 follows
   follower_id, followee_id
@@ -49,12 +55,13 @@ partnerships
 posts
   author_id, trade_id, side (BUY | SELL), traded_on
   instrument_id, instrument_name, ticker?
-  percent_before?, percent_after?   share of the portfolio the day before and on the day, when posted
+  account_type?, broker?, account_name?   the account as followers saw it named, none on posts before V5
+  percent_before?, percent_after?   share of the account the day before and on the day, when posted
   body                      Markdown, at most 5,000 characters
   published_at, edited_at?
   unique (author_id, trade_id)
 
-post_split                  the whole portfolio, only when shared in posts at the time
+post_split                  the account's whole split, only when shared in posts at the time
   post_id, position
   instrument_id?            none for the cash
   name, ticker?, percent_before?, percent_after?
@@ -63,7 +70,9 @@ dismissed_trades            so a trade isn't offered twice
   user_id, trade_id, dismissed_at
 
 comments
-  post_id, author_id, body, edited_at?, deleted_at?, deleted_by?
+  post_id, author_id
+  body                      Markdown, at most 2,000 characters
+  written_at, edited_at?
 
 notifications
   user_id, type, actor_id?, subject_id?, read_at?

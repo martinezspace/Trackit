@@ -25,6 +25,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `GET /api/offered-trades`, `POST /api/offered-trades/dismiss` | Trades of the last 14 days without a post, and stop offering them |
 | `POST /api/posts`, `GET`/`PATCH`/`DELETE /api/posts/{id}` | Write about an offered trade, read one post, change its text, delete it |
 | `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user and those they follow, or of one person, 20 at a time |
+| `GET`/`POST /api/posts/{id}/comments`, `PATCH`/`DELETE /api/comments/{id}` | A post's comments, the oldest first, write one, change your own, delete your own or any on your post |
 
 - `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
@@ -34,8 +35,11 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 - `ProfileNumbers` works the numbers out exactly as the web app's Profile does (`features/profile/numbers.ts`, `lib/savings.ts`, `lib/netWorth.ts`), so that followers see what the owner sees. Change them together. Returns are sent as their four percentages, so each viewer sees the kind they chose. Rates and shares are rounded to a tenth of a percent, amounts to whole units, and a service that can't be reached makes its numbers unknown.
 - The web app's "View as follower" is worked out in the browser from the switches.
 - `PostService` asks investment-service's `/api/portfolio/trades` as the user for the trades it offers, and again when one is posted, so what a post says about the portfolio never comes from the browser. A post is seen by its author and the followers they accepted (404 for anyone else), and only the author changes or deletes it. Pages go by `published_at`: `older` is what to send as `before` for the next one.
+- What someone owns (`holdings`) is each instrument, with its ticker, and the cash (without an instrument), as a share of all of it, the same way the web app's Profile works it out.
 - Suggestions are never based on what anyone owns, only on who follows whom, and leave out people the user follows, asked to follow or blocked either way.
-- `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
+- Investment accounts are shared one by one (`shared_accounts`, `PUT`/`DELETE /api/profile/accounts/{accountId}`), and only an open account investment-service says is the user's can be. `AccountSharing` says which shared ones are still open, asking investment-service, and none when it can't answer. `NumbersService` gives each one's holdings and, when returns are shared, its return, under its public name, else its kind and broker, and the return of the shared accounts together. Net worth and savings stay of everything.
+- `CommentService` keeps comments. Whoever sees a post sees its comments and can write one, and a comment by someone blocked either way with the reader is missing for them, in the count on the post too. Deleting removes it for good.
+- `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Once you have a profile, you follow Kasia and Adam asks to follow you. Ola and Kasia show their portfolio in posts, Adam doesn't. Each shares all their accounts, and Kasia calls her Trading 212 one "Dividends". investment-service's `MadeUpPortfolios` gives them accounts and trades at real prices, and `MadeUpPosts` then publishes their posts about those trades the way the app does, and a few comments. Both run only under `local`, for someone who has none yet, so deleting their data and restarting makes them again. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
 
@@ -44,7 +48,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | Name, handle and picture | Yes | Yes | Yes | Yes |
 | Trade posts and comments | No | Yes | Yes | Yes |
 | Savings rate, performance and growth, in percent | No | If you allow it | Yes | Yes |
-| Portfolio split in percent | No | If you allow it | If you allow it | Yes |
+| Each shared investment account: holdings in percent and its return | No | Only the accounts you share | If you allow it | Yes |
 | Net worth and amount saved | No | If you allow it, off at the start | If you allow it | Yes |
 | Amounts of single holdings | No | **Never** | If the account is household | Yes |
 | Bank transactions | No | **Never** | Only those marked household | Yes |
@@ -78,7 +82,7 @@ Two people who follow each other are shown as friends. Blocking removes both fol
 1. An import finishes, or a trade is added by hand.
 2. If there are trades from the last 14 days without a post, the finished import and the Social page offer them, and "Write a post" lists them in a window.
 3. The user picks any, writes about the decision and publishes, or dismisses all. Dismissed trades aren't offered again.
-4. A post stores the instrument, buy or sell, and share of portfolio **at that moment**. Later changes in the portfolio don't alter it. If the user shares their portfolio in posts, it also stores the split in percent before and after the trade.
+4. Only trades in accounts the user shares are offered. A post stores the instrument, buy or sell, its share of that account **at that moment**, and the account's name as followers see it. Later changes don't alter it. If the user shares their portfolio in posts, it also stores the account's split in percent before and after the trade. Posts from before accounts were shared one by one have no account, and their percentages are of everything.
 5. The text can be edited later and is then marked as edited.
 
 Text is stored as Markdown, at most 5,000 characters, and written with buttons for bold, italic, lists and links, and a preview. The web app shows only those (`components/Markdown.tsx`), never HTML, because other people will see it, and a link opens only http or https.
@@ -87,7 +91,7 @@ Not built yet: if the underlying trade is cancelled, the author is asked whether
 
 ## Comments and notifications
 
-Comments are visible to whoever can see the post. The post's author can remove any comment, and comment authors can remove their own.
+Comments are visible to whoever can see the post. The post's author can remove any comment, and comment authors can remove their own. Built.
 
 In-app notifications cover follow requests, accepted requests, comments and partner invitations.
 

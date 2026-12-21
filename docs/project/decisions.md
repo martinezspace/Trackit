@@ -27,10 +27,11 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Topic | Decision | Status |
 |---|---|---|
 | Connections | One-way follows that the other person must approve. Mutual follows are shown as friends. | Decided |
-| Trade posts | Instrument, buy or sell, and share of portfolio. Never amounts or share counts. | Decided |
+| Trade posts | Instrument, buy or sell, and its share of the account the trade was in, which the post names. Only trades in shared accounts. Never amounts or share counts. (Changed 20 December 2026 from share of the whole portfolio.) | Decided |
 | Post prompt | One window after an import, listing trades from about the last 14 days. Pick any or dismiss all. | Decided |
 | Partner | One at a time, both confirm, either can end it instantly. The partner sees only what you mark as household. Each transaction is marked when it comes in, and nothing is assumed. | Decided |
 | Shared on a profile | Percentages. Net worth and amount saved are hidden until the user turns them on. The whole portfolio in posts is also off at the start. | Decided |
+| Shared investment accounts | Each investment account is shared on its own, and none is until the user says so. Followers see each shared one as its own panel, what it holds as shares and its return, under a public name the user gives it, else its kind and broker ("IKE · XTB"), never the user's own name for it. Performance is the shared accounts together. Savings rate, net worth and growth stay of everything. | Decided (20 December 2026) |
 | Household view of banking | Shared costs and who paid them, with no savings rate, because personal spending isn't part of it. | Decided |
 | Suggested people | People followed by those you follow. Never based on what someone owns. | Decided |
 | Trip groups | Temporary groups that split costs and settle with as few payments as possible. Guests don't need an account. Built after social. | Decided |
