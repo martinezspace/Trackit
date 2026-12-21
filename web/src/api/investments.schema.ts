@@ -482,6 +482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instruments/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Send the browser to an instrument's logo
+         * @description For instruments the user doesn't own, such as on posts. 404 when it has none.
+         */
+        get: operations["logo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments/isin/{isin}": {
         parameters: {
             query?: never;
@@ -932,6 +952,7 @@ export interface components {
             date: string;
             /** @enum {string} */
             type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            accountId: string;
             instrumentId: string;
             instrumentName: string;
             ticker: string | null;
@@ -1857,6 +1878,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["InstrumentResponseDTO"];
                 };
+            };
+        };
+    };
+    logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

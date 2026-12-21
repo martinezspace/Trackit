@@ -22,6 +22,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile/accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share an investment account with followers, or rename one that's shared
+         * @description Only an open account of the user's own, else 404. Without a public name followers see its kind and broker.
+         */
+        put: operations["shareAccount"];
+        post?: never;
+        /**
+         * Stop sharing an investment account
+         * @description Posts already written about it stay.
+         */
+        delete: operations["stopSharingAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blocks/{otherId}": {
         parameters: {
             query?: never;
@@ -51,6 +75,24 @@ export interface paths {
         put?: never;
         /** Write about an offered trade. What it did to the portfolio is read again from investment-service. */
         post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A post's comments, the oldest first */
+        get: operations["commentsOn"];
+        put?: never;
+        /** Comment on a post the user sees */
+        post: operations["write"];
         delete?: never;
         options?: never;
         head?: never;
@@ -143,6 +185,24 @@ export interface paths {
         head?: never;
         /** Change the text of the user's own post, which then shows as edited */
         patch: operations["edit"];
+        trace?: never;
+    };
+    "/api/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the user's own comment, or any on their own post */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        /** Change the user's own comment, which then shows as edited */
+        patch: operations["edit_1"];
         trace?: never;
     };
     "/api/people": {
@@ -385,6 +445,7 @@ export interface components {
             bio: string | null;
             createdAt: string;
             sharing: components["schemas"]["SharingResponseDTO"];
+            accounts: components["schemas"]["SharedAccountResponseDTO"][];
             /** Format: int64 */
             followers: number;
             /** Format: int64 */
@@ -392,14 +453,20 @@ export interface components {
             /** Format: int64 */
             requests: number;
         };
+        SharedAccountResponseDTO: {
+            accountId: string;
+            publicName: string | null;
+        };
         SharingResponseDTO: {
             savingsRate: boolean;
             performance: boolean;
             netWorthGrowth: boolean;
-            portfolioSplit: boolean;
             portfolioInPosts: boolean;
             amountSaved: boolean;
             netWorth: boolean;
+        };
+        SharedAccountUpdateDTO: {
+            publicName?: string | null;
         };
         PostRequestDTO: {
             tradeId?: string;
@@ -418,13 +485,19 @@ export interface components {
             /** @enum {string} */
             label: "NEW" | "INCREASED" | "REDUCED" | "SOLD";
             tradedOn: string;
+            instrumentId: string;
             instrumentName: string;
             ticker: string | null;
+            accountType: string | null;
+            broker: string | null;
+            accountName: string | null;
             percentBefore: string | null;
             percentAfter: string | null;
             body: string;
             publishedAt: string;
             editedAt: string | null;
+            /** Format: int64 */
+            comments: number;
             split: components["schemas"]["PostShareResponseDTO"][];
         };
         PostShareResponseDTO: {
@@ -434,6 +507,18 @@ export interface components {
             percentBefore: string | null;
             percentAfter: string | null;
         };
+        CommentRequestDTO: {
+            body?: string;
+        };
+        CommentResponseDTO: {
+            id: string;
+            author: components["schemas"]["AuthorResponseDTO"];
+            mine: boolean;
+            canDelete: boolean;
+            body: string;
+            writtenAt: string;
+            editedAt: string | null;
+        };
         DismissRequestDTO: {
             tradeIds?: string[];
         };
@@ -441,7 +526,6 @@ export interface components {
             savingsRate?: boolean;
             performance?: boolean;
             netWorthGrowth?: boolean;
-            portfolioSplit?: boolean;
             portfolioInPosts?: boolean;
             amountSaved?: boolean;
             netWorth?: boolean;
@@ -471,9 +555,17 @@ export interface components {
             posts: components["schemas"]["PostResponseDTO"][];
             older: string | null;
         };
+        AccountNumbersResponseDTO: {
+            accountType: string;
+            broker: string;
+            accountName: string | null;
+            performance: components["schemas"]["ReturnsResponseDTO"];
+            holdings: components["schemas"]["HoldingShareResponseDTO"][] | null;
+        };
         HoldingShareResponseDTO: {
-            instrumentId: string;
+            instrumentId: string | null;
             name: string;
+            ticker: string | null;
             share: string;
         };
         PersonNumbersResponseDTO: {
@@ -486,7 +578,7 @@ export interface components {
             netWorth: string | null;
             netWorthGrowth: string | null;
             performance: components["schemas"]["ReturnsResponseDTO"];
-            holdings: components["schemas"]["HoldingShareResponseDTO"][] | null;
+            accounts: components["schemas"]["AccountNumbersResponseDTO"][];
         };
         ReturnsResponseDTO: {
             returnPct: string | null;
@@ -506,7 +598,11 @@ export interface components {
             tradeId: string;
             date: string;
             side: string;
+            instrumentId: string;
             instrumentName: string;
+            accountType: string;
+            broker: string;
+            accountName: string | null;
             ticker: string | null;
             quantity: string | null;
             percentBefore: string | null;
@@ -557,6 +653,58 @@ export interface operations {
                 "application/json": components["schemas"]["ProfileUpdateDTO"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponseDTO"];
+                };
+            };
+        };
+    };
+    shareAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedAccountUpdateDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponseDTO"];
+                };
+            };
+        };
+    };
+    stopSharingAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -635,6 +783,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PostResponseDTO"];
+                };
+            };
+        };
+    };
+    commentsOn: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommentResponseDTO"][];
+                };
+            };
+        };
+    };
+    write: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommentResponseDTO"];
                 };
             };
         };
@@ -825,6 +1025,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PostResponseDTO"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    edit_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommentResponseDTO"];
                 };
             };
         };
