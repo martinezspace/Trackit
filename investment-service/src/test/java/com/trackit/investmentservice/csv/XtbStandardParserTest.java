@@ -295,6 +295,21 @@ class XtbStandardParserTest {
     }
 
     @Test
+    void parse_countsRetirementPayments_asMoneyInOrOut() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][]{
+                {"IKZE deposit", "", "", "2026-01-01T10:00:00", -500.0, "T1", "Transfer out operation on account with id 1"},
+                {"IKZE deposit", "", "", "2026-01-01T10:00:00", 500.0, "T2", "Transfer in operation on account with id 1"},
+                {"IKE deposit", "", "", "2026-01-01T10:00:00", 700.0, "T3", ""}
+        });
+
+        ParsedFile file = parser.parse(xlsx);
+
+        assertThat(file.getIssues()).isEmpty();
+        assertThat(file.getTransactions()).extracting(ParsedTransaction::getTransactionType)
+                .containsExactly(TransactionType.WITHDRAWAL, TransactionType.DEPOSIT, TransactionType.DEPOSIT);
+    }
+
+    @Test
     void parse_countsTransfersBetweenAccounts_asMoneyInOrOut() throws Exception {
         InputStream xlsx = buildXlsx(new Object[][] {
                 {"Transfer", "", "", "2026-01-01T10:00:00", -500.0, "T1", "Currency conversion"},
