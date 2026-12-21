@@ -6,13 +6,15 @@ import { Avatar } from './Avatar'
 import { ErrorMessage } from './ErrorMessage'
 import { Button } from './ui/button'
 
-/** Friends when both follow each other, else whether they follow the user. Following them shows on the button. */
+/** Partner, friends when both follow each other, or whether they follow the user. Following them shows on the button. */
 export const Connection = ({ person }: { person: Person }) => {
   const { t } = useTranslation()
-  if (!person.followsYou) return null
+  const isPartner = person.partner === 'PARTNER'
+  if (!isPartner && !person.followsYou) return null
+  const connection = person.following === 'FOLLOWING' ? 'people.friends' : 'people.followsYou'
   return (
     <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-primary">
-      {t(person.following === 'FOLLOWING' ? 'people.friends' : 'people.followsYou')}
+      {t(isPartner ? 'household.partner' : connection)}
     </span>
   )
 }
@@ -61,9 +63,13 @@ export const PersonButton = ({ person, action, text, variant = 'outline', hint }
   )
 }
 
-/** Follow, or follow back. "Requested" until they accept, which withdraws the request when pressed. */
+/**
+ * Follow, or follow back. "Requested" until they accept, which withdraws the request when pressed. A partner sees
+ * everything a follower does, so there's nothing to follow.
+ */
 export const FollowButton = ({ person }: { person: Person }) => {
   const { t } = useTranslation()
+  if (person.partner === 'PARTNER' && person.following === 'NONE') return null
   if (person.following === 'REQUESTED') {
     return <PersonButton person={person} action="unfollow" text={t('people.requested')} hint={t('people.withdraw')} />
   }

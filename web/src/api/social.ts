@@ -26,6 +26,11 @@ export type Comment = components['schemas']['CommentResponseDTO']
 export type SharedAccount = components['schemas']['SharedAccountResponseDTO']
 export type Notification = components['schemas']['NotificationResponseDTO']
 export type AccountNumbers = components['schemas']['AccountNumbersResponseDTO']
+/** Without a partner or an invitation these are null, which the generated types can't say about an object */
+export type Household = Omit<components['schemas']['HouseholdResponseDTO'], 'partner' | 'invited'> & {
+  partner: Person | null
+  invited: Person | null
+}
 
 /** Everything that comes from social-service */
 export const socialKey = ['social']
@@ -161,8 +166,31 @@ export const usePeople = (list: PeopleList) => {
   })
 }
 
+/** The user's partner, whom they invited, and who invited them */
+export const useHousehold = () => {
+  return useQuery({
+    queryKey: [...socialKey, 'household'],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/household')
+      return data as Household
+    },
+  })
+}
+
 /** Everything that can be done about someone else. Each one changes nothing when it's done twice. */
-export type PersonAction = 'follow' | 'unfollow' | 'accept' | 'decline' | 'removeFollower' | 'block' | 'unblock'
+export type PersonAction =
+  | 'follow'
+  | 'unfollow'
+  | 'accept'
+  | 'decline'
+  | 'removeFollower'
+  | 'block'
+  | 'unblock'
+  | 'invitePartner'
+  | 'acceptPartner'
+  /** Withdraws the user's invitation, or declines theirs */
+  | 'removeInvitation'
+  | 'endHousehold'
 
 const send = async (action: PersonAction, id: string) => {
   switch (action) {
@@ -180,6 +208,14 @@ const send = async (action: PersonAction, id: string) => {
       return socialApi.PUT('/api/blocks/{otherId}', { params: { path: { otherId: id } } })
     case 'unblock':
       return socialApi.DELETE('/api/blocks/{otherId}', { params: { path: { otherId: id } } })
+    case 'invitePartner':
+      return socialApi.POST('/api/partner-invitations/{otherId}', { params: { path: { otherId: id } } })
+    case 'acceptPartner':
+      return socialApi.POST('/api/partner-invitations/{inviterId}/accept', { params: { path: { inviterId: id } } })
+    case 'removeInvitation':
+      return socialApi.DELETE('/api/partner-invitations/{otherId}', { params: { path: { otherId: id } } })
+    case 'endHousehold':
+      return socialApi.DELETE('/api/household')
   }
 }
 

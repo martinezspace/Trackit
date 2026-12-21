@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { useFormat } from '@/lib/format'
 import { plainText } from '@/lib/plainText'
 
-/** Who asked to follow the user, who accepted them, and comments they'd want to read. Opening it marks all as seen. */
+/** Who asked something of the user, who accepted them, and comments they'd want to read. Opening it marks all as seen. */
 export const NotificationsPage = () => {
   const { t } = useTranslation()
   const profile = useProfile()
@@ -84,14 +84,17 @@ const List = ({ notifications, seenUntil }: ListProps) => {
   )
 }
 
-/** The user let them in already, so it isn't news, and the count doesn't have it either */
-const isAnswered = ({ type, person }: Notification) => type === 'FOLLOW_REQUEST' && !person.requestedYou
+/** The user said yes already, so it isn't news, and the count doesn't have it either */
+const isAnswered = ({ type, person }: Notification) =>
+  (type === 'FOLLOW_REQUEST' && !person.requestedYou) ||
+  (type === 'PARTNER_INVITATION' && person.partner !== 'INVITED_YOU')
 
 const Item = ({ notification, isNew }: { notification: Notification; isNew: boolean }) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { type, person, comment, at } = notification
   const name = person.displayName
+  const invitesYou = type === 'PARTNER_INVITATION' && person.partner === 'INVITED_YOU'
 
   const text = () => {
     if (comment) {
@@ -100,6 +103,8 @@ const Item = ({ notification, isNew }: { notification: Notification; isNew: bool
         instrument: comment.instrumentName,
       })
     }
+    if (type === 'PARTNER_INVITATION') return t(invitesYou ? 'household.invitesYou' : 'household.together', { name })
+    if (type === 'PARTNER_ACCEPTED') return t('household.accepted', { name })
     if (type === 'REQUEST_ACCEPTED') return t('notifications.accepted', { name })
     return t(person.requestedYou ? 'people.wantsToFollow' : 'notifications.followsYou', { name })
   }
@@ -120,6 +125,11 @@ const Item = ({ notification, isNew }: { notification: Notification; isNew: bool
           </span>
         </span>
       </Link>
+      {invitesYou && (
+        <div className="pl-12 desktop:pl-0">
+          <ButtonLink to={`/people/${person.handle}/household`}>{t('household.answer')}</ButtonLink>
+        </div>
+      )}
       {type === 'FOLLOW_REQUEST' && person.requestedYou && (
         <div className="flex gap-2 pl-12 desktop:pl-0">
           <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />

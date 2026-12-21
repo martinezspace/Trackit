@@ -1,7 +1,7 @@
-import { Eye, Pencil, Search, Settings } from 'lucide-react'
+import { Eye, House, Pencil, Search, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useSearchParams } from 'react-router'
-import { usePersonPosts, useProfile, type Profile } from '@/api/social'
+import { useHousehold, usePersonPosts, useProfile, type Profile } from '@/api/social'
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
 import { LogoCredit } from '@/components/LogoCredit'
@@ -116,6 +116,7 @@ const Numbers = ({ profile, asFollower }: { profile: Profile; asFollower: boolea
 const Connections = ({ profile, asFollower }: { profile: Profile; asFollower: boolean }) => {
   const { t } = useTranslation()
   const [params] = useSearchParams()
+  const partner = useHousehold().data?.partner
   const open = (list: string) => ({ pathname: `/profile/${list}`, search: params.toString() })
 
   if (asFollower) {
@@ -137,6 +138,10 @@ const Connections = ({ profile, asFollower }: { profile: Profile; asFollower: bo
       {profile.requests > 0 && (
         <ButtonLink to={open('requests')}>{t('people.requestsCount', { count: profile.requests })}</ButtonLink>
       )}
+      <ButtonLink variant="outline" to="/settings#household">
+        <House aria-hidden />
+        {partner ? t('household.with', { name: partner.displayName }) : t('household.title')}
+      </ButtonLink>
       <ButtonLink variant="ghost" className="text-primary" to={open('find')}>
         <Search aria-hidden />
         {t('people.find')}

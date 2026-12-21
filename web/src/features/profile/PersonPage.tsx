@@ -1,8 +1,9 @@
-import { Ban } from 'lucide-react'
+import { Ban, House } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useNavigate, useParams } from 'react-router'
 import {
+  useHousehold,
   usePerson,
   usePersonAction,
   usePersonNumbers,
@@ -58,6 +59,10 @@ export const PersonPage = () => {
 const Person = ({ page: { person, followers, following } }: { page: Page_ }) => {
   const { t } = useTranslation()
   const format = useFormat()
+  const household = useHousehold().data
+  // Someone with a partner has nobody else to invite
+  const canInvite = person.partner === 'NONE' && household?.partner === null
+  const seesTheirs = person.following === 'FOLLOWING' || person.partner === 'PARTNER'
 
   return (
     <Page
@@ -69,6 +74,12 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
           <FollowButton person={person} />
           {person.followsYou && (
             <PersonButton person={person} action="removeFollower" text={t('people.removeFollower')} />
+          )}
+          {(canInvite || person.partner === 'INVITED' || person.partner === 'PARTNER') && (
+            <ButtonLink variant="outline" to="household">
+              <House aria-hidden />
+              {t(householdTexts[person.partner])}
+            </ButtonLink>
           )}
           <ButtonLink variant="ghost" to="block">
             <Ban aria-hidden />
@@ -84,13 +95,19 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
           <PersonButton person={person} action="decline" text={t('people.decline')} />
         </output>
       )}
+      {person.partner === 'INVITED_YOU' && (
+        <output className="flex flex-wrap items-center gap-3 rounded-xl bg-accent px-4 py-3">
+          <span className="font-medium">{t('household.invitesYou', { name: person.displayName })}</span>
+          <ButtonLink to="household">{t('household.answer')}</ButtonLink>
+        </output>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Connection person={person} />
         <span>{t('people.followersCount', { count: followers })}</span>
         <span>{t('people.followingCount', { count: following })}</span>
       </div>
       {person.bio && <p className="max-w-[720px] break-words">{person.bio}</p>}
-      {person.following === 'FOLLOWING' ? (
+      {seesTheirs ? (
         <>
           <TheirNumbers person={person} />
           <TheirPosts person={person} />
@@ -106,6 +123,13 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
     </Page>
   )
 }
+
+const householdTexts = {
+  NONE: 'household.share',
+  INVITED: 'household.invited',
+  INVITED_YOU: 'household.answer',
+  PARTNER: 'household.end',
+} as const
 
 const TheirPosts = ({ person }: { person: Person_ }) => {
   const { t } = useTranslation()
@@ -124,7 +148,7 @@ const TheirPosts = ({ person }: { person: Person_ }) => {
   )
 }
 
-/** What they share, which only their followers can ask for */
+/** What they share, which only their followers and partner can ask for */
 const TheirNumbers = ({ person }: { person: Person_ }) => {
   const { t } = useTranslation()
   const numbers = usePersonNumbers(person.handle)
@@ -190,7 +214,9 @@ export const BlockWindow = () => {
   return (
     <Window
       title={t('people.blockTitle', { name: person.displayName })}
-      description={t('people.blockText', { name: person.displayName })}
+      description={t(person.partner === 'PARTNER' ? 'household.blockText' : 'people.blockText', {
+        name: person.displayName,
+      })}
       onClose={close}
     >
       <ErrorMessage error={block.error} />

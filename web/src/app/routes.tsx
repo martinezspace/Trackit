@@ -16,6 +16,7 @@ import { AccountPage } from '@/features/investments/AccountPage'
 import { AccountWindow } from '@/features/investments/AccountWindow'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
+import { HouseholdWindow } from '@/features/profile/HouseholdWindow'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ProfileWindow } from '@/features/profile/ProfileWindow'
 import { PeopleWindow } from '@/features/profile/PeopleWindow'
@@ -98,7 +99,14 @@ export const routes: RouteObject[] = [
               { path: 'find', element: <PeopleWindow list="find" /> },
             ],
           },
-          { path: '/people/:handle', element: <PersonPage />, children: [{ path: 'block', element: <BlockWindow /> }] },
+          {
+            path: '/people/:handle',
+            element: <PersonPage />,
+            children: [
+              { path: 'block', element: <BlockWindow /> },
+              { path: 'household', element: <HouseholdWindow /> },
+            ],
+          },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

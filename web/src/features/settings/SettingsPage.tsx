@@ -26,6 +26,7 @@ import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { Switch } from '@/components/Switch'
 import { currentTestUser, switchTestUser, testUsers } from '@/lib/devUser'
 import {
+  useHousehold,
   useProfile,
   usePeople,
   usePersonAction,
@@ -33,11 +34,12 @@ import {
   useStopSharingAccount,
   useUpdateSharing,
   type SharedAccount,
-  type Sharing,
 } from '@/api/social'
 import { publicNameOf } from '@/lib/accountNames'
+import { sharingItems } from '@/lib/sharing'
 import { ButtonLink } from '@/components/ButtonLink'
 import { QueryState } from '@/components/QueryState'
+import { PersonButton, PersonRow } from '@/components/people'
 
 const row = 'flex min-h-13.5 items-center justify-between gap-3.5 font-semibold'
 
@@ -53,6 +55,7 @@ export const SettingsPage = () => {
     <Page title={t('nav.settings')}>
       <div className="grid max-w-[860px] gap-4">
         <SharingPanel />
+        <HouseholdPanel />
         <Panel title={t('settings.appearance')}>
           <div className={row}>
             <span>{t('settings.theme')}</span>
@@ -274,16 +277,6 @@ const OwnCategory = ({ category }: { category: Category }) => {
   )
 }
 
-/** In the order of the board: percentages first, then what's off at the start */
-const sharingItems: (keyof Sharing)[] = [
-  'savingsRate',
-  'performance',
-  'netWorthGrowth',
-  'portfolioInPosts',
-  'amountSaved',
-  'netWorth',
-]
-
 /** What followers see, one switch each, saved as soon as it's flipped. Needs a profile first. */
 const SharingPanel = () => {
   const { t } = useTranslation()
@@ -428,6 +421,63 @@ const SharedAccountRow = ({ account, shared }: { account: Account; shared?: Shar
       )}
       <ErrorMessage error={share.error ?? stop.error} />
     </li>
+  )
+}
+
+/** Who the user shares a household with, or how to start. Invitations are answered on the person's page. */
+const HouseholdPanel = () => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const profile = useProfile()
+  const household = useHousehold()
+  // Nobody can be invited without one, and the panel above says how to make it
+  if (!profile.data) return null
+
+  return (
+    <Panel id="household" title={t('household.title')}>
+      <QueryState query={household}>
+        {({ partner, since, invited, invitations }) => (
+          <>
+            {partner && since && (
+              <ul>
+                <PersonRow person={partner}>
+                  <span className="text-muted-foreground">{t('household.since', { date: format.date(since) })}</span>
+                  <ButtonLink variant="outline" to={`/people/${partner.handle}/household`}>
+                    {t('household.end')}
+                  </ButtonLink>
+                </PersonRow>
+              </ul>
+            )}
+            {invited && (
+              <ul>
+                <PersonRow person={invited}>
+                  <span className="text-muted-foreground">{t('household.waiting')}</span>
+                  <PersonButton person={invited} action="removeInvitation" text={t('household.withdraw')} />
+                </PersonRow>
+              </ul>
+            )}
+            {invitations.length > 0 && (
+              <ul className="divide-y" aria-label={t('household.invitations')}>
+                {invitations.map((person) => (
+                  <PersonRow key={person.userId} person={person}>
+                    <span className="text-muted-foreground">{t('household.invitedYou')}</span>
+                    <ButtonLink to={`/people/${person.handle}/household`}>{t('household.answer')}</ButtonLink>
+                  </PersonRow>
+                ))}
+              </ul>
+            )}
+            {!partner && !invited && !invitations.length && (
+              <>
+                <p className="text-muted-foreground">{t('household.intro')}</p>
+                <ButtonLink variant="outline" className="justify-self-start" to="/profile/find">
+                  {t('people.find')}
+                </ButtonLink>
+              </>
+            )}
+          </>
+        )}
+      </QueryState>
+    </Panel>
   )
 }
 
