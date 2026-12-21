@@ -1,22 +1,28 @@
 package com.trackit.socialservice.service;
 
+import com.trackit.socialservice.client.OwnerDataClient;
 import com.trackit.socialservice.dto.ProfileResponseDTO;
 import com.trackit.socialservice.dto.ProfileUpdateDTO;
 import com.trackit.socialservice.dto.SharingUpdateDTO;
+import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.Profile;
+import com.trackit.socialservice.model.SharedAccount;
 import com.trackit.socialservice.model.Sharing;
 import com.trackit.socialservice.repository.FollowRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
+import com.trackit.socialservice.repository.SharedAccountRepository;
 import com.trackit.socialservice.repository.SharingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,6 +39,8 @@ class ProfileServiceTest {
     @Mock private ProfileRepository profileRepository;
     @Mock private SharingRepository sharingRepository;
     @Mock private FollowRepository followRepository;
+    @Mock private SharedAccountRepository sharedAccountRepository;
+    @Mock private OwnerDataClient owners;
     @InjectMocks private ProfileService service;
 
     private final UUID userId = UUID.randomUUID();
@@ -61,7 +69,6 @@ class ProfileServiceTest {
         assertThat(saved.bio()).isNull();
         assertThat(saved.createdAt()).isEqualTo("2026-12-20");
         assertThat(saved.sharing().savingsRate()).isTrue();
-        assertThat(saved.sharing().portfolioSplit()).isTrue();
         assertThat(saved.sharing().portfolioInPosts()).isFalse();
         assertThat(saved.sharing().amountSaved()).isFalse();
         assertThat(saved.sharing().netWorth()).isFalse();
@@ -120,7 +127,7 @@ class ProfileServiceTest {
         when(sharingRepository.findById(userId)).thenReturn(Optional.of(new Sharing(userId)));
 
         ProfileResponseDTO changed = service.updateSharing(userId,
-                new SharingUpdateDTO(false, null, null, null, null, true, null));
+                new SharingUpdateDTO(false, null, null, null, true, null));
 
         assertThat(changed.sharing().savingsRate()).isFalse();
         assertThat(changed.sharing().performance()).isTrue();
@@ -142,8 +149,38 @@ class ProfileServiceTest {
 
         ProfileResponseDTO profile = service.get(userId);
 
-        assertThat(profile.sharing()).extracting("savingsRate", "performance", "netWorthGrowth", "portfolioSplit")
+        assertThat(profile.sharing()).extracting("savingsRate", "performance", "netWorthGrowth")
                 .containsOnly(false);
+    }
+
+    @Test
+    void shareAccount_savesAnOpenAccountOfTheirOwn_underItsPublicName() {
+        UUID ike = UUID.randomUUID();
+        when(profileRepository.findById(userId)).thenReturn(Optional.of(profile(userId, "marcin")));
+        when(owners.accounts(userId)).thenReturn(List.of(new AccountDTO(ike, "IKE", "XTB", true)));
+        when(sharedAccountRepository.findById(any())).thenReturn(Optional.empty());
+
+        service.shareAccount(userId, ike, "  Long term ");
+
+        ArgumentCaptor<SharedAccount> saved = ArgumentCaptor.forClass(SharedAccount.class);
+        verify(sharedAccountRepository).save(saved.capture());
+        assertThat(saved.getValue()).extracting(SharedAccount::getAccountId, SharedAccount::getPublicName)
+                .containsExactly(ike, "Long term");
+    }
+
+    @Test
+    void shareAccount_refusesSomeoneElsesOrAClosedOne_andALongName() {
+        UUID closed = UUID.randomUUID();
+        when(profileRepository.findById(userId)).thenReturn(Optional.of(profile(userId, "marcin")));
+        when(owners.accounts(userId)).thenReturn(List.of(new AccountDTO(closed, "IKE", "XTB", false)));
+
+        assertThatThrownBy(() -> service.shareAccount(userId, closed, null))
+                .isInstanceOf(ResourceNotFoundException.class).hasMessage("That account can't be found");
+        assertThatThrownBy(() -> service.shareAccount(userId, UUID.randomUUID(), null))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.shareAccount(userId, closed, "x".repeat(41)))
+                .hasMessage("A public name can be at most 40 characters");
+        verify(sharedAccountRepository, never()).save(any());
     }
 
     private static Profile profile(UUID id, String handle) {

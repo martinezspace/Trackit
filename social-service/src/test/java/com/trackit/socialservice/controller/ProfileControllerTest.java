@@ -15,8 +15,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,7 +37,7 @@ class ProfileControllerTest {
 
     private final UUID userId = UUID.randomUUID();
     private final ProfileResponseDTO profile = new ProfileResponseDTO(userId.toString(), "marcin", "Marcin", null,
-            "2026-12-20", new SharingResponseDTO(true, true, true, true, false, false, false), 0, 0, 0);
+            "2026-12-20", new SharingResponseDTO(true, true, true, false, false, false), List.of(), 0, 0, 0);
 
     @Test
     void get_returns404WithTheReason_beforeTheProfileIsMade() throws Exception {
@@ -71,12 +74,31 @@ class ProfileControllerTest {
 
     @Test
     void updateSharing_passesOnlyTheSwitchesGiven() throws Exception {
-        when(service.updateSharing(userId, new SharingUpdateDTO(null, null, null, null, null, null, true)))
+        when(service.updateSharing(userId, new SharingUpdateDTO(null, null, null, null, null, true)))
                 .thenReturn(profile);
 
         mockMvc.perform(patch("/api/profile/sharing").header("X-User-Id", userId.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"netWorth\":true}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void shareAccount_passesTheName_and404ForAnAccountThatIsntTheirs() throws Exception {
+        UUID mine = UUID.randomUUID();
+        UUID theirs = UUID.randomUUID();
+        when(service.shareAccount(userId, mine, "Long term")).thenReturn(profile);
+        when(service.shareAccount(userId, theirs, null))
+                .thenThrow(new ResourceNotFoundException("That account can't be found"));
+
+        mockMvc.perform(put("/api/profile/accounts/" + mine).header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"publicName\":\"Long term\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/profile/accounts/" + theirs).header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/profile/accounts/" + mine).header("X-User-Id", userId.toString()))
+                .andExpect(status().isOk());
+        verify(service).stopSharingAccount(userId, mine);
     }
 }

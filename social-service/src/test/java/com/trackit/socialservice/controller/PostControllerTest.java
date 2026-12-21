@@ -34,7 +34,8 @@ class PostControllerTest {
     private final UUID me = UUID.randomUUID();
     private final PostResponseDTO post = new PostResponseDTO(UUID.randomUUID().toString(),
             new AuthorResponseDTO(me.toString(), "marcin", "Marcin"), true, "BUY", "NEW", "2026-12-19",
-            "Novo Nordisk", "NVO", "0.0", "3.0", "Small on purpose.", "2026-12-20T10:00:00Z", null, List.of());
+            UUID.randomUUID().toString(), "Novo Nordisk", "NVO", "IKE", "XTB", null, "0.0", "3.0", "Small on purpose.", "2026-12-20T10:00:00Z",
+            null, 0, List.of());
 
     @Test
     void publish_returnsThePost() throws Exception {

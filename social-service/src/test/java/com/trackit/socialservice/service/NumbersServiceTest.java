@@ -1,5 +1,8 @@
 package com.trackit.socialservice.service;
 
+import com.trackit.socialservice.dto.client.PortfolioDTO;
+import com.trackit.socialservice.dto.HoldingShareResponseDTO;
+import com.trackit.socialservice.dto.AccountNumbersResponseDTO;
 import com.trackit.socialservice.client.OwnerDataClient;
 import com.trackit.socialservice.dto.PersonNumbersResponseDTO;
 import com.trackit.socialservice.dto.ReturnsResponseDTO;
@@ -27,11 +30,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.tuple;
 import static com.trackit.socialservice.service.ProfileNumbersTest.END;
 import static com.trackit.socialservice.service.ProfileNumbersTest.START;
 import static com.trackit.socialservice.service.ProfileNumbersTest.balances;
 import static com.trackit.socialservice.service.ProfileNumbersTest.flow;
 import static com.trackit.socialservice.service.ProfileNumbersTest.holding;
+import static com.trackit.socialservice.service.ProfileNumbersTest.performance;
 import static com.trackit.socialservice.service.ProfileNumbersTest.portfolio;
 import static com.trackit.socialservice.service.ProfileNumbersTest.summary;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,7 +54,10 @@ class NumbersServiceTest {
     @Mock private FollowRepository followRepository;
     @Mock private BlockRepository blockRepository;
     @Mock private OwnerDataClient owners;
+    @Mock private AccountSharing accountSharing;
     private NumbersService service;
+
+    private final UUID ike = UUID.randomUUID();
 
     private final UUID me = UUID.randomUUID();
     private final UUID ola = UUID.randomUUID();
@@ -59,15 +67,22 @@ class NumbersServiceTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         Clock clock = Clock.fixed(Instant.parse("2026-12-20T10:00:00Z"), ZoneId.of("UTC"));
-        service = new NumbersService(profileRepository, sharingRepository, followRepository, blockRepository, owners,
-                clock);
+        service = new NumbersService(profileRepository, sharingRepository, followRepository, blockRepository,
+                accountSharing, owners, clock);
         Profile profile = new Profile();
         profile.setUserId(ola);
         profile.setHandle("ola");
         when(profileRepository.findByHandle("ola")).thenReturn(Optional.of(profile));
         when(sharingRepository.findById(ola)).thenReturn(Optional.of(sharing));
-        when(owners.portfolio(ola, null, null, "PLN")).thenReturn(
-                portfolio("12000", "1000", "1000", List.of(holding("i1", "Apple", "3000"))));
+        when(accountSharing.openOf(ola)).thenReturn(List.of(new AccountSharing.Shared(ike, "IKE", "XTB", null)));
+        when(owners.portfolio(ola, null, null, "PLN")).thenReturn(new PortfolioDTO(
+                performance("12000", "1000", "1000"), List.of(new PortfolioDTO.Day(START), new PortfolioDTO.Day(END)),
+                List.of(new PortfolioDTO.Account(ike, performance("3000", "0", "0"),
+                                List.of(holding("i1", "Apple", "3000")), null),
+                        new PortfolioDTO.Account(UUID.randomUUID(), performance("9000", "0", "0"),
+                                List.of(holding("i2", "Vanguard", "9000")), null))));
+        when(owners.portfolio(ola, null, null, "PLN", List.of(ike))).thenReturn(
+                portfolio("3000", "0", "0", List.of(holding("i1", "Apple", "3000"))));
         when(owners.bankSummary(ola, START, END, "PLN")).thenReturn(summary(flow("INCOME", "INBOUND", "10000"),
                 flow("SPENDING", "OUTBOUND", "7500")));
         when(owners.bankBalances(ola, START, END, "PLN")).thenReturn(balances("5000", "6000"));
@@ -88,7 +103,12 @@ class NumbersServiceTest {
         assertThat(numbers.savingsRate()).isEqualTo("0.250");
         assertThat(numbers.performance().returnPct()).isEqualTo("8.00");
         assertThat(numbers.netWorthGrowth()).isEqualTo("20.00");
-        assertThat(numbers.holdings()).singleElement().extracting("share").isEqualTo("1.000");
+        AccountNumbersResponseDTO account = numbers.accounts().getFirst();
+        assertThat(numbers.accounts()).hasSize(1);
+        assertThat(account.accountType()).isEqualTo("IKE");
+        assertThat(account.holdings()).extracting(HoldingShareResponseDTO::name, HoldingShareResponseDTO::share)
+                .containsExactly(tuple("Apple", "1.000"));
+        assertThat(account.performance().returnPct()).isEqualTo("8.00");
         assertThat(numbers.amountSaved()).isNull();
         assertThat(numbers.netWorth()).isNull();
         assertThat(numbers.from()).isEqualTo("2026-01-01");
@@ -104,6 +124,30 @@ class NumbersServiceTest {
 
         assertThat(numbers.amountSaved()).isEqualTo("2500");
         assertThat(numbers.netWorth()).isEqualTo("18000");
+    }
+
+    @Test
+    void numbers_leaveOutAccountsNotShared_andTheirReturns_whenReturnsArent() {
+        following(FollowStatus.ACCEPTED);
+        sharing.setPerformance(false);
+        when(accountSharing.openOf(ola)).thenReturn(List.of());
+
+        PersonNumbersResponseDTO numbers = service.numbers(me, "ola", null, null, null);
+
+        assertThat(numbers.accounts()).isEmpty();
+        assertThat(numbers.performance()).isEqualTo(ReturnsResponseDTO.NONE);
+        verify(owners, never()).portfolio(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void numbers_showAnAccountsReturn_onlyWhenReturnsAreShared() {
+        following(FollowStatus.ACCEPTED);
+        sharing.setPerformance(false);
+
+        PersonNumbersResponseDTO numbers = service.numbers(me, "ola", null, null, null);
+
+        assertThat(numbers.accounts().getFirst().performance()).isEqualTo(ReturnsResponseDTO.NONE);
+        assertThat(numbers.accounts().getFirst().holdings()).hasSize(1);
     }
 
     @Test
@@ -123,6 +167,7 @@ class NumbersServiceTest {
     void numbers_asksNothing_whenNothingIsShared() {
         following(FollowStatus.ACCEPTED);
         when(sharingRepository.findById(ola)).thenReturn(Optional.empty());
+        when(accountSharing.openOf(ola)).thenReturn(List.of());
 
         PersonNumbersResponseDTO numbers = service.numbers(me, "ola", null, null, null);
 

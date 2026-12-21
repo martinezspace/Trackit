@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,7 +21,7 @@ class ProfileNumbersTest {
     static PortfolioDTO portfolio(String value, String putIn, String earned, List<PortfolioDTO.Holding> holdings) {
         return new PortfolioDTO(performance(value, putIn, earned),
                 List.of(new PortfolioDTO.Day(START), new PortfolioDTO.Day(END)),
-                List.of(new PortfolioDTO.Account(holdings)));
+                List.of(new PortfolioDTO.Account(UUID.randomUUID(), performance(value, putIn, earned), holdings, null)));
     }
 
     static PortfolioDTO.PerformanceDTO performance(String value, String putIn, String earned) {
@@ -29,7 +30,7 @@ class ProfileNumbersTest {
     }
 
     static PortfolioDTO.Holding holding(String id, String name, String value) {
-        return new PortfolioDTO.Holding(id, name, performance(value, null, null));
+        return new PortfolioDTO.Holding(id, name, name.substring(0, 3).toUpperCase(), performance(value, null, null));
     }
 
     static BankBalancesDTO balances(String start, String end) {
@@ -104,18 +105,23 @@ class ProfileNumbersTest {
     }
 
     @Test
-    void holdings_areSharesOfTheWhole_withTheSameInstrumentTogether_biggestFirst() {
-        PortfolioDTO portfolio = new PortfolioDTO(performance("4000", "0", "0"), List.of(), List.of(
-                new PortfolioDTO.Account(List.of(holding("i2", "Vanguard", "1000"), holding("i1", "Apple", "1000"))),
-                new PortfolioDTO.Account(List.of(holding("i1", "Apple", "2000"), holding("i3", "Unknown", null)))));
+    void holdings_areSharesOfTheWhole_withTheSameInstrumentTogether_andTheCash_biggestFirst() {
+        PortfolioDTO portfolio = new PortfolioDTO(performance("5000", "0", "0"), List.of(), List.of(
+                new PortfolioDTO.Account(UUID.randomUUID(), performance("2000", "0", "0"),
+                        List.of(holding("i2", "Vanguard", "1000"), holding("i1", "Apple", "1000")),
+                        new BigDecimal("600")),
+                new PortfolioDTO.Account(UUID.randomUUID(), performance("3000", "0", "0"),
+                        List.of(holding("i1", "Apple", "2000"), holding("i3", "Unknown", null)),
+                        new BigDecimal("400"))));
 
-        assertThat(ProfileNumbers.holdings(portfolio)).containsExactly(
-                new HoldingShareResponseDTO("i1", "Apple", "0.750"),
-                new HoldingShareResponseDTO("i2", "Vanguard", "0.250"));
+        assertThat(ProfileNumbers.holdings(portfolio.accounts())).containsExactly(
+                new HoldingShareResponseDTO("i1", "Apple", "APP", "0.600"),
+                new HoldingShareResponseDTO("i2", "Vanguard", "VAN", "0.200"),
+                new HoldingShareResponseDTO(null, "", null, "0.200"));
     }
 
     @Test
     void holdings_areNone_whenNothingIsWorthAnything() {
-        assertThat(ProfileNumbers.holdings(portfolio("0", "0", "0", List.of()))).isEmpty();
+        assertThat(ProfileNumbers.holdings(portfolio("0", "0", "0", List.of()).accounts())).isEmpty();
     }
 }

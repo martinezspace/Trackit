@@ -7,11 +7,14 @@ import com.trackit.socialservice.dto.OfferedTradeResponseDTO;
 import com.trackit.socialservice.dto.PostLabel;
 import com.trackit.socialservice.dto.PostResponseDTO;
 import com.trackit.socialservice.dto.PostShareResponseDTO;
+import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.TradeDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.Profile;
+import com.trackit.socialservice.model.SharedAccount;
 import com.trackit.socialservice.model.Sharing;
 import com.trackit.socialservice.repository.ProfileRepository;
+import com.trackit.socialservice.repository.SharedAccountRepository;
 import com.trackit.socialservice.repository.SharingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,14 +39,19 @@ import static org.mockito.Mockito.when;
 
 //Against the real database, because who sees which posts depends on the queries
 @DataJpaTest
-@Import({PostService.class, FollowService.class, ClockConfig.class})
+@Import({PostService.class, FollowService.class, AccountSharing.class, ClockConfig.class})
 class PostServiceTest {
 
     @Autowired private PostService posts;
     @Autowired private FollowService follows;
     @Autowired private ProfileRepository profiles;
     @Autowired private SharingRepository sharings;
+    @Autowired private SharedAccountRepository sharedAccounts;
     @MockitoBean private OwnerDataClient owners;
+
+    //Everyone's shared account in these tests, and one nobody shares
+    private static final UUID IKE = UUID.randomUUID();
+    private static final UUID HIDDEN = UUID.randomUUID();
 
     private UUID me;
     private UUID ola;
@@ -58,6 +66,31 @@ class PostServiceTest {
         adam = profile("adam");
         when(owners.trades(eq(me), any())).thenReturn(List.of(bought, sold));
         when(owners.trades(eq(ola), any())).thenReturn(List.of(bought));
+        when(owners.accounts(any())).thenReturn(List.of(new AccountDTO(IKE, "IKE", "XTB", true),
+                new AccountDTO(HIDDEN, "BROKERAGE", "XTB", true)));
+    }
+
+    @Test
+    void offered_andPublish_areOnlyForTradesInSharedAccounts_whichThePostNames() {
+        TradeDTO hidden = trade("BUY", "0.0", "1.0", HIDDEN);
+        when(owners.trades(eq(me), any())).thenReturn(List.of(bought, hidden));
+        SharedAccount ike = sharedAccounts.findById(new SharedAccount.Key(me, IKE)).orElseThrow();
+        ike.setPublicName("Long term");
+
+        assertThat(posts.offered(me)).extracting(OfferedTradeResponseDTO::tradeId, OfferedTradeResponseDTO::accountType,
+                        OfferedTradeResponseDTO::accountName)
+                .containsExactly(tuple(bought.id().toString(), "IKE", "Long term"));
+        assertThatThrownBy(() -> posts.publish(me, hidden.id().toString(), "Hi"))
+                .hasMessage("Only trades in accounts you share can be posted about");
+        assertThat(posts.publish(me, bought.id().toString(), "Hi")).extracting(PostResponseDTO::accountType,
+                PostResponseDTO::broker, PostResponseDTO::accountName).containsExactly("IKE", "XTB", "Long term");
+    }
+
+    @Test
+    void offered_isNothing_onceTheAccountIsClosed() {
+        when(owners.accounts(any())).thenReturn(List.of(new AccountDTO(IKE, "IKE", "XTB", false)));
+
+        assertThat(posts.offered(me)).isEmpty();
     }
 
     @Test
@@ -175,13 +208,17 @@ class PostServiceTest {
     }
 
     private static TradeDTO trade(String type, String before, String after) {
+        return trade(type, before, after, IKE);
+    }
+
+    private static TradeDTO trade(String type, String before, String after, UUID account) {
         UUID novo = UUID.randomUUID();
         UUID vanguard = UUID.randomUUID();
         List<TradeDTO.Share> sharesBefore = new ArrayList<>(List.of(share(vanguard, "Vanguard", "90.0")));
         List<TradeDTO.Share> sharesAfter = new ArrayList<>(List.of(share(vanguard, "Vanguard", "95.0")));
         if (new BigDecimal(before).signum() > 0) sharesBefore.add(share(novo, "Novo Nordisk", before));
         if (new BigDecimal(after).signum() > 0) sharesAfter.add(share(novo, "Novo Nordisk", after));
-        return new TradeDTO(UUID.randomUUID(), LocalDate.of(2026, 12, 19), type, novo, "Novo Nordisk", "NVO",
+        return new TradeDTO(UUID.randomUUID(), LocalDate.of(2026, 12, 19), type, account, novo, "Novo Nordisk", "NVO",
                 BigDecimal.TEN, new BigDecimal(before), new BigDecimal(after), sharesBefore, sharesAfter,
                 new BigDecimal("4.9"), new BigDecimal("5.0"));
     }
@@ -197,6 +234,7 @@ class PostServiceTest {
         profile.setDisplayName(handle);
         UUID id = profiles.saveAndFlush(profile).getUserId();
         sharings.save(new Sharing(id));
+        sharedAccounts.save(new SharedAccount(id, IKE));
         return id;
     }
 }

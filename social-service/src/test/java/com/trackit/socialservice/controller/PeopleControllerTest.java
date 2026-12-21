@@ -91,8 +91,8 @@ class PeopleControllerTest {
     void numbers_passesThePeriodAndCurrency_andLeavesOutWhatIsntShared() throws Exception {
         when(numbers.numbers(me, "ola", LocalDate.of(2026, 1, 1), null, "EUR")).thenReturn(
                 new PersonNumbersResponseDTO("EUR", "2026-01-01", "2026-12-20",
-                        new SharingResponseDTO(true, false, false, false, false, false, false),
-                        "0.250", null, null, null, ReturnsResponseDTO.NONE, null));
+                        new SharingResponseDTO(true, false, false, false, false, false),
+                        "0.250", null, null, null, ReturnsResponseDTO.NONE, List.of()));
 
         mockMvc.perform(get("/api/people/ola/numbers").param("from", "2026-01-01").param("currency", "EUR")
                         .header("X-User-Id", me.toString()))
