@@ -138,6 +138,12 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - On the profile, each investment account is a panel: its return for the period, and what it holds as the circle with names around it, "N holdings" in the middle, and the list with logos beside it, the biggest six, the rest in a window. Pointing at one highlights it in both. Your own view shows every open account under your name for it, shared ones first, each with its badge and the name followers see. Followers see only the shared ones, under that name.
 - A post says whose account it's about: "of Kasia's Dividends", "of your IKE · XTB".
 
+## Notifications
+
+- They're part of Social, not a menu item of their own, so that the menu keeps only the main sections. The Social item, in the sidebar and at the bottom on a phone, shows how many are new, checked every minute. "Notifications" at the top of Social opens them.
+- The page lists follow requests, accepted requests, comments on your posts, and comments written after yours on someone else's post. Opening it marks all of them as seen, and those that were new stay marked until you leave.
+- A request is answered in its row, which then offers to follow back. A comment shows its first two lines and opens the post at that comment. The rest open the person's page. (proposed)
+
 ## Profile and settings
 
 - Savings rate, amount saved, net worth, performance %, net worth growth %, followers, following and household.

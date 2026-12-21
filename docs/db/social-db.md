@@ -11,17 +11,17 @@ erDiagram
     profiles ||--o{ partnerships : in
     profiles ||--o{ posts : writes
     posts ||--o{ comments : has
-    profiles ||--o{ notifications : receives
 ```
 
 ## Version 1.0
 
-Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`). Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles
   user_id                   the Cognito ID, also the key
   handle (unique, lowercase), display_name, bio?, avatar_key?
+  notifications_seen_at?    the newest notification seen, none before the first look (V6)
   deletion_requested_at?
 
 settings                    what followers see, made with the profile
@@ -74,9 +74,6 @@ comments
   body                      Markdown, at most 2,000 characters
   written_at, edited_at?
 
-notifications
-  user_id, type, actor_id?, subject_id?, read_at?
-
 access_log
   viewer_id, owner_id, what, at
 
@@ -85,6 +82,7 @@ deletion_progress           GDPR deletion across services
 ```
 
 - **One active partner** needs care: a person can be either the inviter or the invitee, so a simple unique index isn't enough. Store one row per person in a helper table, with the person as the key.
+- **Notifications have no table.** They're read from `follows` and `comments`, so they can't outlive what they're about.
 - **The percentages can still hint at amounts** if someone knows how many shares a person bought. They're rounded to one decimal place, and the number of shares is never stored.
 
 ## After 1.0: trip groups

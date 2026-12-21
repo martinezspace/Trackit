@@ -25,6 +25,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `GET /api/offered-trades`, `POST /api/offered-trades/dismiss` | Trades of the last 14 days without a post, and stop offering them |
 | `POST /api/posts`, `GET`/`PATCH`/`DELETE /api/posts/{id}` | Write about an offered trade, read one post, change its text, delete it |
 | `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user and those they follow, or of one person, 20 at a time |
+| `GET /api/notifications?before=`, `GET /api/notifications/new`, `PUT /api/notifications/seen` | What others did that concerns the user, 20 at a time, how many are new, and marking them seen up to a moment |
 | `GET`/`POST /api/posts/{id}/comments`, `PATCH`/`DELETE /api/comments/{id}` | A post's comments, the oldest first, write one, change your own, delete your own or any on your post |
 
 - `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
@@ -39,6 +40,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 - Suggestions are never based on what anyone owns, only on who follows whom, and leave out people the user follows, asked to follow or blocked either way.
 - Investment accounts are shared one by one (`shared_accounts`, `PUT`/`DELETE /api/profile/accounts/{accountId}`), and only an open account investment-service says is the user's can be. `AccountSharing` says which shared ones are still open, asking investment-service, and none when it can't answer. `NumbersService` gives each one's holdings and, when returns are shared, its return, under its public name, else its kind and broker, and the return of the shared accounts together. Net worth and savings stay of everything.
 - `CommentService` keeps comments. Whoever sees a post sees its comments and can write one, and a comment by someone blocked either way with the reader is missing for them, in the count on the post too. Deleting removes it for good.
+- `NotificationService` stores no notifications. It reads them from `follows` and `comments` each time: requests to follow the user, requests of theirs that were accepted, comments on their posts, and comments written after theirs on a post they still see. So a withdrawn request, a deleted comment, or anyone blocked disappears by itself. Only the time of the newest one seen is kept (`profiles.notifications_seen_at`), and it never goes back. A request already answered isn't counted as new. A new kind of notification needs a query between two moments, and a `NotificationType`.
 - `src/main/resources/db/dev` adds three made-up people (Ola, Adam, Kasia, IDs ending 2 to 4) under the `local` profile only. Ola and Adam are friends, Adam follows Kasia, and Kasia waits for Ola to accept her. Once you have a profile, you follow Kasia and Adam asks to follow you. Ola and Kasia show their portfolio in posts, Adam doesn't. Each shares all their accounts, and Kasia calls her Trading 212 one "Dividends". investment-service's `MadeUpPortfolios` gives them accounts and trades at real prices, and `MadeUpPosts` then publishes their posts about those trades the way the app does, and a few comments. Both run only under `local`, for someone who has none yet, so deleting their data and restarting makes them again. Settings, "Test user" switches the dev server to one of them (a cookie that `vite.config.ts` turns into `X-User-Id`), so that social features can be tried from both sides.
 
 ## Who can see what
@@ -93,7 +95,7 @@ Not built yet: if the underlying trade is cancelled, the author is asked whether
 
 Comments are visible to whoever can see the post. The post's author can remove any comment, and comment authors can remove their own. Built.
 
-In-app notifications cover follow requests, accepted requests, comments and partner invitations.
+In-app notifications cover follow requests, accepted requests and comments, on the user's posts and after theirs on someone else's. Built. Partner invitations join them with partners.
 
 ## Trip groups (after 1.0)
 

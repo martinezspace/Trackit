@@ -189,7 +189,7 @@ None of this blocks 1.0, which is invite-only. All of it blocks opening to every
 - **Product name.** TrackIt for now. It's easy to change until the domain is bought and people can log in, so check that the name is free before milestone 3.
 - **Cash and property values:** should a manually valued asset keep a history of values, or only the latest? (Proposed: keep the history.)
 - **Blocking and reporting** in social: needed before inviting people you don't know.
-- **Notifications:** in-app only, or also email? (Proposed: in-app for 1.0, email only for login and expiring bank consent.)
+- **Notifications by email:** in-app ones are built. Should any also be sent by email? (Proposed: only for login and expiring bank consent.)
 
 ## Sources
 
