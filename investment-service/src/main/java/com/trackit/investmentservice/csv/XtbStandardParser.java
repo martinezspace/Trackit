@@ -147,8 +147,9 @@ public class XtbStandardParser implements CsvParser {
             case "withholding tax", "free funds interest tax", "tax iftt" -> TransactionType.TAX;
             case "free funds interest" -> TransactionType.INTEREST;
             case "stamp duty", "sec fee", "commission" -> TransactionType.FEE;
-            //To or from your account in another currency
-            case "transfer" -> amount.signum() < 0 ? TransactionType.WITHDRAWAL : TransactionType.DEPOSIT;
+            //To or from another of your accounts: in another currency, or an IKE or IKZE, whose payments come from the
+            //regular account and are in both files under the same name
+            case "transfer", "ike deposit", "ikze deposit" -> amount.signum() < 0 ? TransactionType.WITHDRAWAL : TransactionType.DEPOSIT;
             case "subaccount transfer" ->
                     throw RowException.skipped("Moves inside the same account don't change it");
             case "total" -> throw RowException.skipped("The total isn't a transaction");
