@@ -26,15 +26,18 @@ export const PostSplit = ({ post }: { post: Post }) => {
   const percent = (value: string | null) => (value === null ? '–' : format.share(Number(value) / 100))
 
   return (
-    <div className="grid items-center gap-4 rounded-xl bg-accent/60 p-4 desktop:grid-cols-[auto_minmax(0,1fr)] desktop:gap-8 desktop:p-5">
-      <div className="flex items-center justify-center gap-3 desktop:gap-4">
-        <Ring rows={rows} moment="before" text={percent(post.percentBefore)} label={t('posts.before')} />
-        <span className="text-muted-foreground" aria-hidden>
-          →
-        </span>
-        <Ring rows={rows} moment="share" text={percent(post.percentAfter)} label={t('posts.after')} />
+    // Next to each other only when this card is wide enough, since the feed is much narrower than the window
+    <div className="@container">
+      <div className="grid items-center gap-4 rounded-xl bg-accent/60 p-4 desktop:p-5 @min-[650px]:grid-cols-[auto_minmax(0,1fr)] @min-[650px]:gap-8">
+        <div className="flex items-center justify-center gap-3 desktop:gap-4">
+          <Ring rows={rows} moment="before" text={percent(post.percentBefore)} label={t('posts.before')} />
+          <span className="text-muted-foreground" aria-hidden>
+            →
+          </span>
+          <Ring rows={rows} moment="share" text={percent(post.percentAfter)} label={t('posts.after')} />
+        </div>
+        <HoldingList rows={rows} label={t('posts.portfolio')} limit={5} compact />
       </div>
-      <HoldingList rows={rows} label={t('posts.portfolio')} limit={5} compact />
     </div>
   )
 }
@@ -49,7 +52,7 @@ const Ring = ({ rows, moment, text, label }: RingProps) => {
   const parts = rows.map((row) => row[moment] ?? 0)
   const starts = parts.map((_, index) => parts.slice(0, index).reduce((sum, part) => sum + part, 0))
   return (
-    <div className="relative size-30 shrink-0 desktop:size-36" aria-hidden>
+    <div className="relative size-26 shrink-0 desktop:size-36" aria-hidden>
       <svg viewBox="0 0 100 100" className="size-full -rotate-90">
         <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--muted)" strokeWidth="13" />
         {rows.map((row, index) => (

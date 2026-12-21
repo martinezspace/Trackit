@@ -39,16 +39,19 @@ export const SocialPage = () => {
           </ButtonLink>
         </div>
       ) : (
-        <div className="grid items-start gap-4 desktop:grid-cols-[minmax(0,1fr)_340px] desktop:gap-6">
-          <div className="grid min-w-0 gap-4">
-            <TradePrompt />
-            <Feed />
+        // The people go beside the posts only when that leaves the posts enough room
+        <div className="@container">
+          <div className="grid items-start gap-4 @min-[840px]:grid-cols-[minmax(0,1fr)_340px] @min-[840px]:gap-6">
+            <div className="grid min-w-0 gap-4">
+              <TradePrompt />
+              <Feed />
+            </div>
+            <aside className="grid gap-4 @min-[840px]:sticky @min-[840px]:top-4" aria-label={t('posts.people')}>
+              <Requests />
+              <Following />
+              <Suggestions />
+            </aside>
           </div>
-          <aside className="grid gap-4 desktop:sticky desktop:top-4" aria-label={t('posts.people')}>
-            <Requests />
-            <Following />
-            <Suggestions />
-          </aside>
         </div>
       )}
       <LogoCredit always />
