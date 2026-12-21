@@ -210,6 +210,27 @@ class AccountHistoryServiceTest {
     }
 
     @Test
+    void getDailyValues_keepsCash_whenAnOrderCostALittleMoreThanThereWas() {
+        money(DEPOSIT, 1, "570");
+        trade(BUY, 2, "10", "600");
+        money(FEE, 3, "5");
+        money(DEPOSIT, 5, "100");
+        price(2, "60");
+
+        assertThat(values(DailyValueResponseDTO::getCash)).startsWith("570.00", "-30.00", "-35.00", "-35.00", "65.00");
+    }
+
+    @Test
+    void getDailyValues_leavesCashUnknown_whenMoneyWasSpentBelowZero() {
+        money(DEPOSIT, 1, "570");
+        trade(BUY, 2, "10", "600");
+        trade(BUY, 3, "10", "600");
+        price(2, "60");
+
+        assertThat(history()).allMatch(day -> day.getCash() == null);
+    }
+
+    @Test
     void getDailyValues_leavesValueUnknown_untilThereIsAPrice() {
         money(DEPOSIT, 1, "1000");
         trade(BUY, 2, "10", "600");
