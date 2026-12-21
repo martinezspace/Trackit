@@ -63,7 +63,7 @@
     "testUser": "Użytkownik testowy",
     "actAs": "Działaj jako",
     "you": "Ty",
-    "testUserHint": "Tylko na twoim komputerze. Ola, Adam i Kasia są zmyśleni, żeby obserwowanie i to, co widzą obserwujący, dało się sprawdzić z obu stron.",
+    "testUserHint": "Tylko na twoim komputerze. Ola, Adam i Kasia są zmyśleni, żeby obserwowanie i to, co widzą obserwujący, dało się sprawdzić z obu stron. Guest jest dla kogoś innego w twojej sieci Wi-Fi, z własnymi kontami.",
     "blocked": "Zablokowane osoby",
     "blockedHint": "Nie możecie się znaleźć ani obserwować.",
     "unblock": "Odblokuj",

@@ -4,15 +4,18 @@ import react from '@vitejs/plugin-react'
 import type { ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-// You, unless Settings, "Test user" chose one of the made-up people, which it keeps in this cookie
+// You on this computer and Guest on another device, unless Settings, "Test user" chose someone, which it keeps in this
+// cookie. The same rule as in src/lib/devUser.ts.
 const you = '00000000-0000-0000-0000-000000000001'
-const userOf = (cookie = '') => /(?:^|;\s*)trackit-dev-user=([0-9a-f-]{36})/.exec(cookie)?.[1] ?? you
+const guest = '00000000-0000-0000-0000-000000000005'
+const userOf = ({ cookie = '', host = '' }: { cookie?: string; host?: string }) =>
+  /(?:^|;\s*)trackit-dev-user=([0-9a-f-]{36})/.exec(cookie)?.[1] ?? (/^localhost(:|$)/.test(host) ? you : guest)
 
 const service = (port: number, prefix: string): ProxyOptions => ({
   target: `http://localhost:${port}`,
   rewrite: (path) => path.replace(prefix, ''),
   configure: (proxy) => {
-    proxy.on('proxyReq', (request, incoming) => request.setHeader('X-User-Id', userOf(incoming.headers.cookie)))
+    proxy.on('proxyReq', (request, incoming) => request.setHeader('X-User-Id', userOf(incoming.headers)))
   },
 })
 

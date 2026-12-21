@@ -63,7 +63,7 @@
     "testUser": "Test user",
     "actAs": "Act as",
     "you": "You",
-    "testUserHint": "Only on your own machine. Ola, Adam and Kasia are made up, so that following and what followers see can be tried from both sides.",
+    "testUserHint": "Only on your own machine. Ola, Adam and Kasia are made up, so that following and what followers see can be tried from both sides. Guest is for someone else on your Wi-Fi, with their own accounts.",
     "blocked": "Blocked people",
     "blockedHint": "You can't find each other, and neither can follow the other.",
     "unblock": "Unblock",
