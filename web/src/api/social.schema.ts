@@ -116,6 +116,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/partner-invitations/{otherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite someone to share a household. They have to accept.
+         * @description 400 when the user has a partner or another invitation waiting, or when this person already invited them.
+         */
+        post: operations["invite"];
+        /** Withdraw the invitation to someone, or decline theirs */
+        delete: operations["removeInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/partner-invitations/{inviterId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Share a household with someone who invited the user. 404 when they withdrew it. */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/offered-trades/dismiss": {
         parameters: {
             query?: never;
@@ -161,7 +199,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Let someone follow the user. 404 when the request was withdrawn. */
-        post: operations["accept"];
+        post: operations["accept_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -192,7 +230,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One post, for its author and their followers */
+        /** One post, for its author, their followers and partner */
         get: operations["post"];
         put?: never;
         post?: never;
@@ -263,7 +301,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Someone's posts, for them and their followers, 20 at a time */
+        /** Someone's posts, for them, their followers and partner, 20 at a time */
         get: operations["postsOf"];
         put?: never;
         post?: never;
@@ -281,7 +319,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What someone shares for a period, for them and the followers they accepted
+         * What someone shares for a period, for them, the followers they accepted and their partner
          * @description Worked out as their own Profile works it out. Anything not shared is null. 404 for anyone else, or when either one blocked the other.
          */
         get: operations["numbers"];
@@ -361,6 +399,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The user's partner, whom they invited, and who invited them */
+        get: operations["household"];
+        put?: never;
+        post?: never;
+        /** End sharing a household, for both people at once */
+        delete: operations["end"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/following": {
         parameters: {
             query?: never;
@@ -419,7 +475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Posts of the user and everyone they follow, the newest first, 20 at a time */
+        /** Posts of the user, everyone they follow and their partner, the newest first, 20 at a time */
         get: operations["feed"];
         put?: never;
         post?: never;
@@ -597,6 +653,8 @@ export interface components {
             following: "NONE" | "REQUESTED" | "FOLLOWING";
             followsYou: boolean;
             requestedYou: boolean;
+            /** @enum {string} */
+            partner: "NONE" | "INVITED" | "INVITED_YOU" | "PARTNER";
         };
         PersonPageResponseDTO: {
             person: components["schemas"]["PersonResponseDTO"];
@@ -672,7 +730,7 @@ export interface components {
         NotificationResponseDTO: {
             id: string;
             /** @enum {string} */
-            type: "FOLLOW_REQUEST" | "REQUEST_ACCEPTED" | "COMMENT";
+            type: "FOLLOW_REQUEST" | "REQUEST_ACCEPTED" | "PARTNER_INVITATION" | "PARTNER_ACCEPTED" | "COMMENT";
             at: string;
             person: components["schemas"]["PersonResponseDTO"];
             comment: components["schemas"]["NotificationCommentResponseDTO"];
@@ -685,6 +743,12 @@ export interface components {
         NewNotificationsResponseDTO: {
             /** Format: int32 */
             count: number;
+        };
+        HouseholdResponseDTO: {
+            partner: components["schemas"]["PersonResponseDTO"];
+            since: string | null;
+            invited: components["schemas"]["PersonResponseDTO"];
+            invitations: components["schemas"]["PersonResponseDTO"][];
         };
     };
     responses: never;
@@ -941,6 +1005,72 @@ export interface operations {
             };
         };
     };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                inviterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     dismiss: {
         parameters: {
             query?: never;
@@ -1009,7 +1139,7 @@ export interface operations {
             };
         };
     };
-    accept: {
+    accept_1: {
         parameters: {
             query?: never;
             header?: {
@@ -1371,6 +1501,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["NewNotificationsResponseDTO"];
                 };
+            };
+        };
+    };
+    household: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HouseholdResponseDTO"];
+                };
+            };
+        };
+    };
+    end: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
