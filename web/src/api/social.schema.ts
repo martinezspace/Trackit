@@ -63,6 +63,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/{otherId}/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose what the partner sees, all at once
+         * @description For the partner, or someone the user invited, else 404. An account that isn't listed isn't shared. Only the user's own open accounts can be.
+         */
+        put: operations["share"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blocks/{otherId}": {
         parameters: {
             query?: never;
@@ -127,7 +147,7 @@ export interface paths {
         put?: never;
         /**
          * Invite someone to share a household. They have to accept.
-         * @description 400 when the user has a partner or another invitation waiting, or when this person already invited them.
+         * @description 400 when the user has a partner or another invitation waiting, or when this person already invited them. What to share is seen only once they accept. Without it, nothing is.
          */
         post: operations["invite"];
         /** Withdraw the invitation to someone, or decline theirs */
@@ -417,6 +437,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Those payments one by one, 20 on a page, all of them or of one category
+         * @description Category is a key from /api/household/costs.
+         */
+        get: operations["payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/household/money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The accounts both people share, what's in them and their worth every day of a period
+         * @description Without from, since the first investment.
+         */
+        get: operations["money"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/household/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was paid from the accounts shared with their payments, by who paid and by category
+         * @description Without payments marked Personal, transfers between one's own accounts and investing.
+         */
+        get: operations["costs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/following": {
         parameters: {
             query?: never;
@@ -578,6 +658,16 @@ export interface components {
         SeenRequestDTO: {
             until?: string;
         };
+        HouseholdAccountDTO: {
+            /** Format: uuid */
+            accountId?: string;
+            /** @enum {string} */
+            level?: "HOLDINGS" | "BALANCE" | "PAYMENTS";
+        };
+        HouseholdSharingDTO: {
+            followerView?: boolean;
+            accounts?: components["schemas"]["HouseholdAccountDTO"][];
+        };
         PostRequestDTO: {
             tradeId?: string;
             body?: string;
@@ -662,6 +752,7 @@ export interface components {
             followers: number;
             /** Format: int64 */
             following: number;
+            sharesWithYou: boolean;
         };
         FeedResponseDTO: {
             posts: components["schemas"]["PostResponseDTO"][];
@@ -749,6 +840,81 @@ export interface components {
             since: string | null;
             invited: components["schemas"]["PersonResponseDTO"];
             invitations: components["schemas"]["PersonResponseDTO"][];
+            sharing: components["schemas"]["HouseholdSharingDTO"];
+        };
+        HouseholdPaymentResponseDTO: {
+            id: string;
+            /** @enum {string} */
+            paidBy: "ME" | "PARTNER" | "JOINT";
+            mine: boolean;
+            title: string | null;
+            date: string;
+            amount: string;
+            currency: string;
+            categoryCode: string | null;
+            categoryName: string | null;
+        };
+        HouseholdPaymentsResponseDTO: {
+            payments: components["schemas"]["HouseholdPaymentResponseDTO"][];
+            /** Format: int64 */
+            total: number;
+        };
+        HouseholdAccountResponseDTO: {
+            accountId: string;
+            bank: boolean;
+            name: string;
+            broker: string | null;
+            accountType: string | null;
+            value: string | null;
+            earned: string | null;
+            returns: components["schemas"]["ReturnsResponseDTO"];
+            cash: string | null;
+            holdings: components["schemas"]["HouseholdHoldingResponseDTO"][];
+        };
+        HouseholdDayResponseDTO: {
+            date: string;
+            investments: string | null;
+            withoutEarnings: string | null;
+            banks: string | null;
+        };
+        HouseholdHoldingResponseDTO: {
+            instrumentId: string;
+            name: string;
+            ticker: string | null;
+            value: string | null;
+            earned: string | null;
+            returns: components["schemas"]["ReturnsResponseDTO"];
+        };
+        HouseholdMoneyResponseDTO: {
+            currency: string;
+            from: string | null;
+            to: string | null;
+            parts: components["schemas"]["HouseholdPartResponseDTO"][];
+        };
+        HouseholdPartResponseDTO: {
+            /** @enum {string} */
+            owner: "ME" | "PARTNER" | "JOINT";
+            days: components["schemas"]["HouseholdDayResponseDTO"][];
+            accounts: components["schemas"]["HouseholdAccountResponseDTO"][];
+        };
+        HouseholdCategoryResponseDTO: {
+            key: string;
+            code: string | null;
+            name: string | null;
+            amount: string | null;
+            /** Format: int32 */
+            count: number;
+        };
+        HouseholdCostsResponseDTO: {
+            currency: string;
+            payers: components["schemas"]["HouseholdPayerResponseDTO"][];
+            categories: components["schemas"]["HouseholdCategoryResponseDTO"][];
+        };
+        HouseholdPayerResponseDTO: {
+            /** @enum {string} */
+            owner: "ME" | "PARTNER" | "JOINT";
+            sharing: boolean;
+            spent: string | null;
         };
     };
     responses: never;
@@ -871,6 +1037,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SeenRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    share: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseholdSharingDTO"];
             };
         };
         responses: {
@@ -1016,7 +1208,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HouseholdSharingDTO"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -1060,7 +1256,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HouseholdSharingDTO"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -1543,6 +1743,85 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    payments: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                category?: string;
+                page?: number;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HouseholdPaymentsResponseDTO"];
+                };
+            };
+        };
+    };
+    money: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HouseholdMoneyResponseDTO"];
+                };
+            };
+        };
+    };
+    costs: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HouseholdCostsResponseDTO"];
+                };
             };
         };
     };

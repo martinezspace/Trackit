@@ -57,6 +57,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transaction-rules/learn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add rules from the categories the user chose without remembering them, where the choices for the same other account or payee agree, then categorise again. Returns how many rules were added. */
+        post: operations["learnRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -442,8 +459,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the balance of all bank accounts together for each day of a period
-         * @description An account counts from its first known day until it was closed. One whose balance the bank never gave isn't counted, and says so.
+         * Get the balance of bank accounts together for each day of a period
+         * @description Without accounts it covers all of them. An account counts from its first known day until it was closed. One whose balance the bank never gave isn't counted, and says so.
          */
         get: operations["getBalances"];
         put?: never;
@@ -540,6 +557,7 @@ export interface components {
             categorizationStatus: string;
             manual: boolean;
             notes: string | null;
+            personal: boolean;
             createdAt: string;
             updatedAt: string;
         };
@@ -690,6 +708,7 @@ export interface components {
             categoryId?: string;
             merchantName?: string;
             notes?: string;
+            personal?: boolean;
             rememberForMerchant?: boolean;
         };
         TransactionRuleUpdateDTO: {
@@ -829,6 +848,8 @@ export interface operations {
                 to?: string;
                 minAmount?: number;
                 maxAmount?: number;
+                /** @description Leave out those marked Personal, for showing them to a partner */
+                withoutPersonal?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -943,6 +964,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TransactionRuleResponseDTO"];
+                };
+            };
+        };
+    };
+    learnRules: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
                 };
             };
         };
@@ -1703,6 +1746,8 @@ export interface operations {
                 to: string;
                 /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
                 currency?: string;
+                /** @description Leave out those marked Personal, for showing them to a partner */
+                withoutPersonal?: boolean;
             };
             header?: {
                 "X-User-Id"?: string;
@@ -1772,6 +1817,7 @@ export interface operations {
     getBalances: {
         parameters: {
             query: {
+                accountIds?: string[];
                 from: string;
                 to: string;
                 /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
