@@ -15,18 +15,21 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `PATCH /api/profile/sharing` | Turns switches on or off. A missing one is left as it is |
 | `GET /api/people?query=` | Handles that start with the text and names that contain it, at most 20, from 2 letters |
 | `GET /api/people/{handle}` | Someone's page: who they are, how the user is connected to them, and their counts |
-| `GET /api/people/{handle}/numbers?from=&to=&currency=` | What someone shares for a period, for them, the followers they accepted and their partner |
+| `GET /api/people/{handle}/numbers?from=&to=&currency=` | What someone shares for a period, for them, the followers they accepted and a partner they show it to |
 | `GET /api/followers`, `/following`, `/follow-requests`, `/blocks` | The user's lists. Following includes requests not yet answered |
 | `POST`/`DELETE /api/follows/{id}` | Ask to follow, or unfollow and withdraw |
 | `POST /api/follow-requests/{id}/accept`, `DELETE /api/follow-requests/{id}` | Answer a request |
 | `DELETE /api/followers/{id}` | Remove a follower |
 | `PUT`/`DELETE /api/blocks/{id}` | Block and unblock |
-| `GET /api/household`, `DELETE /api/household` | The user's partner and since when, whom they invited and who invited them. Deleting ends it for both |
-| `POST`/`DELETE /api/partner-invitations/{id}`, `POST /api/partner-invitations/{id}/accept` | Invite a partner, withdraw or decline, accept |
+| `GET /api/household`, `DELETE /api/household` | The user's partner and since when, whom they invited, who invited them, and what the user shares. Deleting ends it for both |
+| `POST`/`DELETE /api/partner-invitations/{id}`, `POST /api/partner-invitations/{id}/accept` | Invite a partner, withdraw or decline, accept. Inviting and accepting carry what the user shares, nothing without it |
+| `PUT /api/household/{id}/sharing` | Changes what the user shares with the partner or the one they invited, all of it at once |
+| `GET /api/household/money?from=&to=&currency=` | The shared accounts of both: worth per day, holdings, and whose they are |
+| `GET /api/household/costs?from=&to=&currency=`, `GET /api/household/payments?from=&to=&category=&page=` | What both spent from accounts shared with their payments: who paid and on what, and the payments, 20 at a time |
 | `GET /api/people/suggestions` | People followed by those the user follows, at most 5 |
 | `GET /api/offered-trades`, `POST /api/offered-trades/dismiss` | Trades of the last 14 days without a post, and stop offering them |
 | `POST /api/posts`, `GET`/`PATCH`/`DELETE /api/posts/{id}` | Write about an offered trade, read one post, change its text, delete it |
-| `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user, those they follow and their partner, or of one person, 20 at a time |
+| `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user, those they follow and a partner who shows them, or of one person, 20 at a time |
 | `GET /api/notifications?before=`, `GET /api/notifications/new`, `PUT /api/notifications/seen` | What others did that concerns the user, 20 at a time, how many are new, and marking them seen up to a moment |
 | `GET`/`POST /api/posts/{id}/comments`, `PATCH`/`DELETE /api/comments/{id}` | A post's comments, the oldest first, write one, change your own, delete your own or any on your post |
 
@@ -34,8 +37,11 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
 - `PeopleService` shows other people with how the user is connected to them (`PersonResponseDTO`: `following` is `NONE`, `REQUESTED` or `FOLLOWING`, plus `followsYou`, `requestedYou` and `partner`: `NONE`, `INVITED`, `INVITED_YOU` or `PARTNER`, always with the user, never with somebody else). `FollowService` changes follows. Each action is safe to repeat, and the profile counts followers, following and requests waiting.
 - Following and blocking need the user's own profile ("Make your profile first"). Someone blocked either way is answered as missing everywhere: search, their page and following. Blocking back is allowed, so that one side unblocking doesn't undo both.
-- `Audience` is the one place that says who sees what someone shares: they, the followers they accepted and their partner. Only `CommentRepository.toldTo` repeats it, inside its query, so change both.
+- `Audience` is the one place that says who sees what someone shows their followers: they, the followers they accepted, and their partner if they switched that on (`household_sharing.follower_view`). Only `CommentRepository.toldTo` repeats it, inside its query, so change both.
 - `PartnerService` connects partners. It locks both profiles first, as blocking does, so two things done at once can't give anyone two partners or connect people one of whom just blocked the other, and the key of the `partners` table refuses a second partner in any case.
+- `HouseholdChoices` keeps what each of the two shares. It takes only the user's own open accounts, investment ones as `HOLDINGS` and bank ones as `BALANCE` or `PAYMENTS`, and asks the other services only about accounts being added, so sharing can always be taken back, even when they're down.
+- `HouseholdAccounts` is the one place that says which accounts the two share right now, in full or with payments. An invitation that isn't accepted shares nothing. A bank account both have connected and share, with the same IBAN, is one joint account, read once.
+- `HouseholdService` works out the household's money, costs and payments, asking the other services as each owner and only for the shared accounts. The other services take an empty list of accounts as all of them, so `OwnerDataClient` refuses to send one. Payments are only spending: money coming in isn't listed, neither are Personal ones, and the bank's own description and account numbers are never sent.
 - `NumbersService` answers someone's numbers only to those `Audience` names (404 for anyone else and when blocked). It asks only for what's shared: nothing at all when nothing is, no bank data when only investment numbers are. `OwnerDataClient` calls investment-service's `/api/portfolio` and bank-account-service's `/api/bank-summary` and `/api/bank-balances` as the owner, with their `X-User-Id`, as analytics-service does. So, like those, these services must never be reachable from outside except through the gateway.
 - `ProfileNumbers` works the numbers out exactly as the web app's Profile does (`features/profile/numbers.ts`, `lib/savings.ts`, `lib/netWorth.ts`), so that followers see what the owner sees. Change them together. Returns are sent as their four percentages, so each viewer sees the kind they chose. Rates and shares are rounded to a tenth of a percent, amounts to whole units, and a service that can't be reached makes its numbers unknown.
 - The web app's "View as follower" is worked out in the browser from the switches.
@@ -52,12 +58,14 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | | Stranger | Follower | Partner | You |
 |---|---|---|---|---|
 | Name, handle and picture | Yes | Yes | Yes | Yes |
-| Trade posts and comments | No | Yes | Yes | Yes |
-| Savings rate, performance and growth, in percent | No | If you allow it | As a follower | Yes |
-| Each shared investment account: holdings in percent and its return | No | Only the accounts you share | As a follower, and in full if the account is household | Yes |
-| Net worth and amount saved | No | If you allow it, off at the start | As a follower | Yes |
-| Amounts of single holdings | No | **Never** | If the account is household | Yes |
-| Bank transactions | No | **Never** | Only those marked household | Yes |
+| Trade posts and comments | No | Yes | If you switch on "What your followers see" | Yes |
+| Savings rate, performance and growth, in percent | No | If you allow it | As a follower, if you switch that on | Yes |
+| Each shared investment account: holdings in percent and its return | No | Only the accounts you share | As a follower, if you switch that on, and in full if you share the account with them | Yes |
+| Net worth and amount saved | No | If you allow it, off at the start | As a follower, if you switch that on | Yes |
+| Amounts of single holdings | No | **Never** | If you share the account with them | Yes |
+| Bank balances | No | **Never** | If you share the account with them | Yes |
+| Bank payments | No | **Never** | If you share the account with its payments, except Personal ones | Yes |
+| Money coming in | No | **Never** | Not listed, but it shows in a shared balance | Yes |
 
 Two rules keep this safe:
 
@@ -78,26 +86,26 @@ Two people who follow each other are shown as friends. Blocking removes both fol
 
 ## Partner
 
-Linking is built. Sharing accounts and transactions isn't yet.
+Built, except for marking single payments (below).
 
 - One person invites, the other accepts. One partner at a time, and one invitation of the user's own at a time.
-- A partner sees what followers see, without having to follow. It ends with the partnership, unless they also follow.
-- Either can end it at any moment, effective on the next request. Blocking ends it too.
-- Inviting and accepting both list exactly what the other will see first.
+- **Each chooses what the other sees, before inviting or accepting, and everything is off at the start.** Being partners without sharing anything is fine. It's changed any time in Settings, for the next request on.
+
+| What | Choices |
+|---|---|
+| What the user's followers see (numbers in percent and posts) | Off or on |
+| Each investment account | Off or on: what's in it and its return, with amounts |
+| Each bank account | Off, balance, or balance and payments |
+
+- Nothing is seen until the invitation is accepted. Either can end it at any moment, effective on the next request. Blocking ends it too.
+- Only open accounts can be shared, and one closed later stops being shown. New accounts are never shared by themselves.
+- An account shared with its payments shares earlier ones too, and new ones by themselves. One payment can be marked Personal (`transactions.is_household` false in bank-account-service), which leaves it out everywhere for the partner. Nothing tells the partner that something was left out. A balance still includes it.
+- The Household view adds up what both share, on the Dashboard, Investments and Banking. Banking shows spending only: the total, who paid, and categories. Money sent to the partner counts as spending, unless it's marked Personal.
+- Accounts are shown under the name their owner gave them.
 - Inviting someone who has a partner isn't refused, because that would tell the user they have one. The invitation waits, and they can't accept it until they end theirs.
-- Nothing is kept of a partnership that ended or an invitation that was declined. Another one with the same person has another id, so what was marked household for the first one must carry its id and doesn't come back.
+- Nothing is kept of a partnership that ended or an invitation that was declined. What was shared belongs to that partnership (`partnership_id`), so another one with the same person starts from nothing.
 
-Next, in this order:
-
-1. **Shared accounts.** A switch for each investment and bank account, off at the start. A shared investment account is seen in full, a bank account only as its balance. Dashboard and Investments get the Me / Household switch.
-2. **Shared spending.** Each transaction is Personal or Household, and nothing is assumed: an unsorted one counts as personal.
-   - An account's new transactions are "Ask me" (the default) or "Always household", for a joint account.
-   - Marking one can be remembered for its shop, off by default, for new ones only, with the choice to mark earlier ones too.
-   - A choice made for one transaction wins over both, and everything shared by itself is listed for the user, to make it personal in one click.
-   - Only new transactions wait to be sorted. Older ones can be marked if the user wants.
-   - The partner sees the payee, date, amount, category and note, never account numbers or the bank's own text.
-
-Investments and Banking ask this service about the partnership on every request, and share nothing when it doesn't answer.
+Next: marking a single payment **Household** from an account that isn't shared. It can be remembered for its shop, off by default and for new ones only, with the choice to mark earlier ones too.
 
 ## Trade posts
 

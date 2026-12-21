@@ -74,4 +74,4 @@ If the value of one account is unknown, so is the total. Leaving that account ou
 
 ## Partner view
 
-A partner can see each person's numbers separately or merged. Analytics asks Social for permission on every request and uses only what is marked household. Nothing tells the partner that something was left out, including transactions still waiting to be sorted, so a surprise stays a surprise.
+A partner can see each person's numbers separately or merged. Analytics asks Social for permission on every request and uses only what is shared with the partner. Nothing tells the partner that something was left out, so a surprise stays a surprise. Until then, social-service works out the household view itself.

@@ -15,7 +15,7 @@ erDiagram
 
 ## Version 1.0
 
-Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`); `partnerships` and `partners` (`V7__partnerships.sql`). Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`); `partnerships` and `partners` (`V7__partnerships.sql`); `household_sharing` and `household_accounts` (`V8__household_sharing.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles
@@ -47,7 +47,7 @@ blocks
   key (blocker_id, blocked_id)
 
 partnerships                an invitation until accepted, deleted when declined, withdrawn or ended (V7)
-  id                        what's marked household will carry it, so a later partnership doesn't bring it back
+  id                        what's shared carries it, so a later partnership doesn't bring it back
   inviter_id, invitee_id    reference profiles, deleted with them
   invited_at, accepted_at?
   unique pair, whoever invited, and one waiting invitation per inviter
@@ -55,6 +55,16 @@ partnerships                an invitation until accepted, deleted when declined,
 partners                    both people of each accepted partnership (V7)
   user_id                   the key, so nobody has two partners
   partnership_id            deleted with it
+
+household_sharing           what each of the two shares, chosen when inviting or accepting (V8)
+  partnership_id, user_id   the key, deleted with the partnership
+  follower_view             whether the partner sees what followers see
+
+household_accounts          accounts shared with the partner, none at the start (V8)
+  partnership_id, user_id   deleted with the partnership
+  account_id                investment-service's or bank-account-service's, no foreign key
+  level                     HOLDINGS for an investment account, BALANCE or PAYMENTS for a bank one
+  key (partnership_id, user_id, account_id)
 
 posts
   author_id, trade_id, side (BUY | SELL), traded_on

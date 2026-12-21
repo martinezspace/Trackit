@@ -28,7 +28,7 @@ Every request falls into one of these cases:
 | Case | Check |
 |---|---|
 | Your own data | Owner matches the token |
-| Partner's data | Ask Social, then return only what is marked household |
+| Partner's data | Social only. It reads the shared accounts as their owner, and leaves out payments marked Personal |
 | Follower view | Social only. Percentages, plus net worth and amount saved if the user shares them |
 | Another service | `/internal/**`, with a separate key per calling service |
 

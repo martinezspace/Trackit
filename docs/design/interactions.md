@@ -13,7 +13,7 @@ Lines marked **(proposed)** fill gaps in those notes and aren't confirmed.
 
 **Sidebar**
 - Menu, then accounts with their amounts. Clicking an account shows only that one, and a checkbox adds more. "All accounts" clears the choice. (proposed)
-- A Me / Household switch sits at the top, and every page works for both.
+- With a partner, a Me / Household switch sits at the top of Dashboard, Investments and Banking, and the menu keeps the choice between them. The household view lists no accounts to choose, but can show only one person's.
 - At least one account always stays chosen. "All accounts" brings them all back.
 - Investments lists only investment accounts, Banking only bank accounts. Social, Profile and Settings list none. (proposed)
 
@@ -102,7 +102,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - A savings goal per period, and named goals such as a holiday, with the amount still needed each month. (named goals proposed)
 
 **New transactions**
-- Each one is marked Personal or Household when it comes in. Nothing is assumed: until then it counts as personal and stays in a "to sort" list.
+- From an account shared with its payments, each one is shared by itself. From any other account none is.
 
 **Savings rate**
 - Can be expanded to show months, years or chosen dates.
@@ -110,13 +110,14 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - The months follow the calendar: 12 months is January to December of the chosen month's year, 6 its half, 24 the year before it too. Clicking a month only moves the highlight, and months still to come keep their place without a bar.
 
 **Household view**
-- Shows shared costs and who paid them: the total, what each person paid, and the split per category and month.
-- No savings rate or savings goal here. Only household transactions count, so with both salaries shared and personal spending left out they'd look far too high.
+- Shows shared costs and who paid them: the total against the period before, what each person paid, the split per category, and the payments by day with who paid. A category opens to its payments. Only your own payments open.
+- Says so when only one of the two shares payments, and leads to Settings when neither does.
+- No savings rate or savings goal here. Only spending from shared accounts counts, and money coming in isn't listed.
 - Says who paid more as a plain fact ("You paid 2,928 more than Adam"), without assuming how the costs should be split. (proposed)
 
 **One transaction**
 - All the details the bank gave, a note, and the category. After changing the category, it offers to do the same for this shop from now on, which creates a rule. (rule proposed)
-- Personal or Household, which can be changed at any time.
+- With a partner, a Personal switch keeps it from them, and can be changed at any time.
 
 **Import** offers connecting a bank or uploading a statement. (proposed)
 
@@ -149,7 +150,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Savings rate, amount saved, net worth, performance %, net worth growth %, followers, following and household.
 - Performance and net worth growth are labelled separately, because deposits also make net worth grow.
 - Followers and following open a list. Household names the partner and leads to its panel in Settings: who it is and since when, invitations, and ending it.
-- "Share a household" is on a person's page, unless you already have a partner. Inviting, answering and ending are a window over it. Before inviting or accepting it lists exactly what the other will see. An invitation is therefore never accepted straight from Notifications: "Answer" opens that window.
+- "Share a household" is on a person's page, unless you already have a partner. Inviting, answering and ending are a window over it. Before inviting or accepting you choose what the other will see, with everything off at the start, and Settings has the same choices, saved as they're changed. An invitation is therefore never accepted straight from Notifications: "Answer" opens that window.
 - Milestones and dividends are there too, visible only to you.
 - Settings decide what is shared, one switch per item, and one per investment account, each off at the start, with a public name to give it (else its kind and broker). Only trades in shared accounts can be posted about, and "Write a post" says so when there's nothing to offer. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.

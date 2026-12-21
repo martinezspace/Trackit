@@ -76,7 +76,9 @@ Money moved between your own accounts is neither income nor spending (N9). A tra
 
 `GET /api/bank-summary` gives the chosen accounts' balances and their income and spending per month, category and kind, in the main currency (PLN, EUR or USD). Amounts in another currency are converted at the NBP rate of their day, fetched from investment-service (`GET /api/fx-rates`, with `X-Internal-Key`). Without that service the converted amounts are null, never 0. No accounts chosen means all of them, closed ones too. It also gives the day of their first transaction (`firstDate`), where the web app's "All" starts.
 
-`GET /api/bank-balances` gives the total of all bank accounts for every day of a period, for the Dashboard's net worth. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
+`GET /api/bank-balances` gives the total of all bank accounts, or of the chosen `accountIds`, for every day of a period, for the Dashboard's net worth. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
+
+A transaction can be marked **Personal** (`PATCH /api/transactions/{id}` with `personal`), to keep it from a partner its account is shared with. It changes nothing for the user. `withoutPersonal=true` on `/api/bank-summary` and `/api/transactions` leaves such ones out, which is how social-service asks for a household.
 
 ## Closing and deleting accounts
 
