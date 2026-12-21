@@ -5,6 +5,16 @@
 
 @custom-variant dark (&:is([data-theme='dark'] *));
 
+/* Tailwind asks whether the main input can hover. On a laptop with a touch screen that can be the screen, and then
+   nothing would react to its mouse. Phones have no input that hovers, so nothing stays lit after a tap there. */
+@custom-variant hover {
+  &:hover {
+    @media (any-hover: hover) {
+      @slot;
+    }
+  }
+}
+
 /* Turns the colours from tokens.css into Tailwind classes */
 @theme inline {
   --color-background: var(--background);

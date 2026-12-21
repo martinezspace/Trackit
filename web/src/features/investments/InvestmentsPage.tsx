@@ -220,6 +220,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
               sorting={sorting}
               onSort={setSorting}
               colours={colours}
+              byInstrument={byInstrument}
               highlighted={highlighted}
               onHighlight={setHighlighted}
               linkToAccount={(id) => (allIds.includes(id) ? linkTo([id]) : `/investments/accounts/${id}`)}

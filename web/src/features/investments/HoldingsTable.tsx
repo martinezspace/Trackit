@@ -19,6 +19,8 @@ type Props = {
   onSort: (sorting: Sorting) => void
   /** The colours of the circle's slices, by instrument. Only while the circle shows instruments. */
   colours: Map<string, string>
+  /** What the circle's slices are */
+  byInstrument: boolean
   highlighted?: string
   onHighlight: (id?: string) => void
   linkToAccount: (id: string) => string
@@ -30,10 +32,13 @@ const hiddenOnPhone = 'hidden desktop:table-cell'
 /** Accounts that open to what's inside them. With one account, only what's inside. */
 export const HoldingsTable = (props: Props) => {
   const { accounts, total, periodName, sorting, onSort, colours, highlighted, onHighlight } = props
-  const { linkToAccount, linkToInstrument } = props
+  const { byInstrument, linkToAccount, linkToInstrument } = props
   const { t } = useTranslation()
   const format = useFormat()
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
+  // Pointing at something in an account lights up only its own row here, and its slice in the circle
+  const [pointingInside, setPointingInside] = useState(false)
+  const inCircle = pointingInside ? undefined : highlighted
 
   const only = accounts.length === 1 ? accounts[0] : undefined
   // The biggest account starts open
@@ -103,9 +108,10 @@ export const HoldingsTable = (props: Props) => {
           const { accountId, account, performance, trend } = each
           const open = (accountId === startsOpen) !== toggled.has(accountId)
           return (
-            <tbody key={accountId} onPointerEnter={() => onHighlight(accountId)} onPointerLeave={() => onHighlight()}>
+            <tbody key={accountId}>
               <Row
-                highlighted={highlighted === accountId}
+                highlighted={inCircle === accountId}
+                onHighlight={(on) => onHighlight(on ? accountId : undefined)}
                 name={
                   <>
                     <BrokerLogo name={account.brokerName} />
@@ -129,7 +135,6 @@ export const HoldingsTable = (props: Props) => {
                 trend={trend}
                 performance={performance}
                 total={total}
-                clickable
               >
                 <button
                   type="button"
@@ -148,7 +153,11 @@ export const HoldingsTable = (props: Props) => {
                   sorting={sorting}
                   colours={colours}
                   // While the circle shows instruments, pointing at one there marks it here
-                  highlighted={highlighted}
+                  highlighted={inCircle}
+                  onHighlight={(id) => {
+                    setPointingInside(id !== undefined)
+                    onHighlight(id && !byInstrument ? accountId : id)
+                  }}
                   linkToInstrument={linkToInstrument}
                   inside
                 />
@@ -195,7 +204,7 @@ type ContentsProps = {
   sorting: Sorting
   colours: Map<string, string>
   highlighted?: string
-  onHighlight?: (id?: string) => void
+  onHighlight: (id?: string) => void
   linkToInstrument: (id: string) => string
   /** Under its account's row */
   inside?: boolean
@@ -214,7 +223,7 @@ const Contents = (props: ContentsProps) => {
           key={holding.instrumentId}
           inside={inside}
           highlighted={highlighted === holding.instrumentId}
-          onHighlight={onHighlight && ((on) => onHighlight(on ? holding.instrumentId : undefined))}
+          onHighlight={(on) => onHighlight(on ? holding.instrumentId : undefined)}
           name={
             <>
               <InstrumentTile id={holding.instrumentId} name={holding.name} colour={colours.get(holding.instrumentId)} />
@@ -245,7 +254,6 @@ const Contents = (props: ContentsProps) => {
           }
           performance={holding.performance}
           total={total}
-          clickable
         >
           <ChevronRight className="ml-auto text-muted-foreground desktop:mr-3" size={18} aria-hidden />
         </Row>
@@ -254,7 +262,7 @@ const Contents = (props: ContentsProps) => {
         <Row
           inside={inside}
           highlighted={highlighted === 'cash'}
-          onHighlight={onHighlight && ((on) => onHighlight(on ? 'cash' : undefined))}
+          onHighlight={(on) => onHighlight(on ? 'cash' : undefined)}
           name={
             <>
               <span
@@ -315,14 +323,14 @@ type RowProps = {
   /** For cash, which has a value but doesn't earn anything by itself */
   value?: string | null
   highlighted: boolean
-  onHighlight?: (on: boolean) => void
+  onHighlight: (on: boolean) => void
   inside?: boolean
-  clickable?: boolean
   children?: ReactNode
 }
 
 const Row = (props: RowProps) => {
-  const { name, total, trend, shares, averagePrice, price, performance, highlighted, onHighlight, inside, clickable } = props
+  const { name, total, trend, shares, averagePrice, price, performance, highlighted, onHighlight, inside } = props
+  const [pointed, setPointed] = useState(false)
   const format = useFormat()
   const returnOf = useReturnOf()
   const returnText = useReturnText()
@@ -333,9 +341,15 @@ const Row = (props: RowProps) => {
 
   return (
     <tr
-      className={`relative transition-colors [&>td]:border-b [&>td]:py-2.5 ${highlighted ? 'bg-accent' : ''} ${clickable ? 'hover:bg-accent' : ''}`}
-      onPointerEnter={onHighlight && (() => onHighlight(true))}
-      onPointerLeave={onHighlight && (() => onHighlight(false))}
+      className={`relative transition-colors [&>td]:border-b [&>td]:py-2.5 ${highlighted || pointed ? 'bg-accent' : ''}`}
+      onPointerEnter={() => {
+        setPointed(true)
+        onHighlight(true)
+      }}
+      onPointerLeave={() => {
+        setPointed(false)
+        onHighlight(false)
+      }}
     >
       <td>
         <div className={`flex items-center gap-2.5 desktop:gap-3.25 ${inside ? 'ml-1 border-l-2 pl-2.5 desktop:ml-4.5 desktop:pl-4' : ''}`}>
