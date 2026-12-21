@@ -46,6 +46,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark everything up to a moment as seen */
+        put: operations["markSeen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blocks/{otherId}": {
         parameters: {
             query?: never;
@@ -310,6 +327,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest first, 20 at a time. None without a profile. */
+        get: operations["notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many the user hasn't seen yet */
+        get: operations["countNew"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/following": {
         parameters: {
             query?: never;
@@ -468,6 +519,9 @@ export interface components {
         SharedAccountUpdateDTO: {
             publicName?: string | null;
         };
+        SeenRequestDTO: {
+            until?: string;
+        };
         PostRequestDTO: {
             tradeId?: string;
             body?: string;
@@ -608,6 +662,30 @@ export interface components {
             percentBefore: string | null;
             percentAfter: string | null;
         };
+        NotificationCommentResponseDTO: {
+            id: string;
+            body: string;
+            postId: string;
+            instrumentName: string;
+            onOwnPost: boolean;
+        };
+        NotificationResponseDTO: {
+            id: string;
+            /** @enum {string} */
+            type: "FOLLOW_REQUEST" | "REQUEST_ACCEPTED" | "COMMENT";
+            at: string;
+            person: components["schemas"]["PersonResponseDTO"];
+            comment: components["schemas"]["NotificationCommentResponseDTO"];
+        };
+        NotificationsResponseDTO: {
+            notifications: components["schemas"]["NotificationResponseDTO"][];
+            seenUntil: string | null;
+            older: string | null;
+        };
+        NewNotificationsResponseDTO: {
+            /** Format: int32 */
+            count: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -714,6 +792,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProfileResponseDTO"];
                 };
+            };
+        };
+    };
+    markSeen: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1222,6 +1324,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OfferedTradeResponseDTO"][];
+                };
+            };
+        };
+    };
+    notifications: {
+        parameters: {
+            query?: {
+                before?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationsResponseDTO"];
+                };
+            };
+        };
+    };
+    countNew: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NewNotificationsResponseDTO"];
                 };
             };
         };
