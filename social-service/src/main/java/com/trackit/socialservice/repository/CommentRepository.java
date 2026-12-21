@@ -37,9 +37,13 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
               and (p.authorId = :userId
                 or (exists (select own from Comment own
                             where own.postId = c.postId and own.authorId = :userId and own.writtenAt < c.writtenAt)
-                    and exists (select f from Follow f
-                                where f.followerId = :userId and f.followeeId = p.authorId
-                                  and f.status = com.trackit.socialservice.model.FollowStatus.ACCEPTED)))
+                    and (exists (select f from Follow f
+                                 where f.followerId = :userId and f.followeeId = p.authorId
+                                   and f.status = com.trackit.socialservice.model.FollowStatus.ACCEPTED)
+                      or exists (select h from Partnership h
+                                 where h.acceptedAt is not null
+                                   and ((h.inviterId = :userId and h.inviteeId = p.authorId)
+                                     or (h.inviterId = p.authorId and h.inviteeId = :userId))))))
               and not exists (
                 select b from Block b
                 where (b.blockerId = :userId and b.blockedId = c.authorId)

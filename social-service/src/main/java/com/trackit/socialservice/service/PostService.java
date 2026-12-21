@@ -10,12 +10,10 @@ import com.trackit.socialservice.dto.PostShareResponseDTO;
 import com.trackit.socialservice.dto.client.TradeDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.DismissedTrade;
-import com.trackit.socialservice.model.Follow;
 import com.trackit.socialservice.model.Post;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.repository.CommentRepository;
 import com.trackit.socialservice.repository.DismissedTradeRepository;
-import com.trackit.socialservice.repository.FollowRepository;
 import com.trackit.socialservice.repository.PostRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import com.trackit.socialservice.repository.SharingRepository;
@@ -47,7 +45,7 @@ import java.util.stream.Stream;
 /**
  * Posts about trades. A trade in a shared account is offered for 14 days, until it has a post or the user dismisses it.
  * A post keeps what the trade did to its account, in percent, and the account's name, as they were when posted. It's
- * seen by the author and the followers they accepted, and only the author can change or delete it.
+ * seen by the author, the followers they accepted and their partner, and only the author can change or delete it.
  */
 @Slf4j
 @Service
@@ -64,7 +62,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final DismissedTradeRepository dismissedRepository;
     private final ProfileRepository profileRepository;
-    private final FollowRepository followRepository;
+    private final Audience audience;
     private final SharingRepository sharingRepository;
     private final CommentRepository commentRepository;
     private final AccountSharing accountSharing;
@@ -148,13 +146,10 @@ public class PostService {
         postRepository.findByIdAndAuthorId(postId, userId).ifPresent(postRepository::delete);
     }
 
-    //The user's own posts and those of everyone they follow
+    //The user's own posts and those of everyone they follow and their partner
     @Transactional(readOnly = true)
     public FeedResponseDTO feed(UUID userId, String before) {
-        Set<UUID> authors = followRepository.findByFollowerId(userId).stream().filter(Follow::isAccepted)
-                .map(Follow::getFolloweeId).collect(Collectors.toCollection(HashSet::new));
-        authors.add(userId);
-        return page(userId, authors, before);
+        return page(userId, audience.seenBy(userId), before);
     }
 
     @Transactional(readOnly = true)
@@ -173,10 +168,8 @@ public class PostService {
                 commentCounts(List.of(postId), viewerId).getOrDefault(postId, 0L));
     }
 
-    //Blocking ends follows, so a follow is enough
     boolean canSee(UUID viewerId, UUID authorId) {
-        return viewerId.equals(authorId) || followRepository.findById(new Follow.Key(viewerId, authorId))
-                .map(Follow::isAccepted).orElse(false);
+        return audience.sees(viewerId, authorId);
     }
 
     private FeedResponseDTO page(UUID viewerId, Set<UUID> authors, String before) {

@@ -22,7 +22,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
-@Tag(name = "Notifications", description = "Follow requests, accepted requests and comments the user should know about")
+@Tag(name = "Notifications", description = "Follow requests, partner invitations, their answers and comments the user should know about")
 public class NotificationController {
 
     private final NotificationService notifications;

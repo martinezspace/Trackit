@@ -1,6 +1,7 @@
 package com.trackit.socialservice.service;
 
 import com.trackit.socialservice.dto.FollowState;
+import com.trackit.socialservice.dto.PartnerState;
 import com.trackit.socialservice.dto.PersonPageResponseDTO;
 import com.trackit.socialservice.dto.PersonResponseDTO;
 import com.trackit.socialservice.dto.SuggestionResponseDTO;
@@ -8,9 +9,11 @@ import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.model.Block;
 import com.trackit.socialservice.model.Follow;
 import com.trackit.socialservice.model.FollowStatus;
+import com.trackit.socialservice.model.Partnership;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.repository.BlockRepository;
 import com.trackit.socialservice.repository.FollowRepository;
+import com.trackit.socialservice.repository.PartnershipRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -41,6 +44,7 @@ public class PeopleService {
     private final ProfileRepository profileRepository;
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
+    private final PartnershipRepository partnershipRepository;
 
     //Handles that start with the text and names that contain it. Anyone blocked either way is left out.
     public List<PersonResponseDTO> search(UUID userId, String query) {
@@ -138,6 +142,8 @@ public class PeopleService {
                 .collect(Collectors.toMap(Follow::getFolloweeId, Function.identity()));
         Map<UUID, Follow> theirs = followRepository.findByFolloweeId(userId).stream()
                 .collect(Collectors.toMap(Follow::getFollowerId, Function.identity()));
+        Map<UUID, Partnership> households = partnershipRepository.involving(userId).stream()
+                .collect(Collectors.toMap(household -> household.otherThan(userId), Function.identity()));
         return people.stream().map(person -> {
             Follow mineToThem = mine.get(person.getUserId());
             Follow theirsToMe = theirs.get(person.getUserId());
@@ -146,8 +152,15 @@ public class PeopleService {
             return new PersonResponseDTO(person.getUserId().toString(), person.getHandle(),
                     person.getDisplayName(), person.getBio(), person.getCreatedAt().toLocalDate().toString(),
                     following.name(), theirsToMe != null && theirsToMe.isAccepted(),
-                    theirsToMe != null && !theirsToMe.isAccepted());
+                    theirsToMe != null && !theirsToMe.isAccepted(),
+                    partnerState(households.get(person.getUserId()), userId).name());
         }).toList();
+    }
+
+    private static PartnerState partnerState(Partnership household, UUID userId) {
+        if (household == null) return PartnerState.NONE;
+        if (household.isAccepted()) return PartnerState.PARTNER;
+        return household.getInviterId().equals(userId) ? PartnerState.INVITED : PartnerState.INVITED_YOU;
     }
 
     private static List<PersonResponseDTO> byName(List<PersonResponseDTO> people) {

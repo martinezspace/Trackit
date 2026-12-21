@@ -11,6 +11,7 @@ import com.trackit.socialservice.model.Post;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.repository.CommentRepository;
 import com.trackit.socialservice.repository.FollowRepository;
+import com.trackit.socialservice.repository.PartnershipRepository;
 import com.trackit.socialservice.repository.PostRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,9 +31,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * What others did that the user should know about: asked to follow them, accepted them, or commented where they'd want
- * to read it. Nothing is stored apart from the newest one seen. The rest is read from follows and comments each time,
- * so a withdrawn request, a deleted comment or someone blocked disappears from here by itself.
+ * What others did that the user should know about: asked to follow them or to share a household, accepted either, or
+ * commented where they'd want to read it. Nothing is stored apart from the newest one seen. The rest is read from
+ * follows, partnerships and comments each time, so a withdrawn request, a deleted comment or someone blocked
+ * disappears from here by itself.
  */
 @Service
 @RequiredArgsConstructor
@@ -48,6 +50,7 @@ public class NotificationService {
     private final FollowRepository followRepository;
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
+    private final PartnershipRepository partnershipRepository;
     private final PeopleService peopleService;
     private final Clock clock;
 
@@ -74,13 +77,15 @@ public class NotificationService {
                 events.size() > PAGE ? Instants.of(shown.getLast().at(), clock) : null);
     }
 
-    //Later than the newest one seen. A request already answered, on Social for example, isn't news anymore.
+    //Later than the newest one seen. A request or invitation already answered, on Social for example, isn't news anymore.
     @Transactional(readOnly = true)
     public int countNew(UUID userId) {
         LocalDateTime seen = Objects.requireNonNullElse(lastSeen(userId), START);
         LocalDateTime end = before(null);
         long waiting = followRepository.requestsTo(userId, seen, end, Limit.of(MOST_COUNTED)).stream()
-                .filter(request -> !request.isAccepted()).count();
+                .filter(request -> !request.isAccepted()).count()
+                + partnershipRepository.invitationsTo(userId, seen, end, Limit.of(MOST_COUNTED)).stream()
+                .filter(invitation -> !invitation.isAccepted()).count();
         return (int) Math.min(MOST_COUNTED, waiting + others(userId, seen, end, MOST_COUNTED).size());
     }
 
@@ -91,24 +96,32 @@ public class NotificationService {
         profileRepository.markSeen(userId, time.isAfter(now) ? now : time);
     }
 
+    //What waits for the user's answer, or did: requests to follow them and invitations to share a household
     private List<Event> requests(UUID userId, LocalDateTime after, LocalDateTime before, int most) {
-        return followRepository.requestsTo(userId, after, before, Limit.of(most)).stream()
-                .map(follow -> ofFollow(NotificationType.FOLLOW_REQUEST, follow.getRequestedAt(), follow.getFollowerId()))
-                .toList();
+        Limit limit = Limit.of(most);
+        return Stream.concat(
+                followRepository.requestsTo(userId, after, before, limit).stream().map(follow ->
+                        ofPerson(NotificationType.FOLLOW_REQUEST, follow.getRequestedAt(), follow.getFollowerId())),
+                partnershipRepository.invitationsTo(userId, after, before, limit).stream().map(invitation ->
+                        ofPerson(NotificationType.PARTNER_INVITATION, invitation.getInvitedAt(),
+                                invitation.getInviterId()))).toList();
     }
 
     //Acceptances and comments
     private List<Event> others(UUID userId, LocalDateTime after, LocalDateTime before, int most) {
         Limit limit = Limit.of(most);
-        return Stream.concat(
+        return Stream.of(
                 followRepository.acceptancesOf(userId, after, before, limit).stream().map(follow ->
-                        ofFollow(NotificationType.REQUEST_ACCEPTED, follow.getAcceptedAt(), follow.getFolloweeId())),
+                        ofPerson(NotificationType.REQUEST_ACCEPTED, follow.getAcceptedAt(), follow.getFolloweeId())),
+                partnershipRepository.acceptancesOf(userId, after, before, limit).stream().map(accepted ->
+                        ofPerson(NotificationType.PARTNER_ACCEPTED, accepted.getAcceptedAt(), accepted.getInviteeId())),
                 commentRepository.toldTo(userId, after, before, limit).stream().map(comment ->
                         new Event(comment.getId().toString(), NotificationType.COMMENT, comment.getWrittenAt(),
-                                comment.getAuthorId(), comment))).toList();
+                                comment.getAuthorId(), comment)))
+                .flatMap(Function.identity()).toList();
     }
 
-    private static Event ofFollow(NotificationType type, LocalDateTime at, UUID personId) {
+    private static Event ofPerson(NotificationType type, LocalDateTime at, UUID personId) {
         return new Event(type + ":" + personId, type, at, personId, null);
     }
 

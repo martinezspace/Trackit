@@ -6,6 +6,7 @@ import com.trackit.socialservice.model.Follow;
 import com.trackit.socialservice.model.FollowStatus;
 import com.trackit.socialservice.repository.BlockRepository;
 import com.trackit.socialservice.repository.FollowRepository;
+import com.trackit.socialservice.repository.PartnershipRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,7 @@ public class FollowService {
     private final ProfileRepository profileRepository;
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
+    private final PartnershipRepository partnershipRepository;
     private final Clock clock;
 
     public void follow(UUID userId, UUID otherId) {
@@ -72,6 +75,9 @@ public class FollowService {
         requireProfile(userId);
         if (userId.equals(otherId)) throw new IllegalArgumentException("You can't block yourself");
         if (!profileRepository.existsById(otherId)) throw new ResourceNotFoundException(PeopleService.NOT_FOUND);
+        //So that an invitation sent or accepted right now can't outlive the block
+        profileRepository.lock(Set.of(userId, otherId));
+        partnershipRepository.deleteBetween(userId, otherId);
         followRepository.deleteById(new Follow.Key(userId, otherId));
         followRepository.deleteById(new Follow.Key(otherId, userId));
         if (!blockRepository.existsById(new Block.Key(userId, otherId))) {

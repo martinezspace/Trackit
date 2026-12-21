@@ -58,7 +58,7 @@ public class PeopleController {
     }
 
     @GetMapping("/people/{handle}/numbers")
-    @Operation(summary = "What someone shares for a period, for them and the followers they accepted",
+    @Operation(summary = "What someone shares for a period, for them, the followers they accepted and their partner",
             description = "Worked out as their own Profile works it out. Anything not shared is null. 404 for anyone "
                     + "else, or when either one blocked the other.")
     public PersonNumbersResponseDTO numbers(

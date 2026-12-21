@@ -12,5 +12,6 @@ public record PersonResponseDTO(String userId, String handle, String displayName
                                 @Schema(implementation = FollowState.class) String following,
                                 boolean followsYou,
                                 //They asked to follow the user, who hasn't answered
-                                boolean requestedYou) {
+                                boolean requestedYou,
+                                @Schema(implementation = PartnerState.class) String partner) {
 }

@@ -55,7 +55,7 @@ public class PostController {
     }
 
     @GetMapping("/posts/{id}")
-    @Operation(summary = "One post, for its author and their followers")
+    @Operation(summary = "One post, for its author, their followers and partner")
     public PostResponseDTO post(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id) {
         return posts.post(userId, id);
     }
@@ -75,7 +75,7 @@ public class PostController {
     }
 
     @GetMapping("/feed")
-    @Operation(summary = "Posts of the user and everyone they follow, the newest first, 20 at a time")
+    @Operation(summary = "Posts of the user, everyone they follow and their partner, the newest first, 20 at a time")
     public FeedResponseDTO feed(@RequestHeader("X-User-Id") UUID userId,
                                 @Parameter(description = "The older of the page before, for the next page")
                                 @RequestParam(required = false) String before) {
@@ -83,7 +83,7 @@ public class PostController {
     }
 
     @GetMapping("/people/{handle}/posts")
-    @Operation(summary = "Someone's posts, for them and their followers, 20 at a time")
+    @Operation(summary = "Someone's posts, for them, their followers and partner, 20 at a time")
     public FeedResponseDTO postsOf(@RequestHeader("X-User-Id") UUID userId, @PathVariable String handle,
                                    @RequestParam(required = false) String before) {
         return posts.postsOf(userId, handle, before);

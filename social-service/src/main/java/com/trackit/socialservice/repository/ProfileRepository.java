@@ -1,13 +1,16 @@
 package com.trackit.socialservice.repository;
 
 import com.trackit.socialservice.model.Profile;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +32,11 @@ public interface ProfileRepository extends JpaRepository<Profile, UUID> {
                                  or (b.blockerId = p.userId and b.blockedId = :userId))
             order by p.handle""")
     List<Profile> search(@Param("userId") UUID userId, @Param("text") String text, Limit limit);
+
+    //Those that exist, held until the transaction ends. Always in the same order, so that two at once can't deadlock.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Profile p where p.userId in :userIds order by p.userId")
+    List<Profile> lock(@Param("userIds") Collection<UUID> userIds);
 
     //Only ever forward, so that an older page open somewhere else doesn't make notifications new again
     @Modifying(flushAutomatically = true, clearAutomatically = true)

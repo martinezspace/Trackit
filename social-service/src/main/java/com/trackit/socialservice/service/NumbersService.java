@@ -8,11 +8,9 @@ import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
-import com.trackit.socialservice.model.Follow;
 import com.trackit.socialservice.model.Profile;
 import com.trackit.socialservice.model.Sharing;
 import com.trackit.socialservice.repository.BlockRepository;
-import com.trackit.socialservice.repository.FollowRepository;
 import com.trackit.socialservice.repository.ProfileRepository;
 import com.trackit.socialservice.repository.SharingRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +27,9 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * What someone shares, for the owner and for the people they accepted as followers. Their own data is asked for only
- * when something that needs it is shared, and only what is shared leaves this service. Refuse when unsure: anyone
- * else is answered as if there were nothing to see.
+ * What someone shares, for the owner, the people they accepted as followers and their partner. Their own data is
+ * asked for only when something that needs it is shared, and only what is shared leaves this service. Refuse when
+ * unsure: anyone else is answered as if there were nothing to see.
  */
 @Slf4j
 @Service
@@ -43,7 +41,7 @@ public class NumbersService {
 
     private final ProfileRepository profileRepository;
     private final SharingRepository sharingRepository;
-    private final FollowRepository followRepository;
+    private final Audience audience;
     private final BlockRepository blockRepository;
     private final AccountSharing accountSharing;
     private final OwnerDataClient owners;
@@ -60,9 +58,7 @@ public class NumbersService {
             if (blockRepository.existsBetween(viewerId, ownerId)) {
                 throw new ResourceNotFoundException(PeopleService.NOT_FOUND);
             }
-            boolean follows = followRepository.findById(new Follow.Key(viewerId, ownerId))
-                    .map(Follow::isAccepted).orElse(false);
-            if (!follows) throw new ResourceNotFoundException(FOLLOWERS_ONLY);
+            if (!audience.sees(viewerId, ownerId)) throw new ResourceNotFoundException(FOLLOWERS_ONLY);
         }
         Sharing sharing = sharingRepository.findById(ownerId).orElseGet(() -> ProfileService.nothingShared(ownerId));
         List<AccountSharing.Shared> accounts = accountSharing.openOf(ownerId);
