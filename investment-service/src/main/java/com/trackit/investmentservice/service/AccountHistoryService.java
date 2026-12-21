@@ -45,6 +45,10 @@ public class AccountHistoryService {
     //Rounding by the broker can take the calculated cash slightly below zero
     private static final BigDecimal LOWEST_CASH = new BigDecimal("-1");
 
+    //An order placed before the market opens can go through at a higher price than there was money for. The account is
+    //then below zero until the next deposit, by a small part of what was bought that day.
+    private static final BigDecimal OVERSPENT = new BigDecimal("0.1");
+
     //Less than this is left over from rounding after a split
     static final BigDecimal NOTHING_HELD = new BigDecimal("0.00000001");
 
@@ -110,6 +114,8 @@ public class AccountHistoryService {
         Map<String, BigDecimal> cash = new HashMap<>();
         BigDecimal netDeposits = BigDecimal.ZERO;
         boolean cashIsComplete = true;
+        boolean belowZero = false;
+        BigDecimal lowestCash = LOWEST_CASH;
 
         LocalDate last = lastDay(account);
         for (LocalDate date = first; !date.isAfter(last); date = date.plusDays(1)) {
@@ -121,13 +127,20 @@ public class AccountHistoryService {
             }
 
             BigDecimal cashValue = cashValue(cash, currency, date, rates);
-            if (cashValue != null && cashValue.compareTo(LOWEST_CASH) < 0) cashIsComplete = false;
+            if (cashValue != null) {
+                boolean wasBelowZero = belowZero;
+                belowZero = cashValue.compareTo(LOWEST_CASH) < 0;
+                if (belowZero && !wasBelowZero) {
+                    lowestCash = lowestAfter(byDate.getOrDefault(date, List.of()), currency, date, rates);
+                }
+                if (belowZero && cashValue.compareTo(lowestCash) < 0) cashIsComplete = false;
+            }
             Securities securities = securitiesValue(held, prices, currency, date, rates);
             days.add(new Day(date, securities.value(), cashValue, netDeposits, securities.oldestPriceDate(),
                     securities.positions()));
         }
 
-        //A broker account can't go below zero, so older transactions are missing.
+        //A broker account can't go further below zero, so older transactions are missing.
         //The balance is then wrong on every day, not only on the days it shows.
         if (!cashIsComplete) {
             days.replaceAll(day -> new Day(
@@ -229,6 +242,15 @@ public class AccountHistoryService {
                     rates.convertOn(balance.getValue(), balance.getKey(), currency, date).orElse(null));
         }
         return value;
+    }
+
+    //How far below zero one day's purchases can take the cash
+    private BigDecimal lowestAfter(List<InvestmentTransaction> ofTheDay, String currency, LocalDate date, FxRates rates) {
+        Map<String, BigDecimal> spent = new HashMap<>();
+        ofTheDay.stream().filter(transaction -> transaction.isPurchase() && !transaction.isPaidDirectly())
+                .forEach(purchase -> spent.merge(purchase.getCurrency(), purchase.getAmount(), BigDecimal::add));
+        BigDecimal value = cashValue(spent, currency, date, rates);
+        return value == null ? LOWEST_CASH : LOWEST_CASH.min(value.multiply(OVERSPENT).negate());
     }
 
     private BigDecimal cashChange(InvestmentTransaction transaction) {
