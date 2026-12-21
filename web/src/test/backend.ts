@@ -10,12 +10,14 @@ import type {
   StatementImport,
   StatementIssue,
 } from '@/api/banking'
+import type { HouseholdCosts, HouseholdMoney, HouseholdPayment } from '@/api/household'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
 import type { Import, ImportIssue } from '@/api/imports'
 import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 import type {
   Comment,
+  HouseholdSharing,
   Notification,
   OfferedTrade,
   Person,
@@ -88,6 +90,15 @@ export const backend = {
   personCounts: {} as Record<string, { followers: number; following: number }>,
   /** Following, answering and blocking, as "follow ola", the newest last */
   personActions: [] as string[],
+  /** What the user shares with their partner, or with the one they invited */
+  householdSharing: { followerView: false, accounts: [] } as HouseholdSharing,
+  /** Whether the partner lets the user see what their followers do */
+  partnerShowsFollowerView: false,
+  /** What two partners share with each other. Without it nothing is. */
+  householdMoney: undefined as HouseholdMoney | undefined,
+  householdCosts: undefined as HouseholdCosts | undefined,
+  /** The newest first */
+  householdPayments: [] as HouseholdPayment[],
   /** What each person shares. Missing is nothing. */
   personNumbers: {} as Record<string, Partial<PersonNumbers>>,
   /** The query of each request for someone's numbers, the newest last */
@@ -140,6 +151,11 @@ export const resetBackend = () => {
   backend.blocked = []
   backend.personCounts = {}
   backend.personActions = []
+  backend.householdSharing = { followerView: false, accounts: [] }
+  backend.partnerShowsFollowerView = false
+  backend.householdMoney = undefined
+  backend.householdCosts = undefined
+  backend.householdPayments = []
   backend.personNumbers = {}
   backend.numbersRequests = []
   backend.posts = []
@@ -258,6 +274,10 @@ const withCounts = (own: Profile): Profile => ({
   requests: backend.people.filter(({ requestedYou }) => requestedYou).length,
 })
 
+/** To the followers they accepted, and to their partner if they let them */
+const showsNumbers = ({ following, partner }: Person) =>
+  following === 'FOLLOWING' || (partner === 'PARTNER' && backend.partnerShowsFollowerView)
+
 const noProfile = () => HttpResponse.json({ status: 400, detail: 'Make your profile first' }, { status: 400 })
 
 /** Changes someone the user can see, and keeps what was done */
@@ -329,6 +349,7 @@ export const bankTransaction = (changes: Partial<BankTransaction> = {}): BankTra
     categorizationStatus: 'UNCATEGORIZED',
     manual: false,
     notes: null,
+    personal: false,
     createdAt: '2026-03-10T10:00:00',
     updatedAt: '2026-03-10T10:00:00',
     ...changes,
@@ -834,10 +855,16 @@ export const server = setupServer(
     return found ? HttpResponse.json(found) : HttpResponse.json({ status: 404, detail: 'Transaction not found' }, { status: 404 })
   }),
   http.patch(`${bankingApi}/transactions/:id`, async ({ params, request }) => {
-    const body = (await request.json()) as { categoryId?: string; notes?: string; rememberForMerchant?: boolean }
+    const body = (await request.json()) as {
+      categoryId?: string
+      notes?: string
+      rememberForMerchant?: boolean
+      personal?: boolean
+    }
     backend.transactionChanges.push({ id: String(params.id), body })
     const found = backend.bankTransactions.find(({ id }) => id === params.id)
     if (!found) return HttpResponse.json({ status: 404, detail: 'Transaction not found' }, { status: 404 })
+    if (body.personal !== undefined) found.personal = body.personal
     const category = [...categories, ...backend.ownCategories].find(({ id }) => id === body.categoryId)
     if (category) {
       // Remembering it sorts the others like it, as the backend's rule would
@@ -1002,12 +1029,18 @@ export const server = setupServer(
   http.get(`${socialApi}/people/:handle`, ({ params }) => {
     const found = backend.people.find(({ handle }) => handle === String(params.handle).toLowerCase())
     if (!found) return HttpResponse.json({ status: 404, detail: "That person can't be found" }, { status: 404 })
-    return HttpResponse.json({ person: found, followers: 0, following: 0, ...backend.personCounts[found.handle] })
+    return HttpResponse.json({
+      person: found,
+      followers: 0,
+      following: 0,
+      sharesWithYou: showsNumbers(found),
+      ...backend.personCounts[found.handle],
+    })
   }),
   http.get(`${socialApi}/people/:handle/numbers`, ({ params, request }) => {
     backend.numbersRequests.push(Object.fromEntries(new URL(request.url).searchParams))
     const found = backend.people.find(({ handle }) => handle === params.handle)
-    if (found?.following !== 'FOLLOWING' && found?.partner !== 'PARTNER') {
+    if (!found || !showsNumbers(found)) {
       return HttpResponse.json({ status: 404, detail: 'Only their followers see their numbers' }, { status: 404 })
     }
     const numbers: PersonNumbers = {
@@ -1147,19 +1180,49 @@ export const server = setupServer(
       since: partner && '2026-12-21',
       invited: backend.people.find((each) => each.partner === 'INVITED') ?? null,
       invitations: backend.people.filter((each) => each.partner === 'INVITED_YOU'),
+      sharing: backend.householdSharing,
     })
+  }),
+  http.put(`${socialApi}/household/:id/sharing`, async ({ request }) => {
+    backend.householdSharing = (await request.json()) as HouseholdSharing
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${socialApi}/household/money`, () =>
+    HttpResponse.json(backend.householdMoney ?? { currency: 'PLN', from: null, to: null, parts: [] }),
+  ),
+  http.get(`${socialApi}/household/costs`, () =>
+    HttpResponse.json(
+      backend.householdCosts ?? {
+        currency: 'PLN',
+        payers: [
+          { owner: 'ME', sharing: false, spent: '0.00' },
+          { owner: 'PARTNER', sharing: false, spent: '0.00' },
+        ],
+        categories: [],
+      },
+    ),
+  ),
+  http.get(`${socialApi}/household/payments`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const category = query.get('category')
+    const found = backend.householdPayments.filter((each) => !category || (each.categoryCode ?? 'none') === category)
+    const start = Number(query.get('page') ?? 0) * 20
+    return HttpResponse.json({ payments: found.slice(start, start + 20), total: found.length })
   }),
   http.delete(`${socialApi}/household`, () =>
     changePerson('end', backend.people.find(({ partner }) => partner === 'PARTNER')?.userId, { partner: 'NONE' }),
   ),
-  http.post(`${socialApi}/partner-invitations/:id`, ({ params }) =>
-    backend.people.some(({ partner }) => partner === 'INVITED')
-      ? HttpResponse.json({ status: 400, detail: 'Withdraw your other invitation first' }, { status: 400 })
-      : changePerson('invite', params.id, { partner: 'INVITED' }),
-  ),
-  http.post(`${socialApi}/partner-invitations/:id/accept`, ({ params }) =>
-    changePerson('accept partner', params.id, { partner: 'PARTNER' }),
-  ),
+  http.post(`${socialApi}/partner-invitations/:id`, async ({ params, request }) => {
+    if (backend.people.some(({ partner }) => partner === 'INVITED')) {
+      return HttpResponse.json({ status: 400, detail: 'Withdraw your other invitation first' }, { status: 400 })
+    }
+    backend.householdSharing = (await request.json()) as HouseholdSharing
+    return changePerson('invite', params.id, { partner: 'INVITED' })
+  }),
+  http.post(`${socialApi}/partner-invitations/:id/accept`, async ({ params, request }) => {
+    backend.householdSharing = (await request.json()) as HouseholdSharing
+    return changePerson('accept partner', params.id, { partner: 'PARTNER' })
+  }),
   http.delete(`${socialApi}/partner-invitations/:id`, ({ params }) =>
     changePerson('remove invitation', params.id, { partner: 'NONE' }),
   ),
