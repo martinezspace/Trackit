@@ -24,6 +24,7 @@ export type OfferedTrade = components['schemas']['OfferedTradeResponseDTO']
 export type Suggestion = components['schemas']['SuggestionResponseDTO']
 export type Comment = components['schemas']['CommentResponseDTO']
 export type SharedAccount = components['schemas']['SharedAccountResponseDTO']
+export type Notification = components['schemas']['NotificationResponseDTO']
 export type AccountNumbers = components['schemas']['AccountNumbersResponseDTO']
 
 /** Everything that comes from social-service */
@@ -322,3 +323,46 @@ export const useEditComment = () =>
 
 export const useDeleteComment = () =>
   usePostChange((id: string) => socialApi.DELETE('/api/comments/{id}', { params: { path: { id } } }))
+
+const notificationsKey = [...socialKey, 'notifications']
+const newNotificationsKey = [...notificationsKey, 'new']
+
+/** Asked again every minute while the page is in view, since nothing tells the browser about them */
+const everyMinute = 60_000
+
+/** How many notifications the user hasn't seen, at most 100 */
+export const useNewNotifications = () => {
+  return useQuery({
+    queryKey: newNotificationsKey,
+    refetchInterval: everyMinute,
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/notifications/new')
+      return data!.count
+    },
+  })
+}
+
+/** The newest first, 20 at a time */
+export const useNotifications = () => {
+  return useInfiniteQuery({
+    queryKey: [...notificationsKey, 'list'],
+    refetchInterval: everyMinute,
+    // Every visit starts from what the backend has, or what was new the last time would be marked as new again
+    gcTime: 0,
+    queryFn: async ({ pageParam }) => {
+      const { data } = await socialApi.GET('/api/notifications', { params: { query: { before: pageParam } } })
+      return data!
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.older ?? undefined,
+  })
+}
+
+/** Everything up to the time of the newest one shown stops counting as new */
+export const useMarkSeen = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (until: string) => socialApi.PUT('/api/notifications/seen', { body: { until } }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: newNotificationsKey }),
+  })
+}

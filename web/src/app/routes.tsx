@@ -21,6 +21,7 @@ import { ProfileWindow } from '@/features/profile/ProfileWindow'
 import { PeopleWindow } from '@/features/profile/PeopleWindow'
 import { BlockWindow, PersonPage } from '@/features/profile/PersonPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { NotificationsPage } from '@/features/social/NotificationsPage'
 import { SocialPage } from '@/features/social/SocialPage'
 import { WriteWindow } from '@/features/social/WriteWindow'
 import { DeletePostWindow, EditPostWindow, PostPage } from '@/features/social/PostPage'
@@ -77,6 +78,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },
+          { path: '/social/notifications', element: <NotificationsPage /> },
           {
             path: '/social/posts/:id',
             element: <PostPage />,

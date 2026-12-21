@@ -807,5 +807,17 @@
     "deleteOf": "Delete the comment of {{name}}",
     "deleteTitle": "Delete this comment?",
     "deleteTheirs": "It's on your post, so you can remove it. They won't be told."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "new": "New",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "followsYou": "{{name}} follows you.",
+    "accepted": "{{name}} accepted your request. You can see what they share now.",
+    "commented": "{{name}} commented on your post about {{instrument}}.",
+    "alsoCommented": "{{name}} also commented on the post about {{instrument}}.",
+    "none": "Nothing yet. Follow requests, accepted requests and comments will show here.",
+    "older": "Show older"
   }
 }

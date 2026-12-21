@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useAccounts } from '@/api/accounts'
 import { useBankAccounts } from '@/api/banking'
+import { NewCount } from '@/components/NewCount'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { pageWithAccounts } from '@/lib/choices'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
@@ -28,7 +29,7 @@ const sidebarItem =
   'flex min-h-11 w-full items-center gap-3.25 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
 
 const bottomItem =
-  'grid min-h-12.5 place-content-center justify-items-center gap-0.75 rounded-lg text-xs text-muted-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
+  'relative grid min-h-12.5 place-content-center justify-items-center gap-0.75 rounded-lg text-xs text-muted-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
 
 const topBarItem =
   'grid size-11 place-items-center rounded-lg text-muted-foreground aria-[current]:bg-accent aria-[current]:text-foreground'
@@ -120,6 +121,7 @@ export const Layout = () => {
               <NavLink key={to} className={sidebarItem} to={to} end={to === '/'}>
                 <Icon size={20} aria-hidden />
                 {t(`nav.${name}`)}
+                {name === 'social' && <NewCount className="ml-auto" />}
               </NavLink>
             ),
           )}
@@ -166,6 +168,7 @@ export const Layout = () => {
           <NavLink key={to} className={bottomItem} to={to} end={to === '/'}>
             <Icon size={21} aria-hidden />
             {t(`nav.${name}`)}
+            {name === 'social' && <NewCount className="absolute top-0 left-1/2 ml-1" />}
           </NavLink>
         ))}
       </nav>

@@ -871,5 +871,19 @@
     "deleteOf": "Usuń komentarz: {{name}}",
     "deleteTitle": "Usunąć ten komentarz?",
     "deleteTheirs": "Jest pod Twoim postem, więc możesz go usunąć. Autor nie dostanie powiadomienia."
+  },
+  "notifications": {
+    "title": "Powiadomienia",
+    "new": "Nowe",
+    "newCount_one": "{{count}} nowe",
+    "newCount_few": "{{count}} nowe",
+    "newCount_many": "{{count}} nowych",
+    "newCount_other": "{{count}} nowego",
+    "followsYou": "{{name}} cię obserwuje.",
+    "accepted": "{{name}} przyjmuje Twoją prośbę. Możesz już zobaczyć, co udostępnia.",
+    "commented": "{{name}} komentuje Twój post o {{instrument}}.",
+    "alsoCommented": "{{name}} też komentuje post o {{instrument}}.",
+    "none": "Na razie nic. Pojawią się tu prośby o obserwowanie, przyjęte prośby i komentarze.",
+    "older": "Pokaż starsze"
   }
 }

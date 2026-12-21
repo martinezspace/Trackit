@@ -1,10 +1,11 @@
-import { Search } from 'lucide-react'
+import { Bell, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router'
 import { useFeed, usePeople, useProfile, useSuggestions } from '@/api/social'
 import { Avatar } from '@/components/Avatar'
 import { ButtonLink } from '@/components/ButtonLink'
 import { LogoCredit } from '@/components/LogoCredit'
+import { NewCount } from '@/components/NewCount'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { FollowButton, PersonButton } from '@/components/people'
@@ -18,7 +19,18 @@ export const SocialPage = () => {
   const profile = useProfile()
 
   return (
-    <Page title={t('nav.social')}>
+    <Page
+      title={t('nav.social')}
+      actions={
+        profile.data && (
+          <ButtonLink variant="outline" to="/social/notifications">
+            <Bell aria-hidden />
+            {t('notifications.title')}
+            <NewCount />
+          </ButtonLink>
+        )
+      }
+    >
       {profile.data === null ? (
         <div className="grid max-w-[720px] gap-3 rounded-2xl bg-card px-4 py-5 desktop:px-6">
           <p>{t('posts.makeProfile')}</p>

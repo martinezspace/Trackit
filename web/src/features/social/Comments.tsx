@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import {
   useComments,
   useDeleteComment,
@@ -51,9 +51,16 @@ const CommentItem = ({ comment }: { comment: Comment }) => {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { author } = comment
+  // A notification leads to its comment, which loads after the page opened
+  const address = `comment-${comment.id}`
+  const item = useRef<HTMLLIElement>(null)
+  const led = useLocation().hash === `#${address}`
+  useEffect(() => {
+    if (led) item.current?.scrollIntoView({ block: 'center' })
+  }, [led])
 
   return (
-    <li className="flex gap-3">
+    <li id={address} ref={item} className="flex scroll-mt-18 gap-3">
       <Avatar name={author.displayName} handle={author.handle} />
       <div className="grid min-w-0 flex-1 gap-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
