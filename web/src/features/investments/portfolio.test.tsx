@@ -89,6 +89,34 @@ test('with several accounts, the circle shows them or what they hold together', 
   expect(label('My XTB')).not.toBeInTheDocument()
 })
 
+test('pointing at a share lights up its row only, and its slice, or its account while the circle shows accounts', async () => {
+  // One mouse for the whole test, so that it leaves one row when it goes to another
+  const mouse = userEvent.setup()
+  open('/investments')
+  await loaded()
+  const row = (name: RegExp) => main().getByRole('row', { name })
+  // What's written in the middle of the circle while a slice is lit
+  const inMiddle = (name: string) => main().queryByText(new RegExp(`^${name}, `), { selector: 'p' })
+
+  await mouse.hover(row(/^Small/))
+  expect(row(/^Small/)).toHaveClass('bg-accent')
+  expect(row(/^My XTB/)).not.toHaveClass('bg-accent')
+  expect(inMiddle('My XTB')).toBeInTheDocument()
+
+  await mouse.hover(row(/^My XTB/))
+  expect(row(/^My XTB/)).toHaveClass('bg-accent')
+  expect(row(/^Small/)).not.toHaveClass('bg-accent')
+
+  await mouse.click(main().getByRole('button', { name: 'Holdings' }))
+  await mouse.hover(row(/^Small/))
+  expect(row(/^Small/)).toHaveClass('bg-accent')
+  expect(inMiddle('Small')).toBeInTheDocument()
+
+  await mouse.unhover(row(/^Small/))
+  expect(row(/^Small/)).not.toHaveClass('bg-accent')
+  expect(inMiddle('Small')).not.toBeInTheDocument()
+})
+
 test('with one account, the circle shows only what it holds', async () => {
   open('/investments?accounts=a1')
   await loaded()
