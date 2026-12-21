@@ -37,9 +37,10 @@ test('each number on the profile says whether followers see it', async () => {
   expect(within(card('Amount saved')).getByRole('link', { name: 'Only you' })).toBeInTheDocument()
 })
 
-test('viewing as a follower leaves out what isn’t shared, and only shares of holdings are shown', async () => {
-  backend.accounts = [account()]
+test('viewing as a follower leaves out what isn’t shared, and shows shared accounts by their public names', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Trading' })]
   backend.portfolio = [
+    portfolioAccount({ accountId: 'a2' }),
     portfolioAccount({
       holdings: [
         holding({
@@ -57,8 +58,15 @@ test('viewing as a follower leaves out what isn’t shared, and only shares of h
   ]
   backend.profile = profile({
     sharing: { ...profile().sharing, savingsRate: false },
+    accounts: [{ accountId: 'a1', publicName: 'Long term' }],
   })
   open('/profile')
+
+  const mine = await screen.findByRole('region', { name: 'My XTB' })
+  expect(within(mine).getByText('Followers see it as Long term')).toBeInTheDocument()
+  expect(within(mine).getByRole('link', { name: 'Followers' })).toBeInTheDocument()
+  const trading = screen.getByRole('region', { name: 'Trading' })
+  expect(within(trading).getByRole('link', { name: 'Only you' })).toBeInTheDocument()
 
   await userEvent.click(await screen.findByRole('link', { name: 'View as follower' }))
 
@@ -68,9 +76,14 @@ test('viewing as a follower leaves out what isn’t shared, and only shares of h
   expect(within(numbers).queryByText('Savings rate')).not.toBeInTheDocument()
   expect(within(numbers).queryByText('Net worth')).not.toBeInTheDocument()
   expect(within(numbers).queryByRole('link', { name: 'Followers' })).not.toBeInTheDocument()
-  const owned = screen.getByRole('region', { name: 'What they own' })
-  expect(within(owned).getByText('75.0%')).toBeInTheDocument()
-  expect(within(owned).getByText('25.0%')).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Trading' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'My XTB' })).not.toBeInTheDocument()
+  const owned = screen.getByRole('region', { name: 'Long term' })
+  const list = within(owned).getByRole('list', { name: 'Long term' })
+  expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'AppleSOME75.0%',
+    'Vanguard FTSE All-WorldSOME25.0%',
+  ])
   expect(within(owned).queryByText(/3[\s,.]?000/)).not.toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('link', { name: 'Back to your view' }))

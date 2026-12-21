@@ -85,6 +85,29 @@ test('a switch in Settings changes what followers see, and the profile says so',
   expect(within(card).getByRole('link', { name: 'Followers' })).toBeInTheDocument()
 })
 
+test('an account is shared on its own, under the public name given it, and stops being shared', async () => {
+  backend.accounts = [account(), account({ id: 'a2', displayName: 'Mum\'s IKE', accountType: 'IKE' })]
+  backend.profile = profile()
+  open('/settings')
+  const shared = await screen.findByRole('list', { name: 'Accounts followers see' })
+
+  const ike = await within(shared).findByRole('switch', { name: 'Share Mum\'s IKE' })
+  expect(ike).toHaveAttribute('aria-checked', 'false')
+  expect(within(shared).getAllByText('Only you see it')).toHaveLength(2)
+  await userEvent.click(ike)
+
+  expect(await within(shared).findByText('Followers see it as IKE · XTB')).toBeInTheDocument()
+  const name = within(shared).getByRole('textbox', { name: 'Public name of Mum\'s IKE' })
+  expect(name).toHaveAttribute('placeholder', 'IKE · XTB')
+  await userEvent.type(name, 'Retirement')
+  await userEvent.click(within(shared).getByRole('button', { name: 'Save' }))
+
+  expect(await within(shared).findByText('Followers see it as Retirement')).toBeInTheDocument()
+  expect(backend.profile?.accounts).toEqual([{ accountId: 'a2', publicName: 'Retirement' }])
+  await userEvent.click(ike)
+  await waitFor(() => expect(backend.profile?.accounts).toEqual([]))
+})
+
 test('without a profile, Settings asks for one before anything can be shared', async () => {
   open('/settings')
   const sharing = await screen.findByRole('region', { name: 'What followers see' })

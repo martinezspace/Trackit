@@ -137,9 +137,18 @@ test('the page of someone the user follows shows only what they share, in the ma
       sharing: { ...profile().sharing, netWorthGrowth: false },
       savingsRate: '0.250',
       performance: { returnPct: '8.00', priceReturnPct: '6.50', putInReturnPct: '7.10', pricePutInReturnPct: '5.90', investedDays: 300 },
-      holdings: [
-        { instrumentId: 'i1', name: 'Apple', share: '0.750' },
-        { instrumentId: 'i2', name: 'Vanguard FTSE All-World', share: '0.250' },
+      accounts: [
+        {
+          accountType: 'IKE',
+          broker: 'XTB',
+          accountName: null,
+          performance: { returnPct: '12.00', priceReturnPct: '10.00', putInReturnPct: '11.00', pricePutInReturnPct: '9.00', investedDays: 300 },
+          holdings: [
+            { instrumentId: 'i1', name: 'Apple', ticker: 'AAPL', share: '0.700' },
+            { instrumentId: 'i2', name: 'Vanguard FTSE All-World', ticker: 'VWCE', share: '0.250' },
+            { instrumentId: null, name: '', ticker: null, share: '0.050' },
+          ],
+        },
       ],
     },
   }
@@ -151,8 +160,14 @@ test('the page of someone the user follows shows only what they share, in the ma
   expect(within(numbers).queryByText('Net worth')).not.toBeInTheDocument()
   expect(within(numbers).queryByText('Net worth growth')).not.toBeInTheDocument()
   expect(within(numbers).queryByRole('link', { name: 'Followers' })).not.toBeInTheDocument()
-  const owned = screen.getByRole('region', { name: 'What they own' })
-  expect(within(owned).getByText('75.0%')).toBeInTheDocument()
+  const owned = screen.getByRole('region', { name: 'IKE · XTB' })
+  expect(within(owned).getByText('+9.0%')).toBeInTheDocument()
+  const list = within(owned).getByRole('list', { name: 'IKE · XTB' })
+  expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'AppleAAPL70.0%',
+    'Vanguard FTSE All-WorldVWCE25.0%',
+    'Cash5.0%',
+  ])
   expect(backend.numbersRequests.at(-1)?.currency).toBe('EUR')
 })
 

@@ -15,6 +15,7 @@ import type { Import, ImportIssue } from '@/api/imports'
 import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 import type {
+  Comment,
   OfferedTrade,
   Person,
   PersonNumbers,
@@ -97,6 +98,8 @@ export const backend = {
   /** The ids of trades the user chose not to write about */
   dismissedTrades: [] as string[],
   suggestions: [] as Suggestion[],
+  /** Comments of each post, the oldest first */
+  comments: {} as Record<string, Comment[]>,
 }
 
 export const resetBackend = () => {
@@ -138,14 +141,31 @@ export const resetBackend = () => {
   backend.offeredTrades = []
   backend.dismissedTrades = []
   backend.suggestions = []
+  backend.comments = {}
 }
+
+/** Adam's comment, which only he can change */
+export const comment = (changes: Partial<Comment> = {}): Comment => ({
+  id: 'comment-1',
+  author: { userId: '00000000-0000-0000-0000-000000000003', handle: 'adam', displayName: 'Adam' },
+  mine: false,
+  canDelete: false,
+  body: 'Good call.',
+  writtenAt: '2026-12-19T12:00:00Z',
+  editedAt: null,
+  ...changes,
+})
 
 /** A trade the user made yesterday, that took their share of it from nothing to 3% */
 export const offeredTrade = (changes: Partial<OfferedTrade> = {}): OfferedTrade => ({
   tradeId: 'trade-1',
   date: '2026-12-19',
   side: 'BUY',
+  instrumentId: 'asml',
   instrumentName: 'ASML',
+  accountType: 'IKE',
+  broker: 'XTB',
+  accountName: null,
   ticker: 'ASML',
   quantity: '1',
   percentBefore: '7.5',
@@ -161,13 +181,18 @@ export const post = (changes: Partial<Post> = {}): Post => ({
   side: 'BUY',
   label: 'NEW',
   tradedOn: '2026-12-18',
+  instrumentId: 'novo',
   instrumentName: 'Novo Nordisk',
   ticker: 'NVO',
+  accountType: 'IKE',
+  broker: 'XTB',
+  accountName: null,
   percentBefore: '0.0',
   percentAfter: '3.0',
   body: 'Small on purpose.',
   publishedAt: '2026-12-19T10:00:00Z',
   editedAt: null,
+  comments: 0,
   split: [],
   ...changes,
 })
@@ -183,11 +208,11 @@ export const profile = (changes: Partial<Profile> = {}): Profile => ({
     savingsRate: true,
     performance: true,
     netWorthGrowth: true,
-    portfolioSplit: true,
     portfolioInPosts: false,
     amountSaved: false,
     netWorth: false,
   },
+  accounts: [],
   followers: 0,
   following: 0,
   requests: 0,
@@ -922,6 +947,29 @@ export const server = setupServer(
     backend.profile = { ...backend.profile, sharing: { ...backend.profile.sharing, ...change } }
     return HttpResponse.json(withCounts(backend.profile))
   }),
+  http.put(`${socialApi}/profile/accounts/:accountId`, async ({ params, request }) => {
+    const { publicName } = (await request.json()) as { publicName: string | null }
+    if (!backend.profile) return HttpResponse.json({ status: 404, detail: 'You have no profile yet' }, { status: 404 })
+    const accountId = String(params.accountId)
+    const others = backend.profile.accounts.filter((each) => each.accountId !== accountId)
+    const known = backend.profile.accounts.some((each) => each.accountId === accountId)
+    const changed = { accountId, publicName: publicName?.trim() || null }
+    backend.profile = {
+      ...backend.profile,
+      accounts: known
+        ? backend.profile.accounts.map((each) => (each.accountId === accountId ? changed : each))
+        : [...others, changed],
+    }
+    return HttpResponse.json(withCounts(backend.profile))
+  }),
+  http.delete(`${socialApi}/profile/accounts/:accountId`, ({ params }) => {
+    if (!backend.profile) return HttpResponse.json({ status: 404, detail: 'You have no profile yet' }, { status: 404 })
+    backend.profile = {
+      ...backend.profile,
+      accounts: backend.profile.accounts.filter(({ accountId }) => accountId !== params.accountId),
+    }
+    return HttpResponse.json(withCounts(backend.profile))
+  }),
   http.get(`${socialApi}/people`, ({ request }) => {
     const text = (new URL(request.url).searchParams.get('query') ?? '').trim().replace(/^@/, '').toLowerCase()
     if (text.length < 2) return HttpResponse.json([])
@@ -948,13 +996,13 @@ export const server = setupServer(
       currency: 'PLN',
       from: '2025-12-31',
       to: '2026-12-20',
-      sharing: { ...profile().sharing, savingsRate: false, performance: false, netWorthGrowth: false, portfolioSplit: false },
+      sharing: { ...profile().sharing, savingsRate: false, performance: false, netWorthGrowth: false },
       savingsRate: null,
       amountSaved: null,
       netWorth: null,
       netWorthGrowth: null,
       performance: { returnPct: null, priceReturnPct: null, putInReturnPct: null, pricePutInReturnPct: null, investedDays: null },
-      holdings: null,
+      accounts: [],
       ...backend.personNumbers[found.handle],
     }
     return HttpResponse.json(numbers)
@@ -967,6 +1015,38 @@ export const server = setupServer(
     const found = backend.posts.find(({ id }) => id === params.id)
     if (!found) return HttpResponse.json({ status: 404, detail: "That post can't be found" }, { status: 404 })
     return HttpResponse.json(found)
+  }),
+  http.get(`${socialApi}/posts/:id/comments`, ({ params }) =>
+    HttpResponse.json(backend.comments[String(params.id)] ?? []),
+  ),
+  http.post(`${socialApi}/posts/:id/comments`, async ({ params, request }) => {
+    const { body } = (await request.json()) as { body: string }
+    if (!backend.profile) return noProfile()
+    const { userId, handle, displayName } = backend.profile
+    const made = comment({
+      id: `comment-${Object.values(backend.comments).flat().length + 1}`,
+      author: { userId, handle, displayName },
+      mine: true,
+      canDelete: true,
+      body: body.trim(),
+      writtenAt: new Date().toISOString(),
+    })
+    const id = String(params.id)
+    backend.comments[id] = [...(backend.comments[id] ?? []), made]
+    return HttpResponse.json(made)
+  }),
+  http.patch(`${socialApi}/comments/:id`, async ({ params, request }) => {
+    const found = Object.values(backend.comments).flat().find(({ id, mine }) => id === params.id && mine)
+    if (!found) return HttpResponse.json({ status: 404, detail: "That comment can't be found" }, { status: 404 })
+    const { body } = (await request.json()) as { body: string }
+    Object.assign(found, { body, editedAt: new Date().toISOString() })
+    return HttpResponse.json(found)
+  }),
+  http.delete(`${socialApi}/comments/:id`, ({ params }) => {
+    for (const [postId, comments] of Object.entries(backend.comments)) {
+      backend.comments[postId] = comments.filter(({ id, canDelete }) => id !== params.id || !canDelete)
+    }
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${socialApi}/offered-trades`, () =>
     HttpResponse.json(backend.offeredTrades.filter(({ tradeId }) => !backend.dismissedTrades.includes(tradeId))),
@@ -990,6 +1070,7 @@ export const server = setupServer(
       side: trade.side,
       label: trade.side === 'SELL' ? 'REDUCED' : 'INCREASED',
       tradedOn: trade.date,
+      instrumentId: trade.instrumentId,
       instrumentName: trade.instrumentName,
       ticker: trade.ticker,
       percentBefore: trade.percentBefore,
