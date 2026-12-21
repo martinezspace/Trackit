@@ -236,6 +236,7 @@ export const person = (changes: Partial<Person> = {}): Person => ({
   following: 'NONE',
   followsYou: false,
   requestedYou: false,
+  partner: 'NONE',
   ...changes,
 })
 
@@ -1006,7 +1007,7 @@ export const server = setupServer(
   http.get(`${socialApi}/people/:handle/numbers`, ({ params, request }) => {
     backend.numbersRequests.push(Object.fromEntries(new URL(request.url).searchParams))
     const found = backend.people.find(({ handle }) => handle === params.handle)
-    if (found?.following !== 'FOLLOWING') {
+    if (found?.following !== 'FOLLOWING' && found?.partner !== 'PARTNER') {
       return HttpResponse.json({ status: 404, detail: 'Only their followers see their numbers' }, { status: 404 })
     }
     const numbers: PersonNumbers = {
@@ -1139,6 +1140,29 @@ export const server = setupServer(
   http.get(`${socialApi}/follow-requests`, () =>
     HttpResponse.json(backend.people.filter(({ requestedYou }) => requestedYou)),
   ),
+  http.get(`${socialApi}/household`, () => {
+    const partner = backend.people.find((each) => each.partner === 'PARTNER') ?? null
+    return HttpResponse.json({
+      partner,
+      since: partner && '2026-12-21',
+      invited: backend.people.find((each) => each.partner === 'INVITED') ?? null,
+      invitations: backend.people.filter((each) => each.partner === 'INVITED_YOU'),
+    })
+  }),
+  http.delete(`${socialApi}/household`, () =>
+    changePerson('end', backend.people.find(({ partner }) => partner === 'PARTNER')?.userId, { partner: 'NONE' }),
+  ),
+  http.post(`${socialApi}/partner-invitations/:id`, ({ params }) =>
+    backend.people.some(({ partner }) => partner === 'INVITED')
+      ? HttpResponse.json({ status: 400, detail: 'Withdraw your other invitation first' }, { status: 400 })
+      : changePerson('invite', params.id, { partner: 'INVITED' }),
+  ),
+  http.post(`${socialApi}/partner-invitations/:id/accept`, ({ params }) =>
+    changePerson('accept partner', params.id, { partner: 'PARTNER' }),
+  ),
+  http.delete(`${socialApi}/partner-invitations/:id`, ({ params }) =>
+    changePerson('remove invitation', params.id, { partner: 'NONE' }),
+  ),
   http.get(`${socialApi}/blocks`, () => HttpResponse.json(backend.blocked)),
   http.post(`${socialApi}/follows/:id`, ({ params }) =>
     backend.profile ? changePerson('follow', params.id, { following: 'REQUESTED' }) : noProfile(),
@@ -1155,7 +1179,7 @@ export const server = setupServer(
   ),
   http.put(`${socialApi}/blocks/:id`, ({ params }) => {
     if (!backend.profile) return noProfile()
-    const answer = changePerson('block', params.id, { following: 'NONE', followsYou: false, requestedYou: false })
+    const answer = changePerson('block', params.id, { following: 'NONE', followsYou: false, requestedYou: false, partner: 'NONE' })
     backend.blocked.push(...backend.people.filter(({ userId }) => userId === params.id))
     backend.people = backend.people.filter(({ userId }) => userId !== params.id)
     return answer
