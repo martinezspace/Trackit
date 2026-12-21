@@ -43,6 +43,7 @@ export const TransactionRow = ({ transaction, accountName }: Props) => {
           <span className={`truncate text-sm ${transaction.categoryId ? 'text-muted-foreground' : 'font-medium text-primary'}`}>
             {category}
             {accountName && <span className="text-muted-foreground"> · {accountName}</span>}
+            {transaction.personal && <span className="text-muted-foreground"> · {t('household.personal')}</span>}
           </span>
         </span>
         <TransactionAmount transaction={transaction} />

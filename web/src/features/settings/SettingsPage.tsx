@@ -33,10 +33,14 @@ import {
   useShareAccount,
   useStopSharingAccount,
   useUpdateSharing,
+  type HouseholdSharing,
+  type Person,
   type SharedAccount,
 } from '@/api/social'
 import { publicNameOf } from '@/lib/accountNames'
 import { sharingItems } from '@/lib/sharing'
+import { useShareWithPartner } from '@/api/household'
+import { HouseholdChoices } from '@/components/HouseholdChoices'
 import { ButtonLink } from '@/components/ButtonLink'
 import { QueryState } from '@/components/QueryState'
 import { PersonButton, PersonRow } from '@/components/people'
@@ -436,7 +440,7 @@ const HouseholdPanel = () => {
   return (
     <Panel id="household" title={t('household.title')}>
       <QueryState query={household}>
-        {({ partner, since, invited, invitations }) => (
+        {({ partner, since, invited, invitations, sharing }) => (
           <>
             {partner && since && (
               <ul>
@@ -456,6 +460,7 @@ const HouseholdPanel = () => {
                 </PersonRow>
               </ul>
             )}
+            {(partner ?? invited) && <SharedWith person={(partner ?? invited)!} waiting={!partner} sharing={sharing} />}
             {invitations.length > 0 && (
               <ul className="divide-y" aria-label={t('household.invitations')}>
                 {invitations.map((person) => (
@@ -478,6 +483,27 @@ const HouseholdPanel = () => {
         )}
       </QueryState>
     </Panel>
+  )
+}
+
+/** What the partner sees, or the one invited will once they accept. Saved as soon as it's changed. */
+const SharedWith = ({ person, waiting, sharing }: { person: Person; waiting: boolean; sharing: HouseholdSharing }) => {
+  const { t } = useTranslation()
+  const share = useShareWithPartner()
+  const name = person.displayName
+  return (
+    <section className="grid grid-cols-1 gap-3 border-t pt-4" aria-labelledby="shared-with">
+      <h3 id="shared-with" className="font-semibold">
+        {t(waiting ? 'household.theySee' : 'household.theySeeNow', { name })}
+      </h3>
+      <ErrorMessage error={share.error} />
+      <HouseholdChoices
+        name={name}
+        value={share.isPending ? share.variables.sharing : sharing}
+        disabled={share.isPending}
+        onChange={(changed) => share.mutate({ personId: person.userId, sharing: changed })}
+      />
+    </section>
   )
 }
 

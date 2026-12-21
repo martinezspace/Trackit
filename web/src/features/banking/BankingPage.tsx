@@ -19,11 +19,14 @@ import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
+import { ViewSwitch } from '@/components/ViewSwitch'
 import { backendText } from '@/i18n/backend'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { useChosenAccounts } from '@/lib/choices'
 import { toNumber, useFormat } from '@/lib/format'
+import { useHouseholdView } from '@/lib/household'
 import { CategoryList } from './CategoryList'
+import { HouseholdBanking } from './HouseholdBanking'
 import { useBankPeriod } from './month'
 import { PeriodChoice } from './PeriodChoice'
 import { SavingsRate } from './SavingsRate'
@@ -34,16 +37,20 @@ import { Transactions } from './Transactions'
 
 const BalanceChart = lazy(() => import('./BalanceChart').then(({ BalanceChart }) => ({ default: BalanceChart })))
 
-/** A month of the chosen bank accounts: income, spending by category, savings and the transactions. */
+/**
+ * A month of the chosen bank accounts: income, spending by category, savings and the transactions. Or what the user
+ * and their partner spent together.
+ */
 export const BankingPage = () => {
   const { t } = useTranslation()
   const accounts = useBankAccounts()
+  const { isHousehold } = useHouseholdView()
 
   return (
     <Page
       title={t('nav.banking')}
       actions={
-        accounts.data?.length ? (
+        accounts.data?.length && !isHousehold ? (
           <div className="flex flex-wrap gap-2">
             <ButtonLink variant="outline" to="/banking/import">
               <Upload size={18} aria-hidden />
@@ -57,7 +64,14 @@ export const BankingPage = () => {
         ) : undefined
       }
     >
-      <QueryState query={accounts}>{(loaded) => (loaded.length ? <Overview accounts={loaded} /> : <NoAccounts />)}</QueryState>
+      <ViewSwitch />
+      {isHousehold ? (
+        <HouseholdBanking />
+      ) : (
+        <QueryState query={accounts}>
+          {(loaded) => (loaded.length ? <Overview accounts={loaded} /> : <NoAccounts />)}
+        </QueryState>
+      )}
       {/* The windows for importing a statement, connecting a bank, editing an account and one transaction */}
       <Outlet />
     </Page>

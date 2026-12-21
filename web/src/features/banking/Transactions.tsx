@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useBankAccounts, useBankTransactions, type BankTransaction, type FlowKind } from '@/api/banking'
+import { useBankAccounts, useBankTransactions, type FlowKind } from '@/api/banking'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { SegmentedControl } from '@/components/SegmentedControl'
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useFormat } from '@/lib/format'
-import { recentDays, type BankPeriod } from './month'
+import { byDay, recentDays, type BankPeriod } from './month'
 import { TransactionRow } from './TransactionRow'
 
 type Shown = 'all' | 'INCOME' | 'SPENDING'
@@ -76,7 +76,7 @@ export const Transactions = ({ accountIds, period }: Props) => {
         {() =>
           loaded.length ? (
             <div className="grid gap-3">
-              {byDay(loaded).map(([day, ofDay]) => (
+              {byDay(loaded, ({ bookingDate }) => bookingDate).map(([day, ofDay]) => (
                 <section key={day} className="grid gap-0.5" aria-label={dayName(day)}>
                   <h3 className="px-2 pt-2 text-sm font-semibold text-muted-foreground first-letter:uppercase">
                     {dayName(day)}
@@ -106,12 +106,4 @@ export const Transactions = ({ accountIds, period }: Props) => {
       </QueryState>
     </Panel>
   )
-}
-
-const byDay = (transactions: BankTransaction[]) => {
-  const days = new Map<string, BankTransaction[]>()
-  for (const transaction of transactions) {
-    days.set(transaction.bookingDate, [...(days.get(transaction.bookingDate) ?? []), transaction])
-  }
-  return [...days.entries()]
 }

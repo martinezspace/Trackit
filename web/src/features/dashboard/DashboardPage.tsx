@@ -9,6 +9,7 @@ import { bankAccountName } from '@/lib/bankAccounts'
 import { useAccountNotices } from '@/components/accountNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { ButtonLink } from '@/components/ButtonLink'
+import { HouseholdMoney } from '@/components/HouseholdMoney'
 import { InfoTip } from '@/components/InfoTip'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { LogoCredit } from '@/components/LogoCredit'
@@ -16,12 +17,14 @@ import { NoticeList } from '@/components/NoticeList'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
+import { ViewSwitch } from '@/components/ViewSwitch'
 import { instrumentPage, useChosenAccounts, usePeriod, withKind } from '@/lib/choices'
 import type { OpenedFrom } from '@/lib/listPlace'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
 import { useReturnOf, useReturnText } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
+import { useHouseholdView } from '@/lib/household'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { bankChange, changeOf, today, withBanks, type WithBanks } from '@/lib/netWorth'
 
@@ -39,8 +42,14 @@ const kindColours: Record<Kind, string> = {
   OTHER: 'var(--chart-5)',
 }
 
-/** Everything together: the investment accounts and the bank accounts. It always counts all of them. */
+/** Everything together: the investment accounts and the bank accounts. Or what the user and their partner share. */
 export const DashboardPage = () => {
+  const { isHousehold } = useHouseholdView()
+  return isHousehold ? <HouseholdMoney show="netWorth" /> : <OwnDashboard />
+}
+
+/** It always counts all of the user's accounts. */
+const OwnDashboard = () => {
   const { t } = useTranslation()
   const accounts = useAccounts()
   const bankAccounts = useBankAccounts()
@@ -50,6 +59,7 @@ export const DashboardPage = () => {
     <Dashboard accounts={accounts.data} />
   ) : (
     <Page title={t('nav.dashboard')}>
+      <ViewSwitch />
       <QueryState query={accounts}>{() => (bankAccounts.isPending ? null : <NoAccounts />)}</QueryState>
     </Page>
   )
@@ -84,6 +94,7 @@ const Dashboard = ({ accounts }: { accounts: Account[] }) => {
     <>
       <title>{`${t('nav.dashboard')} | TrackIt`}</title>
       <section className="grid gap-4 bg-(image:--sky) pt-4 pb-4 desktop:pt-7">
+        <ViewSwitch className="px-4 desktop:px-9" />
         {header}
         {shown ? (
           shown.days.length > 1 &&

@@ -7,6 +7,7 @@ import { useBankAccounts } from '@/api/banking'
 import { NewCount } from '@/components/NewCount'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { pageWithAccounts } from '@/lib/choices'
+import { useHouseholdView, withHousehold } from '@/lib/household'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { setTheme, useTheme } from '@/lib/theme'
 import { AccountChooser } from './AccountChooser'
@@ -49,7 +50,9 @@ type Section = 'investments' | 'banking'
 const SidebarSection = ({ section, to, Icon }: { section: Section; to: string; Icon: typeof Landmark }) => {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const here = pathname.startsWith(to)
+  const { isHousehold } = useHouseholdView()
+  // Accounts are chosen only among one's own
+  const here = pathname.startsWith(to) && !isHousehold
   const [opened, setOpened] = useState(false)
   const accounts = useListedAccounts(section === 'banking')
   const open = here || opened
@@ -58,7 +61,7 @@ const SidebarSection = ({ section, to, Icon }: { section: Section; to: string; I
   return (
     <div className="grid gap-0.5">
       <div className="relative">
-        <NavLink className={`${sidebarItem} pr-12`} to={to}>
+        <NavLink className={`${sidebarItem} pr-12`} to={withHousehold(to, isHousehold)}>
           <Icon size={20} aria-hidden />
           {t(`nav.${section}`)}
         </NavLink>
@@ -104,6 +107,9 @@ export const Layout = () => {
   const EyeIcon = hidden ? EyeOff : Eye
   const { pathname } = useLocation()
   const banking = pathname.startsWith('/banking')
+  const { isHousehold } = useHouseholdView()
+  // The pages with a household view keep it from one to the next
+  const linkTo = (to: string) => withHousehold(to, isHousehold && ['/', '/investments', '/banking'].includes(to))
 
   return (
     <div className="desktop:grid desktop:grid-cols-[290px_minmax(0,1fr)]">
@@ -118,7 +124,7 @@ export const Layout = () => {
             name === 'investments' || name === 'banking' ? (
               <SidebarSection key={to} section={name} to={to} Icon={Icon} />
             ) : (
-              <NavLink key={to} className={sidebarItem} to={to} end={to === '/'}>
+              <NavLink key={to} className={sidebarItem} to={linkTo(to)} end={to === '/'}>
                 <Icon size={20} aria-hidden />
                 {t(`nav.${name}`)}
                 {name === 'social' && <NewCount className="ml-auto" />}
@@ -139,7 +145,7 @@ export const Layout = () => {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-sidebar px-3 py-2 desktop:hidden">
-        {pageWithAccounts(pathname) ? <PhoneAccounts banking={banking} /> : <Logo />}
+        {pageWithAccounts(pathname) && !isHousehold ? <PhoneAccounts banking={banking} /> : <Logo />}
         <div className="flex">
           <button
             type="button"
@@ -165,7 +171,7 @@ export const Layout = () => {
         aria-label={t('nav.label')}
       >
         {pages.map(({ to, name, Icon }) => (
-          <NavLink key={to} className={bottomItem} to={to} end={to === '/'}>
+          <NavLink key={to} className={bottomItem} to={linkTo(to)} end={to === '/'}>
             <Icon size={21} aria-hidden />
             {t(`nav.${name}`)}
             {name === 'social' && <NewCount className="absolute top-0 left-1/2 ml-1" />}

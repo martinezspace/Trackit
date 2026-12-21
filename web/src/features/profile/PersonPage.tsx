@@ -56,13 +56,12 @@ export const PersonPage = () => {
   )
 }
 
-const Person = ({ page: { person, followers, following } }: { page: Page_ }) => {
+const Person = ({ page: { person, followers, following, sharesWithYou } }: { page: Page_ }) => {
   const { t } = useTranslation()
   const format = useFormat()
   const household = useHousehold().data
   // Someone with a partner has nobody else to invite
   const canInvite = person.partner === 'NONE' && household?.partner === null
-  const seesTheirs = person.following === 'FOLLOWING' || person.partner === 'PARTNER'
 
   return (
     <Page
@@ -101,13 +100,24 @@ const Person = ({ page: { person, followers, following } }: { page: Page_ }) => 
           <ButtonLink to="household">{t('household.answer')}</ButtonLink>
         </output>
       )}
+      {person.partner === 'PARTNER' && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3">
+          <span className="font-medium">{t('household.withThem', { name: person.displayName })}</span>
+          <ButtonLink variant="outline" to="/?view=household">
+            {t('household.see')}
+          </ButtonLink>
+          <ButtonLink variant="ghost" to="/settings#household">
+            {t('household.choose')}
+          </ButtonLink>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Connection person={person} />
         <span>{t('people.followersCount', { count: followers })}</span>
         <span>{t('people.followingCount', { count: following })}</span>
       </div>
       {person.bio && <p className="max-w-[720px] break-words">{person.bio}</p>}
-      {seesTheirs ? (
+      {sharesWithYou ? (
         <>
           <TheirNumbers person={person} />
           <TheirPosts person={person} />
@@ -148,7 +158,7 @@ const TheirPosts = ({ person }: { person: Person_ }) => {
   )
 }
 
-/** What they share, which only their followers and partner can ask for */
+/** What they share, for their followers, and a partner they let */
 const TheirNumbers = ({ person }: { person: Person_ }) => {
   const { t } = useTranslation()
   const numbers = usePersonNumbers(person.handle)

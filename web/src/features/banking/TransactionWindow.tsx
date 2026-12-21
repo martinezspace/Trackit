@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useBankAccounts, useBankTransaction, useUpdateTransaction, type BankTransaction } from '@/api/banking'
+import { useHousehold } from '@/api/social'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Fact, Facts } from '@/components/Facts'
 import { Field } from '@/components/Field'
 import { QueryState } from '@/components/QueryState'
+import { Switch } from '@/components/Switch'
 import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
 import { bankAccountName } from '@/lib/bankAccounts'
@@ -14,7 +16,7 @@ import { rememberText, transactionTitle } from './categories'
 import { CategoryPicker } from './CategoryPicker'
 import { TransactionAmount } from './TransactionRow'
 
-/** One transaction whole, with its category and a note. */
+/** One transaction whole, with its category, a note, and whether it's kept from a partner. */
 export const TransactionWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -38,9 +40,12 @@ const Details = ({ transaction, onDone }: { transaction: BankTransaction; onDone
   const [categoryId, setCategoryId] = useState(transaction.categoryId ?? '')
   const [notes, setNotes] = useState(transaction.notes ?? '')
   const [remembering, setRemembering] = useState(true)
+  const [personal, setPersonal] = useState(transaction.personal)
+  const partner = useHousehold().data?.partner
   const remember = rememberText(t, transaction)
   const changedCategory = categoryId !== '' && categoryId !== (transaction.categoryId ?? '')
-  const changed = changedCategory || notes.trim() !== (transaction.notes ?? '').trim()
+  const changed =
+    changedCategory || notes.trim() !== (transaction.notes ?? '').trim() || personal !== transaction.personal
 
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -48,6 +53,7 @@ const Details = ({ transaction, onDone }: { transaction: BankTransaction; onDone
       {
         ...(changedCategory ? { categoryId, rememberForMerchant: Boolean(remember) && remembering } : {}),
         notes: notes.trim(),
+        ...(personal === transaction.personal ? {} : { personal }),
       },
       { onSuccess: onDone },
     )
@@ -103,6 +109,18 @@ const Details = ({ transaction, onDone }: { transaction: BankTransaction; onDone
           />
         )}
       </Field>
+      {/* Without a partner there's nobody to keep it from */}
+      {partner && (
+        <div className="flex items-center justify-between gap-3.5">
+          <span className="grid">
+            <span className="font-semibold">{t('household.personal')}</span>
+            <span className="text-sm text-muted-foreground">
+              {t('household.personalHint', { name: partner.displayName })}
+            </span>
+          </span>
+          <Switch label={t('household.personal')} checked={personal} onChange={setPersonal} />
+        </div>
+      )}
       <ErrorMessage error={update.error} />
       <Button type="submit" disabled={!changed || update.isPending}>
         {t(update.isPending ? 'banking.saving' : 'banking.save')}

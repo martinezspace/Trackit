@@ -25,6 +25,13 @@ export const recentDays = () => ({
   yesterday: new Date(Date.now() - 86_400_000).toLocaleDateString('sv'),
 })
 
+/** Things that happened, grouped by their day, in the order given */
+export const byDay = <Item>(items: Item[], dayOf: (item: Item) => string) => {
+  const days = new Map<string, Item[]>()
+  for (const item of items) days.set(dayOf(item), [...(days.get(dayOf(item)) ?? []), item])
+  return [...days.entries()]
+}
+
 const addDays = (day: string, count: number) => {
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + count)

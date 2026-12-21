@@ -5,12 +5,14 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { usePortfolio, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
+import { HouseholdMoney } from '@/components/HouseholdMoney'
 import { InfoTip } from '@/components/InfoTip'
 import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
 import { PeriodPicker } from '@/components/PeriodPicker'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { QueryState } from '@/components/QueryState'
+import { ViewSwitch } from '@/components/ViewSwitch'
 import { instrumentPage, useChosenAccounts, useKind, usePeriod, withKind } from '@/lib/choices'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
@@ -30,6 +32,7 @@ import {
 } from '@/lib/returns'
 import { accountRows, type AccountRow, type Sorting } from './rows'
 import { SplitCircle } from '@/components/SplitCircle'
+import { useHouseholdView } from '@/lib/household'
 import { useMainCurrency } from '@/lib/mainCurrency'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
@@ -38,13 +41,17 @@ const ValueChart = lazy(() => import('@/components/ValueChart').then(({ ValueCha
 export const InvestmentsPage = () => {
   const { t } = useTranslation()
   const accounts = useAccounts()
+  const { isHousehold } = useHouseholdView()
 
   return (
     <>
-      {accounts.data?.length ? (
+      {isHousehold ? (
+        <HouseholdMoney show="investments" />
+      ) : accounts.data?.length ? (
         <Investments accounts={accounts.data} />
       ) : (
         <Page title={t('nav.investments')}>
+          <ViewSwitch />
           <QueryState query={accounts}>{() => <NoAccounts />}</QueryState>
         </Page>
       )}
@@ -68,22 +75,25 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   ]
 
   const header = (
-    <div className="relative grid grid-cols-1 items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
-      <div className="min-w-0">
-        <h1 className="pr-32 text-foreground/75 desktop:pr-0">{[t('nav.investments'), ...names, currency].join(', ')}</h1>
-        {portfolio.data && <Headline portfolio={portfolio.data} />}
+    <>
+      <ViewSwitch className="px-4 pb-4 desktop:px-9" />
+      <div className="relative grid grid-cols-1 items-start gap-3 px-4 desktop:grid-cols-[1fr_auto_auto] desktop:px-9">
+        <div className="min-w-0">
+          <h1 className="pr-32 text-foreground/75 desktop:pr-0">{[t('nav.investments'), ...names, currency].join(', ')}</h1>
+          {portfolio.data && <Headline portfolio={portfolio.data} />}
+        </div>
+        <ButtonLink
+          className="absolute top-0 right-4 desktop:static desktop:order-2"
+          to={chosen.length === 1 ? `/investments/import?account=${chosen[0]}` : '/investments/import'}
+        >
+          <Upload aria-hidden />
+          {t('import.action')}
+        </ButtonLink>
+        <div className="desktop:order-1">
+          <PeriodPicker />
+        </div>
       </div>
-      <ButtonLink
-        className="absolute top-0 right-4 desktop:static desktop:order-2"
-        to={chosen.length === 1 ? `/investments/import?account=${chosen[0]}` : '/investments/import'}
-      >
-        <Upload aria-hidden />
-        {t('import.action')}
-      </ButtonLink>
-      <div className="desktop:order-1">
-        <PeriodPicker />
-      </div>
-    </div>
+    </>
   )
 
   return (

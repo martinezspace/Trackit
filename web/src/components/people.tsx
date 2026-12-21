@@ -64,12 +64,11 @@ export const PersonButton = ({ person, action, text, variant = 'outline', hint }
 }
 
 /**
- * Follow, or follow back. "Requested" until they accept, which withdraws the request when pressed. A partner sees
- * everything a follower does, so there's nothing to follow.
+ * Follow, or follow back. "Requested" until they accept, which withdraws the request when pressed. A partner can be
+ * followed too, because they see what followers do only when it's shared with them.
  */
 export const FollowButton = ({ person }: { person: Person }) => {
   const { t } = useTranslation()
-  if (person.partner === 'PARTNER' && person.following === 'NONE') return null
   if (person.following === 'REQUESTED') {
     return <PersonButton person={person} action="unfollow" text={t('people.requested')} hint={t('people.withdraw')} />
   }

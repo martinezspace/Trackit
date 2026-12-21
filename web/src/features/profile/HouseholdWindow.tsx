@@ -1,16 +1,16 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
-import { useAccounts } from '@/api/accounts'
-import { usePerson, usePersonAction, useProfile, type Person, type PersonAction } from '@/api/social'
+import { useNavigate, useParams } from 'react-router'
+import { usePerson, usePersonAction, type Person, type PersonAction } from '@/api/social'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { HouseholdChoices } from '@/components/HouseholdChoices'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
-import { publicNameOf } from '@/lib/accountNames'
-import { sharingItems } from '@/lib/sharing'
+import { nothingShared } from '@/lib/sharing'
 
 /**
- * Inviting someone to share a household, answering them, withdrawing or ending it, over their page. What the other one
- * will see is listed before anything is agreed to.
+ * Inviting someone to share a household, answering them, withdrawing or ending it, over their page. What to share is
+ * chosen before inviting and before accepting, and nothing is on at the start.
  */
 export const HouseholdWindow = () => {
   const person = usePerson(useParams().handle!).data?.person
@@ -23,6 +23,9 @@ const Open = ({ person }: { person: Person }) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const act = usePersonAction()
+  const [sharing, setSharing] = useState(nothingShared)
+  const choosing = person.partner === 'NONE' || person.partner === 'INVITED_YOU'
+  const sharesNothing = !sharing.followerView && sharing.accounts.length === 0
   const name = person.displayName
   const close = (confirmation?: string) =>
     navigate('..', { preventScrollReset: true, state: confirmation && { confirmation } })
@@ -59,7 +62,17 @@ const Open = ({ person }: { person: Person }) => {
 
   return (
     <Window title={title} description={text} onClose={() => close()}>
-      {person.partner !== 'PARTNER' && <WhatTheySee name={name} />}
+      {choosing && (
+        <section className="grid grid-cols-1 gap-3 border-t pt-4" aria-labelledby="what-they-see">
+          <h3 id="what-they-see" className="text-lg font-semibold">
+            {t('household.theySee', { name })}
+          </h3>
+          <HouseholdChoices name={name} value={sharing} onChange={setSharing} disabled={act.isPending} />
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {t(sharesNothing ? 'household.sharesNothing' : 'household.onlyYours', { name })}
+          </p>
+        </section>
+      )}
       <ErrorMessage error={act.error} />
       <div className="flex flex-wrap gap-2.5">
         {steps.map(({ action, text, done, variant }) => (
@@ -67,7 +80,7 @@ const Open = ({ person }: { person: Person }) => {
             key={action}
             variant={variant}
             disabled={act.isPending}
-            onClick={() => act.mutate({ action, person }, { onSuccess: () => close(done) })}
+            onClick={() => act.mutate({ action, person, sharing: choosing ? sharing : undefined }, { onSuccess: () => close(done) })}
           >
             {text}
           </Button>
@@ -77,44 +90,5 @@ const Open = ({ person }: { person: Person }) => {
         </Button>
       </div>
     </Window>
-  )
-}
-
-/** Exactly what followers see now, since a partner sees the same without following */
-const WhatTheySee = ({ name }: { name: string }) => {
-  const { t } = useTranslation()
-  const profile = useProfile().data
-  const accounts = useAccounts().data
-  if (!profile || !accounts) return null
-  const shared = accounts.flatMap((account) => {
-    const found = profile.accounts.find(({ accountId }) => accountId === account.id)
-    return found
-      ? [publicNameOf(t, { accountType: account.accountType, broker: account.brokerName, accountName: found.publicName })]
-      : []
-  })
-
-  return (
-    <section className="grid gap-2" aria-labelledby="what-they-see">
-      <h3 id="what-they-see" className="font-semibold">
-        {t('household.theySee', { name })}
-      </h3>
-      <ul className="grid list-disc gap-1 pl-5" aria-labelledby="what-they-see">
-        {sharingItems
-          .filter((item) => profile.sharing[item])
-          .map((item) => (
-            <li key={item}>{t(`settings.share.${item}`)}</li>
-          ))}
-        {shared.map((account, index) => (
-          <li key={index}>{t('household.account', { account })}</li>
-        ))}
-        <li>{t('household.posts')}</li>
-      </ul>
-      <p className="text-sm text-muted-foreground">
-        {t('household.staysYours')}{' '}
-        <Link className="font-semibold text-primary hover:underline" to="/settings#sharing">
-          {t('household.changeSharing')}
-        </Link>
-      </p>
-    </section>
   )
 }
