@@ -100,6 +100,10 @@ public class Transaction {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
+    //None goes with its account, false is Personal: never shown to a partner, whatever the account
+    @Column(name = "is_household")
+    private Boolean household;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -107,6 +111,10 @@ public class Transaction {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    public boolean isPersonal() {
+        return Boolean.FALSE.equals(household);
+    }
 
     @PrePersist
     @PreUpdate

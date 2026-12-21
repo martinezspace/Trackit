@@ -36,6 +36,8 @@ public class TransactionResponseDTO {
     private String categorizationStatus;
     private boolean manual;
     @Nullable private String notes;
+    //Never shown to a partner, also on an account shared with them
+    private boolean personal;
     private String createdAt;
     private String updatedAt;
 }

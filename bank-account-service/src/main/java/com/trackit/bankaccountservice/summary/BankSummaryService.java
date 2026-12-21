@@ -42,10 +42,11 @@ public class BankSummaryService {
     private final TransactionRepository transactionRepository;
     private final RatesClient ratesClient;
 
-    //No accounts means all of them, closed ones too, because their past still counts
+    //No accounts means all of them, closed ones too, because their past still counts. withoutPersonal leaves out what
+    //the user keeps from their partner.
     @Transactional(readOnly = true)
     public BankSummaryResponseDTO summary(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to,
-                                          String currency) {
+                                          String currency, boolean withoutPersonal) {
         String main = MainCurrency.of(currency);
         if (from.isAfter(to)) throw new IllegalArgumentException("The period ends before it starts");
         List<BankAccount> accounts = chosen(userId, accountIds);
@@ -73,7 +74,8 @@ public class BankSummaryService {
 
         List<Transaction> transactions = accounts.isEmpty() ? List.of()
                 : transactionRepository.findByAccount_IdInAndBookingDateBetween(
-                        accounts.stream().map(BankAccount::getId).toList(), from, to);
+                                accounts.stream().map(BankAccount::getId).toList(), from, to).stream()
+                        .filter(transaction -> !withoutPersonal || !transaction.isPersonal()).toList();
         response.setFlows(flows(transactions, rates, main));
         response.setFirstDate(accounts.isEmpty() ? null : transactionRepository
                 .findFirstBookingDate(accounts.stream().map(BankAccount::getId).toList())

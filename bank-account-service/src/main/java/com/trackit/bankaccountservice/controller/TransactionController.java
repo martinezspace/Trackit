@@ -52,13 +52,15 @@ public class TransactionController {
             @RequestParam(required = false) LocalDate to,
             @RequestParam(required = false) BigDecimal minAmount,
             @RequestParam(required = false) BigDecimal maxAmount,
+            @Parameter(description = "Leave out those marked Personal, for showing them to a partner")
+            @RequestParam(defaultValue = "false") boolean withoutPersonal,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
 
         // Cap page size to prevent accidentally large queries
         PageRequest pageable = PageRequest.of(page, Math.min(size, 200));
         TransactionFilter filter = new TransactionFilter(accountIds, categoryId, uncategorised, kind, direction, search,
-                from, to, minAmount, maxAmount);
+                from, to, minAmount, maxAmount, withoutPersonal);
         return ResponseEntity.ok(service.getTransactions(userId, filter, pageable));
     }
 

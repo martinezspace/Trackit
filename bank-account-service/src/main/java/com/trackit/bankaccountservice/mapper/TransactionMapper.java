@@ -46,6 +46,7 @@ public class TransactionMapper {
         response.setCategorizationStatus(transaction.getCategorizationStatus().name());
         response.setManual(transaction.isManual());
         response.setNotes(transaction.getNotes());
+        response.setPersonal(transaction.isPersonal());
         response.setCreatedAt(transaction.getCreatedAt() != null
                 ? transaction.getCreatedAt().format(DATE_FORMAT) : null);
         response.setUpdatedAt(transaction.getUpdatedAt() != null
@@ -85,6 +86,7 @@ public class TransactionMapper {
             existing.setPayee(Payees.of(existing.getMerchantName(), existing.getDescription()));
         }
         if (request.getNotes() != null) existing.setNotes(request.getNotes());
+        if (request.getPersonal() != null) existing.setHousehold(request.getPersonal() ? Boolean.FALSE : null);
         return existing;
     }
 }

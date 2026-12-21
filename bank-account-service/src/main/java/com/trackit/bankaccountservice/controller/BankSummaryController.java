@@ -37,7 +37,9 @@ public class BankSummaryController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
             @RequestParam(required = false) String currency,
+            @Parameter(description = "Leave out those marked Personal, for showing them to a partner")
+            @RequestParam(defaultValue = "false") boolean withoutPersonal,
             @RequestHeader("X-User-Id") UUID userId) {
-        return ResponseEntity.ok(service.summary(userId, accountIds, from, to, currency));
+        return ResponseEntity.ok(service.summary(userId, accountIds, from, to, currency, withoutPersonal));
     }
 }

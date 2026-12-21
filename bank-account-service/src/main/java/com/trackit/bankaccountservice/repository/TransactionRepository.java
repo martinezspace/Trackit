@@ -58,6 +58,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
                 conditions.add(cb.equal(transaction.get("category").get("id"), filter.categoryId()));
             }
             if (filter.uncategorised()) conditions.add(cb.isNull(transaction.get("category")));
+            if (filter.withoutPersonal()) {
+                conditions.add(cb.or(cb.isNull(transaction.get("household")), cb.isTrue(transaction.get("household"))));
+            }
             if (filter.kind() != null) conditions.add(kind(transaction, cb, filter.kind()));
             if (filter.direction() != null) conditions.add(cb.equal(transaction.get("direction"), filter.direction()));
             if (filter.search() != null && !filter.search().isBlank()) {

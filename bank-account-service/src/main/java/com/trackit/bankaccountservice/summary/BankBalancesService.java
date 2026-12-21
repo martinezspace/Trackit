@@ -18,6 +18,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,14 +36,18 @@ public class BankBalancesService {
     private final RatesClient ratesClient;
     private final Clock clock;
 
+    //No accounts means all of them. Someone else's is as if it didn't exist.
     @Transactional(readOnly = true)
-    public BankBalancesResponseDTO balances(UUID userId, LocalDate from, LocalDate to, String currency) {
+    public BankBalancesResponseDTO balances(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to,
+                                            String currency) {
         String main = MainCurrency.of(currency);
         LocalDate today = LocalDate.now(clock);
         LocalDate last = to.isAfter(today) ? today : to;
         if (from.isAfter(last)) throw new IllegalArgumentException("The period ends before it starts");
 
-        List<BankAccount> accounts = accountRepository.findByUserId(userId);
+        List<BankAccount> accounts = accountRepository.findByUserId(userId).stream()
+                .filter(account -> accountIds == null || accountIds.isEmpty() || accountIds.contains(account.getId()))
+                .toList();
         Map<BankAccount, SortedMap<LocalDate, BigDecimal>> known = new LinkedHashMap<>();
         accounts.forEach(account -> known.put(account, balanceHistoryService.balances(account)));
         boolean converting = accounts.stream().anyMatch(account -> !account.getCurrency().equals(main));
