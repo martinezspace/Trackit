@@ -65,7 +65,7 @@ class BankBalancesServiceTest {
         BankAccount savings = account("PLN", "500.00", LocalDate.of(2026, 12, 4));
         transaction(savings, INBOUND, "100.00", LocalDate.of(2026, 12, 4));
 
-        BankBalancesResponseDTO result = service.balances(userId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), "PLN");
+        BankBalancesResponseDTO result = service.balances(userId, null, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), "PLN");
 
         //Nothing counts before the 3rd, and the days stop today, the 10th
         assertThat(result.getDays()).extracting(BalanceDayResponseDTO::getDate, BalanceDayResponseDTO::getBalance)
@@ -84,6 +84,19 @@ class BankBalancesServiceTest {
     }
 
     @Test
+    void balances_countOnlyTheGivenAccounts() {
+        BankAccount shared = account("PLN", "300.00", LocalDate.of(2026, 12, 1));
+        account("PLN", "9000.00", LocalDate.of(2026, 12, 1));
+
+        BankBalancesResponseDTO result = service.balances(userId, java.util.List.of(shared.getId()),
+                LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 2), "PLN");
+
+        assertThat(result.getDays()).extracting(BalanceDayResponseDTO::getBalance).containsExactly("300.00");
+        assertThat(result.getAccounts()).singleElement()
+                .satisfies(only -> assertThat(only.getAccountId()).isEqualTo(shared.getId().toString()));
+    }
+
+    @Test
     void balances_leaveOutAnAccountWhoseBalanceIsntKnown_andOneAfterItWasClosed() {
         account("PLN", "300.00", LocalDate.of(2026, 12, 1));
         BankAccount card = account("PLN", null, null);
@@ -92,7 +105,7 @@ class BankBalancesServiceTest {
         old.setClosedOn(LocalDate.of(2026, 12, 2));
         accountRepository.save(old);
 
-        BankBalancesResponseDTO result = service.balances(userId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), "PLN");
+        BankBalancesResponseDTO result = service.balances(userId, null, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), "PLN");
 
         assertThat(result.getDays()).extracting(BalanceDayResponseDTO::getBalance).containsExactly("340.00", "340.00", "300.00");
         assertThat(result.getAccounts()).filteredOn(account -> account.getAccountId().equals(card.getId().toString()))
@@ -106,7 +119,7 @@ class BankBalancesServiceTest {
                 new Rates.Rate("EUR", LocalDate.of(2026, 12, 1), new BigDecimal("4.00")),
                 new Rates.Rate("EUR", LocalDate.of(2026, 12, 2), new BigDecimal("4.50")))));
 
-        BankBalancesResponseDTO result = service.balances(userId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2), "PLN");
+        BankBalancesResponseDTO result = service.balances(userId, null, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2), "PLN");
 
         assertThat(result.getDays()).extracting(BalanceDayResponseDTO::getBalance).containsExactly("400.00", "450.00");
         assertThat(result.getAccounts().getFirst().getBalance()).isEqualTo("450.00");
@@ -114,7 +127,7 @@ class BankBalancesServiceTest {
 
     @Test
     void balances_throwException_whenTheCurrencyIsNotOneOfTheChoices() {
-        assertThatThrownBy(() -> service.balances(userId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2), "GBP"))
+        assertThatThrownBy(() -> service.balances(userId, null, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2), "GBP"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -311,9 +312,24 @@ public class TransactionRepositoryTest {
         assertThat(result.getContent().get(0).isManual()).isTrue();
     }
 
+    @Test
+    void findFiltered_leavesOutPersonalOnes_onlyWhenAsked() {
+        outboundSmall.setHousehold(false);
+        inboundLarge.setHousehold(true);
+        transactionRepository.saveAllAndFlush(List.of(outboundSmall, inboundLarge));
+        Pageable firstPage = PageRequest.of(0, 20);
+
+        TransactionFilter forPartner = new TransactionFilter(null, null, false, null, null, null, null, null, null, null,
+                true);
+        assertThat(transactionRepository.findFiltered(userId, forPartner, firstPage))
+                .contains(inboundLarge, outboundManual).doesNotContain(outboundSmall);
+        assertThat(transactionRepository.findFiltered(userId, filter(null, null, null, null, null, null, null), firstPage))
+                .contains(outboundSmall);
+    }
+
     private static TransactionFilter filter(UUID accountId, UUID categoryId, TransactionDirection direction,
                                             LocalDate from, LocalDate to, BigDecimal minAmount, BigDecimal maxAmount) {
         return new TransactionFilter(accountId == null ? null : List.of(accountId), categoryId, false, null, direction,
-                null, from, to, minAmount, maxAmount);
+                null, from, to, minAmount, maxAmount, false);
     }
 }

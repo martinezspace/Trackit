@@ -38,7 +38,8 @@ class BankSummaryControllerTest {
         UUID account = UUID.randomUUID();
         BankSummaryResponseDTO summary = new BankSummaryResponseDTO();
         summary.setCurrency("EUR");
-        when(service.summary(USER, List.of(account), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), "EUR"))
+        when(service.summary(USER, List.of(account), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31),
+                "EUR", false))
                 .thenReturn(summary);
 
         mockMvc.perform(get("/api/bank-summary").header("X-User-Id", USER).param("accountIds", account.toString())
@@ -49,7 +50,7 @@ class BankSummaryControllerTest {
 
     @Test
     void getSummary_isRefused_whenTheCurrencyIsNotOneOfTheChoices() throws Exception {
-        when(service.summary(eq(USER), any(), any(), any(), eq("GBP")))
+        when(service.summary(eq(USER), any(), any(), any(), eq("GBP"), eq(false)))
                 .thenThrow(new IllegalArgumentException("Amounts can be shown in PLN, EUR or USD"));
 
         mockMvc.perform(get("/api/bank-summary").header("X-User-Id", USER)

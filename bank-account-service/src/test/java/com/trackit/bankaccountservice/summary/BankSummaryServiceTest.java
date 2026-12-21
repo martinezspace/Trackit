@@ -62,7 +62,7 @@ class BankSummaryServiceTest {
         //Outside the period
         transaction(main, OUTBOUND, "99.00", LocalDate.of(2026, 10, 31), SystemCategory.GROCERIES);
 
-        BankSummaryResponseDTO result = service.summary(userId, List.of(), FROM, TO, "PLN");
+        BankSummaryResponseDTO result = service.summary(userId, List.of(), FROM, TO, "PLN", false);
 
         assertThat(result.getBalance()).isEqualTo("1000.00");
         assertThat(result.getFirstDate()).isEqualTo("2026-10-31");
@@ -86,7 +86,7 @@ class BankSummaryServiceTest {
                 new Rates.Rate("EUR", LocalDate.of(2026, 12, 1), new BigDecimal("4.20")),
                 new Rates.Rate("EUR", LocalDate.of(2026, 12, 15), new BigDecimal("4.30")))));
 
-        BankSummaryResponseDTO result = service.summary(userId, List.of(euro.getId()), FROM, TO, "PLN");
+        BankSummaryResponseDTO result = service.summary(userId, List.of(euro.getId()), FROM, TO, "PLN", false);
 
         assertThat(result.getCurrency()).isEqualTo("PLN");
         assertThat(result.getBalance()).isEqualTo("430.00");
@@ -100,7 +100,7 @@ class BankSummaryServiceTest {
         transaction(euro, OUTBOUND, "10.00", LocalDate.of(2026, 12, 2), SystemCategory.EATING_OUT);
         when(ratesClient.since(any())).thenReturn(Rates.none());
 
-        BankSummaryResponseDTO result = service.summary(userId, List.of(), FROM, TO, "PLN");
+        BankSummaryResponseDTO result = service.summary(userId, List.of(), FROM, TO, "PLN", false);
 
         assertThat(result.getBalance()).isNull();
         assertThat(result.getFlows()).extracting(SummaryFlowResponseDTO::getAmount).containsExactly((String) null);
@@ -114,13 +114,31 @@ class BankSummaryServiceTest {
         someoneElses.setCurrency("PLN");
         accountRepository.save(someoneElses);
 
-        assertThatThrownBy(() -> service.summary(userId, List.of(someoneElses.getId()), FROM, TO, "PLN"))
+        assertThatThrownBy(() -> service.summary(userId, List.of(someoneElses.getId()), FROM, TO, "PLN", false))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
+    void summary_leavesOutPersonalTransactions_onlyWhenAsked() {
+        BankAccount main = account("PLN", "1000.00");
+        transaction(main, OUTBOUND, "50.00", LocalDate.of(2026, 12, 2), SystemCategory.GROCERIES);
+        transaction(main, OUTBOUND, "300.00", LocalDate.of(2026, 12, 3), SystemCategory.GROCERIES);
+        Transaction gift = transactionRepository.findByUserId(userId).stream()
+                .filter(each -> each.getAmount().compareTo(new BigDecimal("300")) == 0).findFirst().orElseThrow();
+        gift.setHousehold(false);
+        transactionRepository.saveAndFlush(gift);
+
+        assertThat(service.summary(userId, List.of(), FROM, TO, "PLN", true).getFlows())
+                .extracting(SummaryFlowResponseDTO::getAmount, SummaryFlowResponseDTO::getCount)
+                .containsExactly(tuple("50.00", 1));
+        assertThat(service.summary(userId, List.of(), FROM, TO, "PLN", false).getFlows())
+                .extracting(SummaryFlowResponseDTO::getAmount, SummaryFlowResponseDTO::getCount)
+                .containsExactly(tuple("350.00", 2));
+    }
+
+    @Test
     void summary_refusesOtherCurrencies() {
-        assertThatThrownBy(() -> service.summary(userId, List.of(), FROM, TO, "GBP"))
+        assertThatThrownBy(() -> service.summary(userId, List.of(), FROM, TO, "GBP", false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Amounts can be shown in PLN, EUR or USD");
     }
