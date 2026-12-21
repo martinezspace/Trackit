@@ -27,13 +27,21 @@ export type SharedAccount = components['schemas']['SharedAccountResponseDTO']
 export type Notification = components['schemas']['NotificationResponseDTO']
 export type AccountNumbers = components['schemas']['AccountNumbersResponseDTO']
 /** Without a partner or an invitation these are null, which the generated types can't say about an object */
-export type Household = Omit<components['schemas']['HouseholdResponseDTO'], 'partner' | 'invited'> & {
+export type Household = Omit<components['schemas']['HouseholdResponseDTO'], 'partner' | 'invited' | 'sharing'> & {
   partner: Person | null
   invited: Person | null
+  /** What the user shares with the partner, or with the one they invited */
+  sharing: HouseholdSharing
 }
+
+export type HouseholdLevel = NonNullable<components['schemas']['HouseholdAccountDTO']['level']>
+/** What a partner sees. An account that isn't listed isn't shared. */
+export type HouseholdSharing = { followerView: boolean; accounts: { accountId: string; level: HouseholdLevel }[] }
 
 /** Everything that comes from social-service */
 export const socialKey = ['social']
+/** The partner and everything the two share */
+export const householdKey = [...socialKey, 'household']
 const profileKey = [...socialKey, 'profile']
 
 /** The user's own profile, or null before they've made one */
@@ -169,7 +177,7 @@ export const usePeople = (list: PeopleList) => {
 /** The user's partner, whom they invited, and who invited them */
 export const useHousehold = () => {
   return useQuery({
-    queryKey: [...socialKey, 'household'],
+    queryKey: householdKey,
     queryFn: async () => {
       const { data } = await socialApi.GET('/api/household')
       return data as Household
@@ -192,7 +200,7 @@ export type PersonAction =
   | 'removeInvitation'
   | 'endHousehold'
 
-const send = async (action: PersonAction, id: string) => {
+const send = async (action: PersonAction, id: string, sharing?: HouseholdSharing) => {
   switch (action) {
     case 'follow':
       return socialApi.POST('/api/follows/{otherId}', { params: { path: { otherId: id } } })
@@ -209,9 +217,12 @@ const send = async (action: PersonAction, id: string) => {
     case 'unblock':
       return socialApi.DELETE('/api/blocks/{otherId}', { params: { path: { otherId: id } } })
     case 'invitePartner':
-      return socialApi.POST('/api/partner-invitations/{otherId}', { params: { path: { otherId: id } } })
+      return socialApi.POST('/api/partner-invitations/{otherId}', { params: { path: { otherId: id } }, body: sharing })
     case 'acceptPartner':
-      return socialApi.POST('/api/partner-invitations/{inviterId}/accept', { params: { path: { inviterId: id } } })
+      return socialApi.POST('/api/partner-invitations/{inviterId}/accept', {
+        params: { path: { inviterId: id } },
+        body: sharing,
+      })
     case 'removeInvitation':
       return socialApi.DELETE('/api/partner-invitations/{otherId}', { params: { path: { otherId: id } } })
     case 'endHousehold':
@@ -223,8 +234,9 @@ const send = async (action: PersonAction, id: string) => {
 export const usePersonAction = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ action, person }: { action: PersonAction; person: Person }) => {
-      await send(action, person.userId)
+    // What to share goes with inviting a partner and accepting them
+    mutationFn: async ({ action, person, sharing }: { action: PersonAction; person: Person; sharing?: HouseholdSharing }) => {
+      await send(action, person.userId, sharing)
     },
     // Not waited for: a page that the action leaves, such as blocking, is gone before its answer comes
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: socialKey }),

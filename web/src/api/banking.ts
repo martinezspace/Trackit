@@ -3,6 +3,7 @@ import type { components } from './banking.schema'
 import { leaveFor } from '@/lib/leave'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { bankingApi } from './client'
+import { householdKey } from './social'
 
 export type BankAccount = components['schemas']['BankAccountResponseDTO']
 export type BankTransaction = components['schemas']['TransactionResponseDTO']
@@ -142,7 +143,7 @@ export const useBankBalances = (from: string | undefined, to: string | undefined
   })
 }
 
-type TransactionChange = { categoryId?: string; notes?: string; rememberForMerchant?: boolean }
+type TransactionChange = { categoryId?: string; notes?: string; rememberForMerchant?: boolean; personal?: boolean }
 
 /**
  * A category chosen here is never changed by guesses again. Remembering it adds a rule for the other account, or for
@@ -155,7 +156,11 @@ export const useUpdateTransaction = (id: string) => {
       const { data } = await bankingApi.PATCH('/api/transactions/{id}', { params: { path: { id } }, body: change })
       return data!
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+    onSuccess: () => {
+      // What a household sees of it may have changed too
+      void queryClient.invalidateQueries({ queryKey: householdKey })
+      return queryClient.invalidateQueries({ queryKey: bankingKey })
+    },
   })
 }
 
