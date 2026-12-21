@@ -107,6 +107,6 @@ public class CommentService {
     }
 
     private String instant(LocalDateTime time) {
-        return time.atZone(clock.getZone()).toInstant().toString();
+        return Instants.of(time, clock);
     }
 }

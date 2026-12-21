@@ -17,6 +17,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -115,6 +116,12 @@ public class PeopleService {
             return new SuggestionResponseDTO(person, by.stream().map(names::get).filter(Objects::nonNull)
                     .map(Profile::getDisplayName).sorted(String.CASE_INSENSITIVE_ORDER).limit(2).toList(), by.size());
         }).toList();
+    }
+
+    //Each person as the user sees them, by their id
+    Map<UUID, PersonResponseDTO> seenBy(UUID userId, Collection<UUID> ids) {
+        return asSeenBy(userId, profileRepository.findAllById(ids)).stream()
+                .collect(Collectors.toMap(person -> UUID.fromString(person.userId()), Function.identity()));
     }
 
     //Profiles in the order of the ids

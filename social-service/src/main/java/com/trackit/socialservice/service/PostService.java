@@ -28,7 +28,6 @@ import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -61,8 +60,6 @@ public class PostService {
     static final int PAGE = 20;
     static final String NOT_FOUND = "That post can't be found";
     static final String FOLLOWERS_ONLY = "Only their followers see their posts";
-    //Later than any post, and still a date Postgres can store
-    private static final LocalDateTime NEWEST = LocalDateTime.of(9999, 1, 1, 0, 0);
 
     private final PostRepository postRepository;
     private final DismissedTradeRepository dismissedRepository;
@@ -183,7 +180,7 @@ public class PostService {
     }
 
     private FeedResponseDTO page(UUID viewerId, Set<UUID> authors, String before) {
-        LocalDateTime older = before == null || before.isBlank() ? NEWEST : fromInstant(before);
+        LocalDateTime older = Instants.before(before, clock);
         List<Post> posts = postRepository.byAuthors(authors, older, Limit.of(PAGE + 1));
         List<Post> shown = posts.stream().limit(PAGE).toList();
         Map<UUID, Profile> profiles = profileRepository.findAllById(shown.stream().map(Post::getAuthorId)
@@ -308,14 +305,6 @@ public class PostService {
     }
 
     private String instant(LocalDateTime time) {
-        return time.atZone(clock.getZone()).toInstant().toString();
-    }
-
-    private LocalDateTime fromInstant(String text) {
-        try {
-            return LocalDateTime.ofInstant(Instant.parse(text), clock.getZone());
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("The request can't be read");
-        }
+        return Instants.of(time, clock);
     }
 }

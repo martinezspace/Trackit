@@ -3,9 +3,11 @@ package com.trackit.socialservice.repository;
 import com.trackit.socialservice.model.Profile;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,4 +29,11 @@ public interface ProfileRepository extends JpaRepository<Profile, UUID> {
                                  or (b.blockerId = p.userId and b.blockedId = :userId))
             order by p.handle""")
     List<Profile> search(@Param("userId") UUID userId, @Param("text") String text, Limit limit);
+
+    //Only ever forward, so that an older page open somewhere else doesn't make notifications new again
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Profile p set p.notificationsSeenAt = :until
+            where p.userId = :userId and (p.notificationsSeenAt is null or p.notificationsSeenAt < :until)""")
+    void markSeen(@Param("userId") UUID userId, @Param("until") LocalDateTime until);
 }

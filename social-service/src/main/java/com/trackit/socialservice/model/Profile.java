@@ -43,4 +43,8 @@ public class Profile {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    //The time of the newest notification they've seen. Changed only by ProfileRepository.markSeen.
+    @Column(name = "notifications_seen_at", insertable = false, updatable = false)
+    private LocalDateTime notificationsSeenAt;
 }
