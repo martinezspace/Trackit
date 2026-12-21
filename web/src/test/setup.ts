@@ -6,6 +6,7 @@ import { resetBackend, server } from './backend'
 
 // jsdom can't scroll and has no screen size. Tests get the phone's charts, while both menus are on the page.
 window.scrollTo = () => {}
+Element.prototype.scrollIntoView = () => {}
 
 // Lazily loaded parts, such as the calendar, can take longer than the default second on a busy CI machine
 configure({ asyncUtilTimeout: 3000 })

@@ -16,6 +16,7 @@ import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 import type {
   Comment,
+  Notification,
   OfferedTrade,
   Person,
   PersonNumbers,
@@ -100,6 +101,10 @@ export const backend = {
   suggestions: [] as Suggestion[],
   /** Comments of each post, the oldest first */
   comments: {} as Record<string, Comment[]>,
+  /** The newest first */
+  notifications: [] as Notification[],
+  /** The time of the newest one seen, null before the first look */
+  seenUntil: null as string | null,
 }
 
 export const resetBackend = () => {
@@ -142,6 +147,8 @@ export const resetBackend = () => {
   backend.dismissedTrades = []
   backend.suggestions = []
   backend.comments = {}
+  backend.notifications = []
+  backend.seenUntil = null
 }
 
 /** Adam's comment, which only he can change */
@@ -229,6 +236,16 @@ export const person = (changes: Partial<Person> = {}): Person => ({
   following: 'NONE',
   followsYou: false,
   requestedYou: false,
+  ...changes,
+})
+
+/** A comment on the user's post, unless changed */
+export const notification = (changes: Partial<Notification> = {}): Notification => ({
+  id: 'comment-1',
+  type: 'COMMENT',
+  at: '2026-12-20T10:00:00Z',
+  person: person(),
+  comment: { id: 'comment-1', body: 'Good call.', postId: 'post-1', instrumentName: 'ASML', onOwnPost: true },
   ...changes,
 })
 
@@ -1091,6 +1108,28 @@ export const server = setupServer(
   }),
   http.delete(`${socialApi}/posts/:id`, ({ params }) => {
     backend.posts = backend.posts.filter(({ id, mine }) => id !== params.id || !mine)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${socialApi}/notifications`, ({ request }) => {
+    const before = new URL(request.url).searchParams.get('before')
+    const left = backend.notifications.filter(({ at }) => !before || at < before)
+    // The person as they are now, as social-service reads them
+    const shown = left.slice(0, 20).map((each) => ({
+      ...each,
+      person: backend.people.find(({ userId }) => userId === each.person.userId) ?? each.person,
+    }))
+    return HttpResponse.json({
+      notifications: shown,
+      seenUntil: backend.seenUntil,
+      older: left.length > 20 ? shown.at(-1)!.at : null,
+    })
+  }),
+  http.get(`${socialApi}/notifications/new`, () => {
+    const seen = backend.seenUntil
+    return HttpResponse.json({ count: backend.notifications.filter(({ at }) => !seen || at > seen).length })
+  }),
+  http.put(`${socialApi}/notifications/seen`, async ({ request }) => {
+    backend.seenUntil = ((await request.json()) as { until: string }).until
     return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${socialApi}/followers`, () => HttpResponse.json(backend.people.filter(({ followsYou }) => followsYou))),
