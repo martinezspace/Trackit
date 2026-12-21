@@ -32,12 +32,6 @@ public interface PartnershipRepository extends JpaRepository<Partnership, UUID> 
             where (p.inviterId = :a and p.inviteeId = :b) or (p.inviterId = :b and p.inviteeId = :a)""")
     Optional<Partnership> between(@Param("a") UUID a, @Param("b") UUID b);
 
-    @Query("""
-            select count(p) > 0 from Partnership p
-            where p.acceptedAt is not null
-              and ((p.inviterId = :a and p.inviteeId = :b) or (p.inviterId = :b and p.inviteeId = :a))""")
-    boolean arePartners(@Param("a") UUID a, @Param("b") UUID b);
-
     boolean existsByInviterIdAndAcceptedAtIsNull(UUID inviterId);
 
     //Who invited someone between two moments, answered or not, the newest first

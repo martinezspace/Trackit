@@ -14,7 +14,7 @@ public record PortfolioDTO(PerformanceDTO performance, List<Day> days, List<Acco
                                  String pricePutInReturnPct, Long investedDays) {
     }
 
-    public record Day(LocalDate date) {
+    public record Day(LocalDate date, java.math.BigDecimal value, java.math.BigDecimal withoutEarnings) {
     }
 
     public record Account(java.util.UUID accountId, PerformanceDTO performance, List<Holding> holdings,
