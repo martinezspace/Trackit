@@ -8,10 +8,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
+import java.time.Duration;
 import java.util.UUID;
 
 @RestController
@@ -33,6 +36,17 @@ public class InstrumentController {
             @PathVariable UUID id
     ) {
         return ResponseEntity.ok(instrumentService.getById(id));
+    }
+
+    //The image itself comes straight from Elbstream, which mustn't be stored or forwarded
+    @Operation(summary = "Send the browser to an instrument's logo",
+            description = "For instruments the user doesn't own, such as on posts. 404 when it has none.")
+    @GetMapping("/{id}/logo")
+    public ResponseEntity<Void> logo(@PathVariable UUID id) {
+        return instrumentService.logoOf(id)
+                .map(address -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(address))
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(1))).<Void>build())
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     //GET /api/instruments/isin/{isin}
