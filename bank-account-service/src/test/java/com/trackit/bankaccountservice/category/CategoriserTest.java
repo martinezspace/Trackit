@@ -73,6 +73,21 @@ class CategoriserTest {
     }
 
     @Test
+    void categorise_treatsFixedTermDepositsAsOwnMoney_butTheirInterestAsInterest() {
+        Transaction opened = transaction(main, OUTBOUND, "30000.00", 1, null, "Otwarcie lokaty - LOK#ABC1", null);
+        Transaction returned = transaction(main, INBOUND, "30245.00", 9, null, "PRZELEW KAPITAŁU Z LOKATY", null);
+        Transaction interest = transaction(main, INBOUND, "120.00", 9, null, "Odsetki od lokaty", null);
+        Transaction fee = transaction(main, OUTBOUND, "50.00", 9, null, "Opłata za zerwanie lokaty", null);
+
+        categoriser.categorise(userId);
+
+        assertThat(code(opened)).isEqualTo("OWN_TRANSFER");
+        assertThat(code(returned)).isEqualTo("OWN_TRANSFER");
+        assertThat(code(interest)).isEqualTo("INTEREST");
+        assertThat(code(fee)).isEqualTo("FEES");
+    }
+
+    @Test
     void categorise_usesTheUsersOwnRulesFirst() {
         Category mine = category("Weekly shop");
         TransactionRule rule = new TransactionRule();

@@ -113,6 +113,27 @@ class BankBalancesServiceTest {
     }
 
     @Test
+    void balances_countAnOpenDeposit_soTheTotalStaysTheSame() {
+        BankAccount main = account("PLN", "300.00", LocalDate.of(2026, 12, 5));
+        Transaction opening = transaction(main, OUTBOUND, "700.00", LocalDate.of(2026, 12, 3), "Otwarcie lokaty");
+        LocalDate from = LocalDate.of(2026, 12, 3);
+        LocalDate to = LocalDate.of(2026, 12, 4);
+
+        BankBalancesResponseDTO all = service.balances(userId, null, from, to, "PLN");
+        BankBalancesResponseDTO chosen = service.balances(userId, List.of(main.getId()), from, to, "PLN");
+
+        assertThat(all.getDays()).extracting(BalanceDayResponseDTO::getBalance).containsExactly("1000.00", "1000.00");
+        assertThat(all.getDeposits()).singleElement().satisfies(deposit -> {
+            assertThat(deposit.getTransactionId()).isEqualTo(opening.getId().toString());
+            assertThat(deposit.getOpenedOn()).isEqualTo("2026-12-03");
+            assertThat(deposit.getAmount()).isEqualTo("700.00");
+        });
+        //A partner who sees this account wasn't shown the deposits
+        assertThat(chosen.getDays()).extracting(BalanceDayResponseDTO::getBalance).containsExactly("300.00", "300.00");
+        assertThat(chosen.getDeposits()).isEmpty();
+    }
+
+    @Test
     void balances_convertEachDayAtItsOwnRate() {
         account("EUR", "100.00", LocalDate.of(2026, 12, 1));
         when(ratesClient.since(any())).thenReturn(new Rates(List.of(
@@ -142,6 +163,11 @@ class BankBalancesServiceTest {
     }
 
     private void transaction(BankAccount account, TransactionDirection direction, String amount, LocalDate day) {
+        transaction(account, direction, amount, day, null);
+    }
+
+    private Transaction transaction(BankAccount account, TransactionDirection direction, String amount, LocalDate day,
+                                    String description) {
         Transaction transaction = new Transaction();
         transaction.setAccount(account);
         transaction.setUserId(userId);
@@ -150,6 +176,7 @@ class BankBalancesServiceTest {
         transaction.setCurrency(account.getCurrency());
         transaction.setBookingDate(day);
         transaction.setCategorizationStatus(CategorizationStatus.UNCATEGORIZED);
-        transactionRepository.save(transaction);
+        transaction.setDescription(description);
+        return transactionRepository.save(transaction);
     }
 }
