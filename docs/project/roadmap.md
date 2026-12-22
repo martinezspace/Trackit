@@ -98,6 +98,7 @@ Two tracks that run side by side.
 - [x] Choose PLN, EUR or USD for amounts in Settings. Returns differ by currency, so they are worked out in it too (19 December 2026, Dashboard, Investments and Banking; tax and IKE/IKZE limits stay in PLN)
 - [x] Belka tax estimate for one instrument (this year's, and if sold today) and for the whole year over every instrument
 - [x] Return on money put in as the main return, and the time-weighted one per year (CAGR)
+- [x] Shares moved out to another broker, and old accounts imported for their history and closed (22 December 2026, tried on a real Trading 212 account)
 - [ ] Losses from earlier years in the Belka estimate, worked out from imported older years and correctable by hand
 - [ ] A PIT-38 summary per year, once the rules are confirmed (see decisions)
 - [ ] PPK unit prices from an outside source (see decisions)
@@ -161,7 +162,6 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 
 - **Trip groups**: guests, several currencies, expenses picked from the bank, settling up with the fewest payments
 - **AI-assisted import** with masked samples and confirmation
-- **Shares moved out to another broker**, so that importing both brokers doesn't count them twice
 - **More brokers**, starting with those your users ask for
 - **Mobile apps** with React Native, reusing the API client, logic and design tokens
 - **Public launch**, once the [checklist](decisions.md#before-a-public-launch) is complete

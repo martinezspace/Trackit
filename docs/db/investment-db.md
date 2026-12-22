@@ -48,6 +48,7 @@ transactions
   account_id, batch_id?, instrument_id?
   type             BUY | SELL | DIVIDEND | INTEREST | DEPOSIT | WITHDRAWAL
                    | FEE | TAX | TRANSFER_IN | TRANSFER_OUT
+                   | CONVERSION_OUT | CONVERSION_IN
   trade_date, trade_time?   time as the broker printed it, only for order within a day
   quantity?, price?, price_currency?
   amount, currency          what actually moved on the account, always positive
@@ -63,7 +64,8 @@ transactions
 - `price_currency` and `currency` are separate, because a US share bought from a EUR account has both (N1, N3).
 - The unique rule ignores cancelled rows, so a cancelled import can be repeated (D3).
 - `instrument_id` is empty for deposits, fees and similar.
-- `TRANSFER_IN` is a purchase made at another broker. Its price and amount are what was paid there, and no cash moved here. `TRANSFER_OUT` isn't built yet.
+- `TRANSFER_IN` is a purchase made at another broker. Its price and amount are what was paid there, and no cash moved here. `TRANSFER_OUT` is shares that left for another broker. Its amount is what was once paid for them, and no cash moved either.
+- `CONVERSION_OUT` and `CONVERSION_IN` are the two sides of money changed into another currency on the same account.
 
 ## Imports
 
