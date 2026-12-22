@@ -1,9 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { setAmountsHidden } from '@/lib/hiddenAmounts'
 import { open } from '@/test/app'
 import { account, backend, holding, performance, portfolioAccount } from '@/test/backend'
+
+// The app loads the calendar when it's first opened, which can take longer than one test is allowed
+beforeAll(() => import('@/components/DateRangeCalendar'))
 
 const main = () => within(screen.getByRole('main'))
 const loaded = () => screen.findByRole('table')
