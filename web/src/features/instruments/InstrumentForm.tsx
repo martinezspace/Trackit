@@ -33,11 +33,10 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
   const undoMerge = useUndoMerge()
   const [type, setType] = useState(instrument.type)
   const [country, setCountry] = useState(instrument.country ?? '')
-  const [same, setSame] = useState<string>()
-
-  const { name, confirmed, possibleDuplicates, merged } = instrument
-  // Confirming it answered this question too
-  const duplicates = confirmed ? [] : possibleDuplicates.filter(({ id }) => !compared.includes(id))
+  const { name, confirmed, possibleDuplicates, keptSeparate, merged } = instrument
+  // Confirming it answered this question with a no, which can still be changed
+  const [same, setSame] = useState(confirmed ? different : undefined)
+  const duplicates = [...possibleDuplicates, ...keptSeparate].filter(({ id }) => !compared.includes(id))
 
   const save = (event: FormEvent) => {
     event.preventDefault()

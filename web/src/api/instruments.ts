@@ -69,8 +69,8 @@ export const useConfirmInstrument = () => {
           params: { path: { instrumentId: goes.id } },
           body: { intoInstrumentId: stays.id },
         })
-        // It keeps the answer it already has
-        if (stays.confirmed) return stays.id
+        // The other one keeps the answer it already has
+        if (stays !== instrument && stays.confirmed) return stays.id
       }
       await investmentsApi.PUT('/api/user-instruments/{instrumentId}', {
         params: { path: { instrumentId: stays.id } },

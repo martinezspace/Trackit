@@ -275,6 +275,8 @@
     "atTheBroker": "Waiting at the broker",
     "nothingHeld": "Nothing is held at the end of this period.",
     "inBanks": "Bank accounts",
+    "deposit": "Fixed-term deposit",
+    "depositSince": "since {{day}}",
     "banksNotCounted_one": "{{names}} isn't counted, because its bank doesn't say how much is on it.",
     "banksNotCounted_other": "{{names}} aren't counted, because their bank doesn't say how much is on them."
   },

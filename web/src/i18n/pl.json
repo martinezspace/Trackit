@@ -291,6 +291,8 @@
     "atTheBroker": "Czeka u brokera",
     "nothingHeld": "Na koniec tego okresu nic nie było w posiadaniu.",
     "inBanks": "Konta bankowe",
+    "deposit": "Lokata",
+    "depositSince": "od {{day}}",
     "banksNotCounted_one": "{{names}} nie jest liczone, bo bank nie podaje, ile na nim jest.",
     "banksNotCounted_few": "{{names}} nie są liczone, bo bank nie podaje, ile na nich jest.",
     "banksNotCounted_many": "{{names}} nie są liczone, bo bank nie podaje, ile na nich jest.",

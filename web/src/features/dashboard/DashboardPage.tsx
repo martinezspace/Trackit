@@ -1,4 +1,4 @@
-import { Landmark } from 'lucide-react'
+import { Landmark, LockKeyhole } from 'lucide-react'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -418,9 +418,13 @@ const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProp
   )
 }
 
-/** Each account's value, biggest first. Choosing one shows only that one. */
+/**
+ * Each account's value, biggest first. Choosing one shows only that one. A fixed-term deposit leads to the transaction
+ * that opened it, where a wrong guess is corrected by choosing another category.
+ */
 const AccountsTable = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
   const { t } = useTranslation()
+  const format = useFormat()
   const returnOf = useReturnOf()
   const { linkTo } = useChosenAccounts(accounts.filter(({ active }) => active).map(({ id }) => id))
   const rows = portfolio.accounts
@@ -463,6 +467,21 @@ const AccountsTable = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
             value={balance}
             noReturn
             to={account.active ? `/banking?accounts=${accountId}` : '/settings'}
+          />
+        ))}
+        {(portfolio.banks?.balances.deposits ?? []).map(({ transactionId, openedOn, amount }) => (
+          <Row
+            key={transactionId}
+            icon={
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                <LockKeyhole size={16} aria-hidden />
+              </span>
+            }
+            name={t('dashboard.deposit')}
+            detail={t('dashboard.depositSince', { day: format.date(openedOn) })}
+            value={amount}
+            noReturn
+            to={`/banking/transactions/${transactionId}`}
           />
         ))}
       </ul>
