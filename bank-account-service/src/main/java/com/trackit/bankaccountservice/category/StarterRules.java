@@ -63,6 +63,9 @@ final class StarterRules {
         String text = ((merchant == null ? "" : merchant) + " " + (description == null ? "" : description))
                 .toLowerCase(Locale.ROOT);
         if (text.isBlank()) return Optional.empty();
+        if (DepositWords.opens(direction, text) || DepositWords.returns(direction, text)) {
+            return Optional.of(SystemCategory.OWN_TRANSFER);
+        }
         return GUESSES.stream()
                 .filter(guess -> guess.direction() == direction && guess.words().matcher(text).find())
                 .map(Guess::category)

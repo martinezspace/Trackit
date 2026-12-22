@@ -14,6 +14,9 @@ public class BankBalancesResponseDTO {
     private String currency;
     private List<BalanceDayResponseDTO> days;
     private List<BalanceAccountResponseDTO> accounts;
+    //Fixed-term deposits still open on the last day. They're in the days too, but not in any account's balance.
+    //Empty when accounts were chosen.
+    private List<DepositResponseDTO> deposits;
 
     @Getter
     @Setter
@@ -32,5 +35,16 @@ public class BankBalancesResponseDTO {
         @Nullable
         private String balance;
         private boolean counted;
+    }
+
+    @Getter
+    @Setter
+    public static class DepositResponseDTO {
+        //The transaction that opened it
+        private String transactionId;
+        private String openedOn;
+        //Null when it couldn't be converted
+        @Nullable
+        private String amount;
     }
 }
