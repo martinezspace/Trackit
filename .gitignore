@@ -45,3 +45,10 @@ build/
 ### Local tooling ###
 .mcp.json
 docs/.obsidian/
+
+### Terraform ###
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
