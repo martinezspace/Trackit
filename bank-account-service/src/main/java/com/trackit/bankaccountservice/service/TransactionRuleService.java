@@ -46,6 +46,7 @@ public class TransactionRuleService {
 
     public TransactionRuleResponseDTO createRule(UUID userId, TransactionRuleCreateDTO request) {
         Category category = categoryRepository.findById(request.getCategoryId())
+                .filter(found -> found.isUsableBy(userId))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Category not found: " + request.getCategoryId()));
         TransactionRule rule = mapper.toEntity(request, category, userId);
@@ -59,6 +60,7 @@ public class TransactionRuleService {
         // Resolve new category only if caller is changing it
         Category category = request.getCategoryId() != null
                 ? categoryRepository.findById(request.getCategoryId())
+                .filter(found -> found.isUsableBy(userId))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Category not found: " + request.getCategoryId()))
                 : null;

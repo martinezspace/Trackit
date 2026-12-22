@@ -29,7 +29,9 @@ public class SyncLogService {
 
     // Queries
 
-    public PagedResponseDTO<SyncLogResponseDTO> getSyncLogsForConnection(UUID connectionId, Pageable pageable) {
+    public PagedResponseDTO<SyncLogResponseDTO> getSyncLogsForConnection(UUID connectionId, UUID userId, Pageable pageable) {
+        connectionRepository.findByIdAndUserId(connectionId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Connection not found: " + connectionId));
         return PagedResponseDTO.from(
                 syncLogRepository.findByConnectionIdOrderByStartedAtDesc(connectionId, pageable)
                         .map(mapper::toResponseDTO));

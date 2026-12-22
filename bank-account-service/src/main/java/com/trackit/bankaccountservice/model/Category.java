@@ -62,4 +62,9 @@ public class Category {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    //One of the categories every user has, or one of the user's own. Nobody can use another user's.
+    public boolean isUsableBy(UUID user) {
+        return userId == null || userId.equals(user);
+    }
 }

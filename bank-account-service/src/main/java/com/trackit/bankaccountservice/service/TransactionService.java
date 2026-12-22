@@ -135,7 +135,7 @@ public class TransactionService {
     // One of the categories every user has, or one of the user's own
     private Category category(UUID categoryId, UUID userId) {
         return categoryRepository.findById(categoryId)
-                .filter(found -> found.getUserId() == null || found.getUserId().equals(userId))
+                .filter(found -> found.isUsableBy(userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + categoryId));
     }
 

@@ -54,7 +54,7 @@ public class CategoryController {
     public ResponseEntity<CategoryResponseDTO> updateCategory(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId,
-            @RequestBody CategoryUpdateDTO request) {
+            @Valid @RequestBody CategoryUpdateDTO request) {
         return ResponseEntity.ok(service.updateCategory(id, userId, request));
     }
 

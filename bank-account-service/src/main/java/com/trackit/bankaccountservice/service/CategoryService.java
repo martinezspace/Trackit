@@ -48,7 +48,7 @@ public class CategoryService {
 
     public CategoryResponseDTO getCategoryById(UUID id, UUID userId) {
         Category category = repository.findById(id)
-                .filter(found -> found.getUserId() == null || found.getUserId().equals(userId))
+                .filter(found -> found.isUsableBy(userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + id));
         return mapper.toResponseDTO(category, List.of());
     }
@@ -58,6 +58,7 @@ public class CategoryService {
     public CategoryResponseDTO createCategory(UUID userId, CategoryCreateDTO request) {
         Category parent = request.getParentId() != null
                 ? repository.findById(request.getParentId())
+                .filter(found -> found.isUsableBy(userId))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Parent category not found: " + request.getParentId()))
                 : null;

@@ -1,17 +1,23 @@
 package com.trackit.bankaccountservice.exception;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.Map;
 import java.util.stream.Collectors;
 
+//The base class answers mistakes in the request itself: an unknown value, a body that can't be read, an unknown address
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     // 404 - resource not found or does not belong to requesting user
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -27,8 +33,9 @@ public class GlobalExceptionHandler {
 
     // 422 - request body failed @Valid validation
     // Returns map of field -> error message so frontend can highlight specific fields
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers,
+                                                                  HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
@@ -37,7 +44,7 @@ public class GlobalExceptionHandler {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(
                 HttpStatus.UNPROCESSABLE_ENTITY, "Validation failed");
         pd.setProperty("errors", errors);
-        return pd;
+        return ResponseEntity.unprocessableEntity().body(pd);
     }
 
     // 502 - the bank or Enable Banking refused, with a reason for the user

@@ -71,7 +71,7 @@ public class BankAccountController {
     public ResponseEntity<BankAccountResponseDTO> updateAccount(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId,
-            @RequestBody BankAccountUpdateDTO request) {
+            @Valid @RequestBody BankAccountUpdateDTO request) {
         return ResponseEntity.ok(service.updateAccount(id, userId, request));
     }
 
