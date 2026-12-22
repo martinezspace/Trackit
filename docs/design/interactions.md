@@ -47,7 +47,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - The three tables follow the period and the accounts:
   - **Change:** titled after the period. The change, then money put in and earned by investments, which add up to it, and the return, the same as on Investments.
   - **What you own:** value at the end of the period, share, and change during it. Clicking a kind opens Investments with that kind.
-  - **Where it is:** the same per account. Clicking one selects it. With one investment account selected, this table goes away and "What you own" lists its instruments.
+  - **Where it is:** the same per account. Clicking one selects it. An open fixed-term deposit has its own row, which leads to the transaction that opened it. With one investment account selected, this table goes away and "What you own" lists its instruments.
 
 ## Investments
 

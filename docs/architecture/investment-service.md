@@ -69,14 +69,14 @@ A share bought at both XTB (no ISIN) and Trading 212 (ISIN) starts as two instru
 
 | Address under `/api/user-instruments` | Does |
 |---|---|
-| `GET /` | Every instrument the user traded, with its type, country and possible duplicates |
+| `GET /` | Every instrument the user traded, with its type, country, possible duplicates and those kept separate |
 | `PUT /{id}` | Confirms or corrects the type and country |
 | `POST /{id}/merge` | Merges it into another one, which stays |
 | `DELETE /{id}/merge` | Undoes that |
 
 - **Instruments are shared by all users, answers aren't.** What a user says is saved in `user_instruments` and changes only their own numbers. Otherwise one wrong merge would damage everyone's.
 - **Until confirmed, type and country are a guess.** The type is a stock unless the file says otherwise, and Trading 212's doesn't, even for ETFs. The country comes from the ISIN, or else from the exchange in the ticker. It stays empty for funds and for Irish and Luxembourg ISINs, because most funds are registered there whatever they invest in.
-- **A possible duplicate** has the same ticker at another broker (`SXR8.DE` and `SXR8`). Names aren't compared, because in real files none of the matching shares had similar ones. Confirming both without merging them stops the question.
+- **A possible duplicate** has the same ticker at another broker (`SXR8.DE` and `SXR8`). Names aren't compared, because in real files none of the matching shares had similar ones. Confirming both without merging them stops the question and lists them in `keptSeparate` instead, so that the answer can still be changed on the instrument's page.
 - **A merge moves the user's transactions**, and each keeps the instrument from the file in `original_instrument_id`, so that it can be undone. `recalculateHoldings` moves newly imported ones.
 - Two instruments with different ISINs can't be merged, and the one with an ISIN has to stay. It must also know every split of the other one.
 

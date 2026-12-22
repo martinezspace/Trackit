@@ -101,6 +101,7 @@ Two tracks that run side by side.
 - [x] Belka tax estimate for one instrument (this year's, and if sold today) and for the whole year over every instrument
 - [x] Return on money put in as the main return, and the time-weighted one per year (CAGR)
 - [x] Shares moved out to another broker, and old accounts imported for their history and closed (22 December 2026, tried on a real Trading 212 account)
+- [x] Two instruments kept separate can still be merged later, on the instrument's page (22 December 2026)
 - [ ] Losses from earlier years in the Belka estimate, worked out from imported older years and correctable by hand
 - [ ] A PIT-38 summary per year, once the rules are confirmed (see decisions)
 - [ ] PPK unit prices from an outside source (see decisions)
@@ -116,7 +117,7 @@ Two tracks that run side by side.
 
 ## Milestone 3: private deployment
 
-- [ ] AWS account, budget alerts and domain
+- [ ] AWS account, budget alerts and domain (account made on 22 December 2026)
 - [ ] Terraform: network, server, database, storage, login, CDN
 - [ ] Deployment from GitHub Actions, without stored AWS keys
 - [ ] Staging that can be created and removed with one command
@@ -139,6 +140,9 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [ ] Recognise transfers between your own accounts (N9) (done in bank-account-service, by the other account's number, the bank's own wording, a remembered account number or a matching amount within 3 days, and deleted accounts stay yours; analytics still counts them)
 - [x] Cashflow, category spending and savings rate on the Banking page, for any choice of bank accounts (19 December 2026)
 - [x] Close, reopen and delete bank accounts (19 December 2026)
+- [x] Fixed-term deposits count as the user's money while they're open, found in the transactions of any bank (22 December 2026; the words are tried only on Erste's files)
+- [ ] Accounts TrackIt doesn't know (Proposed): list the numbers the user's own money goes to and comes from, and let them add the account, say it's theirs, or say it isn't
+- [ ] Money on its way (Proposed): a payment to a broker that arrives a day later makes net worth dip for that day
 - [x] Bank accounts in the Dashboard's net worth, and accounts under their section in the menu (19 December 2026)
 
 **Done when:** your net worth and monthly spending are correct without manual fixes.

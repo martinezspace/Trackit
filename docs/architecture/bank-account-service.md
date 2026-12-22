@@ -78,6 +78,18 @@ Money moved between your own accounts is neither income nor spending (N9). A tra
 
 `GET /api/bank-balances` gives the total of all bank accounts, or of the chosen `accountIds`, for every day of a period, for the Dashboard's net worth. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
 
+## Fixed-term deposits
+
+Banks don't list a deposit (*lokata*) as an account, so its money would seem spent until it came back. `Deposits` finds deposits in the transactions each time, and nothing about them is stored:
+
+- **Opened** by a payment the bank or the user describes as a deposit. `DepositWords` is the only place that knows the words, so a bank that uses others is added there. So far they're tried only on real Erste (Santander) statements.
+- **Paid back** by money from the same account number, whatever the description. Without a match by number, by the words and an amount close to what was put in (90-120%).
+- Interest paid on its own doesn't end it, and a part taken out leaves the rest.
+- Money sent to an account TrackIt already counts isn't a deposit, even when titled as one.
+- **A wrong guess is corrected by its category:** a payment filed as spending isn't a deposit.
+
+`/api/bank-balances` counts open ones in every day's total and lists those open on the last day (`deposits`), which the Dashboard shows under "Where it is". With `accountIds` they are left out, because social-service asks that way for what a partner sees, and nobody chose to share a deposit. Opening one and getting it back is an own transfer. Interest that comes back together with the money isn't counted as income yet.
+
 A transaction can be marked **Personal** (`PATCH /api/transactions/{id}` with `personal`), to keep it from a partner its account is shared with. It changes nothing for the user. `withoutPersonal=true` on `/api/bank-summary` and `/api/transactions` leaves such ones out, which is how social-service asks for a household.
 
 ## Closing and deleting accounts
