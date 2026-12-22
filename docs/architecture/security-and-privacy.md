@@ -21,7 +21,9 @@ sequenceDiagram
 - A token counts only when the pool signed it, it hasn't expired, it's an access token (`token_use`) and it was made for the web app (`client_id`). A service without a login set up doesn't start.
 - Google and email logins with the same address must lead to one account, which needs explicit setup in Cognito.
 - **Invite-only:** nobody can sign up, and you add each person to the pool. That alone doesn't stop Google logins, because Cognito creates such a user the first time they sign in. So Google needs a pre sign-up Lambda that refuses addresses that weren't invited, and the first version has only email and password.
-- Local development uses a free Cognito development pool. Automated tests create their own tokens.
+- Local development uses a free Cognito development pool (`infra/account/login.tf`), and production gets its own. Automated tests create their own tokens.
+- The web app (`src/lib/login.ts`) uses `oidc-client-ts`. Tokens are in the browser tab's session storage, so they're gone when it's closed. The access token lasts 15 minutes and is renewed when a request needs it, for a day at most, each time with a new refresh token.
+- The password is typed only on Cognito's page. Logging out ends the login there too and cancels the refresh token.
 
 ## Who may see data
 
@@ -70,7 +72,7 @@ Records who looked at whose data when it isn't their own (partner views), plus l
 
 | Company | Receives |
 |---|---|
-| AWS | Everything, stored in Frankfurt (`eu-central-1`) |
+| AWS | Everything, stored in Stockholm (`eu-north-1`) |
 | Google | That the user signed in |
 | Enable Banking | Bank consent and transactions |
 | Price provider | Tickers only, never who holds them |

@@ -55,10 +55,11 @@ Two tracks that run side by side.
 - [x] Monthly summaries and allocation in the new schema, with currencies kept apart (N8, N10)
 
 **Login and routes**
-- [ ] Cognito development pool with email and password, sign-up turned off
+- [x] Cognito development pool with email and password, sign-up turned off (22 December 2026)
 - [ ] Google login, with a Lambda that lets in only invited addresses
 - [x] Every service checks the token and drops an `X-User-Id` sent from outside (S1, `libs/login`, 22 December 2026). On your own machine test users still work until a pool is set
-- [ ] Give the data of the first test user to your Cognito user
+- [ ] Give the data of the first test user to your Cognito user (`scripts/give-data.sh`, tried on copies)
+- [ ] Cognito's login page in TrackIt's colours. It has no Polish
 - [ ] Route prefix per service, plus a local gateway
 - [ ] No secrets or financial data in logs (S4, S5)
 
@@ -85,7 +86,7 @@ Two tracks that run side by side.
 
 - [x] `web/` project: pages and menu, Polish and English, both themes, tests in CI
 - [x] API client generated from OpenAPI, with a test user until login exists
-- [ ] Login
+- [x] Login (22 December 2026)
 - [x] Accounts and file import, with progress and skipped rows
 - [x] Rename and close accounts, and reopen them from Settings. A closed account's past still counts
 - [x] Delete an account for good, open or closed
@@ -117,7 +118,8 @@ Two tracks that run side by side.
 
 ## Milestone 3: private deployment
 
-- [ ] AWS account, budget alerts and domain (account made on 22 December 2026)
+- [x] AWS account and budget alerts (22 December 2026)
+- [ ] Domain
 - [ ] Terraform: network, server, database, storage, login, CDN
 - [ ] Deployment from GitHub Actions, without stored AWS keys
 - [ ] Staging that can be created and removed with one command

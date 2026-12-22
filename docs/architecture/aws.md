@@ -1,6 +1,25 @@
 # AWS setup
 
-How TrackIt runs in production and how code gets there. Built in milestone 3, all described in Terraform under `infra/`. Region: Frankfurt (`eu-central-1`).
+How TrackIt runs in production and how code gets there. Built in milestone 3, all described in Terraform under `infra/`. Region: Stockholm (`eu-north-1`).
+
+## The AWS account
+
+Made on 22 December 2026 as AWS's new kind of account, a **project**. It differs from what most guides describe:
+
+- You sign in as the project's owner, with two-step login. There's no root user to protect and no separate user to create.
+- AWS chose the region from the country, and only Stockholm can be used. Frankfurt would need AWS's "advanced features", which make you run the whole organization yourself.
+- Everything below is available in it. Settings are at https://settings.aws.com.
+- It's on the free plan, with $100 in credits until 22 June 2027.
+
+**From your own machine:** `aws login` opens the browser and gives access for up to 12 hours, `aws logout` ends it. No access keys. Then, in `infra/account`:
+
+```bash
+terraform init      # once
+terraform plan      # what would change
+terraform apply
+```
+
+`infra/account` holds what's needed once: emails when a month costs more than $10, $30 and $60 (counted without credits), and the login pool for your own machine. `terraform.tfvars` has the address for those emails (`alert_email = "..."`). It and Terraform's state are only on your machine for now, and the state has to move to S3 before anything is deployed.
 
 ## What runs where
 
@@ -50,7 +69,7 @@ The plan said $30-45, which was too low for four services. Ways to bring it down
 
 New accounts get $100 in credits, plus up to $100 more, valid for 12 months. The free plan ends after 6 months or when the credits run out, and it isn't meant for sensitive data. Use the paid plan before storing anyone else's data. Credits still apply there.
 
-**On day one:** budget alerts at $10, $30 and $60, two-step login on the root account, and a separate user for daily work.
+On the free plan nothing is charged at all. Budget alerts are set up.
 
 ## From commit to production
 

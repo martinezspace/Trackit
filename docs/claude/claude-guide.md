@@ -42,6 +42,11 @@ SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service -am spring-boot:run
 # The bank service, with the Enable Banking keys from .env (without them it runs, but can't connect a bank)
 (set -a; . ./.env; SPRING_PROFILES_ACTIVE=local ./mvnw -pl bank-account-service -am spring-boot:run)
 
+# With the login instead of test users: LOGIN_ISSUER and LOGIN_CLIENT_ID in .env, loaded for every service as above,
+# and the same two as VITE_LOGIN_ISSUER and VITE_LOGIN_CLIENT_ID in web/.env.local. Only at http://localhost:5173.
+(cd infra/account && terraform output)
+scripts/give-data.sh <from user id> <to user id>    # gives one user's data to another, with the services stopped
+
 # Full stack. Connecting a bank needs the key file mounted into its container, which isn't set up.
 docker compose up --build
 
@@ -83,7 +88,7 @@ The Java code has no linter. Swagger UI is at `/swagger-ui.html` on each running
 - Another service sends `X-Internal-Key` and says in `X-User-Id` whose data it needs. investment-service and bank-account-service accept it (`internal.key`), and `RestClientConfig` in the others sends it.
 - `login.public-paths` are open and never know the user. It's for pictures, which a browser loads without a token.
 
-So far only the services are done: there's no Cognito pool yet, and the web app doesn't log in. Each service's `LoginTest` calls every address it has with a forged header, so a new one is covered by itself. Keycloak is in `docker-compose.yml` but nothing uses it.
+The development pool is in `infra/account/login.tf` (people are only invited), and the web app logs in there (`src/lib/login.ts`) once `web/.env.local` names it. Each service's `LoginTest` calls every address it has with a forged header, so a new one is covered by itself. Keycloak is in `docker-compose.yml` but nothing uses it.
 
 Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
 
@@ -177,8 +182,9 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 - Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`), and anything that changes what's shared or a bank transaction, `householdKey` (`src/api/social.ts`).
 - `SplitCircle` (`src/components/`) is the ring with names around it, on Investments and Banking.
 - Charts use Recharts and load lazily, because it's big. `TimeChart` is the line over time, with axes and tooltip, and `ValueChart` draws a value and the money put in with it. What's drawn on it must not move in the page when it's highlighted, or the click on it gets lost. Colours of slices are `--chart-1` to `--chart-6`, `--chart-cash` and `--chart-rest`.
+- `LoginGate` (`src/app/`) shows the login page at every address until someone is logged in, only when `usesLogin()`. `src/api/client.ts` adds the token to every request and forgets the login on a 401, so nothing else deals with tokens.
 - Connecting a bank leaves the app through `leaveFor` (`src/lib/leave.ts`), which tests replace. The bank's answer can be used once, so `finishConnecting` sends it only once even when React runs an effect twice.
-- The dev server sends `/api/investments/**` to port 8080, `/api/banking/**` to 8081 and `/api/social/**` to 8083, and adds the `X-User-Id` of one test user (`vite.config.ts`), or of a made-up one chosen in Settings, "Test user" (`src/lib/devUser.ts`, a cookie, only in development). Opened by any address other than `localhost`, it starts as Guest, so that someone else at home gets their own accounts. The app itself never sends a user. `investmentsApi`, `bankingApi` and `socialApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
+- The dev server sends `/api/investments/**` to port 8080, `/api/banking/**` to 8081 and `/api/social/**` to 8083, and, unless a login is set up, adds the `X-User-Id` of one test user (`vite.config.ts`), or of a made-up one chosen in Settings, "Test user" (`src/lib/devUser.ts`, a cookie, only in development). Opened by any address other than `localhost`, it starts as Guest, so that someone else at home gets their own accounts. The app itself never sends a user. `investmentsApi`, `bankingApi` and `socialApi` (`src/api/client.ts`) read a refusal's reason from `error` and from a `ProblemDetail`'s `detail`.
 - The backend's error messages and import reasons are English sentences. Their Polish versions are in `src/i18n/backend.ts`, so add one there with every new reason.
 - A new broker also needs an entry in `src/lib/brokers.ts`.
 - Styles are Tailwind classes in the component. Colours come only from `src/styles/tokens.css`, which has every colour for both themes under shadcn's names (`bg-card`, `text-muted-foreground`), plus `profit`, `loss` and `blue`. `src/styles/global.css` turns them into classes and sets text sizes and corners.
@@ -191,7 +197,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 
 ### Planned vs. built
 
-The gateway, the Cognito pool and logging in on the web app, events, most of `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
+The gateway, events, most of `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
 
 ## Conventions
 
