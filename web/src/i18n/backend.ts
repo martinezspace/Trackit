@@ -78,6 +78,9 @@ const polish: Record<string, string> = {
   "This doesn't look like a transaction or financial history from eMakler":
     'To nie wygląda na historię transakcji ani historię finansową z eMaklera',
   'File is empty': 'Plik jest pusty',
+  'Log in first': 'Najpierw się zaloguj',
+  'Log in again': 'Zaloguj się ponownie',
+  "Logging in isn't possible right now. Try again in a moment.": 'Logowanie jest teraz niemożliwe. Spróbuj ponownie za chwilę.',
   'Something went wrong on our side': 'Coś poszło nie tak po naszej stronie',
   "The import was interrupted. Import the file again, rows that were already saved won't be doubled.":
     'Import został przerwany. Zaimportuj plik jeszcze raz, zapisane już wiersze się nie powtórzą.',
