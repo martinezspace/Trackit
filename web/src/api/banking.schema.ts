@@ -781,6 +781,12 @@ export interface components {
             currency: string;
             days: components["schemas"]["BalanceDayResponseDTO"][];
             accounts: components["schemas"]["BalanceAccountResponseDTO"][];
+            deposits: components["schemas"]["DepositResponseDTO"][];
+        };
+        DepositResponseDTO: {
+            transactionId: string;
+            openedOn: string;
+            amount: string | null;
         };
         DailyBalanceResponseDTO: {
             date: string;

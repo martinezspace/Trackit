@@ -708,6 +708,7 @@ export interface components {
             logoUrl: string | null;
             confirmed: boolean;
             possibleDuplicates: components["schemas"]["RelatedDTO"][];
+            keptSeparate: components["schemas"]["RelatedDTO"][];
             merged: components["schemas"]["RelatedDTO"][];
         };
         InstrumentMergeDTO: {
