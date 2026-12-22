@@ -1,6 +1,7 @@
 package com.trackit.investmentservice.repository;
 
 import com.trackit.investmentservice.model.InvestmentTransaction;
+import com.trackit.investmentservice.model.TransactionType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -45,6 +46,10 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
 
     List<InvestmentTransaction> findByAccount_UserIdAndOriginalInstrument_Id(UUID userId, UUID instrumentId);
 
+    //Of every account of the user, to find where moved shares arrived
+    List<InvestmentTransaction> findByAccount_UserIdAndTransactionTypeAndCancelledAtIsNull(
+            UUID userId, TransactionType transactionType);
+
     //The oldest transaction decides how far back exchange rates are needed
     @Query("""
             SELECT MIN(t.transactionDate) FROM InvestmentTransaction t
@@ -62,16 +67,26 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     @Query("""
             SELECT DISTINCT t.account.id FROM InvestmentTransaction t
             WHERE t.instrument.id = :instrumentId AND t.cancelledAt IS NULL
-              AND t.transactionType IN (TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.SELL)
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.TRANSFER_OUT,
+                                        TransactionType.SELL)
             ORDER BY t.account.id
             """)
     List<UUID> findAccountsTrading(UUID instrumentId);
+
+    //How often an instrument was traded in a currency, by everyone. Moved shares weren't traded.
+    @Query("""
+            SELECT COUNT(t) FROM InvestmentTransaction t
+            WHERE t.instrument.id = :instrumentId AND t.priceCurrency = :currency AND t.cancelledAt IS NULL
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.SELL)
+            """)
+    long countTrades(UUID instrumentId, String currency);
 
     //Trades without any lots, e.g. after an update that cleared the calculated tables
     @Query("""
             SELECT DISTINCT t.account.id FROM InvestmentTransaction t
             WHERE t.cancelledAt IS NULL
-              AND t.transactionType IN (TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.SELL)
+              AND t.transactionType IN (TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.TRANSFER_OUT,
+                                        TransactionType.SELL)
               AND NOT EXISTS (SELECT 1 FROM Lot l WHERE l.account = t.account)
               AND NOT EXISTS (SELECT 1 FROM LotSale s WHERE s.account = t.account)
             """)

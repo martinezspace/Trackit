@@ -68,4 +68,9 @@ public class LotSale {
 
     @Column(name = "profit_pln", precision = 20, scale = 4)
     private BigDecimal profitPln;
+
+    //Not sold but moved to another broker, so nothing was earned on it here
+    public boolean isMovedOut() {
+        return saleTransaction != null && saleTransaction.isMovedOut();
+    }
 }

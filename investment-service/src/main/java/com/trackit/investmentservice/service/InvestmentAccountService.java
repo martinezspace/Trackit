@@ -42,6 +42,7 @@ public class InvestmentAccountService {
     private final LotRepository lotRepository;
     private final LotSaleRepository lotSaleRepository;
     private final FileStorageService fileStorageService;
+    private final AccountHistoryService accountHistoryService;
 
     //Queries
     public List<InvestmentAccountResponseDTO> getAllAccountsForUser(UUID userId) {
@@ -71,10 +72,14 @@ public class InvestmentAccountService {
     }
 
     //Its past still counts, up to the day it was closed. Closing it again keeps that day.
+    //One with nothing left on it, such as an old account added for its history, ended with its last transaction.
     public InvestmentAccountResponseDTO closeAccount(UUID id, UUID userId) {
         InvestmentAccount existing = investmentAccountRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + id));
-        if (existing.getClosedAt() == null) existing.setClosedAt(clock.instant());
+        if (existing.getClosedAt() == null) {
+            existing.setClosedAt(accountHistoryService.emptySince(existing)
+                    .map(day -> day.atStartOfDay(clock.getZone()).toInstant()).orElseGet(clock::instant));
+        }
         return investmentAccountMapper.toResponseDTO(investmentAccountRepository.save(existing));
     }
 

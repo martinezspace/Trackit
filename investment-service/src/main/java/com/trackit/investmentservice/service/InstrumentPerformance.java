@@ -1,6 +1,5 @@
 package com.trackit.investmentservice.service;
 
-import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.service.AccountHistoryService.Position;
 import com.trackit.investmentservice.service.Performance.Flow;
 
@@ -48,8 +47,7 @@ final class InstrumentPerformance {
     static List<Flow> trades(List<AccountHistory> accounts, Collection<UUID> instrumentIds, Period period) {
         return accounts.stream()
                 .flatMap(account -> instrumentIds.stream()
-                        .flatMap(instrumentId -> account.transactions(instrumentId, period::covers))
-                        .filter(InvestmentTransaction::isTrade)
+                        .flatMap(instrumentId -> account.trades(instrumentId, period))
                         .map(account::trade))
                 .toList();
     }

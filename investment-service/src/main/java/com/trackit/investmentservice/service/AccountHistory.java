@@ -98,10 +98,28 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
 
     //Money put into an instrument, or taken out of it when negative
     Flow trade(InvestmentTransaction trade) {
-        BigDecimal amount = trade.isMovedIn()
-                ? AccountHistoryService.worthOnArrival(trade, history.prices(), currency, history.rates())
+        LocalDate date = history.countsOn(trade);
+        BigDecimal worth = trade.isMoved()
+                ? AccountHistoryService.worthWhenMoved(trade, date, history.prices(), currency, history.rates())
                 : null;
-        return new Flow(trade.getTransactionDate(), amount != null ? amount : amount(trade, currency));
+        if (worth == null) return new Flow(date, amount(trade, currency));
+        return new Flow(date, trade.isMovedOut() ? worth.negate() : worth);
+    }
+
+    //The trades of one instrument that count in a period
+    Stream<InvestmentTransaction> trades(UUID instrumentId, Period period) {
+        return transactions(instrumentId, date -> true).filter(InvestmentTransaction::isTrade)
+                .filter(trade -> period.covers(history.countsOn(trade)));
+    }
+
+    //The day shares were sold, or for moved ones the day they arrived at the other broker
+    LocalDate leftOn(LotSale sale) {
+        return sale.isMovedOut() ? history.countsOn(sale.getSaleTransaction()) : sale.getSoldOn();
+    }
+
+    //A closed account's shares stop counting after its last day, although its lots are still there
+    boolean endedBefore(LocalDate date) {
+        return !account.isActive() && (history.days().isEmpty() || history.days().getLast().date().isBefore(date));
     }
 
     //Money paid into the account in one calendar year, which yearly limits such as IKE's count. In PLN.
@@ -142,8 +160,8 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
     //For a trade the money put into the instrument, for anything else the money it brought in
     BigDecimal amount(InvestmentTransaction transaction, String in) {
         boolean negative = switch (transaction.getTransactionType()) {
-            case SELL, FEE, TAX, WITHDRAWAL -> true;
-            case BUY, TRANSFER_IN, DIVIDEND, INTEREST, DEPOSIT -> false;
+            case SELL, TRANSFER_OUT, FEE, TAX, WITHDRAWAL, CONVERSION_OUT -> true;
+            case BUY, TRANSFER_IN, DIVIDEND, INTEREST, DEPOSIT, CONVERSION_IN -> false;
         };
         return history.rates().convertTrade(transaction.getAmount(), transaction.getCurrency(), in,
                         transaction.getTransactionDate())
@@ -161,6 +179,7 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
     //Each side at the rate of its own day. Null when the purchase isn't known.
     BigDecimal profit(LotSale sale) {
         if (sale.getLot() == null) return null;
+        if (sale.isMovedOut()) return BigDecimal.ZERO;
         if (FxRates.PLN.equals(currency)) return sale.getProfitPln();
         BigDecimal proceeds = history.rates()
                 .convertTrade(sale.getProceeds(), sale.getCurrency(), currency, sale.getSoldOn()).orElse(null);

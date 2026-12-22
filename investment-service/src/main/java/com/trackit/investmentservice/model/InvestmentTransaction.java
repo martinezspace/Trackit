@@ -139,15 +139,24 @@ public class InvestmentTransaction {
         return transactionType == TransactionType.TRANSFER_IN;
     }
 
+    public boolean isMovedOut() {
+        return transactionType == TransactionType.TRANSFER_OUT;
+    }
+
+    //To or from another broker
+    public boolean isMoved() {
+        return isMovedIn() || isMovedOut();
+    }
+
     //Anything that changes how many shares there are
     public boolean isTrade() {
-        return isPurchase() || transactionType == TransactionType.SELL;
+        return isPurchase() || isMovedOut() || transactionType == TransactionType.SELL;
     }
 
     //PPK payments go straight into the fund, and shares from another broker were paid for there.
-    //The purchase is then also the deposit, and there is never any cash.
+    //The purchase is then also the deposit, and there is never any cash. Shares that leave don't bring any either.
     public boolean isPaidDirectly() {
-        return isMovedIn() || account.getAccountType() == AccountType.PPK && isTrade();
+        return isMoved() || account.getAccountType() == AccountType.PPK && isTrade();
     }
 
     public boolean isDeposit() {
@@ -155,7 +164,7 @@ public class InvestmentTransaction {
     }
 
     public boolean isWithdrawal() {
-        return transactionType == TransactionType.WITHDRAWAL
+        return transactionType == TransactionType.WITHDRAWAL || isMovedOut()
                 || transactionType == TransactionType.SELL && isPaidDirectly();
     }
 }

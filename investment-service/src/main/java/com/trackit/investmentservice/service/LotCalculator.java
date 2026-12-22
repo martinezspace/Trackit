@@ -20,7 +20,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 //Every purchase opens a lot. A sale uses up the lot the broker says was sold,
-//or the oldest ones (first in, first out) when the broker doesn't say.
+//or the oldest ones (first in, first out) when the broker doesn't say. Shares moved to another broker leave the same
+//way, but at what they cost, so nothing is earned on them here.
 //Works on the trades of one instrument in one account
 class LotCalculator {
 
@@ -112,18 +113,20 @@ class LotCalculator {
             LotSale sale = newSale(trade, quantity);
             sale.setLot(lot);
 
-            sale.setProceeds(share(proceeds, quantity, toSell));
             sale.setCost(share(lot.getRemainingCost(), quantity, lot.getRemaining()));
+            sale.setProceeds(trade.isMovedOut() ? sale.getCost() : share(proceeds, quantity, toSell));
             sale.setProfit(subtract(sale.getProceeds(), sale.getCost()));
 
-            sale.setProceedsPln(share(proceedsPln, quantity, toSell));
             sale.setCostPln(share(lot.getRemainingCostPln(), quantity, lot.getRemaining()));
+            sale.setProceedsPln(trade.isMovedOut() ? sale.getCostPln() : share(proceedsPln, quantity, toSell));
             sale.setProfitPln(subtract(sale.getProceedsPln(), sale.getCostPln()));
             sales.add(sale);
 
             //Shares are always taken from what is left, so rounding can never add up to a difference
-            proceeds = subtract(proceeds, sale.getProceeds());
-            proceedsPln = subtract(proceedsPln, sale.getProceedsPln());
+            if (!trade.isMovedOut()) {
+                proceeds = subtract(proceeds, sale.getProceeds());
+                proceedsPln = subtract(proceedsPln, sale.getProceedsPln());
+            }
             toSell = toSell.subtract(quantity);
             lot.setRemainingCost(subtract(lot.getRemainingCost(), sale.getCost()));
             lot.setRemainingCostPln(subtract(lot.getRemainingCostPln(), sale.getCostPln()));

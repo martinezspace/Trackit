@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-//What one share cost on average, over time. Only trades change it, so there's one entry per day with a trade.
+//What one share cost on average, over time. Only trades and closing an account change it, so only those days have an entry.
 //Without fees, so that it can be compared with the price
 class AveragePrice {
 
@@ -24,12 +24,21 @@ class AveragePrice {
     private final NavigableMap<LocalDate, BigDecimal> prices = new TreeMap<>();
 
     //currency: what the instrument trades in. Prices in another one can't be averaged with it.
-    static AveragePrice of(List<Lot> lots, List<LotSale> sales, SplitHistory splits, String currency) {
+    //accounts: the ones the lots are in, for when shares left them
+    static AveragePrice of(List<AccountHistory> accounts, List<Lot> lots, List<LotSale> sales, SplitHistory splits,
+                           String currency) {
+        Map<UUID, AccountHistory> byId = accounts.stream()
+                .collect(Collectors.toMap(account -> account.account().getId(), account -> account));
         Map<UUID, List<LotSale>> salesByLot = sales.stream().filter(sale -> sale.getLot() != null)
                 .collect(Collectors.groupingBy(sale -> sale.getLot().getId()));
         AveragePrice average = new AveragePrice();
-        Stream.concat(lots.stream().map(Lot::getOpenedOn), sales.stream().map(LotSale::getSoldOn)).distinct()
-                .forEach(date -> average.prices.put(date, calculate(date, lots, salesByLot, splits, currency)));
+        Stream<LocalDate> closed = accounts.stream()
+                .filter(account -> !account.account().isActive() && !account.history().days().isEmpty())
+                .map(account -> account.history().days().getLast().date().plusDays(1));
+        Stream.of(lots.stream().map(Lot::getOpenedOn),
+                        sales.stream().map(sale -> byId.get(sale.getAccount().getId()).leftOn(sale)), closed)
+                .flatMap(dates -> dates).distinct()
+                .forEach(date -> average.prices.put(date, calculate(date, byId, lots, salesByLot, splits, currency)));
         return average;
     }
 
@@ -38,15 +47,16 @@ class AveragePrice {
         return entry == null ? null : entry.getValue();
     }
 
-    private static BigDecimal calculate(LocalDate date, List<Lot> lots, Map<UUID, List<LotSale>> salesByLot,
-                                        SplitHistory splits, String currency) {
+    private static BigDecimal calculate(LocalDate date, Map<UUID, AccountHistory> accounts, List<Lot> lots,
+                                        Map<UUID, List<LotSale>> salesByLot, SplitHistory splits, String currency) {
         BigDecimal quantity = BigDecimal.ZERO;
         BigDecimal paid = BigDecimal.ZERO;
         for (Lot lot : lots) {
-            if (lot.getOpenedOn().isAfter(date)) continue;
+            AccountHistory account = accounts.get(lot.getAccount().getId());
+            if (lot.getOpenedOn().isAfter(date) || account.endedBefore(date)) continue;
             BigDecimal left = lot.getQuantity();
             for (LotSale sale : salesByLot.getOrDefault(lot.getId(), List.of())) {
-                if (!sale.getSoldOn().isAfter(date)) {
+                if (!account.leftOn(sale).isAfter(date)) {
                     left = left.subtract(splits.quantityToday(sale.getQuantity(), sale.getSoldOn()));
                 }
             }

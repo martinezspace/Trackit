@@ -11,6 +11,7 @@ import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.PriceHistory;
 import com.trackit.investmentservice.model.StockSplit;
+import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import com.trackit.investmentservice.repository.LotRepository;
@@ -32,7 +33,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -51,6 +54,11 @@ public class AccountHistoryService {
 
     //Less than this is left over from rounding after a split
     static final BigDecimal NOTHING_HELD = new BigDecimal("0.00000001");
+
+    private static final BigDecimal NO_MONEY = new BigDecimal("0.005");
+
+    //Moving shares to another broker usually takes days, sometimes weeks
+    private static final int LONGEST_MOVE = 60;
 
     private final InvestmentAccountRepository accountRepository;
     private final InvestmentTransactionRepository transactionRepository;
@@ -90,7 +98,14 @@ public class AccountHistoryService {
 
     //Every day since the first transaction, with what it was worked out from. No days when there are no transactions.
     record History(List<Day> days, boolean cashIsComplete, List<InvestmentTransaction> transactions,
-                   Map<UUID, PriceTimeline> prices, FxRates rates) {}
+                   Map<UUID, PriceTimeline> prices, FxRates rates, Map<UUID, LocalDate> arrivals) {
+
+        //Shares moved to another of the user's accounts count here until they arrive there. Otherwise they would be
+        //nowhere for the days in between, and look like new money when they arrive.
+        LocalDate countsOn(InvestmentTransaction transaction) {
+            return arrivals.getOrDefault(transaction.getId(), transaction.getTransactionDate());
+        }
+    }
 
     private record Securities(BigDecimal value, LocalDate oldestPriceDate, Map<UUID, Position> positions) {}
 
@@ -100,13 +115,16 @@ public class AccountHistoryService {
                 transactionRepository.findByAccount_IdAndCancelledAtIsNull(account.getId());
         LocalDate first = transactions.stream().map(InvestmentTransaction::getTransactionDate)
                 .min(Comparator.naturalOrder()).orElse(null);
-        if (first == null) return new History(List.of(), true, List.of(), Map.of(), loadRates(currency, List.of(), Map.of()));
+        if (first == null) {
+            return new History(List.of(), true, List.of(), Map.of(), loadRates(currency, List.of(), Map.of()), Map.of());
+        }
 
         Map<UUID, List<StockSplit>> splits = new HashMap<>();
         Map<UUID, PriceTimeline> prices = loadPrices(transactions, splits);
-        Map<LocalDate, Map<UUID, BigDecimal>> quantityChanges = loadQuantityChanges(account, splits);
-        Map<LocalDate, List<InvestmentTransaction>> byDate = transactions.stream()
-                .collect(Collectors.groupingBy(InvestmentTransaction::getTransactionDate));
+        Map<UUID, LocalDate> arrivals = loadArrivals(account, transactions);
+        Map<LocalDate, Map<UUID, BigDecimal>> quantityChanges = loadQuantityChanges(account, splits, arrivals);
+        Map<LocalDate, List<InvestmentTransaction>> byDate = transactions.stream().collect(Collectors.groupingBy(
+                transaction -> arrivals.getOrDefault(transaction.getId(), transaction.getTransactionDate())));
         FxRates rates = loadRates(currency, transactions, prices);
 
         List<Day> days = new ArrayList<>();
@@ -123,7 +141,7 @@ public class AccountHistoryService {
                     .forEach((instrument, change) -> held.merge(instrument, change, BigDecimal::add));
             for (InvestmentTransaction transaction : byDate.getOrDefault(date, List.of())) {
                 cash.merge(transaction.getCurrency(), cashChange(transaction), BigDecimal::add);
-                netDeposits = addUnlessUnknown(netDeposits, depositIn(currency, transaction, prices, rates));
+                netDeposits = addUnlessUnknown(netDeposits, depositIn(currency, transaction, date, prices, rates));
             }
 
             BigDecimal cashValue = cashValue(cash, currency, date, rates);
@@ -146,7 +164,20 @@ public class AccountHistoryService {
             days.replaceAll(day -> new Day(
                     day.date(), day.securities(), null, null, day.oldestPriceDate(), day.positions()));
         }
-        return new History(days, cashIsComplete, transactions, prices, rates);
+        return new History(days, cashIsComplete, transactions, prices, rates, arrivals);
+    }
+
+    //The last day anything happened on an account that has nothing left, neither shares nor cash.
+    //Empty while something is left, or when that isn't known.
+    @Transactional(readOnly = true)
+    public Optional<LocalDate> emptySince(InvestmentAccount account) {
+        History history = calculate(account, account.getCurrency());
+        if (history.days().isEmpty() || !history.cashIsComplete()) return Optional.empty();
+        Day last = history.days().getLast();
+        if (!last.positions().isEmpty() || last.total() == null || last.total().abs().compareTo(NO_MONEY) >= 0) {
+            return Optional.empty();
+        }
+        return history.transactions().stream().map(history::countsOn).max(Comparator.naturalOrder());
     }
 
     //Today, or the day the account was closed
@@ -178,9 +209,39 @@ public class AccountHistoryService {
         return prices;
     }
 
+    //When moved shares arrived at another of the user's accounts: as many of the same instrument, on the same day or
+    //soon after. By day, because a broker can split them into parts. Without an entry when they can't be found there.
+    private Map<UUID, LocalDate> loadArrivals(InvestmentAccount account, List<InvestmentTransaction> transactions) {
+        List<InvestmentTransaction> movedOut = transactions.stream().filter(InvestmentTransaction::isMovedOut).toList();
+        if (movedOut.isEmpty()) return Map.of();
+        Map<UUID, TreeMap<LocalDate, BigDecimal>> arrived = quantitiesByDay(transactionRepository
+                .findByAccount_UserIdAndTransactionTypeAndCancelledAtIsNull(account.getUserId(), TransactionType.TRANSFER_IN)
+                .stream().filter(arrival -> !arrival.getAccount().getId().equals(account.getId())).toList());
+        Map<UUID, TreeMap<LocalDate, BigDecimal>> left = quantitiesByDay(movedOut);
+
+        Map<UUID, LocalDate> arrivals = new HashMap<>();
+        for (InvestmentTransaction transaction : movedOut) {
+            UUID instrument = transaction.getInstrument().getId();
+            LocalDate date = transaction.getTransactionDate();
+            BigDecimal quantity = left.get(instrument).get(date);
+            arrived.getOrDefault(instrument, new TreeMap<>())
+                    .subMap(date, true, date.plusDays(LONGEST_MOVE), true).entrySet().stream()
+                    .filter(day -> day.getValue().subtract(quantity).abs().compareTo(NOTHING_HELD) < 0)
+                    .findFirst().ifPresent(day -> arrivals.put(transaction.getId(), day.getKey()));
+        }
+        return arrivals;
+    }
+
+    private static Map<UUID, TreeMap<LocalDate, BigDecimal>> quantitiesByDay(List<InvestmentTransaction> moves) {
+        Map<UUID, TreeMap<LocalDate, BigDecimal>> quantities = new HashMap<>();
+        moves.forEach(move -> quantities.computeIfAbsent(move.getInstrument().getId(), id -> new TreeMap<>())
+                .merge(move.getTransactionDate(), move.getQuantity(), BigDecimal::add));
+        return quantities;
+    }
+
     //From lots, so the result always agrees with holdings. Everything is in today's shares.
     private Map<LocalDate, Map<UUID, BigDecimal>> loadQuantityChanges(
-            InvestmentAccount account, Map<UUID, List<StockSplit>> splits) {
+            InvestmentAccount account, Map<UUID, List<StockSplit>> splits, Map<UUID, LocalDate> arrivals) {
         Map<LocalDate, Map<UUID, BigDecimal>> changes = new HashMap<>();
         for (Lot lot : lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.getId())) {
             addChange(changes, lot.getOpenedOn(), lot.getInstrument().getId(), lot.getQuantity());
@@ -190,7 +251,8 @@ public class AccountHistoryService {
             UUID instrument = sale.getInstrument().getId();
             BigDecimal quantity = new SplitHistory(splits.getOrDefault(instrument, List.of()))
                     .quantityToday(sale.getQuantity(), sale.getSoldOn());
-            addChange(changes, sale.getSoldOn(), instrument, quantity.negate());
+            LocalDate leftOn = arrivals.getOrDefault(sale.getSaleTransaction().getId(), sale.getSoldOn());
+            addChange(changes, leftOn, instrument, quantity.negate());
         }
         return changes;
     }
@@ -257,19 +319,19 @@ public class AccountHistoryService {
         if (transaction.isPaidDirectly()) return BigDecimal.ZERO;
         BigDecimal amount = transaction.getAmount();
         return switch (transaction.getTransactionType()) {
-            case DEPOSIT, SELL, DIVIDEND, INTEREST -> amount;
-            case WITHDRAWAL, BUY, FEE, TAX -> amount.negate();
-            case TRANSFER_IN -> BigDecimal.ZERO;
+            case DEPOSIT, SELL, DIVIDEND, INTEREST, CONVERSION_IN -> amount;
+            case WITHDRAWAL, BUY, FEE, TAX, CONVERSION_OUT -> amount.negate();
+            case TRANSFER_IN, TRANSFER_OUT -> BigDecimal.ZERO;
         };
     }
 
     //Zero for anything that isn't money paid in or taken out, null when the rate is missing
-    private BigDecimal depositIn(String currency, InvestmentTransaction transaction, Map<UUID, PriceTimeline> prices,
-                                 FxRates rates) {
+    private BigDecimal depositIn(String currency, InvestmentTransaction transaction, LocalDate date,
+                                 Map<UUID, PriceTimeline> prices, FxRates rates) {
         if (!transaction.isDeposit() && !transaction.isWithdrawal()) return BigDecimal.ZERO;
-        if (transaction.isMovedIn()) {
-            BigDecimal worth = worthOnArrival(transaction, prices, currency, rates);
-            if (worth != null) return worth;
+        if (transaction.isMoved()) {
+            BigDecimal worth = worthWhenMoved(transaction, date, prices, currency, rates);
+            if (worth != null) return transaction.isMovedOut() ? worth.negate() : worth;
         }
 
         return rates.convertTrade(transaction.getAmount(), transaction.getCurrency(), currency,
@@ -280,14 +342,14 @@ public class AccountHistoryService {
 
     //Shares from another broker count at what they were worth on the day they arrived, so what they gained before
     //isn't earned in any period here: when that happened isn't known. What was paid for them stays in their lots.
+    //Shares that leave count at what they are worth then too, so the two accounts together neither gain nor lose.
     //Null without a price.
-    static BigDecimal worthOnArrival(InvestmentTransaction transaction, Map<UUID, PriceTimeline> prices,
+    static BigDecimal worthWhenMoved(InvestmentTransaction transaction, LocalDate date, Map<UUID, PriceTimeline> prices,
                                      String currency, FxRates rates) {
         PriceTimeline timeline = prices.get(transaction.getInstrument().getId());
         if (timeline == null) return null;
-        return timeline.worth(transaction.getQuantity(), transaction.getTransactionDate())
-                .flatMap(worth -> rates.convertOn(worth.amount(), worth.currency(), currency,
-                        transaction.getTransactionDate()))
+        return timeline.worth(transaction.getQuantity(), date)
+                .flatMap(worth -> rates.convertOn(worth.amount(), worth.currency(), currency, date))
                 .orElse(null);
     }
 

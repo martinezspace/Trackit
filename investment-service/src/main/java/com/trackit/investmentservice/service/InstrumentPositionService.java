@@ -77,6 +77,10 @@ public class InstrumentPositionService {
         List<Lot> lots = accounts.stream()
                 .flatMap(account -> lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.account().getId()).stream())
                 .filter(lot -> lot.getInstrument().getId().equals(instrumentId)).toList();
+        //What a closed account still held stopped counting with it
+        Set<UUID> ended = accounts.stream().filter(account -> account.endedBefore(today))
+                .map(account -> account.account().getId()).collect(Collectors.toSet());
+        List<Lot> heldLots = lots.stream().filter(lot -> !ended.contains(lot.getAccount().getId())).toList();
         List<LotSale> sales = accounts.stream().flatMap(account -> account.sales().stream())
                 .filter(sale -> sale.getInstrument().getId().equals(instrumentId)).toList();
 
@@ -86,7 +90,7 @@ public class InstrumentPositionService {
                 transactions.stream().filter(InvestmentTransaction::isTrade).toList(), splits.splits());
         InstrumentPrice newest = prices.on(end).orElse(null);
         String priceCurrency = newest == null ? null : newest.currency();
-        AveragePrice average = AveragePrice.of(lots, sales, splits, priceCurrency);
+        AveragePrice average = AveragePrice.of(accounts, lots, sales, splits, priceCurrency);
         LocalDate start = start(from, transactions, prices, end);
         Period period = new Period(start, end);
         List<InstrumentDayResponseDTO> days = days(prices, average, priceCurrency, start, end);
@@ -113,7 +117,7 @@ public class InstrumentPositionService {
         response.setDays(days);
         response.setPerformance(InstrumentPerformance.of(accounts, instrumentId, period).toDTO());
         InstrumentPrice latest = prices.latest().filter(price -> price.currency().equals(priceCurrency)).orElse(null);
-        response.setPosition(position(accounts, instrumentId, lots, sales, average.on(today), latest, today));
+        response.setPosition(position(accounts, instrumentId, heldLots, sales, average.on(today), latest, today));
         response.setTransactions(accounts.stream()
                 .flatMap(account -> account.transactions(instrumentId, date -> true)
                         .map(transaction -> new Entry(account, transaction)))
@@ -231,7 +235,7 @@ public class InstrumentPositionService {
         Map<UUID, AccountHistory> byId = byId(accounts);
         Map<UUID, BigDecimal> profits = new HashMap<>();
         for (LotSale sale : sales) {
-            if (sale.getSaleTransaction() == null) continue;
+            if (sale.getSaleTransaction() == null || sale.isMovedOut()) continue;
             UUID id = sale.getSaleTransaction().getId();
             BigDecimal profit = byId.get(sale.getAccount().getId()).profit(sale);
             profits.put(id, profits.containsKey(id) ? addUnlessUnknown(profits.get(id), profit) : profit);

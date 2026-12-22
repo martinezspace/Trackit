@@ -59,7 +59,8 @@ public class Trading212StandardParser implements CsvParser {
             ParsedFile file = new ParsedFile();
             for (CSVRecord row : csv) {
                 //The header is row 1
-                file.addRow((int) row.getRecordNumber() + 1, () -> parseRow(row, file));
+                file.addRows((int) row.getRecordNumber() + 1, () -> isConversion(row)
+                        ? parseConversion(row, file) : List.of(parseRow(row, file)));
             }
             return file;
         } catch (IOException | UncheckedIOException | IllegalArgumentException e) {
@@ -69,7 +70,9 @@ public class Trading212StandardParser implements CsvParser {
 
     private ParsedTransaction parseRow(CSVRecord row, ParsedFile file) {
         TransactionType type = toType(text(row, "Action"));
-        boolean trade = type == TransactionType.BUY || type == TransactionType.SELL;
+        //Shares that leave for another broker have the average price that was paid for them, not what they are worth
+        boolean trade = type == TransactionType.BUY || type == TransactionType.SELL
+                || type == TransactionType.TRANSFER_OUT;
         LocalDateTime time = dateTime(row);
         Money total = money(row, "Total");
         Money price = inMainUnit(money(row, "Price / share"));
@@ -119,6 +122,49 @@ public class Trading212StandardParser implements CsvParser {
                 .build();
     }
 
+    private static boolean isConversion(CSVRecord row) {
+        return row.get("Action").equalsIgnoreCase("currency conversion");
+    }
+
+    //One row for both sides: what was given and what it became. Nothing is paid in or out.
+    private List<ParsedTransaction> parseConversion(CSVRecord row, ParsedFile file) {
+        LocalDateTime time = dateTime(row);
+        Money from = money(row, "Currency conversion from amount");
+        Money to = money(row, "Currency conversion to amount");
+        if (from == null || to == null || from.currency() == null || to.currency() == null) {
+            throw RowException.failed("The currency conversion doesn't say what was exchanged");
+        }
+        BigDecimal given = from.amount().abs();
+        BigDecimal received = to.amount().abs();
+        //Neither side includes the fee
+        BigDecimal feeFrom = fees(row, from.currency());
+        BigDecimal feeTo = fees(row, to.currency());
+        if (feeFrom != null) given = given.add(feeFrom);
+        if (feeTo != null) received = received.subtract(feeTo);
+
+        String externalId = text(row, "ID");
+        if (externalId.isEmpty()) {
+            externalId = file.buildId(text(row, "Action"), time, ExcelTable.plain(given), from.currency(),
+                    ExcelTable.plain(received), to.currency());
+        }
+        ParsedTransaction out = ParsedTransaction.builder()
+                .externalId(externalId)
+                .transactionType(TransactionType.CONVERSION_OUT)
+                .transactionDate(time.toLocalDate())
+                .transactionTime(time.toLocalTime())
+                .amount(given)
+                .currency(from.currency())
+                .fee(feeFrom)
+                .build();
+        return List.of(out, out.toBuilder()
+                .externalId(externalId + "-to")
+                .transactionType(TransactionType.CONVERSION_IN)
+                .amount(received)
+                .currency(to.currency())
+                .fee(feeTo)
+                .build());
+    }
+
     private TransactionType toType(String action) {
         String name = action.toLowerCase();
         //Market, limit, stop and stop limit orders
@@ -127,12 +173,12 @@ public class Trading212StandardParser implements CsvParser {
         //"Dividend (Ordinary)", "Dividend (Bonus)" and others
         if (name.startsWith("dividend")) return TransactionType.DIVIDEND;
         return switch (name) {
-            case "transfer out", "transfer in" ->
-                    throw RowException.skipped("Moving shares to another broker isn't supported yet");
+            case "transfer out" -> TransactionType.TRANSFER_OUT;
+            case "transfer in" ->
+                    throw RowException.skipped("Moving shares from another broker isn't supported yet");
             case "deposit" -> TransactionType.DEPOSIT;
             case "withdrawal" -> TransactionType.WITHDRAWAL;
             case "interest on cash", "lending interest" -> TransactionType.INTEREST;
-            case "currency conversion" -> throw RowException.skipped("'" + action + "' isn't supported yet");
             default -> throw RowException.unknown(action);
         };
     }

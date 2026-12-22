@@ -285,7 +285,7 @@ public class PortfolioService {
             response.setPriceCurrency(price.currency());
             response.setPriceDate(price.date().toString());
             response.setPriceSource(price.source().name());
-            response.setAveragePrice(plainOrNull(AveragePrice.of(
+            response.setAveragePrice(plainOrNull(AveragePrice.of(List.of(account),
                     lots.stream().filter(lot -> lot.getInstrument().getId().equals(instrument.getId())).toList(),
                     account.sales().stream().filter(sale -> sale.getInstrument().getId().equals(instrument.getId())).toList(),
                     prices.splits(), price.currency()).on(period.to())));

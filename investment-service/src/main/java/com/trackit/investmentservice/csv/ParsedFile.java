@@ -36,8 +36,13 @@ public class ParsedFile {
     public record ListedHolding(int rowNumber, String ticker, BigDecimal quantity) {}
 
     void addRow(int rowNumber, Supplier<ParsedTransaction> parseRow) {
+        addRows(rowNumber, () -> List.of(parseRow.get()));
+    }
+
+    //For a row that says two things at once, such as money changed into another currency. All of it counts, or none.
+    void addRows(int rowNumber, Supplier<List<ParsedTransaction>> parseRow) {
         try {
-            transactions.add(parseRow.get().toBuilder().rowNumber(rowNumber).build());
+            parseRow.get().forEach(parsed -> transactions.add(parsed.toBuilder().rowNumber(rowNumber).build()));
         } catch (RowException e) {
             issues.add(new RowIssue(rowNumber, e.getKind(), e.getMessage()));
         } catch (RuntimeException e) {

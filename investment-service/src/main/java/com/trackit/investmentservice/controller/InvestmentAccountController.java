@@ -67,7 +67,8 @@ public class InvestmentAccountController {
 
     @PostMapping("/{id}/close")
     @Operation(summary = "Close an Investment Account",
-            description = "It leaves the list of open accounts, and its past still counts up to the day it was closed.")
+            description = "It leaves the list of open accounts, and its past still counts up to the day it was closed. "
+                    + "One with no shares or cash left is closed as of its last transaction.")
     public ResponseEntity<InvestmentAccountResponseDTO> closeAccount(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId
