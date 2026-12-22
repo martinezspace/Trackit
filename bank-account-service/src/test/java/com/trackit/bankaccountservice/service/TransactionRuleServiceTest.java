@@ -195,6 +195,18 @@ public class TransactionRuleServiceTest {
         verify(transactionRuleRepository, never()).save(any());
     }
 
+    @Test
+    public void createRule_throwsException_whenTheCategoryIsAnotherUsers() {
+        TransactionRuleCreateDTO createDTO = new TransactionRuleCreateDTO();
+        createDTO.setCategoryId(categoryId);
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(categoryOfSomeoneElse()));
+
+        assertThatThrownBy(() -> transactionRuleService.createRule(userId, createDTO))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(transactionRuleRepository, never()).save(any());
+    }
+
     // updateRule
 
     @Test
@@ -230,6 +242,25 @@ public class TransactionRuleServiceTest {
                 .hasMessageContaining("Rule not found");
 
         verify(transactionRuleRepository, never()).save(any());
+    }
+
+    @Test
+    public void updateRule_throwsException_whenTheCategoryIsAnotherUsers() {
+        TransactionRuleUpdateDTO updateDTO = new TransactionRuleUpdateDTO();
+        updateDTO.setCategoryId(categoryId);
+        when(transactionRuleRepository.findByIdAndUserId(ruleId, userId)).thenReturn(Optional.of(testRule));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(categoryOfSomeoneElse()));
+
+        assertThatThrownBy(() -> transactionRuleService.updateRule(ruleId, userId, updateDTO))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(transactionRuleRepository, never()).save(any());
+    }
+
+    private static Category categoryOfSomeoneElse() {
+        Category theirs = new Category();
+        theirs.setUserId(UUID.randomUUID());
+        return theirs;
     }
 
     // deleteRule

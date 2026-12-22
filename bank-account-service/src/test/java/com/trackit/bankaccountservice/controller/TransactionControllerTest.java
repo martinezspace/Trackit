@@ -209,4 +209,39 @@ public class TransactionControllerTest {
                         .header("X-User-Id", userId.toString()))
                 .andExpect(status().isBadRequest());
     }
+
+    // Mistakes in the request itself
+
+    @Test
+    public void getTransactions_returns400_whenAValueIsUnknown() throws Exception {
+        mockMvc.perform(get("/api/transactions").param("direction", "SIDEWAYS").header("X-User-Id", userId.toString()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void createTransaction_returns400_whenTheBodyCannotBeRead() throws Exception {
+        mockMvc.perform(post("/api/transactions").header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\": "))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void unknownAddress_returns404() throws Exception {
+        mockMvc.perform(get("/api/no-such-thing")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void wrongMethod_returns405() throws Exception {
+        mockMvc.perform(put("/api/transactions").header("X-User-Id", userId.toString()))
+                .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    public void unexpectedFailure_stillReturns500_withoutSayingWhat() throws Exception {
+        when(transactionService.getTransactionById(any(), any())).thenThrow(new RuntimeException("secret detail"));
+
+        mockMvc.perform(get("/api/transactions/{id}", transactionId).header("X-User-Id", userId.toString()))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("An unexpected error occurred"));
+    }
 }

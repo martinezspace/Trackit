@@ -161,6 +161,20 @@ public class CategoryServiceTest {
         verify(categoryRepository, never()).save(any());
     }
 
+    @Test
+    public void createCategory_throwsException_whenTheParentIsAnotherUsers() {
+        Category theirs = new Category();
+        theirs.setUserId(UUID.randomUUID());
+        CategoryCreateDTO createDTO = new CategoryCreateDTO();
+        createDTO.setParentId(UUID.randomUUID());
+        when(categoryRepository.findById(createDTO.getParentId())).thenReturn(Optional.of(theirs));
+
+        assertThatThrownBy(() -> categoryService.createCategory(userId, createDTO))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(categoryRepository, never()).save(any());
+    }
+
     // updateCategory
 
     @Test

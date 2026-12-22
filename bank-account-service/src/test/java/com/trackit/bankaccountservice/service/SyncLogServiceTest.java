@@ -12,6 +12,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import org.springframework.data.domain.Pageable;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -76,6 +78,18 @@ public class SyncLogServiceTest {
         testResponseDTO.setId(syncLogId.toString());
         testResponseDTO.setStatus("RUNNING");
         testResponseDTO.setTrigger("MANUAL");
+    }
+
+    // getSyncLogsForConnection
+
+    @Test
+    public void getSyncLogsForConnection_throwsException_whenTheConnectionIsAnotherUsers() {
+        when(bankConnectionRepository.findByIdAndUserId(connectionId, userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> syncService.getSyncLogsForConnection(connectionId, userId, Pageable.ofSize(20)))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verifyNoInteractions(syncLogRepository);
     }
 
     // startSync
