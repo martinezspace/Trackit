@@ -11,7 +11,8 @@ import java.util.List;
 public class UserInstrumentMapper {
 
     public UserInstrumentResponseDTO toResponseDTO(Instrument instrument, InstrumentDetails details,
-                                                   List<Instrument> possibleDuplicates, List<Instrument> merged) {
+                                                   List<Instrument> possibleDuplicates, List<Instrument> keptSeparate,
+                                                   List<Instrument> merged) {
         UserInstrumentResponseDTO response = new UserInstrumentResponseDTO();
         response.setId(instrument.getId().toString());
         response.setName(instrument.getName());
@@ -21,6 +22,7 @@ public class UserInstrumentMapper {
         response.setCountry(details.country());
         response.setConfirmed(details.confirmed());
         response.setPossibleDuplicates(possibleDuplicates.stream().map(this::toRelatedDTO).toList());
+        response.setKeptSeparate(keptSeparate.stream().map(this::toRelatedDTO).toList());
         response.setMerged(merged.stream().map(this::toRelatedDTO).toList());
         return response;
     }

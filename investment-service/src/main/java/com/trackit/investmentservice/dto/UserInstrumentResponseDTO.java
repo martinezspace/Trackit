@@ -25,6 +25,8 @@ public class UserInstrumentResponseDTO {
 
     //Same ticker at another broker. Only a question for the user, because different companies share tickers.
     private List<RelatedDTO> possibleDuplicates;
+    //Same ticker too, but the user confirmed both as separate. They can still change their mind.
+    private List<RelatedDTO> keptSeparate;
     //Already merged into this one
     private List<RelatedDTO> merged;
 

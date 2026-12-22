@@ -183,22 +183,22 @@ public class UserInstrumentService {
 
     private UserInstrumentResponseDTO toResponseDTO(Instrument instrument, List<Instrument> all,
                                                     Map<UUID, UserInstrument> choices) {
-        List<Instrument> possibleDuplicates = all.stream()
-                .filter(other -> mayBeTheSame(instrument, other, choices))
-                .toList();
+        //Once the user confirmed both without merging them, the answer was no
+        Map<Boolean, List<Instrument>> alike = all.stream()
+                .filter(other -> mayBeTheSame(instrument, other))
+                .collect(Collectors.partitioningBy(other -> details(instrument, choices).confirmed()
+                        && details(other, choices).confirmed()));
         List<Instrument> merged = choices.values().stream()
                 .filter(choice -> choice.getMergedInto() != null
                         && choice.getMergedInto().getId().equals(instrument.getId()))
                 .map(UserInstrument::getInstrument)
                 .toList();
-        return mapper.toResponseDTO(instrument, details(instrument, choices), possibleDuplicates, merged);
+        return mapper.toResponseDTO(instrument, details(instrument, choices), alike.get(false), alike.get(true), merged);
     }
 
     //Names can't be compared, because brokers write them too differently
-    //Once the user confirmed both without merging them, the answer was no
-    private static boolean mayBeTheSame(Instrument a, Instrument b, Map<UUID, UserInstrument> choices) {
+    private static boolean mayBeTheSame(Instrument a, Instrument b) {
         if (a.getId().equals(b.getId()) || a.getIsin() != null && b.getIsin() != null) return false;
-        if (details(a, choices).confirmed() && details(b, choices).confirmed()) return false;
         Set<String> tickers = plainTickers(a);
         return plainTickers(b).stream().anyMatch(tickers::contains);
     }
