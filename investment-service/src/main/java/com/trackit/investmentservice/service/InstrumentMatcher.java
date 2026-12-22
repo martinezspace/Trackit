@@ -10,13 +10,17 @@ import com.trackit.investmentservice.model.Listing;
 import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InstrumentAliasRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
+import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 //Finds the instrument a file row is about: by ISIN, then by the name this broker uses for it, then by a ticker
 //that names its market, such as UBER.US, so that two brokers' files lead to the same share.
@@ -26,13 +30,14 @@ import java.util.Set;
 public class InstrumentMatcher {
 
     private static final Set<TransactionType> TRADES =
-            EnumSet.of(TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.SELL);
+            EnumSet.of(TransactionType.BUY, TransactionType.TRANSFER_IN, TransactionType.TRANSFER_OUT, TransactionType.SELL);
     private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
     //Most funds are registered here, whatever they invest in, so these say nothing
     private static final Set<String> FUND_COUNTRIES = Set.of("IE", "LU");
 
     private final InstrumentRepository instrumentRepository;
     private final InstrumentAliasRepository aliasRepository;
+    private final InvestmentTransactionRepository transactionRepository;
 
     //Null for deposits, interest and other rows without an instrument
     public Instrument findOrCreate(ParsedTransaction parsed, BrokerFormat source) {
@@ -50,6 +55,29 @@ public class InstrumentMatcher {
     //The instrument a broker's ticker stands for, without creating one
     public Optional<Instrument> findKnown(String ticker, BrokerFormat source) {
         return find(ParsedTransaction.builder().ticker(ticker).instrumentName(ticker).build(), source);
+    }
+
+    //Prices are only fetched for the primary listing, which is the first one a file had. One purchase in London would then
+    //value an ETF bought in Germany ever since in dollars, so the listing that's traded most becomes the primary one.
+    //Only before there are any prices, so that nobody's numbers change.
+    @Transactional
+    public void choosePrimaryListings(UUID accountId) {
+        for (Instrument instrument : instrumentRepository.findWithoutPricesInSeveralListings(accountId)) {
+            Listing primary = instrument.getPrimaryListing();
+            Listing mostTraded = instrument.getListings().stream()
+                    .max(Comparator.comparingLong((Listing listing) -> tradesIn(instrument, listing))
+                            .thenComparing(Listing::isPrimary)).orElse(primary);
+            if (tradesIn(instrument, mostTraded) == tradesIn(instrument, primary)) continue;
+            //One after the other, because the database allows only one at any moment
+            primary.setPrimary(false);
+            instrumentRepository.flush();
+            mostTraded.setPrimary(true);
+        }
+    }
+
+    private long tradesIn(Instrument instrument, Listing listing) {
+        return listing.getCurrency() == null ? 0
+                : transactionRepository.countTrades(instrument.getId(), listing.getCurrency());
     }
 
     private Optional<Instrument> find(ParsedTransaction parsed, BrokerFormat source) {

@@ -47,6 +47,7 @@ public class ImportProcessingService {
     private final InvestmentAccountRepository accountRepository;
     private final ImportRun importRun;
     private final TransactionImporter transactionImporter;
+    private final InstrumentMatcher instrumentMatcher;
     private final ImportRates importRates;
     private final HoldingService holdingService;
     private final ListedHoldingsCheck listedHoldingsCheck;
@@ -74,6 +75,7 @@ public class ImportProcessingService {
                 return;
             }
 
+            instrumentMatcher.choosePrimaryListings(accountId);
             //Before marking it completed, so that a client that sees COMPLETED also sees the new holdings
             //A missing rate only leaves amounts empty until FxRateUpdateJob fills them in
             importRates.loadFor(accountId);

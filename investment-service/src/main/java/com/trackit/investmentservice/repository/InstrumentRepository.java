@@ -25,6 +25,15 @@ public interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
             """)
     List<Instrument> findByTickerAndIsinOrNone(String ticker, String isin);
 
+    //Traded on an account, listed in more than one place, and without a price so far
+    @Query("""
+            SELECT DISTINCT i FROM Instrument i JOIN FETCH i.listings
+            WHERE SIZE(i.listings) > 1
+              AND i.id IN (SELECT t.instrument.id FROM InvestmentTransaction t WHERE t.account.id = :accountId)
+              AND NOT EXISTS (SELECT 1 FROM PriceHistory p WHERE p.listing.instrument = i)
+            """)
+    List<Instrument> findWithoutPricesInSeveralListings(UUID accountId);
+
     //Filter by type
     List<Instrument> findByInstrumentType(InstrumentType instrumentType);
 
