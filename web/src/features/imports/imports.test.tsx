@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { open } from '@/test/app'
-import { account, api, backend, finishedImport, importIssue, offeredTrade, profile, server } from '@/test/backend'
+import { account, api, backend, finishedImport, importIssue, offeredTrade, performance, portfolioAccount, profile, server } from '@/test/backend'
 
 const result = '/investments/accounts/a1/imports/i1'
 const excel = new File(['made up'], 'history.xlsx')
@@ -82,6 +82,31 @@ test('new trades from an import are offered for a post on Social', async () => {
   await userEvent.click(within(prompt).getByRole('link', { name: 'Write a post' }))
 
   expect(await screen.findByRole('dialog', { name: 'Write a post' })).toBeInTheDocument()
+})
+
+test('an account with nothing left after an import can be closed right there', async () => {
+  backend.accounts = [account({ displayName: 'Old one' }), account({ id: 'a2', displayName: 'Second' })]
+  backend.portfolio = [portfolioAccount({ accountId: 'a1', performance: performance({ value: '0.00' }), holdings: [] })]
+  backend.imports = [finishedImport()]
+  open(result)
+
+  expect(await screen.findByRole('heading', { name: 'Nothing is left on Old one' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Close account' }))
+
+  expect(await screen.findByText(/Closed on 5 Mar 2026\. Its past still counts/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Old one' })).toBeInTheDocument()
+  expect(backend.accounts[0]?.active).toBe(false)
+})
+
+test("closing isn't offered while something is left, or when that isn't known", async () => {
+  backend.accounts = [account()]
+  backend.portfolio = [portfolioAccount({ accountId: 'a1', performance: performance({ value: null }), cash: null, holdings: [] })]
+  backend.imports = [finishedImport()]
+  open(result)
+
+  await screen.findByRole('heading', { name: '12 new transactions' })
+  await waitFor(() => expect(backend.portfolioRequests.some(({ accountIds }) => accountIds.includes('a1'))).toBe(true))
+  expect(screen.queryByRole('button', { name: 'Close account' })).not.toBeInTheDocument()
 })
 
 test('rows with the same reason are listed together, in the chosen language', async () => {

@@ -55,6 +55,26 @@ test('transactions can be narrowed down by kind and by name', async () => {
   expect(main().getByText(/Nothing matches/)).toBeInTheDocument()
 })
 
+test('shares moved to another broker are with the sales, and exchanged money with the deposits, none of it a gain', async () => {
+  const money = { instrumentId: null, instrumentName: null, ticker: null, quantity: null, price: null } as const
+  backend.transactions = [
+    accountTransaction({ id: 't7', type: 'TRANSFER_OUT', convertedAmount: '500.00' }),
+    accountTransaction({ id: 't6', type: 'CONVERSION_IN', convertedAmount: '99.00', ...money }),
+    accountTransaction({ id: 't5', type: 'CONVERSION_OUT', convertedAmount: '100.00', ...money }),
+  ]
+  open(page)
+  await loaded()
+  await userEvent.click(main().getByRole('button', { name: /Sells/ }))
+
+  expect(main().getByRole('listitem')).toHaveTextContent(/Moved out 10/)
+  expect(main().getByText('+500.00')).not.toHaveClass('text-profit')
+
+  await userEvent.click(main().getByRole('button', { name: /Deposits/ }))
+  expect(main().getAllByRole('listitem')).toHaveLength(2)
+  expect(main().getByText('Exchanged, received')).toBeInTheDocument()
+  expect(main().getByText(/^.100\.00$/)).not.toHaveClass('text-profit')
+})
+
 test('a trade opens with its details, and a deposit has none', async () => {
   backend.positions = [instrumentPosition({ instrumentId: 'n2', name: 'Gone', transactions: [transaction({ id: 't4', type: 'SELL' })] })]
   open(page)
