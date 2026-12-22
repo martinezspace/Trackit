@@ -58,7 +58,7 @@ Two tracks that run side by side.
 - [x] Cognito development pool with email and password, sign-up turned off (22 December 2026)
 - [ ] Google login, with a Lambda that lets in only invited addresses
 - [x] Every service checks the token and drops an `X-User-Id` sent from outside (S1, `libs/login`, 22 December 2026). On your own machine test users still work until a pool is set
-- [ ] Give the data of the first test user to your Cognito user (`scripts/give-data.sh`, tried on copies)
+- [x] Give the data of the first test user to your Cognito user (`scripts/give-data.sh`, 22 December 2026)
 - [ ] Cognito's login page in TrackIt's colours. It has no Polish
 - [ ] Route prefix per service, plus a local gateway
 - [ ] No secrets or financial data in logs (S4, S5)

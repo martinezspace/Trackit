@@ -9,7 +9,7 @@ Made on 22 December 2026 as AWS's new kind of account, a **project**. It differs
 - You sign in as the project's owner, with two-step login. There's no root user to protect and no separate user to create.
 - AWS chose the region from the country, and only Stockholm can be used. Frankfurt would need AWS's "advanced features", which make you run the whole organization yourself.
 - Everything below is available in it. Settings are at https://settings.aws.com.
-- It's on the free plan, with $100 in credits until 22 June 2027.
+- It's on the free plan, with $100 in credits until 22 June 2027. **When the credits or the time run out, AWS closes the account** and deletes everything 90 days later, unless it's moved to the paid plan first. Unused credits move along.
 
 **From your own machine:** `aws login` opens the browser and gives access for up to 12 hours, `aws logout` ends it. No access keys. Then, in `infra/account`:
 
@@ -51,21 +51,21 @@ Rough monthly cost once the AWS credits run out, always on and without discounts
 
 | Item | Start: 2 GB server | With Social: 4 GB server |
 |---|---|---|
-| Server (t4g.small / t4g.medium) | $14 | $28 |
-| Database (db.t4g.micro) | $14 | $14 |
-| Disks for both | $6 | $6 |
+| Server (t4g.small / t4g.medium) | $13 | $25 |
+| Database (db.t4g.micro) | $12 | $12 |
+| Disks for both | $4 | $4 |
 | Public IP address | $4 | $4 |
 | Domain zone, logs and backups | $1-2 | $1-2 |
 | CloudFront, Cognito, SQS, Lambda | about $0 | about $0 |
-| **Total** | **about $40** | **about $54** |
+| **Total** | **about $34** | **about $47** |
 
-Add roughly $10-15 a year for the domain. Server and database prices come from public price lists. The rest are estimates to confirm in the AWS calculator in milestone 3.
+Add roughly $10-15 a year for the domain. Server, database, disk (20 GB each) and address prices are AWS's for Stockholm on 22 December 2026, without tax. The rest are estimates.
 
-The plan said $30-45, which was too low for four services. Ways to bring it down:
+The plan said $30-45. Ways to bring it down:
 
 1. **Start with 2 GB** and limit each service's memory. A first measurement, idle and without limits, was 300-480 MB per service, so three need about 1.1 GB. That's tight but possible. Measure again under real use in milestone 2.
 2. **Commit to one year** once the size is settled. Discounts are typically around a third.
-3. **Run Postgres on the server**, saving about $17. You then own backups and restores, so this is the last resort.
+3. **Run Postgres on the server**, saving about $14, so about $33 with 4 GB. You then own backups and restores.
 
 New accounts get $100 in credits, plus up to $100 more, valid for 12 months. The free plan ends after 6 months or when the credits run out, and it isn't meant for sensitive data. Use the paid plan before storing anyone else's data. Credits still apply there.
 
