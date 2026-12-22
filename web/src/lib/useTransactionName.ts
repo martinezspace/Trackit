@@ -7,7 +7,7 @@ export const useTransactionName = () => {
   const { t } = useTranslation()
   const format = useFormat()
   return ({ type, quantity }: Pick<Transaction, 'type' | 'quantity'>) => {
-    const isTrade = type === 'BUY' || type === 'SELL' || type === 'TRANSFER_IN'
+    const isTrade = type === 'BUY' || type === 'SELL' || type === 'TRANSFER_IN' || type === 'TRANSFER_OUT'
     const name = t(`instruments.type.${type}`)
     return isTrade && quantity !== null && !format.hidden ? `${name} ${format.quantity(quantity)}` : name
   }

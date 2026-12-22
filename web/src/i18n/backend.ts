@@ -26,7 +26,10 @@ const polish: Record<string, string> = {
   'A bio can be at most 300 characters': 'Opis może mieć najwyżej 300 znaków',
   "The request can't be read": 'Nie da się odczytać żądania',
   "Corrections aren't supported yet": 'Korekty nie są jeszcze obsługiwane',
+  // Said by imports from before moving them was supported
   "Moving shares to another broker isn't supported yet": 'Przenoszenie akcji do innego brokera nie jest jeszcze obsługiwane',
+  "Moving shares from another broker isn't supported yet": 'Przenoszenie akcji od innego brokera nie jest jeszcze obsługiwane',
+  "The currency conversion doesn't say what was exchanged": 'Wymiana waluty nie mówi, co na co wymieniono',
   "Moves inside the same account don't change it": 'Przesunięcia w ramach jednego konta niczego nie zmieniają',
   "The total isn't a transaction": 'Wiersz z sumą to nie transakcja',
   "{} isn't supported yet": '{} nie jest jeszcze obsługiwane',

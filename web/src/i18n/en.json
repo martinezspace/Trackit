@@ -147,6 +147,7 @@
     "close": "Close account",
     "closeHint": "A closed account leaves the menu. Its past still counts up to the day you close it, so earlier values and returns don't change. You can reopen it in Settings.",
     "closeHolds": "It still holds {{value}}. From tomorrow that stops counting, as if you had taken it out.",
+    "closeEmpty": "Nothing is left on it, so it will be closed as of its last transaction.",
     "closedOn": "Closed on {{date}}. Its past still counts, up to that day.",
     "closedOnShort": "Closed on {{date}}",
     "reopen": "Reopen",
@@ -225,6 +226,8 @@
     "stopText": "It stops reading the file, and what it saved so far is taken out of your account. Import the file again to start over.",
     "savedSoFar_one": "It had already saved {{count}} transaction, which counts in your account.",
     "savedSoFar_other": "It had already saved {{count}} transactions, which count in your account.",
+    "emptyTitle": "Nothing is left on {{account}}",
+    "emptyText": "If you don't use it any more, close it. It leaves the menu, and its past still counts in your totals. You can reopen it in Settings.",
     "takeOut_one": "Take it out",
     "takeOut_other": "Take them out",
     "takeOutTitle": "Take out what it saved?",
@@ -376,7 +379,10 @@
       "FEE": "Fee",
       "DEPOSIT": "Deposit",
       "WITHDRAWAL": "Withdrawal",
-      "TRANSFER_IN": "Moved in"
+      "TRANSFER_IN": "Moved in",
+      "TRANSFER_OUT": "Moved out",
+      "CONVERSION_IN": "Exchanged, received",
+      "CONVERSION_OUT": "Exchanged, given"
     },
     "details": "Details",
     "sharesHeld": "Shares held",

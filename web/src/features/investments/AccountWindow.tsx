@@ -9,7 +9,7 @@ import {
   useReopenAccount,
   type Account,
 } from '@/api/accounts'
-import { usePortfolio } from '@/api/portfolio'
+import { useIsEmpty, usePortfolio } from '@/api/portfolio'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { QueryState } from '@/components/QueryState'
@@ -97,9 +97,11 @@ const Close = ({ account, onDone }: PartProps) => {
   const close = useCloseAccount()
   const value = usePortfolio([account.id], datesOf('1D')).data?.performance.value
   const holdsSomething = value !== undefined && value !== null && Number(value) !== 0
+  const isEmpty = useIsEmpty(account.id)
 
   return (
     <Part id="close-account" title={t('accounts.close')} hint={t('accounts.closeHint')}>
+      {isEmpty && <p className="text-sm">{t('accounts.closeEmpty')}</p>}
       {holdsSomething && <p className="text-sm">{t('accounts.closeHolds', { value: format.money(value) })}</p>}
       <ErrorMessage error={close.error} />
       <Button variant="outline" disabled={close.isPending} onClick={() => close.mutate(account.id, { onSuccess: onDone })}>

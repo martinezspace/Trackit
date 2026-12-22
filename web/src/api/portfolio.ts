@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMainCurrency } from '@/lib/mainCurrency'
-import type { Dates } from '@/lib/period'
+import { datesOf, type Dates } from '@/lib/period'
 import { investmentsApi } from './client'
 import type { InstrumentType } from './instruments'
 import type { components } from './investments.schema'
@@ -32,4 +32,11 @@ export const usePortfolio = (accountIds: string[], dates: Partial<Dates>, kind?:
     // Amounts are unknown until a running import is done
     refetchInterval: ({ state }) => (state.data?.accounts.some(({ importing }) => importing) ? 2000 : false),
   })
+}
+
+/** Whether an account has neither shares nor cash left. False until that's known. */
+export const useIsEmpty = (accountId: string) => {
+  const account = usePortfolio([accountId], datesOf('1D')).data?.accounts.find((each) => each.accountId === accountId)
+  if (!account || account.importing || account.performance.value === null || account.cash === null) return false
+  return account.holdings.length === 0 && Number(account.performance.value) === 0 && Number(account.cash) === 0
 }

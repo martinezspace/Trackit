@@ -149,6 +149,7 @@
     "close": "Zamknij konto",
     "closeHint": "Zamknięte konto znika z menu. Jego przeszłość dalej się liczy aż do dnia zamknięcia, więc wcześniejsze wartości i zwroty się nie zmienią. Możesz je ponownie otworzyć w Ustawieniach.",
     "closeHolds": "Wciąż jest na nim {{value}}. Od jutra przestanie się to liczyć, tak jakbyś to wypłacił.",
+    "closeEmpty": "Nic na nim nie zostało, więc zostanie zamknięte z dniem ostatniej transakcji.",
     "closedOn": "Zamknięte {{date}}. Jego przeszłość dalej się liczy, aż do tego dnia.",
     "closedOnShort": "Zamknięte {{date}}",
     "reopen": "Otwórz ponownie",
@@ -239,6 +240,8 @@
     "savedSoFar_few": "Zdążył zapisać {{count}} transakcje i liczą się one na Twoim koncie.",
     "savedSoFar_many": "Zdążył zapisać {{count}} transakcji i liczą się one na Twoim koncie.",
     "savedSoFar_other": "Zdążył zapisać {{count}} transakcji i liczą się one na Twoim koncie.",
+    "emptyTitle": "Na koncie {{account}} nic nie zostało",
+    "emptyText": "Jeśli już z niego nie korzystasz, zamknij je. Zniknie z menu, a jego historia nadal będzie się liczyć w sumach. Możesz je otworzyć ponownie w Ustawieniach.",
     "takeOut_one": "Usuń ją",
     "takeOut_few": "Usuń je",
     "takeOut_many": "Usuń je",
@@ -400,7 +403,10 @@
       "FEE": "Opłata",
       "DEPOSIT": "Wpłata",
       "WITHDRAWAL": "Wypłata",
-      "TRANSFER_IN": "Przeniesione"
+      "TRANSFER_IN": "Przeniesione",
+      "TRANSFER_OUT": "Przeniesione do innego brokera",
+      "CONVERSION_IN": "Wymiana, otrzymane",
+      "CONVERSION_OUT": "Wymiana, oddane"
     },
     "details": "Szczegóły",
     "sharesHeld": "Liczba posiadanych",

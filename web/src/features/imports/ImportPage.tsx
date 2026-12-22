@@ -1,10 +1,11 @@
 import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router'
-import { useAccounts } from '@/api/accounts'
+import { useNavigate, useParams } from 'react-router'
+import { useAccounts, useCloseAccount } from '@/api/accounts'
 import { ApiError } from '@/api/client'
 import { isRunning, useImport, useUndoImport, type Import } from '@/api/imports'
+import { useIsEmpty } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { LogoCredit } from '@/components/LogoCredit'
@@ -101,6 +102,7 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
       {each.status === 'COMPLETED' && (
         <>
           <Warnings each={each} broker={broker} />
+          <CloseEmpty accountId={each.accountId} />
           <Counts each={each} />
           {each.newCount ? (
             <>
@@ -152,6 +154,44 @@ const Warnings = ({ each, broker }: { each: Import; broker: string }) => {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** An old account imported only for its history ends up empty, and then there's no need for it in the menu. */
+const CloseEmpty = ({ accountId }: { accountId: string }) => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const account = useAccounts().data?.find(({ id }) => id === accountId)
+  const isEmpty = useIsEmpty(accountId)
+  const close = useCloseAccount()
+  if (!account || !isEmpty) return null
+
+  const closeAndLeave = async () => {
+    try {
+      // Not in mutate's onSuccess, which isn't called once the closed account has taken this off the page
+      await close.mutateAsync(accountId)
+      // It says there when it was closed, and can be reopened
+      await navigate(`/investments/accounts/${accountId}`)
+    } catch {
+      // Shown from close.error
+    }
+  }
+  return (
+    <section className="grid gap-3 rounded-xl bg-card p-5 desktop:p-6" aria-labelledby="close-empty">
+      <h2 id="close-empty" className="font-semibold">
+        {t('import.emptyTitle', { account: account.displayName })}
+      </h2>
+      <p className="text-muted-foreground">{t('import.emptyText')}</p>
+      <ErrorMessage error={close.error} />
+      <Button
+        variant="outline"
+        className="justify-self-start"
+        disabled={close.isPending}
+        onClick={() => void closeAndLeave()}
+      >
+        {t('accounts.close')}
+      </Button>
+    </section>
   )
 }
 

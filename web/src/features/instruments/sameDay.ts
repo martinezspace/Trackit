@@ -67,7 +67,9 @@ const merge = (parts: Transaction[]): Merged => {
 export const mergeSameDay = (transactions: Transaction[]): Merged[] => {
   const groups = new Map<string, Transaction[]>()
   for (const transaction of transactions) {
-    const key = `${transaction.date} ${kindOf(transaction)} ${transaction.accountId}`
+    // Shares moved to another broker aren't part of a sale
+    const kind = transaction.type === 'TRANSFER_OUT' ? transaction.type : kindOf(transaction)
+    const key = `${transaction.date} ${kind} ${transaction.accountId}`
     const group = groups.get(key)
     if (group) group.push(transaction)
     else groups.set(key, [transaction])
