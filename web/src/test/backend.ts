@@ -4,6 +4,7 @@ import type { Account, NewAccount } from '@/api/accounts'
 import type {
   Bank,
   BankAccount,
+  BankBalances,
   BankConnection,
   BankTransaction,
   Category,
@@ -56,6 +57,8 @@ export const backend = {
   transactions: [] as AccountTransaction[],
   merges: [] as { from: string; into: string }[],
   bankAccounts: [] as BankAccount[],
+  /** Open fixed-term deposits, which count every day here */
+  deposits: [] as BankBalances['deposits'],
   bankTransactions: [] as BankTransaction[],
   /** The balance at the end of each day of each account, oldest first */
   dailyBalances: {} as Record<string, { date: string; balance: string }[]>,
@@ -131,6 +134,7 @@ export const resetBackend = () => {
   backend.transactions = []
   backend.merges = []
   backend.bankAccounts = []
+  backend.deposits = []
   backend.bankTransactions = []
   backend.dailyBalances = {}
   backend.statementResult = undefined
@@ -550,6 +554,7 @@ export const instrument = (changes: Partial<Instrument> = {}): Instrument => {
     logoUrl: null,
     confirmed: true,
     possibleDuplicates: [],
+    keptSeparate: [],
     merged: [],
     ...changes,
   }
@@ -735,6 +740,7 @@ export const server = setupServer(
       .map((each) => ({
         ...each,
         possibleDuplicates: each.possibleDuplicates.filter(({ id }) => id !== from),
+        keptSeparate: each.keptSeparate.filter(({ id }) => id !== from),
         merged: each.id === intoInstrumentId ? [{ id: from, name, ticker, isin }] : each.merged,
       }))
     return new HttpResponse(null, { status: 204 })
@@ -802,7 +808,9 @@ export const server = setupServer(
   http.get(`${bankingApi}/bank-balances`, ({ request }) => {
     const query = new URL(request.url).searchParams
     const counted = backend.bankAccounts.filter(({ currentBalance }) => currentBalance !== null)
-    const total = counted.reduce((sum, { currentBalance }) => sum + Number(currentBalance), 0)
+    const total =
+      counted.reduce((sum, { currentBalance }) => sum + Number(currentBalance), 0) +
+      backend.deposits.reduce((sum, { amount }) => sum + Number(amount), 0)
     const days: { date: string; balance: string }[] = []
     for (let day = query.get('from')!; day <= query.get('to')!; ) {
       days.push({ date: day, balance: total.toFixed(2) })
@@ -818,6 +826,7 @@ export const server = setupServer(
         balance: currentBalance,
         counted: currentBalance !== null,
       })),
+      deposits: backend.deposits,
     })
   }),
   http.post(`${bankingApi}/categories`, async ({ request }) => {

@@ -127,6 +127,17 @@ test('bank accounts count towards net worth, and one whose balance is unknown is
   expect((await table('This year')).getByText('Bank accounts').nextElementSibling).toHaveTextContent('0.00')
 })
 
+test('an open fixed-term deposit counts towards net worth and leads to the transaction that opened it', async () => {
+  backend.bankAccounts = [bankAccount({ currentBalance: '500.00' })]
+  backend.deposits = [{ transactionId: 'bt-9', openedOn: '2026-01-05', amount: '3000.00' }]
+  open('/')
+
+  expect(await main().findByText('4,700.00')).toBeInTheDocument()
+  expect(
+    await (await table('Where it is')).findByRole('link', { name: 'Fixed-term deposit since 5 Jan 2026 3,000.00' }),
+  ).toHaveAttribute('href', '/banking/transactions/bt-9')
+})
+
 test("an account that doesn't add up is pointed out", async () => {
   backend.portfolio[1] = portfolioAccount({
     accountId: 'a2',

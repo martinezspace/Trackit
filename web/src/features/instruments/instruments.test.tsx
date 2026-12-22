@@ -277,6 +277,25 @@ test('two different shares are compared only once', async () => {
   expect(backend.merges).toEqual([])
 })
 
+test('two shares kept separate can still be merged later, with a change made at the same time', async () => {
+  const other = { id: 'n2', name: 'Some Co', ticker: 'SOME.PL', isin: null }
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition()]
+  backend.instruments = [
+    instrument({ isin: 'PL0000000001', keptSeparate: [other] }),
+    instrument({ ...other, keptSeparate: [{ id: 'n1', name: 'Some Company', ticker: 'SOME', isin: 'PL0000000001' }] }),
+  ]
+  open(`${page}/edit`)
+  expect(await screen.findByRole('radio', { name: "No, it's a different one" })).toBeChecked()
+  await userEvent.click(screen.getByRole('radio', { name: /The same as Some Co/ }))
+  await userEvent.selectOptions(screen.getByLabelText('Kind'), 'ETF')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
+  expect(backend.merges).toEqual([{ from: 'n2', into: 'n1' }])
+  expect(backend.instruments).toMatchObject([{ id: 'n1', type: 'ETF' }])
+})
+
 test('merged instruments can be separated again', async () => {
   backend.accounts = [account()]
   backend.positions = [instrumentPosition()]
