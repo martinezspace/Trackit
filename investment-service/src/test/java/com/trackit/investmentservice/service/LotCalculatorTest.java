@@ -20,6 +20,7 @@ import java.util.function.Function;
 
 import static com.trackit.investmentservice.model.TransactionType.BUY;
 import static com.trackit.investmentservice.model.TransactionType.SELL;
+import static com.trackit.investmentservice.model.TransactionType.TRANSFER_OUT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LotCalculatorTest {
@@ -267,6 +268,21 @@ class LotCalculatorTest {
         assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("20", "0", "0", "20");
         assertThat(result.sales()).allMatch(sale -> sale.getLot() != null);
         assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactlyInAnyOrder("10", "200");
+    }
+
+    @Test
+    void calculate_takesTheOldestSharesOutAtCost_whenTheyMoveToAnotherBroker() {
+        LotCalculator.Result result = calculate("EUR",
+                trade(BUY, 1, "10", "1000", "EUR"),
+                trade(BUY, 2, "10", "2000", "EUR"),
+                trade(TRANSFER_OUT, 11, "15", "2250", "EUR"),
+                trade(SELL, 12, "5", "1500", "EUR"));
+
+        assertThat(amounts(result.lots(), Lot::getRemaining)).containsExactly("0", "0");
+        assertThat(amounts(result.sales(), LotSale::getCost)).containsExactly("1000", "1000", "1000");
+        //Nothing is earned by moving them, also in PLN, where the rate has changed since
+        assertThat(amounts(result.sales(), LotSale::getProfit)).containsExactly("0", "0", "500");
+        assertThat(amounts(result.sales(), LotSale::getProfitPln).subList(0, 2)).containsExactly("0", "0");
     }
 
     private InvestmentTransaction priced(String price, InvestmentTransaction trade) {

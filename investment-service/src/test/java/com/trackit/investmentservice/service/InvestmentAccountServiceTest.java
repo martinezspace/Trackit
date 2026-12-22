@@ -16,6 +16,7 @@ import com.trackit.investmentservice.exception.ResourceNotFoundException;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,9 @@ public class InvestmentAccountServiceTest {
 
     @Mock
     private InvestmentAccountRepository investmentAccountRepository;
+
+    @Mock
+    private AccountHistoryService accountHistoryService;
 
     @Mock
     private InvestmentAccountMapper investmentAccountMapper;
@@ -46,7 +50,7 @@ public class InvestmentAccountServiceTest {
     void setup() {
         MockitoAnnotations.openMocks(this);
         investmentAccountService = new InvestmentAccountService(investmentAccountRepository, investmentAccountMapper,
-                Clock.fixed(NOW, ZoneId.of("Europe/Warsaw")), null, null, null, null, null, null);
+                Clock.fixed(NOW, ZoneId.of("Europe/Warsaw")), null, null, null, null, null, null, accountHistoryService);
 
         userId = UUID.randomUUID();
         accountId = UUID.randomUUID();
@@ -207,6 +211,16 @@ public class InvestmentAccountServiceTest {
 
         assertThat(testAccount.getClosedAt()).isEqualTo(NOW);
         verify(investmentAccountRepository).save(testAccount);
+    }
+
+    @Test
+    void closeAccount_closesItOnTheDayOfItsLastTransaction_whenNothingIsLeft() {
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+        when(accountHistoryService.emptySince(testAccount)).thenReturn(Optional.of(LocalDate.of(2026, 3, 25)));
+
+        investmentAccountService.closeAccount(accountId, userId);
+
+        assertThat(LocalDate.ofInstant(testAccount.getClosedAt(), ZoneId.of("Europe/Warsaw"))).isEqualTo("2026-03-25");
     }
 
     @Test

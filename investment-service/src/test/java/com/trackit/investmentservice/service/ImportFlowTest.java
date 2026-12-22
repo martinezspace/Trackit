@@ -106,7 +106,7 @@ class ImportFlowTest {
         ImportBatchResponseDTO batch = importCsv(
                 "Deposit,2024-01-01 10:00:00,,,,,D1,,,,,1000.00,EUR\n"
                         + "Stop buy,2024-01-02 10:00:00," + isin + ",AMD,Advanced Micro Devices,,B1,2,170.00,USD,1.08,315.28,EUR\n"
-                        + "Currency conversion,2024-01-03 10:00:00,,,,,C1,,,,,5.00,EUR\n");
+                        + "Transfer in,2024-01-03 10:00:00," + isin + ",AMD,Advanced Micro Devices,,C1,1,170.00,USD,1.08,157.41,EUR\n");
 
         assertThat(batch.getStatus()).isEqualTo("COMPLETED");
         assertThat(counts(batch)).containsExactly(2, 0, 1, 0);
@@ -124,7 +124,34 @@ class ImportFlowTest {
                 UUID.fromString(batch.getId()), accountId, userId);
         assertThat(issues).hasSize(1);
         assertThat(issues.get(0).getRowNumber()).isEqualTo(4);
-        assertThat(issues.get(0).getReason()).contains("Currency conversion");
+        assertThat(issues.get(0).getReason()).contains("Moving shares from another broker");
+    }
+
+    @Test
+    void import_usesTheListingThatIsTradedMost_whileThereAreNoPrices() {
+        String london = "Market buy,2024-01-02 10:00:00," + isin + ",CSPX,S&P 500,,L1,1,500.00,USD,1.08,460.00,EUR\n";
+        importCsv(london);
+        assertThat(primaryListing()).isEqualTo("CSPX USD");
+
+        importCsv(london
+                + "Market buy,2024-02-02 10:00:00," + isin + ",SXR8,S&P 500,,G1,1,460.00,EUR,1,460.00,EUR\n"
+                + "Market buy,2024-03-02 10:00:00," + isin + ",SXR8,S&P 500,,G2,1,460.00,EUR,1,460.00,EUR\n");
+        assertThat(primaryListing()).isEqualTo("SXR8 EUR");
+
+        //Once there are prices, other people's numbers depend on it
+        jdbcTemplate.update("""
+                INSERT INTO prices (id, listing_id, price_date, close_price, currency, source, created_at)
+                SELECT gen_random_uuid(), l.id, DATE '2024-03-04', 470, 'EUR', 'TEST', now()
+                FROM listings l JOIN instruments i ON i.id = l.instrument_id WHERE i.isin = ? AND l.is_primary""", isin);
+        importCsv("Market buy,2024-04-02 10:00:00," + isin + ",CSPX,S&P 500,,L2,1,500.00,USD,1.08,460.00,EUR\n"
+                + "Market buy,2024-04-03 10:00:00," + isin + ",CSPX,S&P 500,,L3,1,500.00,USD,1.08,460.00,EUR\n");
+        assertThat(primaryListing()).isEqualTo("SXR8 EUR");
+    }
+
+    private String primaryListing() {
+        return jdbcTemplate.queryForObject("""
+                SELECT l.ticker || ' ' || l.currency FROM listings l JOIN instruments i ON i.id = l.instrument_id
+                WHERE i.isin = ? AND l.is_primary""", String.class, isin);
     }
 
     @Test
@@ -332,7 +359,7 @@ class ImportFlowTest {
     void deleteAccount_removesItWithEverythingImportedIntoIt_andTheFiles() {
         importCsv("Deposit,2024-01-01 10:00:00,,,,,D1,,,,,1000.00,EUR\n"
                 + "Market buy,2024-01-02 10:00:00," + isin + ",AMD,Advanced Micro Devices,,B1,2,170.00,USD,1.08,315.28,EUR\n"
-                + "Currency conversion,2024-01-03 10:00:00,,,,,C1,,,,,5.00,EUR\n");
+                + "Transfer in,2024-01-03 10:00:00," + isin + ",AMD,Advanced Micro Devices,,C1,1,170.00,USD,1.08,157.41,EUR\n");
         Integer lots = jdbcTemplate.queryForObject("SELECT count(*) FROM lots WHERE account_id = ?", Integer.class, accountId);
         assertThat(lots).isEqualTo(1);
 

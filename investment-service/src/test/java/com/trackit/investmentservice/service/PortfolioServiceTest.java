@@ -46,7 +46,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static com.trackit.investmentservice.model.TransactionType.WITHDRAWAL;
+import static com.trackit.investmentservice.model.TransactionType.CONVERSION_IN;
+import static com.trackit.investmentservice.model.TransactionType.CONVERSION_OUT;
 import static com.trackit.investmentservice.model.TransactionType.TRANSFER_IN;
+import static com.trackit.investmentservice.model.TransactionType.TRANSFER_OUT;
 import static com.trackit.investmentservice.model.TransactionType.BUY;
 import static com.trackit.investmentservice.model.TransactionType.DEPOSIT;
 import static com.trackit.investmentservice.model.TransactionType.DIVIDEND;
@@ -398,6 +401,69 @@ class PortfolioServiceTest {
         //The price they were taken over at isn't what they were worth that day
         assertThat(result.getDays().getFirst().getValue()).isEqualTo("900.00");
         assertThat(result.getAccounts().getFirst().isMissingOlderTransactions()).isFalse();
+    }
+
+    @Test
+    void getPortfolio_countsMovedSharesOnce_alsoWhileTheyAreOnTheWay() {
+        InvestmentAccount old = account("PLN");
+        money(old, DEPOSIT, 1, "1000");
+        trade(old, share, BUY, 1, "10", "1000");
+        price(share, 1, "100");
+        price(share, 3, "150");
+        price(share, 5, "160");
+        //Files give what was once paid, not what they were worth
+        trade(old, share, TRANSFER_OUT, 3, "10", "1000").setPrice(new BigDecimal("100"));
+        trade(xtb, share, TRANSFER_IN, 5, "10", "1000").setPrice(new BigDecimal("100"));
+        price(share, 9, "200");
+
+        PortfolioResponseDTO both = portfolio(null, null);
+
+        assertThat(both.getPerformance()).extracting(PerformanceResponseDTO::getValue, PerformanceResponseDTO::getPutIn,
+                        PerformanceResponseDTO::getEarned, PerformanceResponseDTO::getPutInReturnPct,
+                        PerformanceResponseDTO::getReturnPct)
+                .containsExactly("2000.00", "1000.00", "1000.00", "100.00", "100.00");
+        //They never disappear in between, and what was paid in is only what really was
+        assertThat(both.getDays()).extracting(PortfolioDayResponseDTO::getValue).containsExactly(
+                "1000.00", "1000.00", "1500.00", "1500.00", "1600.00", "1600.00", "1600.00", "1600.00", "2000.00", "2000.00");
+        assertThat(both.getDays()).extracting(PortfolioDayResponseDTO::getWithoutEarnings).containsOnly("1000.00");
+        //What they gained is split by where they were at the time
+        assertThat(both.getAccounts()).extracting(each -> each.getPerformance().getEarned())
+                .containsExactly("400.00", "600.00");
+        assertThat(both.getAccounts()).extracting(PortfolioAccountResponseDTO::isMissingOlderTransactions)
+                .containsOnly(false);
+        assertThat(both.getTaxToPay()).isEqualTo("0.00");
+        //The same when only the share is looked at
+        assertThat(portfolio(null, null, InstrumentType.STOCK).getPerformance())
+                .extracting(PerformanceResponseDTO::getEarned, PerformanceResponseDTO::getPutInReturnPct)
+                .containsExactly("1000.00", "100.00");
+    }
+
+    @Test
+    void getPortfolio_takesMovedSharesOutOnTheirDay_whenTheyArriveNowhere() {
+        money(xtb, DEPOSIT, 1, "1000");
+        trade(xtb, share, BUY, 1, "10", "1000");
+        price(share, 1, "100");
+        price(share, 3, "150");
+        trade(xtb, share, TRANSFER_OUT, 3, "10", "1000");
+
+        PerformanceResponseDTO result = portfolio(null, null).getPerformance();
+
+        assertThat(result).extracting(PerformanceResponseDTO::getValue, PerformanceResponseDTO::getPutIn,
+                PerformanceResponseDTO::getEarned).containsExactly("0.00", "-500.00", "500.00");
+    }
+
+    @Test
+    void getPortfolio_countsACurrencyConversionAsNeitherPaidInNorOut() {
+        rates(rate("EUR", 1, "4.00"));
+        money(xtb, DEPOSIT, 3, "1000");
+        money(xtb, CONVERSION_OUT, 4, "400");
+        transaction(xtb, null, CONVERSION_IN, 4, "99").setCurrency("EUR");
+
+        PerformanceResponseDTO result = portfolio(null, null).getPerformance();
+
+        //Only what the exchange cost is lost
+        assertThat(result).extracting(PerformanceResponseDTO::getValue, PerformanceResponseDTO::getPutIn,
+                PerformanceResponseDTO::getEarned).containsExactly("996.00", "1000.00", "-4.00");
     }
 
     @Test

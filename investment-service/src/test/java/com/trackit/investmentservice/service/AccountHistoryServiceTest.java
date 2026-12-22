@@ -341,4 +341,22 @@ class AccountHistoryServiceTest {
         assertThat(values(DailyValueResponseDTO::getDate))
                 .containsExactly("2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04");
     }
+
+    @Test
+    void emptySince_isTheLastTransaction_onlyWhenNeitherSharesNorCashAreLeft() {
+        money(DEPOSIT, 1, "1000");
+        assertThat(accountHistoryService.emptySince(account)).isEmpty();
+
+        trade(BUY, 2, "10", "1000");
+        price(2, "100");
+        holdingService.recalculateHoldings(account.getId());
+        assertThat(accountHistoryService.emptySince(account)).isEmpty();
+
+        trade(SELL, 3, "10", "1200");
+        holdingService.recalculateHoldings(account.getId());
+        assertThat(accountHistoryService.emptySince(account)).isEmpty();
+
+        money(WITHDRAWAL, 5, "1200");
+        assertThat(accountHistoryService.emptySince(account)).contains(day(5));
+    }
 }

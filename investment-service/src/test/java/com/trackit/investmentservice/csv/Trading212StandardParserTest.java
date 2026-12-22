@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 class Trading212StandardParserTest {
 
@@ -238,7 +239,7 @@ class Trading212StandardParserTest {
                 "Market buy,2024-01-30 08:00:32,IE00B5BMR087,SXR8,iShares,,E1,abc,500.00,EUR,1,,,500.00,EUR,,,,,,\n";
 
         assertThat(parser.parse(toStream(csv)).getIssues()).containsExactly(
-                new ParsedFile.RowIssue(2, IssueKind.SKIPPED, "'Currency conversion' isn't supported yet"),
+                new ParsedFile.RowIssue(2, IssueKind.FAILED, "The currency conversion doesn't say what was exchanged"),
                 new ParsedFile.RowIssue(3, IssueKind.UNKNOWN, "'Card debit' is a kind of row TrackIt doesn't know"),
                 new ParsedFile.RowIssue(4, IssueKind.FAILED, "'No. of shares' isn't a number"));
     }
@@ -280,11 +281,45 @@ class Trading212StandardParserTest {
     }
 
     @Test
-    void parse_explainsTransferredShares() {
+    void parse_readsSharesMovedToAnotherBroker() {
         String csv = CSV_HEADER +
                 "Transfer out,2026-03-02 12:00:00,IE00B5BMR087,SXR8,iShares Core S&P 500,,T1,5,500.00,EUR,1.0,0.00,PLN,10650.00,PLN,,,,,,\n";
 
+        assertThat(parser.parse(toStream(csv)).getTransactions()).singleElement().satisfies(moved -> {
+            assertThat(moved.getTransactionType()).isEqualTo(TransactionType.TRANSFER_OUT);
+            assertThat(moved.getIsin()).isEqualTo("IE00B5BMR087");
+            assertThat(moved.getQuantity()).isEqualByComparingTo("5");
+            //What was once paid for them
+            assertThat(moved.getAmount()).isEqualByComparingTo("10650.00");
+            assertThat(moved.getCurrency()).isEqualTo("PLN");
+        });
+    }
+
+    @Test
+    void parse_explainsSharesMovedFromAnotherBroker() {
+        String csv = CSV_HEADER +
+                "Transfer in,2026-03-02 12:00:00,IE00B5BMR087,SXR8,iShares Core S&P 500,,T1,5,500.00,EUR,1.0,0.00,PLN,10650.00,PLN,,,,,,\n";
+
         assertThat(parser.parse(toStream(csv)).getIssues()).containsExactly(new ParsedFile.RowIssue(
-                2, IssueKind.SKIPPED, "Moving shares to another broker isn't supported yet"));
+                2, IssueKind.SKIPPED, "Moving shares from another broker isn't supported yet"));
+    }
+
+    @Test
+    void parse_readsBothSidesOfACurrencyConversion_withTheFeeTakenOff() {
+        String csv = CSV_HEADER +
+                "Currency conversion,2024-01-31 12:33:30,,,,1000.00 PLN -> 230.00 EUR,C1,,,,,,,-1.00,EUR,1000.00,PLN,230.00,EUR,-1.00,EUR\n" +
+                "Currency conversion,2024-01-31 16:28:52,,,,100.00 PLN -> 23.00 EUR,C2,,,,,,,-2.00,PLN,100.00,PLN,23.00,EUR,-2.00,PLN\n";
+
+        ParsedFile file = parser.parse(toStream(csv));
+
+        assertThat(file.getIssues()).isEmpty();
+        assertThat(file.getTransactions()).extracting(ParsedTransaction::getExternalId,
+                        ParsedTransaction::getTransactionType, parsed -> parsed.getAmount().toPlainString(),
+                        ParsedTransaction::getCurrency)
+                .containsExactly(
+                        tuple("C1", TransactionType.CONVERSION_OUT, "1000.00", "PLN"),
+                        tuple("C1-to", TransactionType.CONVERSION_IN, "229.00", "EUR"),
+                        tuple("C2", TransactionType.CONVERSION_OUT, "102.00", "PLN"),
+                        tuple("C2-to", TransactionType.CONVERSION_IN, "23.00", "EUR"));
     }
 }

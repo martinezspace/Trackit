@@ -46,6 +46,8 @@ import static com.trackit.investmentservice.model.TransactionType.DEPOSIT;
 import static com.trackit.investmentservice.model.TransactionType.DIVIDEND;
 import static com.trackit.investmentservice.model.TransactionType.SELL;
 import static com.trackit.investmentservice.model.TransactionType.TAX;
+import static com.trackit.investmentservice.model.TransactionType.TRANSFER_IN;
+import static com.trackit.investmentservice.model.TransactionType.TRANSFER_OUT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -275,6 +277,53 @@ class InstrumentPositionServiceTest {
                 .containsExactly(
                         tuple(trading212.getId().toString(), "100.00", "EUR", "400.00", "4"),
                         tuple(xtb.getId().toString(), "500.00", "PLN", "500.00", null));
+    }
+
+    @Test
+    void getPosition_leavesOutWhatAClosedAccountStillHeld() {
+        InvestmentAccount closed = account("PLN");
+        trade(closed, share, BUY, 2, "10", "50", "500");
+        trade(xtb, share, BUY, 3, "10", "70", "700");
+        price(share, 2, "80");
+        price(share, 9, "90");
+        closed.setClosedAt(day(5).atTime(12, 0).toInstant(ZoneOffset.UTC));
+        accountRepository.saveAndFlush(closed);
+
+        InstrumentPositionResponseDTO result = position(null, null);
+
+        assertThat(result.getPosition()).extracting(PositionResponseDTO::getQuantity, PositionResponseDTO::getValue,
+                        PositionResponseDTO::getCost, PositionResponseDTO::getProfit, PositionResponseDTO::getAveragePrice)
+                .containsExactly("10", "900.00", "700.00", "200.00", "70");
+        assertThat(result.getPosition().getTaxIfSold()).isEqualTo("38.00");
+        //Until it was closed, its shares counted too
+        assertThat(result.getDays()).filteredOn(each -> List.of("2026-01-05", "2026-01-06").contains(each.getDate()))
+                .extracting(InstrumentDayResponseDTO::getAveragePrice).containsExactly("60", "70");
+    }
+
+    @Test
+    void getPosition_keepsWhatWasPaid_whenSharesMovedToAnotherBroker() {
+        rates(rate("EUR", 1, "4.00"), rate("EUR", 3, "5.00"));
+        InvestmentAccount old = account("PLN");
+        trade(old, share, BUY, 2, "10", "50", "500");
+        trade(old, share, TRANSFER_OUT, 4, "10", "50", "500");
+        trade(xtb, share, TRANSFER_IN, 6, "10", "50", "500");
+        price(share, 2, "50");
+        price(share, 9, "90");
+
+        InstrumentPositionResponseDTO result = position(null, null);
+
+        assertThat(result.getPosition()).extracting(PositionResponseDTO::getQuantity, PositionResponseDTO::getCost,
+                        PositionResponseDTO::getProfit, PositionResponseDTO::getRealisedProfit,
+                        PositionResponseDTO::getTotalProfit, PositionResponseDTO::getAveragePrice)
+                .containsExactly("10", "500.00", "400.00", "0.00", "400.00", "50");
+        //Moving them isn't a sale
+        assertThat(result.getTransactions()).extracting(InstrumentTransactionResponseDTO::getType,
+                        InstrumentTransactionResponseDTO::getSaleProfit)
+                .containsExactly(tuple("TRANSFER_IN", null), tuple("TRANSFER_OUT", null), tuple("BUY", null));
+        assertThat(result.getDays()).extracting(InstrumentDayResponseDTO::getAveragePrice).containsOnly("50");
+        //Nor in another currency, where the rate has changed since
+        assertThat(positionService.getPosition(userId, share.getId(), List.of(), null, null, "EUR")
+                .getPosition().getRealisedProfit()).isEqualTo("0.00");
     }
 
     @Test
