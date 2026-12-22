@@ -11,7 +11,15 @@
     <artifactId>investment-service</artifactId>
     <name>investment-service</name>
 
+    <properties>
+        <spring-boot.run.skip>false</spring-boot.run.skip>
+    </properties>
+
     <dependencies>
+        <dependency>
+            <groupId>com.trackit</groupId>
+            <artifactId>login</artifactId>
+        </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>

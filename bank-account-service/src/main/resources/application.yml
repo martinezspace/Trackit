@@ -48,6 +48,15 @@ services:
     base-url: ${INVESTMENT_SERVICE_URL}
     internal-key: ${INTERNAL_KEY}
 
+# Who sent a request comes from the token Cognito gave the web app. Without these the service doesn't start.
+login:
+  issuer: ${LOGIN_ISSUER:}
+  client-id: ${LOGIN_CLIENT_ID:}
+
+# What other services prove themselves with, when they ask for someone's data as that person
+internal:
+  key: ${INTERNAL_KEY}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

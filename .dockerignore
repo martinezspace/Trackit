@@ -3,3 +3,5 @@
 !pom.xml
 !*/pom.xml
 !*/src
+!libs/*/pom.xml
+!libs/*/src

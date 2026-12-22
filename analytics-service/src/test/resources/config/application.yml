@@ -16,3 +16,9 @@ services:
     internal-key: internal-service-key
   bank-account:
     base-url: http://localhost:1
+    internal-key: internal-service-key
+
+# Tests say who the user is, except those of the login itself
+login:
+  test-users: true
+  open-docs: true

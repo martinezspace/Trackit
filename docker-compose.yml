@@ -219,6 +219,7 @@ services:
       DB_PASSWORD: trackit_local
       INVESTMENT_SERVICE_URL: http://investment-service:8080
       BANK_ACCOUNT_SERVICE_URL: http://bank-account-service:8081
+      INTERNAL_KEY: internal-service-key
     ports:
       - "8083:8083"
     depends_on:

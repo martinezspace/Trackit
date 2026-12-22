@@ -18,6 +18,12 @@ services:
     internal-key: ${INTERNAL_KEY}
   bank-account:
     base-url: ${BANK_ACCOUNT_SERVICE_URL}
+    internal-key: ${INTERNAL_KEY}
+
+# Who sent a request comes from the token Cognito gave the web app. Without these the service doesn't start.
+login:
+  issuer: ${LOGIN_ISSUER:}
+  client-id: ${LOGIN_CLIENT_ID:}
 
 springdoc:
   swagger-ui:

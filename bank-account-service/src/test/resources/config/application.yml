@@ -24,3 +24,11 @@ enable-banking:
   # Made up for tests
   session-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
   redirect-url: http://localhost/banking/connected
+
+# Tests say who the user is, except those of the login itself
+login:
+  test-users: true
+  open-docs: true
+
+internal:
+  key: internal-service-key

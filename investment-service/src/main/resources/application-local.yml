@@ -24,3 +24,8 @@ app:
 
 internal:
   key: ${INTERNAL_KEY:internal-service-key}
+
+# Without a login set up, the dev server says who you are. Once LOGIN_ISSUER is set, only tokens count.
+login:
+  test-users: true
+  open-docs: true

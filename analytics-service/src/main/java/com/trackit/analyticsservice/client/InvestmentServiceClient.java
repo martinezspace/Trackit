@@ -6,7 +6,6 @@ import com.trackit.analyticsservice.dto.client.investment.HoldingDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentAccountDTO;
 import com.trackit.analyticsservice.dto.client.investment.InvestmentFlowDTO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -21,9 +20,6 @@ public class InvestmentServiceClient {
 
     // Field name matches bean name — Spring resolves the correct RestClient without @Qualifier
     private final RestClient investmentRestClient;
-
-    @Value("${services.investment.internal-key}")
-    private String internalKey;
 
     public List<InvestmentAccountDTO> getInvestmentAccounts(UUID userId) {
         return investmentRestClient.get()
@@ -46,7 +42,6 @@ public class InvestmentServiceClient {
     public List<FxRateDTO> getFxRates(LocalDate since) {
         return investmentRestClient.get()
                 .uri("/api/fx-rates?since={since}", since)
-                .header("X-Internal-Key", internalKey)
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
     }

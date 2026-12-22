@@ -18,3 +18,11 @@ services:
 # The web app's dev server, which is the redirect URL of the sandbox application
 enable-banking:
   redirect-url: ${ENABLE_BANKING_REDIRECT_URL:http://localhost:5173/banking/connected}
+
+# Without a login set up, the dev server says who you are. Once LOGIN_ISSUER is set, only tokens count.
+login:
+  test-users: true
+  open-docs: true
+
+internal:
+  key: ${INTERNAL_KEY:internal-service-key}

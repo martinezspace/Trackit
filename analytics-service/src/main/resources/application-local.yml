@@ -11,3 +11,9 @@ services:
     internal-key: ${INTERNAL_KEY:internal-service-key}
   bank-account:
     base-url: ${BANK_ACCOUNT_SERVICE_URL:http://localhost:8081}
+    internal-key: ${INTERNAL_KEY:internal-service-key}
+
+# Without a login set up, the dev server says who you are. Once LOGIN_ISSUER is set, only tokens count.
+login:
+  test-users: true
+  open-docs: true

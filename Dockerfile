@@ -8,12 +8,14 @@ WORKDIR /app
 
 # Maven needs every module's pom.xml to read the parent build
 COPY pom.xml .
+COPY libs/login/pom.xml libs/login/
 COPY investment-service/pom.xml investment-service/
 COPY bank-account-service/pom.xml bank-account-service/
 COPY analytics-service/pom.xml analytics-service/
 COPY social-service/pom.xml social-service/
 COPY price-worker/pom.xml price-worker/
 
+COPY libs/login/src libs/login/src
 COPY ${SERVICE}/src ${SERVICE}/src
 # The cache mount keeps downloaded dependencies between builds
 RUN --mount=type=cache,target=/root/.m2 \

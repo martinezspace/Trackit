@@ -17,6 +17,7 @@
     <description>Builds every Java module and holds the versions they share</description>
 
     <modules>
+        <module>libs/login</module>
         <module>investment-service</module>
         <module>bank-account-service</module>
         <module>analytics-service</module>
@@ -27,6 +28,9 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- So that -am works with one test, and with spring-boot:run, which only a service has something to run for -->
+        <surefire.failIfNoSpecifiedTests>false</surefire.failIfNoSpecifiedTests>
+        <spring-boot.run.skip>true</spring-boot.run.skip>
         <aws-sdk.version>2.25.0</aws-sdk.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <poi.version>5.2.5</poi.version>
@@ -36,6 +40,11 @@
     <!-- Versions only. Each service still declares what it uses. -->
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.trackit</groupId>
+                <artifactId>login</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>software.amazon.awssdk</groupId>
                 <artifactId>bom</artifactId>
