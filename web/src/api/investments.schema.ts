@@ -109,7 +109,7 @@ export interface paths {
         put?: never;
         /**
          * Close an Investment Account
-         * @description It leaves the list of open accounts, and its past still counts up to the day it was closed.
+         * @description It leaves the list of open accounts, and its past still counts up to the day it was closed. One with no shares or cash left is closed as of its last transaction.
          */
         post: operations["closeAccount"];
         delete?: never;
@@ -828,7 +828,7 @@ export interface components {
             isin: string | null;
             externalId: string | null;
             /** @enum {string} */
-            transactionType: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            transactionType: "BUY" | "SELL" | "TRANSFER_IN" | "TRANSFER_OUT" | "CONVERSION_OUT" | "CONVERSION_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
             quantity: string | null;
             price: string | null;
             priceCurrency: string | null;
@@ -929,7 +929,7 @@ export interface components {
             id: string;
             accountId: string;
             /** @enum {string} */
-            type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "TRANSFER_OUT" | "CONVERSION_OUT" | "CONVERSION_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
             date: string;
             instrumentId: string | null;
             instrumentName: string | null;
@@ -951,7 +951,7 @@ export interface components {
             id: string;
             date: string;
             /** @enum {string} */
-            type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "TRANSFER_OUT" | "CONVERSION_OUT" | "CONVERSION_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
             accountId: string;
             instrumentId: string;
             instrumentName: string;
@@ -993,7 +993,7 @@ export interface components {
             id: string;
             accountId: string;
             /** @enum {string} */
-            type: "BUY" | "SELL" | "TRANSFER_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "TRANSFER_OUT" | "CONVERSION_OUT" | "CONVERSION_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
             date: string;
             quantity: string | null;
             price: string | null;
