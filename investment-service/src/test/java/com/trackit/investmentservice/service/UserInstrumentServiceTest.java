@@ -130,6 +130,20 @@ class UserInstrumentServiceTest {
     }
 
     @Test
+    void merge_worksAfterBothWereConfirmedAsSeparate() {
+        confirm(userId, atXtb, InstrumentType.ETF, null);
+        assertThat(find(userId, atXtb).getKeptSeparate()).isEmpty();
+        confirm(userId, atT212, InstrumentType.ETF, null);
+        assertThat(find(userId, atXtb).getKeptSeparate())
+                .extracting(UserInstrumentResponseDTO.RelatedDTO::getId).containsExactly(id(atT212));
+
+        UserInstrumentResponseDTO kept = service.merge(userId, atXtb.getId(), atT212.getId());
+
+        assertThat(kept.getKeptSeparate()).isEmpty();
+        assertThat(service.getAll(userId)).hasSize(1);
+    }
+
+    @Test
     void getAll_suggestsNothing_whenBothHaveAnIsin() {
         Instrument sameTicker = instrument("Another company", "SXR8", "US0000000002");
         buy(t212, sameTicker, "1");
