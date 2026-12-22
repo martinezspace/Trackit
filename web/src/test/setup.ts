@@ -19,5 +19,6 @@ afterEach(() => {
   server.resetHandlers()
   resetBackend()
   localStorage.clear()
+  sessionStorage.clear()
 })
 afterAll(() => server.close())
