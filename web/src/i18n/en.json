@@ -76,6 +76,15 @@
     "publicName": "Public name of {{name}}",
     "noInvestmentAccounts": "You have no investment accounts yet."
   },
+  "login": {
+    "title": "Log in to TrackIt",
+    "invited": "TrackIt is by invitation only for now. The next page is our login page at Amazon, in English.",
+    "logIn": "Log in",
+    "finishing": "Logging in…",
+    "failed": "Logging in didn't work, or took too long. Try once more.",
+    "yours": "Your login",
+    "logOut": "Log out"
+  },
   "page": {
     "notFoundTitle": "Page not found",
     "notFound": "There's nothing at this address.",

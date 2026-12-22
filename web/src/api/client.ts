@@ -2,6 +2,7 @@ import createClient from 'openapi-fetch'
 import type { paths as BankingPaths } from './banking.schema'
 import type { paths as InvestmentPaths } from './investments.schema'
 import type { paths as SocialPaths } from './social.schema'
+import { accessToken, forgetLogin, usesLogin } from '@/lib/login'
 
 /** A request that the backend refused or couldn't answer. */
 export class ApiError extends Error {
@@ -47,7 +48,13 @@ export const socialApi = createClient<SocialPaths>({
 
 for (const api of [investmentsApi, bankingApi, socialApi]) {
   api.use({
+    async onRequest({ request }) {
+      const token = usesLogin() ? await accessToken() : undefined
+      if (token) request.headers.set('Authorization', `Bearer ${token}`)
+      return request
+    },
     async onResponse({ response }) {
+      if (response.status === 401 && usesLogin()) await forgetLogin()
       if (!response.ok) throw new ApiError(response.status, await reasonFrom(response))
     },
   })

@@ -37,6 +37,7 @@ import {
   type Person,
   type SharedAccount,
 } from '@/api/social'
+import { logOut, useLoggedIn, usesLogin } from '@/lib/login'
 import { publicNameOf } from '@/lib/accountNames'
 import { sharingItems } from '@/lib/sharing'
 import { useShareWithPartner } from '@/api/household'
@@ -135,7 +136,8 @@ export const SettingsPage = () => {
         <BankAccounts />
         <Categories />
         <BlockedPeople />
-        {import.meta.env.DEV && <TestUser />}
+        {import.meta.env.DEV && !usesLogin() && <TestUser />}
+        {usesLogin() && <YourLogin />}
       </div>
     </Page>
   )
@@ -536,6 +538,23 @@ const BlockedPeople = () => {
         ))}
       </ul>
       <ErrorMessage error={unblock.error} />
+    </Panel>
+  )
+}
+
+const YourLogin = () => {
+  const { t } = useTranslation()
+  const email = useLoggedIn()?.profile.email
+  const [error, setError] = useState<Error | null>(null)
+  return (
+    <Panel title={t('login.yours')}>
+      <div className={row}>
+        <span className="min-w-0 break-words">{email}</span>
+        <Button variant="outline" onClick={() => logOut().catch((failed: Error) => setError(failed))}>
+          {t('login.logOut')}
+        </Button>
+      </div>
+      <ErrorMessage error={error} />
     </Panel>
   )
 }

@@ -16,6 +16,7 @@ import { AccountPage } from '@/features/investments/AccountPage'
 import { AccountWindow } from '@/features/investments/AccountWindow'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
+import { LoginFinished } from '@/features/login/LoginFinished'
 import { HouseholdWindow } from '@/features/profile/HouseholdWindow'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ProfileWindow } from '@/features/profile/ProfileWindow'
@@ -27,88 +28,97 @@ import { SocialPage } from '@/features/social/SocialPage'
 import { WriteWindow } from '@/features/social/WriteWindow'
 import { DeletePostWindow, EditPostWindow, PostPage } from '@/features/social/PostPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
+import { finishedAddress } from '@/lib/login'
 import { Layout } from './Layout'
+import { LoginGate } from './LoginGate'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ErrorPage, NotFoundPage } from './pages'
 
 export const routes: RouteObject[] = [
+  { path: finishedAddress, element: <LoginFinished />, errorElement: <ErrorPage /> },
   {
-    element: <Layout />,
+    element: <LoginGate />,
     errorElement: <ErrorPage />,
     children: [
       {
-        // The menu stays when only the page crashes
+        element: <Layout />,
         errorElement: <ErrorPage />,
         children: [
-          { path: '/', element: <DashboardPage /> },
           {
-            path: '/investments',
-            element: <InvestmentsPage />,
+            // The menu stays when only the page crashes
+            errorElement: <ErrorPage />,
             children: [
-              { path: 'accounts/new', element: <NewAccountWindow /> },
-              { path: 'import', element: <ImportWindow /> },
-              { path: 'check', element: <CheckWindow /> },
+              { path: '/', element: <DashboardPage /> },
+              {
+                path: '/investments',
+                element: <InvestmentsPage />,
+                children: [
+                  { path: 'accounts/new', element: <NewAccountWindow /> },
+                  { path: 'import', element: <ImportWindow /> },
+                  { path: 'check', element: <CheckWindow /> },
+                ],
+              },
+              {
+                path: '/investments/instruments/:instrumentId',
+                element: <InstrumentPage />,
+                children: [
+                  { path: 'edit', element: <InstrumentWindow /> },
+                  { path: 'transactions/:transactionId', element: <TransactionPanel /> },
+                ],
+              },
+              { path: '/investments/transactions', element: <TransactionsPage /> },
+              {
+                path: '/investments/accounts/:accountId',
+                element: <AccountPage />,
+                children: [{ path: 'edit', element: <AccountWindow /> }],
+              },
+              { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
+              {
+                path: '/banking',
+                element: <BankingPage />,
+                children: [
+                  { path: 'import', element: <StatementWindow /> },
+                  { path: 'connect', element: <ConnectWindow /> },
+                  // Where the bank sends the user back. It's registered at Enable Banking, so it can't move.
+                  { path: 'connected', element: <ConnectedWindow /> },
+                  { path: 'accounts/:accountId/edit', element: <BankAccountWindow /> },
+                  { path: 'transactions/:transactionId', element: <TransactionWindow /> },
+                  { path: 'sort', element: <SortWindow /> },
+                ],
+              },
+              { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },
+              { path: '/social/notifications', element: <NotificationsPage /> },
+              {
+                path: '/social/posts/:id',
+                element: <PostPage />,
+                children: [
+                  { path: 'edit', element: <EditPostWindow /> },
+                  { path: 'delete', element: <DeletePostWindow /> },
+                ],
+              },
+              {
+                path: '/profile',
+                element: <ProfilePage />,
+                children: [
+                  { path: 'edit', element: <ProfileWindow /> },
+                  { path: 'followers', element: <PeopleWindow list="followers" /> },
+                  { path: 'following', element: <PeopleWindow list="following" /> },
+                  { path: 'requests', element: <PeopleWindow list="requests" /> },
+                  { path: 'find', element: <PeopleWindow list="find" /> },
+                ],
+              },
+              {
+                path: '/people/:handle',
+                element: <PersonPage />,
+                children: [
+                  { path: 'block', element: <BlockWindow /> },
+                  { path: 'household', element: <HouseholdWindow /> },
+                ],
+              },
+              { path: '/settings', element: <SettingsPage /> },
+              { path: '*', element: <NotFoundPage /> },
             ],
           },
-          {
-            path: '/investments/instruments/:instrumentId',
-            element: <InstrumentPage />,
-            children: [
-              { path: 'edit', element: <InstrumentWindow /> },
-              { path: 'transactions/:transactionId', element: <TransactionPanel /> },
-            ],
-          },
-          { path: '/investments/transactions', element: <TransactionsPage /> },
-          {
-            path: '/investments/accounts/:accountId',
-            element: <AccountPage />,
-            children: [{ path: 'edit', element: <AccountWindow /> }],
-          },
-          { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
-          {
-            path: '/banking',
-            element: <BankingPage />,
-            children: [
-              { path: 'import', element: <StatementWindow /> },
-              { path: 'connect', element: <ConnectWindow /> },
-              // Where the bank sends the user back. It's registered at Enable Banking, so it can't move.
-              { path: 'connected', element: <ConnectedWindow /> },
-              { path: 'accounts/:accountId/edit', element: <BankAccountWindow /> },
-              { path: 'transactions/:transactionId', element: <TransactionWindow /> },
-              { path: 'sort', element: <SortWindow /> },
-            ],
-          },
-          { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },
-          { path: '/social/notifications', element: <NotificationsPage /> },
-          {
-            path: '/social/posts/:id',
-            element: <PostPage />,
-            children: [
-              { path: 'edit', element: <EditPostWindow /> },
-              { path: 'delete', element: <DeletePostWindow /> },
-            ],
-          },
-          {
-            path: '/profile',
-            element: <ProfilePage />,
-            children: [
-              { path: 'edit', element: <ProfileWindow /> },
-              { path: 'followers', element: <PeopleWindow list="followers" /> },
-              { path: 'following', element: <PeopleWindow list="following" /> },
-              { path: 'requests', element: <PeopleWindow list="requests" /> },
-              { path: 'find', element: <PeopleWindow list="find" /> },
-            ],
-          },
-          {
-            path: '/people/:handle',
-            element: <PersonPage />,
-            children: [
-              { path: 'block', element: <BlockWindow /> },
-              { path: 'household', element: <HouseholdWindow /> },
-            ],
-          },
-          { path: '/settings', element: <SettingsPage /> },
-          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
