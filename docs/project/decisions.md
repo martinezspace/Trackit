@@ -124,7 +124,7 @@ On the real files from XTB and Trading 212 it recognised 23 of 25 instruments an
 
 ### Login: Amazon Cognito
 
-**Decided**, with Google and email plus password. Free for up to 10,000 monthly users, with no end date. Apple sign-in waits for the iOS app, because it needs the $99 a year Apple Developer Program.
+**Decided**, with Google and email plus password. Invite-only at first (22 December 2026): email and password with sign-up turned off, then Google with a Lambda that lets in only invited addresses. Free for up to 10,000 monthly users, with no end date. Apple sign-in waits for the iOS app, because it needs the $99 a year Apple Developer Program.
 
 ### Local AWS: AWS Emulator, on trial
 

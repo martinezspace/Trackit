@@ -46,8 +46,8 @@ Two tracks that run side by side.
 
 **Banking**
 - [x] Fix date filtering and paging (D1, D6)
-- [ ] Owner checks on sync history and categories (S2, S3)
-- [ ] Answer bad requests and unknown addresses with 400 and 404 instead of 500 (D11)
+- [x] Owner checks on sync history and categories (S2, S3). Sync logs can now only be read from outside
+- [x] Answer bad requests and unknown addresses with 400 and 404 instead of 500 (D11), also in social-service
 - [x] Seed the system categories (V3, 20 of them with codes, named in the web app)
 
 **Analytics**
@@ -55,8 +55,10 @@ Two tracks that run side by side.
 - [x] Monthly summaries and allocation in the new schema, with currencies kept apart (N8, N10)
 
 **Login and routes**
-- [ ] Cognito development pool with Google and email
-- [ ] Every service validates the JWT, and `X-User-Id` is gone (S1)
+- [ ] Cognito development pool with email and password, sign-up turned off
+- [ ] Google login, with a Lambda that lets in only invited addresses
+- [x] Every service checks the token and drops an `X-User-Id` sent from outside (S1, `libs/login`, 22 December 2026). On your own machine test users still work until a pool is set
+- [ ] Give the data of the first test user to your Cognito user
 - [ ] Route prefix per service, plus a local gateway
 - [ ] No secrets or financial data in logs (S4, S5)
 

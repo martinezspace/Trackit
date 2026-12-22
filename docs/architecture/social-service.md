@@ -6,7 +6,7 @@ Currency, language, theme, hidden amounts and how returns are shown stay in the 
 
 ## Built so far
 
-Port 8083, database `socialdb` on 5435. Like the others, it takes the user from `X-User-Id` and returns `ProblemDetail` errors, with 400 for both `IllegalArgumentException` and `IllegalStateException`.
+Port 8083, database `socialdb` on 5435. Like the others, it takes the user from `X-User-Id`, which the login filter fills in, and returns `ProblemDetail` errors, with 400 for both `IllegalArgumentException` and `IllegalStateException`.
 
 | Endpoint | What it does |
 |---|---|

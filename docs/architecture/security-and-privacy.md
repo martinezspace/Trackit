@@ -17,8 +17,10 @@ sequenceDiagram
 ```
 
 - Uses the standard OIDC flow with PKCE, so the mobile apps can reuse it.
-- The user ID comes **only** from the verified token. The `X-User-Id` header is removed (S1).
+- The user ID comes **only** from the verified token. Inside a service it still travels as `X-User-Id`, but the login filter (`libs/login`) fills that in and drops one sent from outside (S1).
+- A token counts only when the pool signed it, it hasn't expired, it's an access token (`token_use`) and it was made for the web app (`client_id`). A service without a login set up doesn't start.
 - Google and email logins with the same address must lead to one account, which needs explicit setup in Cognito.
+- **Invite-only:** nobody can sign up, and you add each person to the pool. That alone doesn't stop Google logins, because Cognito creates such a user the first time they sign in. So Google needs a pre sign-up Lambda that refuses addresses that weren't invited, and the first version has only email and password.
 - Local development uses a free Cognito development pool. Automated tests create their own tokens.
 
 ## Who may see data
@@ -30,7 +32,7 @@ Every request falls into one of these cases:
 | Your own data | Owner matches the token |
 | Partner's data | Social only. It reads the shared accounts as their owner, and leaves out payments marked Personal |
 | Follower view | Social only. Percentages, plus net worth and amount saved if the user shares them |
-| Another service | `/internal/**`, with a separate key per calling service |
+| Another service | It proves itself with `X-Internal-Key` and says whose data it needs. One shared key for now, later `/internal/**` and a separate key per calling service |
 
 Anything not allowed returns 404, so it doesn't reveal that the item exists. Each endpoint gets a test that a different user receives 404.
 

@@ -21,25 +21,26 @@ TrackIt is a personal finance tracker: bank accounts (synced through Enable Bank
 | `bank-account-service` | Spring Boot 4.1, Postgres, Enable Banking API | 8081 |
 | `analytics-service` | Spring Boot 4.1, Postgres, aggregates the other two over HTTP | 8082 |
 | `social-service` | Spring Boot 4.1, Postgres: profiles and what followers see | 8083 |
+| `libs/login` | Shared by the four services: checks who sent a request | n/a |
 | `price-worker` | Plain Java AWS Lambda (SAM), no Spring | n/a |
 | `web` | React 19, TypeScript, Vite, Tailwind 4 and shadcn. Not part of the Maven build | 5173 |
 
 ## Commands
 
-Run everything from the repo root. Requires a **JDK 21** (not just a JRE) and a running **Docker**, because tests start Postgres through Testcontainers. On JDK 23+ the build fails with "cannot find symbol" on getters/setters, because Lombok's annotation processor no longer runs implicitly.
+Run everything from the repo root. `-am` also builds `libs/login`, which every service needs. Requires a **JDK 21** (not just a JRE) and a running **Docker**, because tests start Postgres through Testcontainers. On JDK 23+ the build fails with "cannot find symbol" on getters/setters, because Lombok's annotation processor no longer runs implicitly.
 
 ```bash
 ./mvnw verify                                   # everything, same as CI
-./mvnw -pl investment-service test              # one module
-./mvnw -pl investment-service test -Dtest=HoldingServiceTest
-./mvnw -pl investment-service test -Dtest=HoldingServiceTest#methodName
+./mvnw -pl investment-service -am test              # one module
+./mvnw -pl investment-service -am test -Dtest=HoldingServiceTest
+./mvnw -pl investment-service -am test -Dtest=HoldingServiceTest#methodName
 
 # Databases and local AWS, then one service from source
 docker compose up -d investment-postgres bank-account-postgres analytics-postgres social-postgres localstack
-SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service spring-boot:run
+SPRING_PROFILES_ACTIVE=local ./mvnw -pl investment-service -am spring-boot:run
 
 # The bank service, with the Enable Banking keys from .env (without them it runs, but can't connect a bank)
-(set -a; . ./.env; SPRING_PROFILES_ACTIVE=local ./mvnw -pl bank-account-service spring-boot:run)
+(set -a; . ./.env; SPRING_PROFILES_ACTIVE=local ./mvnw -pl bank-account-service -am spring-boot:run)
 
 # Full stack. Connecting a bank needs the key file mounted into its container, which isn't set up.
 docker compose up --build
@@ -75,7 +76,16 @@ The Java code has no linter. Swagger UI is at `/swagger-ui.html` on each running
 
 ### Identity and trust
 
-No service authenticates users. Each takes the user from an `X-User-Id` UUID header, which the planned API gateway is meant to supply. Keycloak is in `docker-compose.yml` but nothing uses it yet. Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
+`libs/login` finds out who sent a request, the same way in all four services, and answers 401 when nobody did. It's a filter that a service gets by having the module on its classpath (`LoginAutoConfiguration`), and its `LoginFilter` is the only place that decides:
+
+- With `login.issuer` and `login.client-id` (`LOGIN_ISSUER`, `LOGIN_CLIENT_ID`), the user is the subject of a Cognito access token. Controllers still read it from `X-User-Id`, but the filter fills that in and takes away one sent from outside.
+- Without an issuer, `login.test-users` believes `X-User-Id`. Only the `local` profile and tests set it. A service with neither doesn't start.
+- Another service sends `X-Internal-Key` and says in `X-User-Id` whose data it needs. investment-service and bank-account-service accept it (`internal.key`), and `RestClientConfig` in the others sends it.
+- `login.public-paths` are open and never know the user. It's for pictures, which a browser loads without a token.
+
+So far only the services are done: there's no Cognito pool yet, and the web app doesn't log in. Each service's `LoginTest` calls every address it has with a forged header, so a new one is covered by itself. Keycloak is in `docker-compose.yml` but nothing uses it.
+
+Services enforce ownership themselves with queries such as `findByIdAndUserId`, returning 404 rather than 403 when the resource belongs to someone else.
 
 Machine-to-machine endpoints in `investment-service` (`/api/price-updates`, `GET /api/fx-rates`, creating instruments, changing splits) instead check `X-Internal-Key` against `internal.key` inside the controller method.
 
@@ -121,7 +131,7 @@ Banks only give today's balance. `BalanceHistoryService` works out earlier ones 
 
 Statement files come in through `POST /api/bank-imports` (`statement/`), read while the request waits, because they're small. A `StatementParser` per `StatementFormat` turns the file into `StatementRow`s; so far only `ErsteCsvParser`. The account is found by the number in the file (`iban`) or created without a connection. A transaction's `external_id` is a hash of its own fields, because a file's row numbers only count that file, and a second row alike in everything gets `-2`. So importing a file again, or one that overlaps, adds only what's new. `BalanceCheck` compares each row's balance with the amounts: rows that don't fit become `MISMATCH` issues, and a balance column that isn't a running balance at all isn't kept. Erste's card files repeat one number as every row's balance, so such an account becomes `CREDIT` with an unknown balance (null, never 0). A file that can't be read is saved as a `FAILED` import with a reason, which never contains the file's values.
 
-Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`) carrying the sign. `Categoriser` places every transaction the user hasn't categorised themselves: the user's `TransactionRule`s in priority order (first match wins), then the bank's own words for moving money between the user's accounts or changing currency (`StarterRules.OWN_WORDS`), then transfers between the user's own accounts (`OWN_TRANSFER`, by the other account's number or a pair of equal amounts within 3 days), then `StarterRules` guesses, else none. It runs after imports, syncs and rule changes, and for everyone on start (`CategoriseOnStart`). System categories (V3) have a `code`, which the web app translates, and their `CategoryKind` decides whether money is spending, income, investing or a transfer. Imported transactions cannot be deleted, only manual ones. One marked Personal (`is_household` false, `personal` in the API) is kept from a partner: `withoutPersonal` leaves it out. Every transaction stores its `payee`: who it's with, cleaned by `Payees` of card numbers, amounts, shop numbers, towns and addresses, and read from the description when there's no other party, as in Erste's card payments. The entity fills it in, and `Categoriser` refreshes it for all, so a better `Payees` reaches older transactions on the next start. A rule matches the description, the merchant, both, the other side's account number (`ACCOUNT`, compared without spaces or country code) or the payee (`PAYEE`, whatever the letter case), and can be for one `direction` only. `RuleBook` saves rules: "remember" on a transaction saves one for money going the same way, by the other account's number when the transaction names one, else by payee. `GET /api/transactions/uncategorised-groups` groups what's left to sort the same way (`RuleBook.coverOf`), so that one choice sorts a whole group. `RuleLearner` turns choices made without remembering into rules where they agree, before an account is deleted and on `POST /api/transaction-rules/learn`. Deleting an account first saves its number as an `OWN_TRANSFER` rule, so that transfers to it stay the user's own. Deleting one of the user's own categories leaves its transactions uncategorised and categorises again.
+Transaction amounts are always positive, with `direction` (`INBOUND`/`OUTBOUND`) carrying the sign. `Categoriser` places every transaction the user hasn't categorised themselves: the user's `TransactionRule`s in priority order (first match wins), then the bank's own words for moving money between the user's accounts or changing currency (`StarterRules.OWN_WORDS`), then transfers between the user's own accounts (`OWN_TRANSFER`, by the other account's number or a pair of equal amounts within 3 days), then `StarterRules` guesses, else none. It runs after imports, syncs and rule changes, and for everyone on start (`CategoriseOnStart`). A category can be used only when `Category.isUsableBy` the user: one everybody has, or their own. System categories (V3) have a `code`, which the web app translates, and their `CategoryKind` decides whether money is spending, income, investing or a transfer. Imported transactions cannot be deleted, only manual ones. One marked Personal (`is_household` false, `personal` in the API) is kept from a partner: `withoutPersonal` leaves it out. Every transaction stores its `payee`: who it's with, cleaned by `Payees` of card numbers, amounts, shop numbers, towns and addresses, and read from the description when there's no other party, as in Erste's card payments. The entity fills it in, and `Categoriser` refreshes it for all, so a better `Payees` reaches older transactions on the next start. A rule matches the description, the merchant, both, the other side's account number (`ACCOUNT`, compared without spaces or country code) or the payee (`PAYEE`, whatever the letter case), and can be for one `direction` only. `RuleBook` saves rules: "remember" on a transaction saves one for money going the same way, by the other account's number when the transaction names one, else by payee. `GET /api/transactions/uncategorised-groups` groups what's left to sort the same way (`RuleBook.coverOf`), so that one choice sorts a whole group. `RuleLearner` turns choices made without remembering into rules where they agree, before an account is deleted and on `POST /api/transaction-rules/learn`. Deleting an account first saves its number as an `OWN_TRANSFER` rule, so that transfers to it stay the user's own. Deleting one of the user's own categories leaves its transactions uncategorised and categorises again.
 
 `GET /api/bank-summary` (`BankSummaryService`) adds up flows per month, category and kind, and the balances, in the main currency, with the day of the chosen accounts' first transaction (`firstDate`). `GET /api/bank-balances` (`BankBalancesService`) gives the bank accounts' total for every day of a period, for the Dashboard: an account counts from its first known day, keeps its last balance until today and stops after it's closed, and one whose balance is unknown isn't counted (`counted: false`). It converts with NBP rates from investment-service (`RatesClient`, `services.investment.*`), so without that service converted amounts are null. Closing an account (`closed_on`) keeps its past; deleting removes its transactions and imports too.
 
@@ -181,12 +191,12 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 
 ### Planned vs. built
 
-The gateway, login, events, most of `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
+The gateway, the Cognito pool and logging in on the web app, events, most of `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
 
 ## Conventions
 
 - Response DTOs expose IDs, decimals and dates as **strings** (`toPlainString()` for `BigDecimal`). Mappers are handwritten `@Component`s, not MapStruct.
-- Throw `ResourceNotFoundException` for 404. Other mappings differ by service, so check its `GlobalExceptionHandler`: for a 400, `bank-account-service` handles only `IllegalArgumentException` (`IllegalStateException` becomes a 500), the other two both. `bank-account-service` returns `ProblemDetail` bodies; the other two return `{"error": ...}`.
+- Throw `ResourceNotFoundException` for 404. Other mappings differ by service, so check its `GlobalExceptionHandler`: for a 400, `bank-account-service` handles only `IllegalArgumentException` (`IllegalStateException` becomes a 500), the other two both. Mistakes in the request itself, such as an unknown value or address, are 400, 404 or 405 everywhere. `bank-account-service` returns `ProblemDetail` bodies; the other two return `{"error": ...}`.
 - Service tests use `@Mock`/`@InjectMocks` with `MockitoAnnotations.openMocks(this)`, controller tests `@WebMvcTest` with `@MockitoBean`, repository tests `@DataJpaTest`. All tests of a module share one Postgres, so a test that really saves instead of rolling back needs its own database name in the `jdbc:tc:` URL, as in `ImportFlowTest`. It allows 100 connections, so the test configuration gives each test class a small pool. Names follow `method_expectedResult_whenCondition`.
 - Web tests use Testing Library and find things by role and name, as a user would. `open('/address')` from `src/test/app.tsx` starts the whole app, and `src/test/backend.ts` stands in for the backend (msw).
 - Commit subjects look like `feat (analytics-service): add CashflowController`, with one small commit per layer and tests committed separately.

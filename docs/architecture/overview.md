@@ -81,7 +81,7 @@ Every direct call has a timeout. If the permission check can't get an answer, ac
 
 ```
 pom.xml                  builds every Java module          (new)
-libs/                    shared code: login, events, file mapping   (new)
+libs/                    shared code: login. Later events, file mapping
 investment-service/
 bank-account-service/
 analytics-service/
