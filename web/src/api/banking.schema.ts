@@ -154,24 +154,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/bank-connections/{connectionId}/syncs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get paginated sync history for a connection, ordered newest first */
-        get: operations["getSyncLogs"];
-        put?: never;
-        /** Start a new sync for a connection, returns sync log entry in RUNNING status */
-        post: operations["startSync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/bank-connections/finish": {
         parameters: {
             query?: never;
@@ -307,40 +289,6 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
-    "/api/bank-connections/{connectionId}/syncs/{syncLogId}/fail": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark sync as failed, called by sync logic when an import fails */
-        patch: operations["failSyncLog"];
-        trace?: never;
-    };
-    "/api/bank-connections/{connectionId}/syncs/{syncLogId}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark sync as completed, called by sync logic when an import finishes */
-        patch: operations["completeSyncLog"];
-        trace?: never;
-    };
     "/api/bank-accounts/{id}": {
         parameters: {
             query?: never;
@@ -426,6 +374,23 @@ export interface paths {
         };
         /** Rows of an import that couldn't be read or don't fit with the others */
         get: operations["getIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-connections/{connectionId}/syncs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get paginated sync history for a connection, ordered newest first */
+        get: operations["getSyncLogs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -653,22 +618,6 @@ export interface components {
             lastError: string | null;
             createdAt: string;
         };
-        SyncLogResponseDTO: {
-            id: string;
-            connectionId: string;
-            accountId: string;
-            trigger: string;
-            status: string;
-            /** Format: int32 */
-            transactionsFetched: number;
-            /** Format: int32 */
-            transactionsNew: number;
-            /** Format: int32 */
-            transactionsSuggested: number;
-            errorMessage: string;
-            startedAt: string;
-            completedAt: string;
-        };
         FinishConnectionDTO: {
             state: string;
             code?: string | null;
@@ -797,6 +746,22 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
             last: boolean;
+        };
+        SyncLogResponseDTO: {
+            id: string;
+            connectionId: string;
+            accountId: string;
+            trigger: string;
+            status: string;
+            /** Format: int32 */
+            transactionsFetched: number;
+            /** Format: int32 */
+            transactionsNew: number;
+            /** Format: int32 */
+            transactionsSuggested: number;
+            errorMessage: string;
+            startedAt: string;
+            completedAt: string;
         };
         BankResponseDTO: {
             name: string;
@@ -1165,57 +1130,6 @@ export interface operations {
             };
         };
     };
-    getSyncLogs: {
-        parameters: {
-            query?: {
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path: {
-                connectionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PagedResponseDTOSyncLogResponseDTO"];
-                };
-            };
-        };
-    };
-    startSync: {
-        parameters: {
-            query?: {
-                trigger?: "MANUAL" | "SCHEDULED" | "WEBHOOK";
-            };
-            header?: {
-                "X-User-Id"?: string;
-            };
-            path: {
-                connectionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncLogResponseDTO"];
-                };
-            };
-        };
-    };
     finish: {
         parameters: {
             query?: never;
@@ -1560,58 +1474,6 @@ export interface operations {
             };
         };
     };
-    failSyncLog: {
-        parameters: {
-            query: {
-                error: string;
-            };
-            header?: never;
-            path: {
-                connectionId: string;
-                syncLogId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncLogResponseDTO"];
-                };
-            };
-        };
-    };
-    completeSyncLog: {
-        parameters: {
-            query?: {
-                fetched?: number;
-                newCount?: number;
-                suggested?: number;
-            };
-            header?: never;
-            path: {
-                connectionId: string;
-                syncLogId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncLogResponseDTO"];
-                };
-            };
-        };
-    };
     getAccount: {
         parameters: {
             query?: never;
@@ -1788,6 +1650,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StatementIssueResponseDTO"][];
+                };
+            };
+        };
+    };
+    getSyncLogs: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseDTOSyncLogResponseDTO"];
                 };
             };
         };
