@@ -50,6 +50,8 @@ public class XtbStandardParser implements CsvParser {
     }
 
     private ParsedTransaction parseRow(ExcelTable.TableRow row, ParsedFile file) {
+        //Before its amount is read, because an account without transactions has an empty one
+        if ("total".equalsIgnoreCase(row.text("Type"))) throw RowException.skipped("The total isn't a transaction");
         BigDecimal amount = row.requiredDecimal("Amount");
         TransactionType type = toType(row.text("Type"), amount);
         LocalDateTime time = row.dateTime("Time");
@@ -152,7 +154,6 @@ public class XtbStandardParser implements CsvParser {
             case "transfer", "ike deposit", "ikze deposit" -> amount.signum() < 0 ? TransactionType.WITHDRAWAL : TransactionType.DEPOSIT;
             case "subaccount transfer" ->
                     throw RowException.skipped("Moves inside the same account don't change it");
-            case "total" -> throw RowException.skipped("The total isn't a transaction");
             default -> throw RowException.unknown(type);
         };
     }

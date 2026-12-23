@@ -72,7 +72,7 @@ class XtbStandardParserTest {
             dateCell.setCellStyle(dateStyle);
             dateCell.setCellValue(LocalDateTime.parse((String) data[3]));
 
-            row.createCell(4).setCellValue((Double) data[4]); // amount
+            if (data[4] != null) row.createCell(4).setCellValue((Double) data[4]); // amount
             row.createCell(5).setCellValue((String) data[5]); // ID
             row.createCell(6).setCellValue((String) data[6]); // comment
             row.createCell(7).setCellValue("My Trades");
@@ -330,6 +330,15 @@ class XtbStandardParserTest {
         assertThat(parser.parse(xlsx).getIssues()).containsExactly(
                 new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "Moves inside the same account don't change it"),
                 new ParsedFile.RowIssue(7, IssueKind.SKIPPED, "The total isn't a transaction"));
+    }
+
+    //An account without any transactions has a total without an amount
+    @Test
+    void parse_skipsTheTotal_whenItsAmountIsEmpty() throws Exception {
+        InputStream xlsx = buildXlsx(new Object[][] {{"Total", "", "", "2026-01-01T10:00:00", null, "", ""}});
+
+        assertThat(parser.parse(xlsx).getIssues()).containsExactly(
+                new ParsedFile.RowIssue(6, IssueKind.SKIPPED, "The total isn't a transaction"));
     }
 
     //The file is in UTC. This one was on 1 January in Poland, in another tax year.
