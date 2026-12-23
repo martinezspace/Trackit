@@ -49,6 +49,21 @@ else
   eodhd=$(sed -n 's/^EODHD_API_KEY=//p' .env 2> /dev/null | tr -d "\"'")
   [ -z "$eodhd" ] || secret EODHD_API_KEY "$eodhd"
 
+  # Connecting banks, once .env names the application registered at Enable Banking for the live address. It isn't the
+  # one used on this computer. These two follow .env, so that another application can take its place.
+  bank_app=$(sed -n 's/^LIVE_ENABLE_BANKING_APP_ID=//p' .env 2> /dev/null | tr -d "\"'")
+  bank_key=$(sed -n 's/^LIVE_ENABLE_BANKING_KEY_PATH=//p' .env 2> /dev/null | tr -d "\"'")
+  if [ -n "$bank_app" ]; then
+    # Only the key's own characters, in one line, because a parameter holds at most 4 KB. From a file, so that it's
+    # never among the running programs' arguments.
+    key_file=$(mktemp)
+    grep -v -- ----- "$bank_key" | tr -d '\r\n' > "$key_file"
+    aws ssm put-parameter --overwrite --name /trackit/live/ENABLE_BANKING_KEY --type SecureString --value "file://$key_file" > /dev/null
+    rm -f "$key_file"
+    aws ssm put-parameter --overwrite --name /trackit/live/ENABLE_BANKING_APP_ID --type SecureString --value "$bank_app" > /dev/null
+    secret ENABLE_BANKING_SESSION_KEY "$(openssl rand -base64 32)"
+  fi
+
   aws ecr get-login-password | docker login --username AWS --password-stdin "${images%%/*}" > /dev/null 2>&1
   for service in "${services[@]}"; do
     echo "Building $service"

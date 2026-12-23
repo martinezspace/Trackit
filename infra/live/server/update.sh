@@ -20,6 +20,13 @@ umask 077
   aws ssm get-parameters-by-path --path /trackit/live --with-decryption \
     --query 'Parameters[].[Name,Value]' --output text | sed 's#^/trackit/live/##; s#\t#=#'
 } > .env.new
+# The bank key goes into a file of its own, which only the services' user can read
+mkdir -p keys
+sed -n 's/^ENABLE_BANKING_KEY=//p' .env.new > keys/enable-banking.key
+chown -R 10001 keys
+chmod 500 keys
+chmod 400 keys/enable-banking.key
+sed -i '/^ENABLE_BANKING_KEY=/d' .env.new
 mv .env.new .env
 . ./.env
 

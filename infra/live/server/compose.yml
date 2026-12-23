@@ -66,8 +66,13 @@ services:
     environment:
       <<: *environment
       DB_NAME: bankaccountdb
-      # Connecting banks isn't set up here yet, only statement files
+      # Empty until scripts/deploy.sh finds the application's settings. Then connecting a bank answers 503.
+      ENABLE_BANKING_APP_ID: ${ENABLE_BANKING_APP_ID:-}
+      ENABLE_BANKING_KEY_PATH: ${ENABLE_BANKING_APP_ID:+/run/trackit/enable-banking.key}
+      ENABLE_BANKING_SESSION_KEY: ${ENABLE_BANKING_SESSION_KEY:-}
       ENABLE_BANKING_REDIRECT_URL: ${ADDRESS}/banking/connected
+    volumes:
+      - ./keys:/run/trackit:ro
 
   social-service:
     <<: *service
