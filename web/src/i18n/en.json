@@ -499,7 +499,7 @@
     "failed": "{{file}} wasn't imported.",
     "result": "What was imported",
     "addedTo": "{{file}}, added to {{account}}",
-    "duplicateHint": "Transactions the account already had, from an earlier file.",
+    "duplicateHint": "Transactions the account already had, from the bank or an earlier file.",
     "unreadable": "Rows that couldn't be read",
     "balances": "Balances",
     "balancesHint": "Each row's balance should follow from the amounts before it. When one doesn't, a transaction may be missing.",

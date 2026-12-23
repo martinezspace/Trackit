@@ -529,7 +529,7 @@
     "failed": "{{file}} nie został zaimportowany.",
     "result": "Co zostało zaimportowane",
     "addedTo": "{{file}}, dodany do {{account}}",
-    "duplicateHint": "Transakcje, które konto już miało z wcześniejszego pliku.",
+    "duplicateHint": "Transakcje, które konto już miało z banku lub wcześniejszego pliku.",
     "unreadable": "Wiersze, których nie da się odczytać",
     "balances": "Salda",
     "balancesHint": "Saldo w każdym wierszu powinno wynikać z wcześniejszych kwot. Jeśli nie wynika, może brakować transakcji.",
