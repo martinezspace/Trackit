@@ -1,5 +1,6 @@
 package com.trackit.bankaccountservice.statement;
 
+import com.trackit.bankaccountservice.category.Payees;
 import com.trackit.bankaccountservice.model.StatementFormat;
 import com.trackit.bankaccountservice.statement.ParsedStatement.RowFailure;
 import org.apache.commons.csv.CSVFormat;
@@ -68,7 +69,7 @@ public class ErsteCsvParser implements StatementParser {
             }
         }
         //Newest first in the file
-        return new ParsedStatement("PL" + number, currency, rows.reversed(), failed);
+        return new ParsedStatement("PL" + number, Payees.of(account.get(3), null), currency, rows.reversed(), failed);
     }
 
     private static List<CSVRecord> read(InputStream file) {

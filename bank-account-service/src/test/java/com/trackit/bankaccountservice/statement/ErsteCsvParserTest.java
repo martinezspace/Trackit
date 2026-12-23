@@ -20,6 +20,8 @@ class ErsteCsvParserTest {
         ParsedStatement statement = parse(THREE_ROWS);
 
         assertThat(statement.iban()).isEqualTo("PL" + NUMBER);
+        //Without the address after it
+        assertThat(statement.owner()).isEqualTo("JAN TESTOWY");
         assertThat(statement.currency()).isEqualTo("PLN");
         assertThat(statement.failed()).isEmpty();
         assertThat(statement.rows()).extracting(StatementRow::rowNumber, StatementRow::amount, StatementRow::balanceAfter)

@@ -57,6 +57,11 @@ public class BankAccount {
     @Column(name = "name", nullable = false)
     private String name;
 
+    //Whose account it is, as the bank writes it. Null when it didn't say.
+    @Size(max = 255)
+    @Column(name = "owner_name")
+    private String ownerName;
+
     //e.g PLN, EUR, USD, GBP
     @Size(min = 3, max = 3)
     @NotNull

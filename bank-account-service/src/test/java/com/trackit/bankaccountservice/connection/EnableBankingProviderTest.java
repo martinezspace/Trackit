@@ -96,7 +96,7 @@ class EnableBankingProviderTest {
                 {"session_id": "s-1", "access": {"valid_until": "2027-06-17T11:50:00.000000+00:00"},
                  "aspsp": {"name": "Mock ASPSP", "country": "PL"}, "psu_type": "personal",
                  "accounts": [
-                   {"uid": "u-1", "account_id": {"iban": "PL11109010140000071219812874"}, "name": "Konto osobiste",
+                   {"uid": "u-1", "account_id": {"iban": "PL11109010140000071219812874"}, "name": "JAN TESTOWY", "product": "Konto osobiste",
                     "currency": "PLN", "cash_account_type": "CACC", "identification_hash": "x", "identification_hashes": []},
                    {"uid": "u-2", "account_id": {}, "details": "Karta", "currency": "PLN", "cash_account_type": "CARD",
                     "identification_hash": "y", "identification_hashes": []},
@@ -109,8 +109,8 @@ class EnableBankingProviderTest {
         assertThat(session.id()).isEqualTo("s-1");
         assertThat(session.consentUntil()).isEqualTo(Instant.parse("2027-06-17T11:50:00Z"));
         assertThat(session.accounts()).containsExactly(
-                new BankDataProvider.Account("u-1", "PL11109010140000071219812874", "Konto osobiste", "PLN", AccountType.CURRENT),
-                new BankDataProvider.Account("u-2", null, "Karta", "PLN", AccountType.CREDIT));
+                new BankDataProvider.Account("u-1", "PL11109010140000071219812874", "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT),
+                new BankDataProvider.Account("u-2", null, "Karta", null, "PLN", AccountType.CREDIT));
         assertThat(json.readTree(fake.requests.getFirst().body()).path("code").asString()).isEqualTo("code-1");
     }
 

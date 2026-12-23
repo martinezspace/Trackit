@@ -100,7 +100,7 @@ public class EnableBankingProvider implements BankDataProvider {
                 //An account without an ID can't be read later
                 .filter(account -> text(account.path("uid")) != null)
                 .map(account -> new Account(account.path("uid").asString(), text(account.path("account_id").path("iban")),
-                        firstText(account, "name", "details", "product"), account.path("currency").asString(),
+                        firstText(account, "details", "product"), text(account.path("name")), account.path("currency").asString(),
                         typeOf(text(account.path("cash_account_type")))))
                 .toList();
         return new Session(answer.path("session_id").asString(),

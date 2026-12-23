@@ -21,6 +21,9 @@ import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.UUID;
 
 import static com.trackit.bankaccountservice.model.TransactionDirection.INBOUND;
@@ -70,6 +73,77 @@ class CategoriserTest {
         assertThat(reload(unknown).getCategorizationStatus()).isEqualTo(CategorizationStatus.UNCATEGORIZED);
         assertThat(code(back)).isNull();
         assertThat(reload(groceries).getCategorizationStatus()).isEqualTo(CategorizationStatus.AUTO);
+    }
+
+    //What a shop is called often says what it sells, so one nobody has heard of is placed too
+    @Test
+    void categorise_guessesFromWhatAShopIsCalled() {
+        Map<Transaction, String> expected = new LinkedHashMap<>();
+        BiConsumer<String, String> shop = (name, code) -> expected.put(transaction(main, OUTBOUND, "20.00", 1, null,
+                "DOP. VISA 411111******1111 PŁATNOŚĆ KARTĄ 20.00 PLN " + name + " WARSZAWA", null), code);
+        shop.accept("SKLEP U BASI", "GROCERIES");
+        shop.accept("Piekarnia Kowalski", "GROCERIES");
+        shop.accept("SKLEP ZOOLOGICZNY AZOR", "SHOPPING");
+        shop.accept("ABC DONER KEBAP", "EATING_OUT");
+        shop.accept("Tawerna pod Zaglem", "EATING_OUT");
+        shop.accept("KSIEGARNIA ZNAK", "SHOPPING");
+        shop.accept("SALON FRYZJERSKI ANNA", "HEALTH");
+        shop.accept("Centrum Medyczne Zdrowie", "HEALTH");
+        shop.accept("ORLEN PACZKA", "SHOPPING");
+        shop.accept("ORLEN STACJA NR 12", "TRANSPORT");
+        shop.accept("CLAUDE.AI SUBSCRIPTION", "SUBSCRIPTIONS");
+        shop.accept("STEAMGAMES.COM", "ENTERTAINMENT");
+        shop.accept("Jan Testowy", null);
+
+        categoriser.categorise(userId);
+
+        expected.forEach((transaction, code) -> assertThat(code(transaction)).as(transaction.getDescription()).isEqualTo(code));
+    }
+
+    @Test
+    void categorise_findsTransfersToAndFromTheOwner_atAnotherBank() {
+        main.setOwnerName("ŁUCJA TESTOWA");
+        accountRepository.save(main);
+        String elsewhere = "PL10105000997603123456789123";
+        Transaction out = transaction(main, OUTBOUND, "500.00", 1, "Lucja Testowa", "Na wakacje", elsewhere);
+        Transaction in = transaction(main, INBOUND, "300.00", 2, "TESTOWA ŁUCJA MARIA UL. DŁUGA 1", "Przelew", elsewhere);
+        Transaction invested = transaction(main, OUTBOUND, "900.00", 3, "Łucja Testowa", "Wpłata XTB", elsewhere);
+        Transaction family = transaction(main, OUTBOUND, "50.00", 4, "Piotr Testowy", "Dla: Łucja Testowa", elsewhere);
+        Transaction sameSurname = transaction(main, INBOUND, "50.00", 5, "ANNA TESTOWA", null, elsewhere);
+
+        categoriser.categorise(userId);
+
+        assertThat(code(out)).isEqualTo("OWN_TRANSFER");
+        assertThat(code(in)).isEqualTo("OWN_TRANSFER");
+        assertThat(code(invested)).isEqualTo("INVESTING");
+        assertThat(code(family)).isNull();
+        assertThat(code(sameSurname)).isNull();
+    }
+
+    //A statement can have the address right after the name, with nothing between them
+    @Test
+    void categorise_findsTheOwner_whenTheAccountAlsoHasTheirAddress() {
+        main.setOwnerName("LUCJA TESTOWA PROSTA MIASTO");
+        accountRepository.save(main);
+        Transaction own = transaction(main, INBOUND, "50.00", 5, "Łucja Testowa", null, null);
+        Transaction other = transaction(main, INBOUND, "50.00", 6, "Anna Testowa", null, null);
+
+        categoriser.categorise(userId);
+
+        assertThat(code(own)).isEqualTo("OWN_TRANSFER");
+        assertThat(code(other)).isNull();
+    }
+
+    //One word is too little to tell people apart
+    @Test
+    void categorise_doesntGoByAnOwnersName_ofOneWord() {
+        main.setOwnerName("Testowa");
+        accountRepository.save(main);
+        Transaction other = transaction(main, INBOUND, "50.00", 5, "ANNA TESTOWA", null, null);
+
+        categoriser.categorise(userId);
+
+        assertThat(code(other)).isNull();
     }
 
     @Test
@@ -140,7 +214,7 @@ class CategoriserTest {
         assertThat(code(out)).isEqualTo("OWN_TRANSFER");
         assertThat(code(in)).isEqualTo("OWN_TRANSFER");
         assertThat(code(late)).isEqualTo("REFUNDS");
-        assertThat(code(early)).isNull();
+        assertThat(code(early)).isEqualTo("GROCERIES");
     }
 
     @Test

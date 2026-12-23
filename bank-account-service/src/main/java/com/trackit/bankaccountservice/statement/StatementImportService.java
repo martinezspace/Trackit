@@ -185,9 +185,11 @@ public class StatementImportService {
             if (!found.get().getCurrency().equals(statement.currency())) {
                 throw new IllegalArgumentException("This file is for an account in another currency than the one with its number");
             }
+            if (found.get().getOwnerName() == null) found.get().setOwnerName(statement.owner());
             return found.get();
         }
         BankAccount account = new BankAccount();
+        account.setOwnerName(statement.owner());
         account.setUserId(userId);
         account.setIban(statement.iban());
         account.setName("Erste " + statement.currency() + " ··" + statement.iban().substring(statement.iban().length() - 4));

@@ -108,8 +108,8 @@ class BankConnectionFlowTest {
     @Test
     void finish_savesTheSessionEncrypted_bringsInTheAccounts_andSyncsTheirWholeHistory() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "PLN", AccountType.CURRENT),
-                new Account("u-2", null, "Karta", "PLN", AccountType.CREDIT));
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT),
+                new Account("u-2", null, "Karta", "JAN TESTOWY", "PLN", AccountType.CREDIT));
         when(provider.transactions("u-1", null)).thenReturn(List.of(
                 transaction("eb:1", "2026-12-01", "100.00", TransactionDirection.INBOUND),
                 transaction("eb:2", "2026-12-02", "20.00", TransactionDirection.OUTBOUND)));
@@ -128,9 +128,10 @@ class BankConnectionFlowTest {
 
         List<BankAccount> accounts = accountRepository.findByConnectionId(saved.getId());
         assertThat(accounts).extracting(BankAccount::getName, BankAccount::getAccountType)
-                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Konto osobiste", AccountType.CURRENT),
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Konto osobiste ··2874", AccountType.CURRENT),
                         org.assertj.core.groups.Tuple.tuple("Karta", AccountType.CREDIT));
         BankAccount current = accounts.stream().filter(each -> IBAN.equals(each.getIban())).findFirst().orElseThrow();
+        assertThat(current.getOwnerName()).isEqualTo("JAN TESTOWY");
         assertThat(current.getCurrentBalance()).isEqualByComparingTo("80");
         assertThat(transactionsOf(current)).extracting(Transaction::getExternalId).containsExactly("eb:1", "eb:2");
         assertThat(connections.connections(userId)).hasSize(1);
@@ -139,7 +140,7 @@ class BankConnectionFlowTest {
     @Test
     void finish_isRefused_forAnotherUser_orTwice_andAStateIsUsedOnlyOnce() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", null, "Konto", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", null, "Konto", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of());
 
         assertThatThrownBy(() -> connections.finish(UUID.randomUUID(), state, "code-1", null))
@@ -183,7 +184,7 @@ class BankConnectionFlowTest {
         BankAccount fromFiles = accountRepository.findByUserIdAndIban(userId, IBAN).orElseThrow();
 
         String state = startAndGetState();
-        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of(
                 transaction("eb:1", "2026-12-01", "100.00", TransactionDirection.INBOUND),
                 transaction("eb:2", "2026-12-02", "20.00", TransactionDirection.OUTBOUND),
@@ -199,11 +200,22 @@ class BankConnectionFlowTest {
                 .containsExactly("eb:3");
     }
 
+    //Some banks give only whose account it is
+    @Test
+    void anAccountWithoutItsOwnName_isNamedAfterItsBankCurrencyAndNumber() {
+        String state = startAndGetState();
+        approvedWith(new Account("u-1", IBAN, null, "JAN TESTOWY", "PLN", AccountType.CURRENT));
+
+        connections.finish(userId, state, "code-1", null);
+
+        assertThat(accountRepository.findByUserIdAndIban(userId, IBAN).orElseThrow().getName()).isEqualTo("Mock ASPSP PLN ··2874");
+    }
+
     //Banks give a shorter history than files, so older files often come after connecting
     @Test
     void aFileImportedAfterConnecting_addsOnlyWhatTheBankDidntGive() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of(
                 transaction("eb:1", "2026-12-02", "20.00", TransactionDirection.OUTBOUND),
                 transaction("eb:2", "2026-12-03", "7.00", TransactionDirection.OUTBOUND)));
@@ -229,7 +241,7 @@ class BankConnectionFlowTest {
     @Test
     void aLaterSync_goesBackAFewDays_andAddsOnlyWhatsNew() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", null, "Konto", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", null, "Konto", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of(transaction("eb:1", "2026-12-01", "5.00", TransactionDirection.OUTBOUND)));
         UUID id = UUID.fromString(connections.finish(userId, state, "code-1", null).getId());
 
@@ -248,7 +260,7 @@ class BankConnectionFlowTest {
     @Test
     void anEndedConsent_endsTheConnection_butKeepsItsHistory() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", null, "Konto", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", null, "Konto", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of(transaction("eb:1", "2026-12-01", "5.00", TransactionDirection.OUTBOUND)));
         UUID id = UUID.fromString(connections.finish(userId, state, "code-1", null).getId());
 
@@ -265,7 +277,7 @@ class BankConnectionFlowTest {
     @Test
     void disconnect_endsTheSessionAtTheBank_andForgetsIt() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", null, "Konto", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", null, "Konto", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of());
         UUID id = UUID.fromString(connections.finish(userId, state, "code-1", null).getId());
 
@@ -281,7 +293,7 @@ class BankConnectionFlowTest {
     @Test
     void disconnect_forgetsASessionThatCantBeReadAnymore() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         UUID id = UUID.fromString(connections.finish(userId, state, "code-1", null).getId());
         BankConnection saved = connectionRepository.findById(id).orElseThrow();
         saved.setEncryptedSession("made with another key");
@@ -295,7 +307,7 @@ class BankConnectionFlowTest {
     @Test
     void anotherUsersConnection_cantBeSyncedOrDisconnected() {
         String state = startAndGetState();
-        approvedWith(new Account("u-1", null, "Konto", "PLN", AccountType.CURRENT));
+        approvedWith(new Account("u-1", null, "Konto", "JAN TESTOWY", "PLN", AccountType.CURRENT));
         when(provider.transactions("u-1", null)).thenReturn(List.of());
         UUID id = UUID.fromString(connections.finish(userId, state, "code-1", null).getId());
 

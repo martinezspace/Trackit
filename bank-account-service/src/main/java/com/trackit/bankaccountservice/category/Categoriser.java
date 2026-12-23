@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -44,13 +45,18 @@ public class Categoriser {
     private final CategoryRepository categoryRepository;
     private final BankAccountRepository accountRepository;
 
+    private static final Set<SystemCategory> NAMES_ITS_PURPOSE = Set.of(SystemCategory.INVESTING, SystemCategory.TAXES,
+            SystemCategory.FEES, SystemCategory.INTEREST);
+
     //Returns how many transactions changed category
     @Transactional
     public int categorise(UUID userId) {
         List<TransactionRule> rules = ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId);
         Map<String, Category> system = categoryRepository.findByCodeIsNotNull().stream()
                 .collect(Collectors.toMap(Category::getCode, category -> category));
-        Set<String> ownNumbers = accountRepository.findByUserId(userId).stream()
+        List<BankAccount> accounts = accountRepository.findByUserId(userId);
+        Set<Set<String>> owners = OwnName.of(accounts.stream().map(BankAccount::getOwnerName).toList());
+        Set<String> ownNumbers = accounts.stream()
                 .map(BankAccount::getIban).filter(Objects::nonNull).map(Categoriser::compact)
                 .collect(Collectors.toSet());
 
@@ -77,8 +83,14 @@ public class Categoriser {
                 chosen.put(transaction, transfer);
                 continue;
             }
-            StarterRules.guess(transaction.getDirection(), transaction.getMerchantName(), transaction.getDescription())
-                    .map(guess -> system.get(guess.name()))
+            Optional<SystemCategory> guess = StarterRules.guess(transaction.getDirection(), transaction.getMerchantName(),
+                    transaction.getDescription());
+            //Their name is also on what they pay a broker or the tax office, and on what the bank charges them
+            if (OwnName.isIn(transaction.getMerchantName(), owners) && guess.filter(NAMES_ITS_PURPOSE::contains).isEmpty()) {
+                chosen.put(transaction, transfer);
+                continue;
+            }
+            guess.map(category -> system.get(category.name()))
                     .ifPresent(category -> chosen.put(transaction, category));
         }
 

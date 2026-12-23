@@ -184,6 +184,7 @@ public class BankConnectionService {
         BankAccount saved = existing != null ? existing : newAccount(connection, account);
         saved.setConnection(connection);
         saved.setExternalAccountId(account.ref());
+        if (account.owner() != null) saved.setOwnerName(account.owner());
         saved.setActive(true);
         accountRepository.save(saved);
     }
@@ -193,7 +194,8 @@ public class BankConnectionService {
         created.setUserId(connection.getUserId());
         created.setIban(account.iban());
         String ending = account.iban() == null ? "" : " ··" + account.iban().substring(Math.max(0, account.iban().length() - 4));
-        created.setName(account.name() != null ? account.name() : connection.getInstitutionName() + " " + account.currency() + ending);
+        String name = account.name() != null ? account.name() : connection.getInstitutionName() + " " + account.currency();
+        created.setName(name + ending);
         created.setCurrency(account.currency());
         created.setAccountType(account.type());
         return created;

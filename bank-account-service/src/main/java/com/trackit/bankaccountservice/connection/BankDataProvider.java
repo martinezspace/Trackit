@@ -38,8 +38,12 @@ public interface BankDataProvider {
     record Session(String id, Instant consentUntil, List<Account> accounts) {
     }
 
-    /** @param ref the provider's ID of the account, valid while the session is */
-    record Account(String ref, String iban, String name, String currency, AccountType type) {
+    /**
+     * @param ref   the provider's ID of the account, valid while the session is
+     * @param name  what the bank calls the account, null when it doesn't say
+     * @param owner whose account it is, null when the bank doesn't say
+     */
+    record Account(String ref, String iban, String name, String owner, String currency, AccountType type) {
     }
 
     /**
