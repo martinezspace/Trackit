@@ -3,6 +3,12 @@
 
 terraform {
   required_version = ">= 1.10"
+  backend "s3" {
+    bucket       = "trackit-state-6db2b726"
+    key          = "account.tfstate"
+    region       = "eu-north-1"
+    use_lockfile = true
+  }
   required_providers {
     aws = {
       source  = "hashicorp/aws"
