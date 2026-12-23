@@ -30,6 +30,7 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Connecting a bank: the user is sent to the bank with a one-time state value, and the code the bank sends back
@@ -130,6 +131,13 @@ public class BankConnectionService {
         }
 
         Session session = provider.finish(code);
+        if (session.accounts().isEmpty()) {
+            //Until there's a contract, Enable Banking leaves out every account that wasn't linked there first
+            endAtTheBank(session::id, connection.getId());
+            connectionRepository.delete(connection);
+            throw new IllegalArgumentException("The bank didn't share any accounts, so nothing was connected. "
+                    + "Each account has to be linked at Enable Banking first.");
+        }
         inTransaction.executeWithoutResult(status -> {
             connection.setEncryptedSession(cipher.encrypt(session.id()));
             connection.setStatus(ConnectionStatus.ACTIVE);
@@ -150,16 +158,20 @@ public class BankConnectionService {
     public void disconnect(UUID userId, UUID connectionId) {
         BankConnection connection = find(userId, connectionId);
         if (connection.getEncryptedSession() != null) {
-            try {
-                provider.end(cipher.decrypt(connection.getEncryptedSession()));
-            } catch (ProviderException e) {
-                //Already over at the bank, or unreachable: it's forgotten here either way
-                log.warn("Ending a session failed - connection: {}", connectionId);
-            }
+            endAtTheBank(() -> cipher.decrypt(connection.getEncryptedSession()), connectionId);
         }
         connection.setEncryptedSession(null);
         connection.setStatus(ConnectionStatus.REVOKED);
         connectionRepository.save(connection);
+    }
+
+    private void endAtTheBank(Supplier<String> session, UUID connectionId) {
+        try {
+            provider.end(session.get());
+        } catch (ProviderException e) {
+            //Already over at the bank, unreachable, or not readable anymore: it's forgotten here either way
+            log.warn("Ending a session failed - connection: {}", connectionId);
+        }
     }
 
     //An account the user already has, from a file or an earlier connection, is carried on rather than made twice

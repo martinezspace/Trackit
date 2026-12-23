@@ -160,6 +160,19 @@ class BankConnectionFlowTest {
     }
 
     @Test
+    void finish_withoutAnyAccounts_endsTheSession_andForgetsTheConnection() {
+        String state = startAndGetState();
+        approvedWith();
+
+        assertThatThrownBy(() -> connections.finish(userId, state, "code-1", null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("didn't share any accounts");
+
+        assertThat(connectionRepository.findAll()).noneMatch(each -> each.getUserId().equals(userId));
+        verify(provider).end("session-1");
+    }
+
+    @Test
     void anAccountFromStatementFiles_isCarriedOn_andWhatTheFilesHadIsntAddedTwice() {
         statements.importStatement(userId, StatementFormat.ERSTE_CSV, "historia.csv", new ByteArrayInputStream(("""
                 2026-12-10,01-12-2026,'11 1090 1014 0000 0712 1981 2874,JAN TESTOWY,PLN,"80,00","80,00",2,
@@ -235,6 +248,20 @@ class BankConnectionFlowTest {
         assertThat(ended.getStatus().name()).isEqualTo("REVOKED");
         assertThat(ended.getEncryptedSession()).isNull();
         assertThat(accountRepository.findByConnectionId(id)).hasSize(1);
+    }
+
+    @Test
+    void disconnect_forgetsASessionThatCantBeReadAnymore() {
+        String state = startAndGetState();
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "PLN", AccountType.CURRENT));
+        UUID id = UUID.fromString(connections.finish(userId, state, "code-1", null).getId());
+        BankConnection saved = connectionRepository.findById(id).orElseThrow();
+        saved.setEncryptedSession("made with another key");
+        connectionRepository.save(saved);
+
+        connections.disconnect(userId, id);
+
+        assertThat(connectionRepository.findById(id).orElseThrow().getEncryptedSession()).isNull();
     }
 
     @Test
