@@ -48,7 +48,7 @@ flowchart LR
 - Secrets are in Parameter Store (`/trackit/live/`), made by `scripts/deploy.sh`. They aren't in Terraform's state.
 - **The live app has its own login pool and its own data**, apart from what's on your computer.
 
-**Not there yet:** `analytics-service` (the web app doesn't use it), connecting banks (statement files work), events, and alerts when something is down.
+**Not there yet:** `analytics-service` (the web app doesn't use it), events, and alerts when something is down.
 
 **The trade-off:** one server means a minute or two without the app while a new version starts, and an outage if it fails. At worst a day of changes is lost, since the last nightly backup.
 
@@ -73,6 +73,12 @@ A separate RDS database would add about $14. With four services and more people,
 New accounts get $100 in credits, plus up to $100 more, valid for 12 months. The free plan ends after 6 months or when the credits run out, and it isn't meant for sensitive data. Use the paid plan before storing anyone else's data. Credits still apply there.
 
 On the free plan nothing is charged at all. Budget alerts are set up.
+
+## Connecting banks
+
+The live app uses its own application at Enable Banking, registered for production with the redirect URL `https://deqjlhd346p2c.cloudfront.net/banking/connected`. Your computer keeps the sandbox one. In restricted mode only accounts linked to the application at Enable Banking can be read, and it leaves out all others.
+
+`scripts/deploy.sh` takes it from `.env`: `LIVE_ENABLE_BANKING_APP_ID` and `LIVE_ENABLE_BANKING_KEY_PATH`. The key goes to Parameter Store and then into a file on the server that only the services can read. Without these two, everything else works and connecting answers 503.
 
 ## Putting a version online
 
@@ -119,4 +125,6 @@ The same Terraform with smaller settings, made-up data and its own address. It's
 
 ## Local development
 
-Docker Compose runs Postgres, the AWS emulator, the gateway and the services. The web app runs with Vite and sends `/api` to the local gateway, so addresses match production.
+**Build and try everything locally, with made-up or copied data, then put it online with `scripts/deploy.sh`.** The live version is the one with your real data, and the two never sync.
+
+This is where it's heading: Docker Compose runs Postgres, the AWS emulator, the gateway and the services. The web app runs with Vite and sends `/api` to the local gateway, so addresses match production.

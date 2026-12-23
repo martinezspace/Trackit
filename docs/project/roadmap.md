@@ -121,7 +121,8 @@ Two tracks that run side by side.
 - [x] AWS account and budget alerts (22 December 2026)
 - [ ] Domain
 - [x] Terraform: network, server, database, storage, login, CDN (22 December 2026)
-- [ ] Analytics and connecting banks on the live server
+- [ ] Analytics on the live server
+- [ ] Connecting banks on the live server (the setup is ready, the application at Enable Banking still has to be registered)
 - [ ] Deployment from GitHub Actions, without stored AWS keys
 - [ ] Staging that can be created and removed with one command
 - [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
