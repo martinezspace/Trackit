@@ -49,5 +49,8 @@ done
 cp trackit-*.service trackit-*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now trackit-backup.timer trackit-prices.timer
-docker image prune -af > /dev/null
+# Only TrackIt's earlier versions. "docker image prune -a" would also take the price worker, which runs only at night,
+# when the login for fetching it again has expired.
+docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$IMAGES/" | grep -v ":$version\$" | xargs -r docker rmi > /dev/null 2>&1 || true
+docker image prune -f > /dev/null
 echo "Version $version runs"
