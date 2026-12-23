@@ -87,6 +87,7 @@ aws login
 scripts/deploy.sh              # what's committed
 scripts/deploy.sh <version>    # back to one of the last few, only the services
 scripts/restore-check.sh       # tries the newest backup on your computer
+scripts/update-prices.sh       # newest prices now, instead of at half past midnight
 ```
 
 It builds the images for the server's ARM processor here, sends them to AWS, starts them, waits until every service answers and then replaces the web app. From GitHub, later, it should go like this:
