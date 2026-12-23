@@ -29,6 +29,7 @@ auth_states                 one-time values for connecting a bank (built in V2)
 accounts
   connection_id?            empty when filled from files
   user_id, external_id?, iban?, name, display_name?, currency
+  owner_name?               as the bank writes it, to recognise the user's own transfers (built in V7)
   type             CURRENT | SAVINGS | CREDIT | OTHER
   closed_at?
 
