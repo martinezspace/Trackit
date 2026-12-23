@@ -1,0 +1,8 @@
+[Unit]
+Description=Fetch the newest prices for TrackIt
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/trackit
+ExecStart=/usr/bin/docker compose --profile prices run --rm price-worker

@@ -1,0 +1,7 @@
+[Unit]
+Description=Copy the TrackIt databases to S3
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/trackit/backup.sh

@@ -1,0 +1,88 @@
+# What runs on the server. Values come from /opt/trackit/.env, which update.sh writes from Parameter Store.
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  # A service that leaks memory gets restarted alone, instead of taking the server down
+  mem_limit: 560m
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+x-environment: &environment
+  # The server has 2 GB for everything. The simplest compiler and collector need the least of it.
+  JAVA_TOOL_OPTIONS: -Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxMetaspaceSize=200m -XX:ReservedCodeCacheSize=64m
+  DB_HOST: postgres
+  DB_USERNAME: trackit
+  DB_PASSWORD: ${DB_PASSWORD}
+  INTERNAL_KEY: ${INTERNAL_KEY}
+  LOGIN_ISSUER: ${LOGIN_ISSUER}
+  LOGIN_CLIENT_ID: ${LOGIN_CLIENT_ID}
+  AWS_REGION: eu-north-1
+  INVESTMENT_SERVICE_URL: http://investment-service:8080
+  BANK_ACCOUNT_SERVICE_URL: http://bank-account-service:8081
+
+services:
+  # Sends each address to its service. The gateway takes its place later.
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    mem_limit: 100m
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trackit
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - /data/postgres:/var/lib/postgresql/data
+      - ./databases.sql:/docker-entrypoint-initdb.d/databases.sql:ro
+    healthcheck:
+      # Over the network, because the first start answers on the socket before it's done
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trackit -d socialdb"]
+      interval: 5s
+      retries: 30
+      start_period: 90s
+    mem_limit: 400m
+    logging: *logging
+
+  investment-service:
+    <<: *service
+    image: ${IMAGES}/investment-service:${VERSION}
+    environment:
+      <<: *environment
+      DB_NAME: investmentdb
+      S3_BUCKET: ${UPLOADS_BUCKET}
+
+  bank-account-service:
+    <<: *service
+    image: ${IMAGES}/bank-account-service:${VERSION}
+    environment:
+      <<: *environment
+      DB_NAME: bankaccountdb
+      # Connecting banks isn't set up here yet, only statement files
+      ENABLE_BANKING_REDIRECT_URL: ${ADDRESS}/banking/connected
+
+  social-service:
+    <<: *service
+    image: ${IMAGES}/social-service:${VERSION}
+    environment:
+      <<: *environment
+      DB_NAME: socialdb
+
+  # Started once a day by trackit-prices.timer
+  price-worker:
+    image: ${IMAGES}/price-worker:${VERSION}
+    profiles: [prices]
+    environment:
+      INVESTMENT_SERVICE_URL: http://investment-service:8080
+      INTERNAL_SERVICE_KEY: ${INTERNAL_KEY}
+      EODHD_API_KEY: ${EODHD_API_KEY:-}
+    mem_limit: 200m
+    logging: *logging

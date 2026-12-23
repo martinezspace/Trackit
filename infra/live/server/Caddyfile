@@ -1,0 +1,23 @@
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	# Only services on this server may use these. The services check them too, and nobody outside should get to try.
+	request_header -X-Internal-Key
+	request_header -X-User-Id
+
+	handle_path /api/investments/* {
+		reverse_proxy investment-service:8080
+	}
+	handle_path /api/banking/* {
+		reverse_proxy bank-account-service:8081
+	}
+	handle_path /api/social/* {
+		reverse_proxy social-service:8083
+	}
+	handle {
+		respond 404
+	}
+}
