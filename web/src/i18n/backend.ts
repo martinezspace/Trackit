@@ -109,6 +109,8 @@ const polish: Record<string, string> = {
   'This answer from the bank was already used': 'Ta odpowiedź banku została już użyta',
   'Connecting took too long. Start again.': 'Łączenie trwało zbyt długo. Zacznij od nowa.',
   "The bank didn't give access, so nothing was connected": 'Bank nie udzielił dostępu, więc nic nie zostało połączone',
+  "The bank didn't share any accounts, so nothing was connected. Each account has to be linked at Enable Banking first.":
+    'Bank nie udostępnił żadnego konta, więc nic nie zostało połączone. Każde konto trzeba najpierw powiązać w Enable Banking.',
   'This connection has ended. Connect the bank again.': 'To połączenie wygasło. Połącz bank ponownie.',
   "The bank's consent has ended. Connect the bank again.": 'Zgoda udzielona bankowi wygasła. Połącz bank ponownie.',
   'The bank allows only a few updates a day. Try again later.':
