@@ -7,8 +7,8 @@ import com.trackit.bankaccountservice.model.BankConnection;
 import com.trackit.bankaccountservice.model.CategorizationStatus;
 import com.trackit.bankaccountservice.model.ConnectionStatus;
 import com.trackit.bankaccountservice.model.SyncTrigger;
+import com.trackit.bankaccountservice.model.SamePayment;
 import com.trackit.bankaccountservice.model.Transaction;
-import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.repository.BankAccountRepository;
 import com.trackit.bankaccountservice.repository.BankConnectionRepository;
 import com.trackit.bankaccountservice.repository.TransactionRepository;
@@ -20,7 +20,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -135,11 +134,11 @@ public class BankSyncService {
         Map<String, Integer> fromFiles = new HashMap<>();
         fresh.stream().map(BankTransactionData::bookedOn).min(Comparator.naturalOrder()).ifPresent(earliest ->
                 transactionRepository.findByAccount_IdAndBatchIsNotNullAndBookingDateGreaterThanEqual(accountId, earliest)
-                        .forEach(each -> fromFiles.merge(key(each.getBookingDate(), each.getAmount(), each.getDirection()), 1, Integer::sum)));
+                        .forEach(each -> fromFiles.merge(SamePayment.key(each), 1, Integer::sum)));
 
         List<Transaction> added = new ArrayList<>();
         for (BankTransactionData each : fresh) {
-            String key = key(each.bookedOn(), each.amount(), each.direction());
+            String key = SamePayment.key(each.bookedOn(), each.amount(), each.direction());
             if (fromFiles.getOrDefault(key, 0) > 0) {
                 fromFiles.merge(key, -1, Integer::sum);
                 continue;
@@ -155,10 +154,6 @@ public class BankSyncService {
             accountRepository.save(account);
         }
         return added.size();
-    }
-
-    private static String key(LocalDate day, BigDecimal amount, TransactionDirection direction) {
-        return day + "|" + amount.stripTrailingZeros().toPlainString() + "|" + direction;
     }
 
     private static Transaction toTransaction(BankAccount account, BankTransactionData data) {

@@ -7,6 +7,7 @@ import com.trackit.bankaccountservice.connection.BankDataProvider.BankTransactio
 import com.trackit.bankaccountservice.connection.BankDataProvider.Session;
 import com.trackit.bankaccountservice.dto.BankConnectionResponseDTO;
 import com.trackit.bankaccountservice.dto.ConnectResponseDTO;
+import com.trackit.bankaccountservice.dto.StatementImportResponseDTO;
 import com.trackit.bankaccountservice.model.AccountType;
 import com.trackit.bankaccountservice.model.BankAccount;
 import com.trackit.bankaccountservice.model.BankConnection;
@@ -196,6 +197,33 @@ class BankConnectionFlowTest {
         assertThat(transactionsOf(carriedOn)).hasSize(3)
                 .filteredOn(each -> each.getExternalId().startsWith("eb:")).extracting(Transaction::getExternalId)
                 .containsExactly("eb:3");
+    }
+
+    //Banks give a shorter history than files, so older files often come after connecting
+    @Test
+    void aFileImportedAfterConnecting_addsOnlyWhatTheBankDidntGive() {
+        String state = startAndGetState();
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "PLN", AccountType.CURRENT));
+        when(provider.transactions("u-1", null)).thenReturn(List.of(
+                transaction("eb:1", "2026-12-02", "20.00", TransactionDirection.OUTBOUND),
+                transaction("eb:2", "2026-12-03", "7.00", TransactionDirection.OUTBOUND)));
+        connections.finish(userId, state, "code-1", null);
+        //The second 20.00 of 2 December is another payment, which the bank didn't give
+        byte[] file = """
+                2026-12-10,01-12-2026,'11 1090 1014 0000 0712 1981 2874,JAN TESTOWY,PLN,"53,00","53,00",4,
+                03-12-2026,03-12-2026,Bilet,,,"-7,00","53,00",1,
+                02-12-2026,02-12-2026,Zakup,,,"-20,00","60,00",2,
+                02-12-2026,02-12-2026,Zakup,,,"-20,00","80,00",3,
+                01-12-2026,01-12-2026,Wpłata,,,"100,00","100,00",4,
+                """.getBytes(StandardCharsets.UTF_8);
+
+        StatementImportResponseDTO first = statements.importStatement(userId, StatementFormat.ERSTE_CSV, "a.csv", new ByteArrayInputStream(file));
+        StatementImportResponseDTO again = statements.importStatement(userId, StatementFormat.ERSTE_CSV, "a.csv", new ByteArrayInputStream(file));
+
+        assertThat(List.of(first.getNewCount(), first.getDuplicateCount())).containsExactly(2, 2);
+        assertThat(List.of(again.getNewCount(), again.getDuplicateCount())).containsExactly(0, 4);
+        BankAccount account = accountRepository.findByUserIdAndIban(userId, IBAN).orElseThrow();
+        assertThat(transactionsOf(account)).extracting(each -> each.getAmount().intValue()).containsExactlyInAnyOrder(100, 20, 20, 7);
     }
 
     @Test

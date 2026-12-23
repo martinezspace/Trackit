@@ -11,6 +11,7 @@ import com.trackit.bankaccountservice.model.ImportIssue;
 import com.trackit.bankaccountservice.model.ImportStatus;
 import com.trackit.bankaccountservice.model.IssueKind;
 import com.trackit.bankaccountservice.model.StatementFormat;
+import com.trackit.bankaccountservice.model.SamePayment;
 import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.repository.BankAccountRepository;
@@ -30,6 +31,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
@@ -127,6 +129,7 @@ public class StatementImportService {
         batchRepository.save(batch);
 
         Set<String> existing = transactionRepository.findExternalIds(account.getId());
+        Map<String, Integer> fromBank = fromBank(account, statement.rows());
         Map<String, Integer> seen = new HashMap<>();
         List<Transaction> added = new ArrayList<>();
         int duplicates = 0;
@@ -139,7 +142,14 @@ public class StatementImportService {
                 duplicates++;
                 continue;
             }
-            added.add(toTransaction(row, account, batch, externalId, balances));
+            Transaction transaction = toTransaction(row, account, batch, externalId, balances);
+            String payment = SamePayment.key(transaction);
+            if (fromBank.getOrDefault(payment, 0) > 0) {
+                fromBank.merge(payment, -1, Integer::sum);
+                duplicates++;
+                continue;
+            }
+            added.add(transaction);
         }
         transactionRepository.saveAll(added);
 
@@ -155,6 +165,17 @@ public class StatementImportService {
         batch.setFailedCount(statement.failed().size());
         batch.setMismatchCount(mismatched.map(Set::size).orElse(null));
         return batch;
+    }
+
+    //How many payments of each kind a connected bank already gave for the days in the file
+    private Map<String, Integer> fromBank(BankAccount account, List<StatementRow> rows) {
+        Map<String, Integer> payments = new HashMap<>();
+        if (rows.isEmpty()) return payments;
+        LocalDate first = rows.stream().map(StatementRow::bookedOn).min(Comparator.naturalOrder()).orElseThrow();
+        LocalDate last = rows.stream().map(StatementRow::bookedOn).max(Comparator.naturalOrder()).orElseThrow();
+        transactionRepository.findByAccount_IdAndBatchIsNullAndManualFalseAndBookingDateBetween(account.getId(), first, last)
+                .forEach(each -> payments.merge(SamePayment.key(each), 1, Integer::sum));
+        return payments;
     }
 
     //Found by its number, or created from the file. Its name can be changed later.
