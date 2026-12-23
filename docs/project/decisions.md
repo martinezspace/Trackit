@@ -155,7 +155,8 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
 | Runtime | One server running Docker Compose | Decided |
-| Database | One small RDS Postgres with a separate database per service | Decided |
+| Database | One Postgres on the server, with a separate database per service and a nightly copy in S3. RDS would double the cost, so it waits until more people use TrackIt. | Decided by Marcin, 22 Dec 2026 |
+| Cost of AWS | Always the cheapest option that works | Decided by Marcin, 22 Dec 2026 |
 | Staging | Created on demand, then removed | Decided |
 | Budget | About $15-40 a month, more if it's worth it | Decided, see [AWS](../architecture/aws.md#cost) |
 | Shared Java code | Root `pom.xml` (done) and a `libs/` folder | Proposed |

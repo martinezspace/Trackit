@@ -1,6 +1,6 @@
 # AWS setup
 
-How TrackIt runs in production and how code gets there. Built in milestone 3, all described in Terraform under `infra/`. Region: Stockholm (`eu-north-1`).
+How TrackIt runs online and how code gets there, all described in Terraform under `infra/`. Region: Stockholm (`eu-north-1`).
 
 ## The AWS account
 
@@ -19,59 +19,71 @@ terraform plan      # what would change
 terraform apply
 ```
 
-`infra/account` holds what's needed once: emails when a month costs more than $10, $30 and $60 (counted without credits), and the login pool for your own machine. `terraform.tfvars` has the address for those emails (`alert_email = "..."`). It and Terraform's state are only on your machine for now, and the state has to move to S3 before anything is deployed.
+`infra/account` holds what's needed once: emails when a month costs more than $10, $30 and $60 (counted without credits), and the login pool for your own machine. `terraform.tfvars` has the address for those emails (`alert_email = "..."`). It's only on your machine. What Terraform remembers (its state) is in S3, with every earlier version.
 
 ## What runs where
 
+Built on 22 December 2026 in `infra/live`. Always the cheapest that works, at Marcin's request.
+
 ```mermaid
 flowchart LR
-    dns[Route 53<br/>your domain] --> cf[CloudFront]
+    you([Browser]) --> cf[CloudFront]
+    you -.->|log in| cog[Cognito]
     cf --> s3[(S3<br/>web app)]
-    cf -->|"/api"| ec2
-    subgraph vpc [Private network]
-        ec2[EC2 server<br/>gateway + 4 services]
-        rds[(RDS Postgres)]
-        ec2 --> rds
+    cf -->|"/api", private connection| proxy
+    subgraph ec2 [One server, 2 GB, Docker Compose]
+        proxy[Caddy] --> inv[investment] & bank[bank-account] & soc[social]
+        inv & bank & soc --> pg[(Postgres<br/>own disk)]
+        pw[price-worker<br/>once a day] --> inv
     end
-    ec2 --> sqs[EventBridge + SQS]
-    sqs --> lam[price-worker]
-    ec2 --> up[(S3<br/>uploads, 30 days)]
+    inv --> up[(S3<br/>uploads, 30 days)]
+    pg -->|every night| bk[(S3<br/>backups, 30 days)]
 ```
 
-- The web app and API share one domain, so no cross-origin setup is needed.
-- The server accepts traffic only from CloudFront. The database accepts traffic only from the server.
-- There is no SSH. Access goes through AWS Session Manager, which needs no open port.
-- There is no NAT gateway or load balancer, because each would cost more than the server.
+- The web app and API share one address, CloudFront's free one, so no cross-origin setup is needed. A domain can come later.
+- **Nothing can reach the server except CloudFront**, over a private connection (a VPC origin). The server has a public address only to reach out, because a NAT gateway would cost more than the server, and NBP and EODHD can't be reached without one.
+- There is no SSH. Commands go through AWS Session Manager.
+- Caddy (`server/Caddyfile`) sends `/api/investments`, `/api/banking` and `/api/social` to their services and takes away `X-Internal-Key` and `X-User-Id` from outside. The gateway replaces it later.
+- The database is on its own encrypted disk, which stays when the server is replaced.
+- Secrets are in Parameter Store (`/trackit/live/`), made by `scripts/deploy.sh`. They aren't in Terraform's state.
+- **The live app has its own login pool and its own data**, apart from what's on your computer.
 
-**The trade-off:** one server means a short interruption during deployments and an outage if it fails. That's fine for an invite-only app, and all lasting data is in RDS and S3. Moving to ECS later uses the same containers.
+**Not there yet:** `analytics-service` (the web app doesn't use it), connecting banks (statement files work), events, and alerts when something is down.
+
+**The trade-off:** one server means a minute or two without the app while a new version starts, and an outage if it fails. At worst a day of changes is lost, since the last nightly backup.
 
 ## Cost
 
-Rough monthly cost once the AWS credits run out, always on and without discounts:
+Per month, always on, without tax, with AWS's prices for Stockholm on 22 December 2026:
 
-| Item | Start: 2 GB server | With Social: 4 GB server |
-|---|---|---|
-| Server (t4g.small / t4g.medium) | $13 | $25 |
-| Database (db.t4g.micro) | $12 | $12 |
-| Disks for both | $4 | $4 |
-| Public IP address | $4 | $4 |
-| Domain zone, logs and backups | $1-2 | $1-2 |
-| CloudFront, Cognito, SQS, Lambda | about $0 | about $0 |
-| **Total** | **about $34** | **about $47** |
+| Item | Cost |
+|---|---|
+| Server (t4g.small, 2 GB) | $12.60 |
+| Public address | $3.65 |
+| Disks (8 GB for the server, 4 GB for the database) | $1.00 |
+| Images, backups, files, CloudFront, Cognito, secrets | cents |
+| **Total** | **about $17.50** |
 
-Add roughly $10-15 a year for the domain. Server, database, disk (20 GB each) and address prices are AWS's for Stockholm on 22 December 2026, without tax. The rest are estimates.
+AWS showed $140 in credits left on 22 December 2026, enough for about 8 months. The free plan ends before that, on 22 June 2027, and AWS closes the account then unless it was moved to the paid plan first.
 
-The plan said $30-45. Ways to bring it down:
+The free plan allows at most 2 GB of memory in this family, and no spot servers. **On the paid plan a spot server would cost about $3.50 instead of $12.60**, and AWS may stop it for a while at any time. Other ways to save: stop the server at night (about $3), or commit to a year once the size is settled (around a third of the server).
 
-1. **Start with 2 GB** and limit each service's memory. A first measurement, idle and without limits, was 300-480 MB per service, so three need about 1.1 GB. That's tight but possible. Measure again under real use in milestone 2.
-2. **Commit to one year** once the size is settled. Discounts are typically around a third.
-3. **Run Postgres on the server**, saving about $14, so about $33 with 4 GB. You then own backups and restores.
+A separate RDS database would add about $14. With four services and more people, a 4 GB server would cost twice as much as this one.
 
 New accounts get $100 in credits, plus up to $100 more, valid for 12 months. The free plan ends after 6 months or when the credits run out, and it isn't meant for sensitive data. Use the paid plan before storing anyone else's data. Credits still apply there.
 
 On the free plan nothing is charged at all. Budget alerts are set up.
 
-## From commit to production
+## Putting a version online
+
+```bash
+aws login
+scripts/deploy.sh              # what's committed
+scripts/deploy.sh <version>    # back to one of the last few, only the services
+scripts/restore-check.sh       # tries the newest backup on your computer
+```
+
+It builds the images for the server's ARM processor here, sends them to AWS, starts them, waits until every service answers and then replaces the web app. From GitHub, later, it should go like this:
 
 ```mermaid
 flowchart LR
@@ -99,7 +111,7 @@ The same Terraform with smaller settings, made-up data and its own address. It's
 
 | What | How |
 |---|---|
-| Database | Automatic daily backups with point-in-time recovery |
+| Database | Every night to S3, kept for 30 days. The server can add backups but not delete them. |
 | Restore test | Once in milestone 3, then every few months |
 | Server | No backup. Terraform and the deployment rebuild it. |
 | Alerts | Site down, disk or memory nearly full, failed messages, failed price or bank sync, cost |

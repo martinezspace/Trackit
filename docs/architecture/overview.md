@@ -20,7 +20,7 @@ flowchart TB
         gw --> soc[social-service]
     end
 
-    inv & bank & ana & soc --> rds[(RDS Postgres<br/>one database each)]
+    inv & bank & ana & soc --> rds[(Postgres<br/>one database each)]
     inv & bank & soc -->|publish| eb{{EventBridge}}
     eb -->|SQS queue per service| server
     inv -->|price requests via SQS| pw[price-worker Lambda]

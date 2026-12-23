@@ -197,7 +197,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 
 ### Planned vs. built
 
-The gateway, events, most of `social-service` and AWS infrastructure from the target design don't exist yet. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
+The gateway, events, most of `social-service` and most AWS services from the target design don't exist yet. TrackIt runs online on one server (`infra/live`, `docs/architecture/aws.md`), put there with `scripts/deploy.sh`. LocalStack and Keycloak are still in the repo but are being replaced, so don't extend them. Tink was replaced by Enable Banking in December 2026. All four Spring services have Flyway migrations in `src/main/resources/db/migration`, never edit one that has been committed, add a new file. Hibernate only validates against them in `investment-service`, `bank-account-service` and `social-service`.
 
 ## Conventions
 

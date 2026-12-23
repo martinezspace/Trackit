@@ -111,7 +111,7 @@ Two tracks that run side by side.
 - [x] Clicking a kind on the Dashboard opens Investments with only that kind
 - [ ] Zooming into a chart by dragging across it
 - [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
-- [ ] Prices updated by themselves. Until it runs on AWS, the price worker is started by hand
+- [x] Prices updated by themselves on the live server, every night. On your own machine the price worker is still started by hand
 - [ ] Trading 212 API sync, if its terms allow it
 
 **Done when:** you can run TrackIt locally and use it instead of your spreadsheet or current app.
@@ -120,10 +120,11 @@ Two tracks that run side by side.
 
 - [x] AWS account and budget alerts (22 December 2026)
 - [ ] Domain
-- [ ] Terraform: network, server, database, storage, login, CDN
+- [x] Terraform: network, server, database, storage, login, CDN (22 December 2026)
+- [ ] Analytics and connecting banks on the live server
 - [ ] Deployment from GitHub Actions, without stored AWS keys
 - [ ] Staging that can be created and removed with one command
-- [ ] Backups, plus one real restore test
+- [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
 - [ ] Basic monitoring and alerts
 - [ ] Account deletion and data export
 
