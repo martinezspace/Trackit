@@ -122,7 +122,7 @@ Two tracks that run side by side.
 - [ ] Domain
 - [x] Terraform: network, server, database, storage, login, CDN (22 December 2026)
 - [ ] Analytics on the live server
-- [ ] Connecting banks on the live server (the setup is ready, the application at Enable Banking still has to be registered)
+- [x] Connecting banks on the live server (23 December 2026, a real Erste connection with 6 accounts)
 - [ ] Deployment from GitHub Actions, without stored AWS keys
 - [ ] Staging that can be created and removed with one command
 - [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
@@ -136,7 +136,7 @@ Two tracks that run side by side.
 Started on 19 December 2026, before the rest of milestone 2, at Marcin's request.
 
 - [ ] Ask Enable Banking about contracts for a solo developer (do this early)
-- [x] Replace Tink with Enable Banking for your own accounts (sandbox, 19 December 2026; restricted production still to register)
+- [x] Replace Tink with Enable Banking for your own accounts (sandbox, 19 December 2026; restricted production 23 December 2026)
 - [ ] Consent renewal reminders
 - [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
 - [ ] Statement import for other banks, reusing the "Other" mapping
