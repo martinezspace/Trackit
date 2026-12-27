@@ -67,7 +67,7 @@ resource "aws_instance" "server" {
 
   metadata_options {
     http_tokens = "required"
-    # investment-service reads its access to the uploads from inside a container
+    # investment-service (uploads) and social-service (logins) read their access from inside a container
     http_put_response_hop_limit = 2
   }
 
@@ -155,6 +155,11 @@ data "aws_iam_policy_document" "server" {
   statement {
     actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
     resources = [for repository in aws_ecr_repository.service : repository.arn]
+  }
+  statement {
+    # Someone who deletes their account loses their login too
+    actions   = ["cognito-idp:AdminDeleteUser"]
+    resources = [module.login.arn]
   }
   statement {
     # What server/check.sh reports

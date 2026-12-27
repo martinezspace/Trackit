@@ -119,6 +119,10 @@ output "issuer" {
   value = "https://${aws_cognito_user_pool.this.endpoint}"
 }
 
+output "arn" {
+  value = aws_cognito_user_pool.this.arn
+}
+
 output "client_id" {
   value = aws_cognito_user_pool_client.web.id
 }

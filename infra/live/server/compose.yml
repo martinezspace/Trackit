@@ -80,6 +80,8 @@ services:
     environment:
       <<: *environment
       DB_NAME: socialdb
+      # The server's role allows it (server.tf)
+      DELETE_LOGINS: "true"
 
   # Started once a day by trackit-prices.timer
   price-worker:
