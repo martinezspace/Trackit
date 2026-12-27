@@ -95,6 +95,8 @@ const polish: Record<string, string> = {
   'Not everything could be deleted. Try again in a moment.': 'Nie udało się usunąć wszystkiego. Spróbuj ponownie za chwilę.',
   "Your data is deleted, but your login isn't yet. Try again in a moment.":
     'Twoje dane są usunięte, ale logowanie jeszcze nie. Spróbuj ponownie za chwilę.',
+  'Only money you spent can be paid back': 'Oddać można tylko część tego, co wydano',
+  'Only money you received can pay something back': 'Zwrotem mogą być tylko otrzymane pieniądze',
   'None of your transactions has this account number': 'Żadna z Twoich transakcji nie ma tego numeru konta',
   'This import is already cancelled': 'Ten import został już cofnięty',
   'The file is empty': 'Plik jest pusty',

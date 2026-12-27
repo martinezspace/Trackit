@@ -7,7 +7,7 @@ import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select'
-import { categoryName } from './categories'
+import { categoryName, isForSpending } from './categories'
 
 type Props = {
   value: string
@@ -116,14 +116,8 @@ type Group = { name: 'banking.spending' | 'banking.income' | 'banking.moving' | 
 const groups = (categories: Category[], inbound: boolean): Group[] => {
   const moving = ['INVESTING', 'OWN_TRANSFER']
   const system = categories.filter(({ code }) => code)
-  // Family and friends can be either, so it's on the side the money goes
-  const likely = inbound ? 'CREDIT' : 'DEBIT'
-  const ofType = (side: string) =>
-    system.filter(
-      ({ code, type }) => !moving.includes(code ?? '') && (type === side || (type === 'BOTH' && side === likely)),
-    )
-  const spending: Group = { name: 'banking.spending', members: ofType('DEBIT') }
-  const income: Group = { name: 'banking.income', members: ofType('CREDIT') }
+  const spending: Group = { name: 'banking.spending', members: system.filter(isForSpending) }
+  const income: Group = { name: 'banking.income', members: system.filter(({ type }) => type === 'CREDIT') }
   const both: Group = { name: 'banking.moving', members: system.filter(({ code }) => moving.includes(code ?? '')) }
   const yours: Group = {
     name: 'banking.yours',

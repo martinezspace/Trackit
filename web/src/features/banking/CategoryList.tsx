@@ -11,6 +11,7 @@ import type { BankPeriod } from './month'
 import type { CategoryTotal } from './summary'
 import { TransactionAmount } from './TransactionRow'
 import { usePeriodBeforeName } from './usePeriodBeforeName'
+import { usePaidBackText } from './usePaidBackText'
 
 type Props = {
   totals: CategoryTotal[]
@@ -53,7 +54,7 @@ export const CategoryList = ({ totals, before, kind, period, accountIds, highlig
             key={total.categoryId}
             total={total}
             category={categories.find(({ id }) => id === total.categoryId)}
-            share={sum && total.amount !== null ? total.amount / sum : null}
+            share={sum && sum > 0 && total.amount !== null ? total.amount / sum : null}
             before={before ? (before.find(({ categoryId }) => categoryId === total.categoryId)?.amount ?? 0) : null}
             kind={kind}
             period={period}
@@ -86,7 +87,7 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
   const listId = useId()
   const name = categoryName(category, t)
   const income = kind === 'INCOME'
-  const change = before === null || total.amount === null || before === 0 ? null : (total.amount - before) / before
+  const change = before === null || total.amount === null || before <= 0 ? null : (total.amount - before) / before
 
   return (
     <li
@@ -126,9 +127,10 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
           <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
         </span>
       </button>
-      {share !== null && (
+      {/* More money back than spent leaves nothing to draw */}
+      {share !== null && share > 0 && (
         <span className="block h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
-          <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: colourOf(category?.code) }} />
+          <span className="block h-full rounded-full" style={{ width: `${Math.min(share, 1) * 100}%`, background: colourOf(category?.code) }} />
         </span>
       )}
       <div id={listId} hidden={!open}>
@@ -145,6 +147,7 @@ const CategoryTransactions = ({ categoryId, kind, period, accountIds }: Transact
   const { t } = useTranslation()
   const format = useFormat()
   const { search } = useLocation()
+  const paidBackText = usePaidBackText()
   const transactions = useBankTransactions(
     {
       accountIds,
@@ -173,7 +176,9 @@ const CategoryTransactions = ({ categoryId, kind, period, accountIds }: Transact
                 >
                   <span className="grid min-w-0">
                     <span className="truncate">{transactionTitle(transaction)}</span>
-                    <span className="text-sm text-muted-foreground">{format.date(transaction.bookingDate)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {[format.date(transaction.bookingDate), paidBackText(transaction.paidBack)].filter(Boolean).join(' · ')}
+                    </span>
                   </span>
                   <TransactionAmount transaction={transaction} />
                 </Link>

@@ -71,6 +71,10 @@ export const colourOf = (code: string | null | undefined) => (code && colours[co
 export const iconOf = (code: string | null | undefined, own = false): LucideIcon =>
   (code && icons[code]) || (own ? Tag : CircleDashed)
 
+/** Money received in one lowers its spending, instead of counting as income. The same as the backend's CategoryKind. */
+export const isForSpending = (category: Pick<Category, 'code' | 'type'> | undefined) =>
+  category?.type === 'DEBIT' || category?.code === 'FAMILY_FRIENDS'
+
 /** Who it's with, as the backend cleans it. Without anyone, the bank's description has to do. */
 export const transactionTitle = ({
   payee,

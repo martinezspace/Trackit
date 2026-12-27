@@ -34,14 +34,15 @@ export const CategoryCircle = ({ items, highlighted, onHighlight }: Highlighting
     parts.push({ id: 'rest', name, shortName: name, value: rest, colour: restColour })
   }
   const sum = parts.reduce((all, { value }) => all + value, 0)
-  const unknown = items.some(({ amount }) => amount === null)
+  // Less what came back in categories that have no slice, so that it's the same as what was spent
+  const total = items.reduce<number | null>((all, { amount }) => (all === null || amount === null ? null : all + amount), 0)
   // Highlighting a category in the list without a slice of its own lights up the rest
   const shown = highlighted === undefined ? undefined : parts.some(({ id }) => id === highlighted) ? highlighted : 'rest'
 
   if (sum === 0) return null
   return (
     <div className="grid place-items-center">
-      <SplitCircle parts={parts} total={unknown ? null : String(sum)} highlighted={shown} onHighlight={onHighlight} />
+      <SplitCircle parts={parts} total={total === null ? null : String(total)} highlighted={shown} onHighlight={onHighlight} />
     </div>
   )
 }

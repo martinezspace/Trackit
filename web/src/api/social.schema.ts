@@ -877,11 +877,16 @@ export interface components {
             currency: string;
             categoryCode: string | null;
             categoryName: string | null;
+            paidBack: components["schemas"]["PaidBackResponseDTO"][];
         };
         HouseholdPaymentsResponseDTO: {
             payments: components["schemas"]["HouseholdPaymentResponseDTO"][];
             /** Format: int64 */
             total: number;
+        };
+        PaidBackResponseDTO: {
+            currency: string;
+            amount: string;
         };
         HouseholdAccountResponseDTO: {
             accountId: string;

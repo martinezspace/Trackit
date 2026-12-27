@@ -60,7 +60,7 @@ test('spending is split into categories, and each opens to its transactions', as
 
 test.each([
   ['OUTBOUND', 'Spending'],
-  ['INBOUND', 'Income'],
+  ['INBOUND', 'Spending'],
 ])('family and friends can be chosen for money going %s, under %s', async (direction, side) => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = [bankTransaction({ id: 'one', direction, bookingDate: '2026-02-12' })]

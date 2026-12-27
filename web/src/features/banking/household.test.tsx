@@ -17,6 +17,7 @@ const payment = (changes: Partial<HouseholdPayment>): HouseholdPayment => ({
   currency: 'PLN',
   categoryCode: 'GROCERIES',
   categoryName: null,
+  paidBack: [],
   ...changes,
 })
 
@@ -68,6 +69,19 @@ test('the household view shows what both spent, who paid and on what', async () 
   await userEvent.click(where.getByRole('button', { name: /Groceries/ }))
   expect(await where.findByText('Lidl')).toBeInTheDocument()
   expect(where.queryByText('Vet')).not.toBeInTheDocument()
+})
+
+test('money back is shown as received, and an expense says what others paid back', async () => {
+  together()
+  backend.householdPayments = [
+    payment({ title: 'Jan', amount: '-40.00' }),
+    payment({ id: 'p2', title: 'Booking', amount: '4000.00', currency: 'EUR', paidBack: [{ currency: 'PLN', amount: '1750.00' }] }),
+  ]
+  open('/banking?view=household')
+
+  const payments = within(await screen.findByRole('region', { name: 'Payments' }))
+  expect((await payments.findByText('Jan')).closest('li')).toHaveTextContent('+40.00 PLN')
+  expect(payments.getByText('Booking').closest('li')).toHaveTextContent('1,750.00 PLN paid back')
 })
 
 test("only the user's own payments open, where they are kept from the partner", async () => {

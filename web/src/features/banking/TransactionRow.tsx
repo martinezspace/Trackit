@@ -4,6 +4,7 @@ import type { BankTransaction } from '@/api/banking'
 import { useFormat } from '@/lib/format'
 import { categoryName, transactionTitle } from './categories'
 import { CategoryIcon } from './CategoryIcon'
+import { usePaidBackText } from './usePaidBackText'
 
 /** In the account's own currency, with a sign, and green when money came in. */
 export const TransactionAmount = ({ transaction }: { transaction: BankTransaction }) => {
@@ -23,9 +24,14 @@ type Props = { transaction: BankTransaction; accountName?: string }
 export const TransactionRow = ({ transaction, accountName }: Props) => {
   const { t } = useTranslation()
   const { search } = useLocation()
-  const category = transaction.categoryId
-    ? categoryName({ code: transaction.categoryCode, name: transaction.categoryName ?? '' }, t)
-    : t('categories.none')
+  const paidBack = usePaidBackText()(transaction.paidBack)
+  // What pays back an expense goes with it, so it needs no category
+  const sorted = Boolean(transaction.categoryId || transaction.repays)
+  const category = transaction.repays
+    ? t('banking.paysBackShort', { title: transaction.repays.title ?? t('banking.transaction') })
+    : transaction.categoryId
+      ? categoryName({ code: transaction.categoryCode, name: transaction.categoryName ?? '' }, t)
+      : t('categories.none')
   const title = transactionTitle(transaction)
 
   return (
@@ -40,8 +46,9 @@ export const TransactionRow = ({ transaction, accountName }: Props) => {
           <span className="truncate font-medium" title={title}>
             {title}
           </span>
-          <span className={`truncate text-sm ${transaction.categoryId ? 'text-muted-foreground' : 'font-medium text-primary'}`}>
+          <span className={`truncate text-sm ${sorted ? 'text-muted-foreground' : 'font-medium text-primary'}`}>
             {category}
+            {paidBack && <span className="text-muted-foreground"> · {paidBack}</span>}
             {accountName && <span className="text-muted-foreground"> · {accountName}</span>}
             {transaction.personal && <span className="text-muted-foreground"> · {t('household.personal')}</span>}
           </span>

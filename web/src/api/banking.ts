@@ -6,7 +6,9 @@ import { bankingApi } from './client'
 import { householdKey } from './social'
 
 export type BankAccount = components['schemas']['BankAccountResponseDTO']
-export type BankTransaction = components['schemas']['TransactionResponseDTO']
+type Transaction = components['schemas']['TransactionResponseDTO']
+/** Most pay back nothing, so repays is null, which the generated types can't say about an object */
+export type BankTransaction = Omit<Transaction, 'repays'> & { repays: Transaction['repays'] | null }
 export type StatementImport = components['schemas']['StatementImportResponseDTO']
 export type StatementIssue = components['schemas']['StatementIssueResponseDTO']
 export type Bank = components['schemas']['BankResponseDTO']
@@ -167,6 +169,39 @@ export const useBankBalances = (from: string | undefined, to: string | undefined
     },
     enabled: Boolean(from && to),
     placeholderData: keepPreviousData,
+  })
+}
+
+export type Repayments = components['schemas']['RepaymentsResponseDTO']
+
+/** Who paid back a part of an expense, and who may have, in the main currency. */
+export const useRepayments = (transactionId: string) => {
+  const currency = useMainCurrency()
+  return useQuery({
+    queryKey: [...bankingKey, 'repayments', transactionId, currency],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/transactions/{id}/repayments', {
+        params: { path: { id: transactionId }, query: { currency } },
+      })
+      return data!
+    },
+  })
+}
+
+/** Every payment that pays back a part of the expense. Ones left out count by themselves again. */
+export const useSaveRepayments = (transactionId: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (transactionIds: string[]) => {
+      await bankingApi.PUT('/api/transactions/{id}/repayments', {
+        params: { path: { id: transactionId } },
+        body: { transactionIds },
+      })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: householdKey })
+      return queryClient.invalidateQueries({ queryKey: bankingKey })
+    },
   })
 }
 

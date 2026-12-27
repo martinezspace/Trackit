@@ -26,6 +26,6 @@ export const byCategory = (flows: SummaryFlow[], kind: FlowKind): CategoryTotal[
   return [...totals.values()].toSorted((a, b) => (b.amount ?? -1) - (a.amount ?? -1))
 }
 
-/** The change from one amount to another, as a share of the first. Unknown when either is, or the first is 0. */
+/** The change from one amount to another, as a share of the first. Unknown when either is, or the first isn't above 0. */
 export const changeOf = (before: number | null, now: number | null) =>
-  before === null || now === null || before === 0 ? null : (now - before) / before
+  before === null || now === null || before <= 0 ? null : (now - before) / before

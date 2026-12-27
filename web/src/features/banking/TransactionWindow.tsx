@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { useBankAccounts, useBankTransaction, useUpdateTransaction, type BankTransaction } from '@/api/banking'
+import { useBankAccounts, useBankTransaction, useCategories, useUpdateTransaction, type BankTransaction } from '@/api/banking'
 import { useHousehold } from '@/api/social'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Fact, Facts } from '@/components/Facts'
@@ -12,8 +12,9 @@ import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useFormat } from '@/lib/format'
-import { rememberText, transactionTitle } from './categories'
+import { isForSpending, rememberText, transactionTitle } from './categories'
 import { CategoryPicker } from './CategoryPicker'
+import { PaidBackPanel, PaysBack } from './PaidBack'
 import { TransactionAmount } from './TransactionRow'
 
 /** One transaction whole, with its category, a note, and whether it's kept from a partner. */
@@ -42,6 +43,8 @@ const Details = ({ transaction, onDone }: { transaction: BankTransaction; onDone
   const [remembering, setRemembering] = useState(true)
   const [personal, setPersonal] = useState(transaction.personal)
   const partner = useHousehold().data?.partner
+  const category = useCategories().data?.find(({ id }) => id === categoryId)
+  const inbound = transaction.direction === 'INBOUND'
   const remember = rememberText(t, transaction)
   const changedCategory = categoryId !== '' && categoryId !== (transaction.categoryId ?? '')
   const changed =
@@ -75,17 +78,18 @@ const Details = ({ transaction, onDone }: { transaction: BankTransaction; onDone
         )}
         {transaction.counterpartyAccount && <Fact name={t('banking.counterpartyAccount')} className="break-all">{transaction.counterpartyAccount}</Fact>}
       </Facts>
-      <div className="grid gap-1.5">
-        <CategoryPicker
-          value={categoryId}
-          onChange={setCategoryId}
-          inbound={transaction.direction === 'INBOUND'}
-          allowNone={!transaction.categoryId}
-        />
-        <p className="text-sm text-muted-foreground">
-          {t(transaction.categorizationStatus === 'MANUAL' ? 'banking.categoryChosen' : 'banking.categoryGuessed')}
-        </p>
-      </div>
+      {transaction.repays ? (
+        <PaysBack expense={transaction.repays} />
+      ) : (
+        <div className="grid gap-1.5">
+          <CategoryPicker value={categoryId} onChange={setCategoryId} inbound={inbound} allowNone={!transaction.categoryId} />
+          {inbound && isForSpending(category) && <p className="text-sm">{t('banking.lowersSpending')}</p>}
+          <p className="text-sm text-muted-foreground">
+            {t(transaction.categorizationStatus === 'MANUAL' ? 'banking.categoryChosen' : 'banking.categoryGuessed')}
+          </p>
+        </div>
+      )}
+      {!inbound && transaction.kind === 'SPENDING' && <PaidBackPanel transaction={transaction} />}
       {remember && changedCategory && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input

@@ -381,6 +381,8 @@ export const bankTransaction = (changes: Partial<BankTransaction> = {}): BankTra
     manual: false,
     notes: null,
     personal: false,
+    repays: null,
+    paidBack: [],
     createdAt: '2026-03-10T10:00:00',
     updatedAt: '2026-03-10T10:00:00',
     ...changes,
@@ -417,6 +419,7 @@ export const categories: Category[] = systemCategories.map(([code, name, type], 
 const kindOf = (code: string | null, direction: string) => {
   if (code === 'OWN_TRANSFER') return 'TRANSFER'
   if (code === 'INVESTING') return 'INVESTING'
+  if (code === 'FAMILY_FRIENDS' || categories.find((each) => each.code === code)?.type === 'DEBIT') return 'SPENDING'
   return direction === 'INBOUND' ? 'INCOME' : 'SPENDING'
 }
 
@@ -444,9 +447,9 @@ const matches = (transaction: BankTransaction, query: URLSearchParams) => {
     (accountIds.length === 0 || accountIds.includes(transaction.accountId)) &&
     (!from || transaction.bookingDate >= from) &&
     (!to || transaction.bookingDate <= to) &&
-    (!query.get('kind') || transaction.kind === query.get('kind')) &&
+    (!query.get('kind') || (transaction.kind === query.get('kind') && !transaction.repays)) &&
     (!query.get('categoryId') || transaction.categoryId === query.get('categoryId')) &&
-    (query.get('uncategorised') !== 'true' || transaction.categoryId === null) &&
+    (query.get('uncategorised') !== 'true' || (transaction.categoryId === null && !transaction.repays)) &&
     (!search || `${transaction.merchantName ?? ''} ${transaction.description ?? ''}`.toLowerCase().includes(search))
   )
 }
@@ -818,11 +821,16 @@ export const server = setupServer(
     })
     const chosen = backend.bankAccounts.filter(({ id }) => accountIds.length === 0 || accountIds.includes(id))
     const flows = new Map<string, { month: string; categoryId: string | null; kind: string; direction: string; amount: number; count: number }>()
-    for (const transaction of backend.bankTransactions.filter((each) => matches(each, query))) {
-      const month = transaction.bookingDate.slice(0, 7)
-      const key = [month, transaction.categoryId, transaction.kind, transaction.direction].join('|')
-      const flow = flows.get(key) ?? { month, categoryId: transaction.categoryId, kind: transaction.kind, direction: transaction.direction, amount: 0, count: 0 }
-      flows.set(key, { ...flow, amount: flow.amount + Number(transaction.amount), count: flow.count + 1 })
+    // Money back lowers spending, and with an expense it pays back it goes to that one's month and category
+    for (const transaction of backend.bankTransactions) {
+      const counted = backend.bankTransactions.find(({ id }) => id === transaction.repays?.id) ?? transaction
+      if (!matches(counted, query)) continue
+      const { kind, direction } = transaction
+      const month = counted.bookingDate.slice(0, 7)
+      const key = [month, counted.categoryId, kind, direction].join('|')
+      const flow = flows.get(key) ?? { month, categoryId: counted.categoryId, kind, direction, amount: 0, count: 0 }
+      const sign = kind === 'SPENDING' && direction === 'INBOUND' ? -1 : 1
+      flows.set(key, { ...flow, amount: flow.amount + sign * Number(transaction.amount), count: flow.count + (transaction.repays ? 0 : 1) })
     }
     return HttpResponse.json({
       currency: query.get('currency'),
@@ -895,6 +903,33 @@ export const server = setupServer(
         .toSorted((a, b) => b.length - a.length)
         .map((group) => ({ payee: group[0]!.payee, count: group.length, latest: group.slice(0, 3) })),
     })
+  }),
+  http.get(`${bankingApi}/transactions/:id/repayments`, ({ params, request }) => {
+    const expense = backend.bankTransactions.find(({ id }) => id === params.id)!
+    const payments = backend.bankTransactions
+      .filter(({ direction, repays, categoryCode }) => direction === 'INBOUND' && (!repays || repays.id === expense.id) && categoryCode !== 'SALARY')
+      .map(({ id, payee, description, bookingDate, amount, currency, repays }) => ({
+        id, payee, description, bookingDate, amount, currency, worth: amount, chosen: Boolean(repays),
+      }))
+      .toSorted((a, b) => Number(b.chosen) - Number(a.chosen) || Number(b.worth) - Number(a.worth))
+    return HttpResponse.json({ currency: new URL(request.url).searchParams.get('currency'), cost: expense.amount, payments })
+  }),
+  http.put(`${bankingApi}/transactions/:id/repayments`, async ({ params, request }) => {
+    const { transactionIds } = (await request.json()) as { transactionIds: string[] }
+    const expense = backend.bankTransactions.find(({ id }) => id === params.id)!
+    let sum = 0
+    for (const each of backend.bankTransactions) {
+      if (transactionIds.includes(each.id)) {
+        each.repays = { id: expense.id, title: expense.payee, bookingDate: expense.bookingDate }
+        each.kind = 'SPENDING'
+        sum += Number(each.amount)
+      } else if (each.repays?.id === expense.id) {
+        each.repays = null
+        each.kind = kindOf(each.categoryCode, each.direction)
+      }
+    }
+    expense.paidBack = sum ? [{ currency: 'PLN', amount: sum.toFixed(2) }] : []
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${bankingApi}/transactions/:id`, ({ params }) => {
     const found = backend.bankTransactions.find(({ id }) => id === params.id)

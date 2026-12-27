@@ -4,6 +4,7 @@ import { BankingPage } from '@/features/banking/BankingPage'
 import { ConnectedWindow } from '@/features/banking/ConnectedWindow'
 import { ConnectWindow } from '@/features/banking/ConnectWindow'
 import { StatementWindow } from '@/features/banking/StatementWindow'
+import { PaidBackWindow } from '@/features/banking/PaidBack'
 import { OtherAccountsWindow } from '@/features/banking/OtherAccounts'
 import { SortWindow } from '@/features/banking/SortWindow'
 import { TransactionWindow } from '@/features/banking/TransactionWindow'
@@ -85,6 +86,7 @@ export const routes: RouteObject[] = [
                   { path: 'connected', element: <ConnectedWindow /> },
                   { path: 'accounts/:accountId/edit', element: <BankAccountWindow /> },
                   { path: 'transactions/:transactionId', element: <TransactionWindow /> },
+                  { path: 'transactions/:transactionId/paid-back', element: <PaidBackWindow /> },
                   { path: 'sort', element: <SortWindow /> },
                   { path: 'other-accounts', element: <OtherAccountsWindow /> },
                 ],

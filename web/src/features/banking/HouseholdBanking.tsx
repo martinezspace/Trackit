@@ -23,6 +23,7 @@ import { PeriodChoice } from './PeriodChoice'
 import { CategoryCircle } from './SpendingCircle'
 import { changeOf } from './summary'
 import { usePeriodBeforeName } from './usePeriodBeforeName'
+import { usePaidBackText } from './usePaidBackText'
 
 type Amounts = { spent: string | null }[]
 
@@ -195,7 +196,7 @@ const CategoryRow = ({ category, total, period, partner, faded, onHighlight }: C
   const format = useFormat()
   const [open, setOpen] = useState(false)
   const listId = useId()
-  const share = total && category.amount !== null ? Number(category.amount) / total : null
+  const share = total && total > 0 && category.amount !== null ? Number(category.amount) / total : null
 
   return (
     <li
@@ -223,9 +224,9 @@ const CategoryRow = ({ category, total, period, partner, faded, onHighlight }: C
         </span>
         <ChevronDown size={18} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
-      {share !== null && (
+      {share !== null && share > 0 && (
         <span className="block h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
-          <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: colourOf(category.code) }} />
+          <span className="block h-full rounded-full" style={{ width: `${Math.min(share, 1) * 100}%`, background: colourOf(category.code) }} />
         </span>
       )}
       <div id={listId} hidden={!open}>
@@ -301,6 +302,8 @@ const PaymentRow = ({ payment, paidBy }: { payment: HouseholdPayment; paidBy: st
   const { t } = useTranslation()
   const format = useFormat()
   const { search } = useLocation()
+  const paidBack = usePaidBackText()(payment.paidBack)
+  const received = Number(payment.amount) < 0
   const look = 'flex min-h-14 items-center gap-3 rounded-lg px-2 py-2'
   const content = (
     <>
@@ -309,10 +312,11 @@ const PaymentRow = ({ payment, paidBy }: { payment: HouseholdPayment; paidBy: st
         <span className="truncate font-medium">{payment.title ?? t('household.payment')}</span>{' '}
         <span className="truncate text-sm text-muted-foreground">
           {nameOf(t, { code: payment.categoryCode, name: payment.categoryName })} · {paidBy}
+          {paidBack && ` · ${paidBack}`}
         </span>
       </span>{' '}
-      <span className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
-        {format.money(payment.amount)} <span className="text-sm font-normal text-muted-foreground">{payment.currency}</span>
+      <span className={`shrink-0 text-right font-semibold whitespace-nowrap tabular-nums ${received ? 'text-profit' : ''}`}>
+        {received ? format.change(-Number(payment.amount)) : format.money(payment.amount)} <span className="text-sm font-normal text-muted-foreground">{payment.currency}</span>
       </span>
     </>
   )
