@@ -95,5 +95,5 @@ import_batches, import_issues, import_mappings
 | `INVESTMENT` account type | Removed, those belong to Investments |
 | `is_manual` | `source` |
 | No way to close an account | `closed_on`, with `is_active` false (done, V3) |
-| System categories missing | 20 seeded with a `code` (done, V3) |
+| System categories missing | 21 seeded with a `code` (done, V3 and V8) |
 | Rules match only text | `match_field` can also be `ACCOUNT`, the other side's number without spaces (done, V4) |

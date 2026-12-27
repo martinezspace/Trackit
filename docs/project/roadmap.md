@@ -123,7 +123,7 @@ Two tracks that run side by side.
 - [x] Terraform: network, server, database, storage, login, CDN (22 December 2026)
 - [ ] Analytics on the live server
 - [x] Better guesses for new users (23 December 2026: transfers to yourself by the owner's name, and words that say what a shop sells. On Marcin's 2,151 sorted payments, with no rules, 68% come out right instead of 49%, and 3% wrong)
-- [ ] Payments between people (Proposed): a category of their own, because half of what's left is that
+- [x] Payments between people (27 December 2026): "Family and friends", filled in by itself for transfers to a phone number
 - [x] Connecting banks on the live server (23 December 2026, a real Erste connection with 6 accounts)
 - [x] Deployment from GitHub Actions, without stored AWS keys (27 December 2026, v0.1.0 was the first)
 - [ ] Staging that can be created and removed with one command
