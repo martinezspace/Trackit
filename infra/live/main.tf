@@ -38,7 +38,8 @@ resource "random_id" "suffix" {
 locals {
   name    = "trackit-live"
   address = "https://${aws_cloudfront_distribution.web.domain_name}"
-  # Secrets are made by scripts/deploy.sh and never pass through Terraform, whose state would keep them readable
+  images  = "${data.aws_caller_identity.me.account_id}.dkr.ecr.eu-north-1.amazonaws.com/${local.name}"
+  # Secrets are made by scripts/live-secrets.sh and never pass through Terraform, whose state would keep them readable
   parameters = "/trackit/live"
 }
 

@@ -86,5 +86,5 @@ output "buckets" {
 }
 
 output "images" {
-  value = "${data.aws_caller_identity.me.account_id}.dkr.ecr.eu-north-1.amazonaws.com/${local.name}"
+  value = local.images
 }
