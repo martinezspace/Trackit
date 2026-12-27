@@ -27,6 +27,10 @@ login:
   issuer: ${LOGIN_ISSUER:}
   client-id: ${LOGIN_CLIENT_ID:}
 
+# Whether deleting an account deletes its login too. Only the live server may do that in AWS.
+app:
+  delete-logins: ${DELETE_LOGINS:false}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
