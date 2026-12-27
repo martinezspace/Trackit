@@ -38,7 +38,7 @@ class HouseholdControllerTest {
     void payments_areAskedForWithTheirCategoryAndPage() throws Exception {
         when(service.payments(me, FROM, TO, "GROCERIES", 2)).thenReturn(new HouseholdPaymentsResponseDTO(List.of(
                 new HouseholdPaymentResponseDTO("t1", "PARTNER", false, "Lidl", "2026-12-02", "12.50", "PLN",
-                        "GROCERIES", null)), 41));
+                        "GROCERIES", null, List.of())), 41));
 
         mockMvc.perform(get("/api/household/payments?from=2026-12-01&to=2026-12-31&category=GROCERIES&page=2")
                         .header("X-User-Id", me.toString()))

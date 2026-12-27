@@ -13,6 +13,7 @@ import com.trackit.socialservice.dto.HouseholdMoneyResponseDTO.HouseholdDayRespo
 import com.trackit.socialservice.dto.HouseholdMoneyResponseDTO.HouseholdPartResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.HouseholdPaymentResponseDTO;
+import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.PaidBackResponseDTO;
 import com.trackit.socialservice.dto.HouseholdSharingDTO;
 import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.BankAccountDTO;
@@ -166,6 +167,25 @@ class HouseholdServiceTest {
     }
 
     @Test
+    void payments_showMoneyBackBelowZero_andWhatOthersPaidBackOfAnExpense() {
+        together(bankSharing(myBank, HouseholdLevel.PAYMENTS), bankSharing(theirBank, HouseholdLevel.PAYMENTS));
+        when(owners.sharedPayments(eq(ola), any(), any(), any(), any(), anyInt()))
+                .thenReturn(new TransactionsDTO(List.of(), 0));
+        TransactionsDTO.Transaction friend = new TransactionsDTO.Transaction(UUID.randomUUID(), new BigDecimal("40"), "PLN",
+                LocalDate.of(2026, 12, 3), "Jan", null, null, null, "FAMILY_FRIENDS", "INBOUND", null);
+        TransactionsDTO.Transaction house = new TransactionsDTO.Transaction(UUID.randomUUID(), new BigDecimal("4000"),
+                "EUR", LocalDate.of(2026, 12, 2), "Booking", null, null, null, "TRAVEL", "OUTBOUND",
+                List.of(new TransactionsDTO.PaidBack("PLN", new BigDecimal("1750"))));
+        when(owners.sharedPayments(eq(me), any(), any(), any(), any(), anyInt()))
+                .thenReturn(new TransactionsDTO(List.of(friend, house), 2));
+
+        assertThat(household.payments(me, FROM, TO, null, 0).payments())
+                .extracting(HouseholdPaymentResponseDTO::amount, HouseholdPaymentResponseDTO::paidBack)
+                .containsExactly(tuple("-40.00", List.of()),
+                        tuple("4000.00", List.of(new PaidBackResponseDTO("PLN", "1750.00"))));
+    }
+
+    @Test
     void payments_ofACategoryPeopleNamedThemselves_areFoundByItsNameForEach() {
         together(bankSharing(myBank, HouseholdLevel.PAYMENTS), bankSharing(theirBank, HouseholdLevel.PAYMENTS));
         when(owners.sharedPayments(any(), any(), any(), any(), any(), anyInt()))
@@ -311,7 +331,8 @@ class HouseholdServiceTest {
 
     private static TransactionsDTO.Transaction payment(int day, String payee) {
         return new TransactionsDTO.Transaction(UUID.randomUUID(), new BigDecimal("10.00"), "PLN",
-                LocalDate.of(2026, 12, day), payee, null, GROCERIES, "Groceries", "GROCERIES");
+                LocalDate.of(2026, 12, day), payee, null, GROCERIES, "Groceries", "GROCERIES",
+                "OUTBOUND", List.of());
     }
 
     private static PortfolioDTO.PerformanceDTO performance(String value, String earned) {
