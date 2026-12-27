@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createFormat } from './format'
+import { createFormat, toneOf } from './format'
 
 const english = createFormat('en', false)
 const polish = createFormat('pl', false)
@@ -22,6 +22,14 @@ test('an unknown amount is a dash, also when amounts are hidden', () => {
   expect(english.money(null)).toBe('–')
   expect(createFormat('en', true).money(null)).toBe('–')
   expect(createFormat('en', true).money('5')).toBe('••••')
+})
+
+// The app is replaced a moment after the services, and can be newer than them on your own machine
+test("an amount the backend doesn't send yet is a dash too, never NaN", () => {
+  const missing = undefined as unknown as null
+  expect(english.percentChange(missing)).toBe('–')
+  expect(english.money(missing)).toBe('–')
+  expect(toneOf(missing)).toBe('text-muted-foreground')
 })
 
 test('a day stays the same day in every time zone', () => {

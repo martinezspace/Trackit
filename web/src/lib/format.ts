@@ -4,6 +4,9 @@ import { useAmountsHidden } from './hiddenAmounts'
 
 type Amount = string | number | null
 
+/** Also what a service doesn't send yet, because the app can be newer than it for a moment */
+const isUnknown = (value: Amount): value is null => (value ?? null) === null
+
 /** Stands in for an unknown amount. Never show 0 instead. */
 export const unknown = '–'
 const hiddenAmount = '••••'
@@ -21,7 +24,7 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
   const digits = (count: number) => ({ minimumFractionDigits: count, maximumFractionDigits: count })
 
   const amount = (value: Amount, options: Intl.NumberFormatOptions) => {
-    if (value === null) return unknown
+    if (isUnknown(value)) return unknown
     return hidden ? hiddenAmount : number(Number(value), options)
   }
 
@@ -54,7 +57,7 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
     rate: (value: string) => number(Number(value), { maximumFractionDigits: 4 }),
     /** +5.4%, from 5.4 */
     percentChange: (value: Amount) =>
-      value === null ? unknown : number(Number(value) / 100, { style: 'percent', ...digits(1), signDisplay: 'exceptZero' }),
+      isUnknown(value) ? unknown : number(Number(value) / 100, { style: 'percent', ...digits(1), signDisplay: 'exceptZero' }),
     /** 5.4%, from 0.054 */
     share: (value: number) => number(value, { style: 'percent', ...digits(1) }),
     /** 5 Mar 2026 */
@@ -91,7 +94,7 @@ export const useFormat = (): Format => {
 
 /** Green for a gain and red for a loss. The text itself always has a sign too. */
 export const toneOf = (value: Amount) => {
-  if (value === null || Number(value) === 0) return 'text-muted-foreground'
+  if (isUnknown(value) || Number(value) === 0) return 'text-muted-foreground'
   return Number(value) > 0 ? 'text-profit' : 'text-loss'
 }
 
