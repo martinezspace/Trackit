@@ -128,7 +128,7 @@ Two tracks that run side by side.
 - [x] Deployment from GitHub Actions, without stored AWS keys (27 December 2026, v0.1.0 was the first)
 - [ ] Staging that can be created and removed with one command
 - [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
-- [ ] Basic monitoring and alerts
+- [ ] Basic monitoring and alerts (built: site, backup, prices, banks and disks. Left: release it, then `terraform apply` in `infra/live` and confirm the email)
 - [ ] Account deletion and data export
 
 **Done when:** merging to `main` and tagging a version updates the live site, and only you can log in.

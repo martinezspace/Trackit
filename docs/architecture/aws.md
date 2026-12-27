@@ -130,11 +130,16 @@ The same Terraform with smaller settings, made-up data and its own address. It's
 | Database | Every night to S3, kept for 30 days. The server can add backups but not delete them. |
 | Restore test | Once in milestone 3, then every few months |
 | Server | No backup. Terraform and the deployment rebuild it. |
-| Alerts | Site down, disk or memory nearly full, failed messages, failed price or bank sync, cost |
+| Alerts | An email when the site is down for 15 minutes, a backup, the prices or a bank is 26 hours late, or a disk is over 85% full, and another when it works again. Cost has its own emails. |
 | Logs | CloudWatch, kept for 30 days |
+
+Every 5 minutes the server checks itself (`server/check.sh`), the site through its public address, and reports to CloudWatch. `infra/live/alerts.tf` holds the alarms and sends their emails through SNS. A server that stops reporting counts as down, so a dead one is noticed too. A bank whose consent ended isn't counted, because only its owner can renew it. All of it fits into what AWS gives for free.
+
+- `infra/live/terraform.tfvars` has the address for the emails (`alert_email = "..."`). It's only on your machine, and AWS asks that address to confirm once.
+- Not covered: memory, and errors in the services' logs.
 
 ## Local development
 
-**Build and try everything locally, with made-up or copied data, then put it online with a version tag, one finished feature at a time.** The live version is the one with your real data, and the two never sync.
+**Build and try everything locally, with made-up or copied data, then put it online with a version tag, usually a few finished features together.** The live version is the one with your real data, and the two never sync.
 
 This is where it's heading: Docker Compose runs Postgres, the AWS emulator, the gateway and the services. The web app runs with Vite and sends `/api` to the local gateway, so addresses match production.
