@@ -60,7 +60,7 @@ Banks only give the balance of today. `GET /api/bank-accounts/{id}/daily-balance
 2. **Rules** run in priority order and the first match wins. A rule matches the description, the shop, both, the other side's account number (`ACCOUNT`), written any way: spaces and the country code don't matter, or the payee (`PAYEE`, below), whatever its letter case. A rule can be for money going one way only (`direction`), or either way.
 3. **Transfers** between the user's own accounts (below).
 4. **Starter guesses** (`StarterRules`): first the bank's own words for moving money between your accounts or changing currency ("między twoimi kontami", "transakcja efx" and the like) as a transfer, then whole words of well-known Polish shops, brokers and fees in the shop's name and the description.
-5. **Payments between people:** a transfer to a phone number ("przelew na telefon", "BLIK P2P") is `FAMILY_FRIENDS`, unless its title says more, such as "za pizzę". It counts as spending when sent and as income when received. Ordinary transfers to a person aren't guessed, because rent looks the same.
+5. **Payments between people:** a transfer to a phone number ("przelew na telefon", "BLIK P2P") is `FAMILY_FRIENDS`, unless its title says more, such as "za pizzę". It counts as spending when sent, and lowers it when received. Ordinary transfers to a person aren't guessed, because rent looks the same.
 6. Anything left is **uncategorised**, and the web app offers it to sort, a group at a time (`GET /api/transactions/uncategorised-groups`): the same other account, else the same payee, and the same direction, the largest group first.
 
 `Categoriser` runs all of this after every import and sync, after a change of rules, and once for every user when the service starts. Choosing a category for one transaction can add a rule (`rememberForMerchant`, saved by `RuleBook`) for money going the same way: for the other account's number when the transaction names one, else for its payee. Groups to sort are made the same way (`RuleBook.coverOf`), so that one choice sorts a whole group. `RuleLearner` turns choices made without remembering into rules, after the user's own: where at least 80% of the choices for the same other account or payee and direction agree, unless a rule already decides there, the user deleted such a rule before, or the starter guesses give the same category. It runs before an account is deleted, so that its choices aren't lost with its transactions, and on request (`POST /api/transaction-rules/learn`). A user's own category can be deleted: its rules go, and its transactions are categorised again. Statement files have no categories of their own (Erste's has no such column). System categories are created by a database migration (V3), with a `code` that the web app translates, and a `CategoryKind`: spending, income, investing or transfer.
@@ -72,6 +72,18 @@ Each transaction stores who it's with (`payee`), worked out by `Payees` from the
 ## Transfers
 
 Money moved between your own accounts is neither income nor spending (N9). A transaction whose other account is one of the user's is a transfer. Without the other account's number, an amount leaving one account and the same amount arriving in another, in the same currency within 3 days, is a pair. Uncertain matches are suggested, not applied (not built yet).
+
+## Money paid back
+
+Money received counts by its category's type (`CategoryKind.of`): in a spending category, or in `FAMILY_FRIENDS`, it's money back and lowers the spending. Without a category, or in one for income, it's income. `TransactionRepository`'s filter by kind follows the same rule, so that the list behind a total holds what the total counts.
+
+For an expense shared with others, such as a holiday house, the user says which payments pay back a part of it (`transactions.repays_id`, `RepaymentService`):
+
+- `GET /api/transactions/{id}/repayments` gives the chosen ones, then money received from 60 days before the expense until 90 days after it, the largest first. Salary, interest, investing, own transfers and anything larger than the expense are left out.
+- `PUT` with `transactionIds` replaces the choice. A payment can pay back one expense, so choosing it again elsewhere moves it.
+- It then counts in the expense's month and category, whichever account it came to and whenever, and isn't offered for sorting. Its own category stays underneath, and counts again if the expense is deleted or stops being spending.
+- Each amount is converted at the rate of its own day.
+- With `withoutPersonal`, which is what a partner is shown, only payments to the accounts asked for count, and never ones marked Personal.
 
 ## Accounts not in TrackIt
 
@@ -85,7 +97,7 @@ An account filled only from files has no owner's name, so accounts are then reco
 
 ## Summary
 
-`GET /api/bank-summary` gives the chosen accounts' balances and their income and spending per month, category and kind, in the main currency (PLN, EUR or USD). Amounts in another currency are converted at the NBP rate of their day, fetched from investment-service (`GET /api/fx-rates`, with `X-Internal-Key`). Without that service the converted amounts are null, never 0. No accounts chosen means all of them, closed ones too. It also gives the day of their first transaction (`firstDate`), where the web app's "All" starts.
+`GET /api/bank-summary` gives the chosen accounts' balances and their income and spending per month, category and kind, in the main currency (PLN, EUR or USD). Money back in `SPENDING` is a negative `INBOUND` amount, so adding up gives what was spent. Amounts in another currency are converted at the NBP rate of their day, fetched from investment-service (`GET /api/fx-rates`, with `X-Internal-Key`). Without that service the converted amounts are null, never 0. No accounts chosen means all of them, closed ones too. It also gives the day of their first transaction (`firstDate`), where the web app's "All" starts.
 
 `GET /api/bank-balances` gives the total of all bank accounts, or of the chosen `accountIds`, for every day of a period, for the Dashboard's net worth. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
 

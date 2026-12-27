@@ -95,7 +95,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Clicking a category expands it to its transactions.
 
 **Income**
-- Shown next to spending, split by where it came from: salary, bonus, parents, friends, refunds and so on. Clicking a source shows its transactions.
+- Shown next to spending, split by where it came from: salary, bonus, refunds and so on. Money from family and friends lowers what was spent on them instead. Clicking a source shows its transactions.
 - Transfers between own accounts are neither income nor spending.
 
 **Goals**
@@ -120,6 +120,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 **One transaction**
 - All the details the bank gave, a note, and the category. After changing the category, it offers to do the same for this shop from now on, which creates a rule. (rule proposed)
+- An expense has "Others paid part of this": tick who paid from the money received around that time, with the cost, what was paid back and your part adding up below. It then says how much was paid back, in lists too. Money that pays back an expense has a link to it instead of a category.
 - With a partner, a Personal switch keeps it from them, and can be changed at any time.
 
 **Import** offers connecting a bank or uploading a statement. (proposed)

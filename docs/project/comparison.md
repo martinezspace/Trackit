@@ -6,7 +6,7 @@ Read directly: the help pages of Lunch Money, Emma, Copilot, Simplifi, Rocket Mo
 
 ## Money friends send back
 
-Someone pays for a holiday house and friends send their shares. The case that started this: a house for about 15,600 PLN in June, with 10,000 PLN sent back by friends in seven payments, some of them in May.
+Someone pays for a holiday house and friends send their shares, some before it's paid and some after.
 
 | App | What it does |
 |---|---|
@@ -16,11 +16,11 @@ Someone pays for a holiday house and friends send their shares. The case that st
 | YNAB | A category for money you're waiting for. Exact, but a lot of work |
 | Revolut, Monzo | Split a payment among people and settle up. Works best when everyone has the same bank |
 
-**TrackIt today does none of this.** Money coming in always counts as income, even when it's filed under Travel (`CategoryKind.of`). June shows income and spending both too high, and a savings rate of about -13%. With the money back taken off the house it would be about -2%, and the year about 64% instead of 59%.
+**What TrackIt does** (since 27 December 2026):
+1. Money received in a spending category, or from family and friends, lowers that category instead of counting as income, as in most of these apps. It covers small things such as a shared pizza by itself.
+2. "Others paid part of this" on an expense: TrackIt lists money received around that time, and the user ticks who paid. It counts in the expense's month, which the simple way gets wrong when friends pay earlier or later. The expense then shows "Your part". Lunch Money's grouping is the closest.
 
-**Proposed:**
-1. Money received in a spending category lowers that category instead of counting as income, as in most of these apps. It covers small things such as a shared pizza by itself.
-2. "Others paid part of this" on an expense: TrackIt lists money from people around that time, and the user ticks who paid. It counts in the expense's month, which the simple way gets wrong when friends pay earlier or later. The expense then shows "Your part". Lunch Money's grouping is the closest.
+For example, with 5,000 of salary and a house for 4,000, of which friends sent 3,000: counted as income, the month saves 50% (4,000 of 8,000). Taken off the house, it saves 80% (4,000 of 5,000).
 
 Splitting costs and reminding people who owe stays with [trip groups](roadmap.md#after-10).
 
@@ -39,9 +39,9 @@ Splitting costs and reminding people who owe stays with [trip groups](roadmap.md
 
 ## What to take, in order
 
-All proposed.
+The first is built, the rest are proposed.
 
-1. **Money paid back** (above). It makes numbers wrong today.
+1. **Money paid back** (above).
 2. **When a bank stops updating:** the day of the last update and a reminder before consent ends. It's the biggest complaint about the biggest app.
 3. **Recurring payments:** subscriptions and bills found in the transactions, what they cost a year, and when a price goes up.
 4. **How long it would last:** net worth divided by a usual year's spending. One number, once spending is right.

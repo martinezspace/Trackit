@@ -42,6 +42,7 @@ transactions
   payee?                   who it's with, cleaned (built in V5)
   category_id?, categorised_by?            USER | RULE
   transfer_id?
+  repays_id?               the expense that money received pays back a part of (built in V10)
   is_household?            empty goes with its account, false is Personal (built in V6), true is for later
   source           SYNC | FILE | MANUAL
   unique (account_id, external_id)
