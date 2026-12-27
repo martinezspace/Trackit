@@ -29,7 +29,7 @@ final class StarterRules {
             //Paying off one's own card, and topping up an account at a bank that works like one
             outbound(SystemCategory.OWN_TRANSFER, "sp[łl]ata (karty|zad[łl]u[żz]enia|nale[żz]no[śs]ci)( kredytowej)?|revolut|zen\\.com"),
             inbound(SystemCategory.OWN_TRANSFER, "sp[łl]ata (karty|zad[łl]u[żz]enia|nale[żz]no[śs]ci)( kredytowej)?|revolut"),
-            outbound(SystemCategory.INVESTING, "xtb|x-trade|trading ?212|dom maklerski|emakler|bossa|obligacj\\w*|ppk|ikze?"
+            outbound(SystemCategory.INVESTING, "xtb|x-trade|trading ?212|dom maklerski|emakler|bossa|obligacj\\w*|ppk|ikz?e"
                     + "|degiro|interactive brokers|etoro|saxo|freedom24|finax|binance|zonda|kraken|coinbase"),
             inbound(SystemCategory.INVESTING, "xtb|x-trade|trading ?212|dom maklerski|emakler|bossa|obligacj\\w*"
                     + "|degiro|interactive brokers|etoro|saxo|freedom24|finax|binance|zonda|kraken|coinbase"),
