@@ -175,6 +175,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 |---|---|---|
 | Uploaded files | Encrypted, deleted after 30 days | Decided |
 | GDPR basics | Account deletion, data export, privacy policy, encryption and an access log from the first release | Decided |
+| Deleting an account | At once and for good, with the login, after typing a word. No waiting period. Nightly backups keep it for up to 30 days more. | Proposed |
 | AI import | Later. Sends headers and a few masked rows, with consent, and the user confirms the result. | Decided |
 
 ## Before a public launch

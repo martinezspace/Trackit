@@ -121,7 +121,7 @@ Two tracks that run side by side.
 - [x] AWS account and budget alerts (22 December 2026)
 - [ ] Domain
 - [x] Terraform: network, server, database, storage, login, CDN (22 December 2026)
-- [ ] Analytics on the live server
+- [ ] Analytics on the live server (first `/api/my-data` there, so that deleting an account takes its copies too)
 - [x] Better guesses for new users (23 December 2026: transfers to yourself by the owner's name, and words that say what a shop sells. On Marcin's 2,151 sorted payments, with no rules, 68% come out right instead of 49%, and 3% wrong)
 - [x] Payments between people (27 December 2026): "Family and friends", filled in by itself for transfers to a phone number
 - [x] Connecting banks on the live server (23 December 2026, a real Erste connection with 6 accounts)
@@ -129,7 +129,8 @@ Two tracks that run side by side.
 - [ ] Staging that can be created and removed with one command
 - [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
 - [ ] Basic monitoring and alerts (built: site, backup, prices, banks and disks. Left: release it, then `terraform apply` in `infra/live` and confirm the email)
-- [ ] Account deletion and data export
+- [x] Account deletion and data export (27 December 2026: "Your data" in Settings, one ZIP in JSON and CSV, and deleting data, bank access and login)
+- [ ] Access log: logins, downloads, deletions, consent changes and what a partner looked at
 
 **Done when:** merging to `main` and tagging a version updates the live site, and only you can log in.
 

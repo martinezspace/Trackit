@@ -32,7 +32,10 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `GET /api/feed?before=`, `GET /api/people/{handle}/posts?before=` | Posts of the user, those they follow and a partner who shows them, or of one person, 20 at a time |
 | `GET /api/notifications?before=`, `GET /api/notifications/new`, `PUT /api/notifications/seen` | What others did that concerns the user, 20 at a time, how many are new, and marking them seen up to a moment |
 | `GET`/`POST /api/posts/{id}/comments`, `PATCH`/`DELETE /api/comments/{id}` | A post's comments, the oldest first, write one, change your own, delete your own or any on your post |
+| `GET /api/my-data`, `DELETE /api/my-data` | Everything about the user from every service as one ZIP file, and deleting all of it with the login. See [privacy](security-and-privacy.md#privacy-rights) |
 
+- `MyDataService` asks the other services for their part (`MyDataClient`) and adds this one's (`ProfileData`). The download is all or nothing. Deleting goes investments, banking, profile, login, and can be repeated.
+- `CognitoLogins` deletes the login, only where `app.delete-logins` is on, which is the live server. Its role may do nothing else in the pool. Elsewhere the login stays and starts empty.
 - `ProfileService` checks the handle: an `@` in front is dropped and capitals become small, then it must be 3 to 30 letters without accents, digits, dots or underscores, starting with a letter or digit. A taken handle is refused, also when two people save it at the same moment (the unique index).
 - Making a profile also makes its switches: percentages on, amounts and portfolio circles in posts off. A profile without the row shares nothing (refuse when unsure).
 - `PeopleService` shows other people with how the user is connected to them (`PersonResponseDTO`: `following` is `NONE`, `REQUESTED` or `FOLLOWING`, plus `followsYou`, `requestedYou` and `partner`: `NONE`, `INVITED`, `INVITED_YOU` or `PARTNER`, always with the user, never with somebody else). `FollowService` changes follows. Each action is safe to repeat, and the profile counts followers, following and requests waiting.

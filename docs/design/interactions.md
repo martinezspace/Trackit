@@ -156,6 +156,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.
 - Without a profile, the page is a form for name, handle and a few words. Editing them later is a window over the page.
 - What you own is shown as each holding's share, never an amount, so it reads the same for you and your followers.
+- "Your data", last in Settings, downloads everything as one file, and opens a window that deletes it. The window lists what goes, says that backups keep it for up to 30 days, and asks for the word DELETE. Then you're logged out. (proposed)
 - On your own machine only, Settings has "Test user", to act as one of the made-up people, or as Guest, whom another device on the home network starts as.
 - Under the bio: followers, following and, when there are some, requests waiting, each opening its list in a window, and "Find people". Followers see only the numbers.
 - A person's page shows Follow (or Follow back), which turns into "Requested" until they accept, and withdraws the request when pressed. A request from them is answered at the top of their page.

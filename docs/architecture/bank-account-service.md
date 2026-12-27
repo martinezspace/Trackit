@@ -103,6 +103,10 @@ Payments to a broker are marked as investing, so they count towards the savings 
 
 Deleting stops the sync and removes the consent. The user then chooses whether to keep the accounts and their history or delete them as well (D5).
 
+## Everything about a user
+
+`GET /api/my-data` gives it as lists of rows, without the access to banks, and `DELETE /api/my-data` ends that access and removes everything. social-service calls both, see [privacy](security-and-privacy.md#privacy-rights). `MyDataServiceTest` fails when a new table is in neither.
+
 ## Publishes
 
 `banking.history-changed`, `banking.account-changed`. See [events](events.md).

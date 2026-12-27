@@ -57,16 +57,25 @@ Broker keys should only have permission to read history. If a broker can't limit
 
 | Right | How |
 |---|---|
-| Delete account | Each service deletes its data and confirms. Login and files go too. Backups expire on their own schedule. |
-| Export data | One download with everything, in JSON and CSV |
+| Delete account | Built: in Settings, "Your data". See below |
+| Export data | Built: one ZIP with everything, in JSON and CSV, from the same place |
 | Know what's stored | Privacy policy in Polish and English |
 | Give consent | Asked separately for bank connections, partner sharing and AI import |
 
-**When someone deletes their account**, their posts and comments go with them. Their partner loses access, and in trip groups they become a nameless guest so the sums still add up.
+**When someone deletes their account**, their posts and comments go with them, also other people's comments under those posts. Their partner loses access, and in trip groups they become a nameless guest so the sums still add up.
+
+- social-service asks one service after another, and deletes the login last. When something fails, the user is still logged in and trying again deletes the rest.
+- Access to banks is ended at Enable Banking first. If it can't be reached, TrackIt forgets the access anyway, and the consent runs out by itself.
+- Uploaded files go before the rows that name them.
+- What belongs to nobody stays: instruments, prices, exchange rates and splits.
+- Backups hold it for up to 30 days more. **After restoring a backup, whoever deleted their account since then has to be deleted again.** The services log the user's ID when it happens.
+- A token already given out works for up to 15 minutes more, but finds nothing.
+
+**The download** has no secrets (access to banks) and nothing others wrote. Lots and profits are left out, because they're worked out from the transactions. The login's email is only at Cognito, and Settings shows it. Text that a spreadsheet would run as a formula gets an apostrophe in the CSV files, because anyone can put one in a transfer's title.
 
 ## Access log
 
-Records who looked at whose data when it isn't their own (partner views), plus logins, exports, deletions and consent changes. It holds no amounts, and users can see their own entries.
+Not built yet. Records who looked at whose data when it isn't their own (partner views), plus logins, exports, deletions and consent changes. It holds no amounts, and users can see their own entries.
 
 ## Outside companies that receive data
 

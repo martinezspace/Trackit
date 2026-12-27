@@ -198,6 +198,10 @@ This service keeps the NBP rates for everyone. Analytics copies them through `GE
 | Property | Values the user enters, each with a date |
 | Debts | Balance the user enters, counted as negative |
 
+## Everything about a user
+
+`GET /api/my-data` gives it as lists of rows and `DELETE /api/my-data` removes it, with the uploaded files. Deleting is refused while an import runs. social-service calls both, see [privacy](security-and-privacy.md#privacy-rights). `MyDataServiceTest` fails when a new table is in neither.
+
 ## Publishes
 
 `investments.history-changed`, `investments.account-changed`, `investments.fx-rates-updated`. See [events](events.md).

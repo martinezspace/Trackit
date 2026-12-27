@@ -14,7 +14,7 @@ Services tell each other that something happened through **EventBridge**. Each s
 | `social.user-deletion-requested` | Social | user | All services |
 | `<service>.user-data-deleted` | Every service | user | Social, to confirm deletion is complete |
 
-Before Social exists, deletion requests are handled by Investments *(proposed)*.
+Deleting an account is built without events: social-service asks each service over HTTP while the user waits, so they know at once whether it worked. The two events above are needed only if that gets too slow.
 
 The trade prompt needs no event: the web app asks Investments for recent trades once an import finishes.
 

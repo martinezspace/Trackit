@@ -78,7 +78,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 |---|---|---|
 | Preferences | Currency, language, theme | |
 | Privacy | What followers see, with a preview | |
-| Your data | Export, access log, delete account | |
+| Your data | Export and delete account (built), access log | |
 
 ## After 1.0
 
