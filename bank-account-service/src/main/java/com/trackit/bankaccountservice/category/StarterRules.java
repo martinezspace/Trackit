@@ -18,6 +18,9 @@ final class StarterRules {
     private static final String OWN_WORDS = "mi[ęe]dzy twoimi kontami|mi[ęe]dzy (swoimi|w[łl]asnymi) rachunkami"
             + "|przelew w[łl]asny|transakcja efx|wymiana walut\\w*|przewalutowanie [śs]rodk[óo]w";
 
+    //How they describe a transfer to a phone number, which goes to a person
+    private static final String TO_A_PERSON = "przelew\\w*( blik)? na (numer )?telefon\\w*|blik na telefon|blik p2p";
+
     //Names of shops come first, then words that say what a shop sells, which also fit those nobody has heard of.
     //The more a word can mean, the later it is: "sklep" is last, because a shop called just that mostly sells food.
     private static final List<Guess> GUESSES = List.of(
@@ -90,7 +93,11 @@ final class StarterRules {
             inbound(SystemCategory.INTEREST, "odsetki|kapitalizacj\\w*|interest"),
             inbound(SystemCategory.REFUNDS, "zwrot\\w*|refund\\w*|reklamacj\\w*|chargeback|cashback|moneyback"),
             inbound(SystemCategory.OTHER_INCOME, "wp[łl]ata we wp[łl]atomacie|wp[łl]ata got[óo]wki|wp[łl]ata w[łl]asna"
-                    + "|stypendi\\w*|zasi[łl]\\w*|[śs]wiadczeni\\w*|emerytur\\w*|800 ?\\+"));
+                    + "|stypendi\\w*|zasi[łl]\\w*|[śs]wiadczeni\\w*|emerytur\\w*|800 ?\\+"),
+
+            //Last, because a title such as "for pizza" says what the money was for
+            outbound(SystemCategory.FAMILY_FRIENDS, TO_A_PERSON),
+            inbound(SystemCategory.FAMILY_FRIENDS, TO_A_PERSON));
 
     private StarterRules() {
     }

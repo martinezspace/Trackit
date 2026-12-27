@@ -100,6 +100,39 @@ class CategoriserTest {
         expected.forEach((transaction, code) -> assertThat(code(transaction)).as(transaction.getDescription()).isEqualTo(code));
     }
 
+    //Money sent to a phone number goes to a person. Every bank words it a little differently.
+    @Test
+    void categorise_placesTransfersToAPhoneNumber_withFamilyAndFriends() {
+        String elsewhere = "PL10105000997603123456789123";
+        Transaction sent = transaction(main, OUTBOUND, "50.00", 1, "Anna Nowak", "PRZELEW NA TELEFON  600100200", elsewhere);
+        Transaction received = transaction(main, INBOUND, "50.00", 2, "Anna Nowak", "Przelew na telefon od: Anna", elsewhere);
+        Transaction blik = transaction(main, OUTBOUND, "50.00", 3, "Anna Nowak", "BLIK P2P-WYCHODZĄCY", elsewhere);
+        //What it was for says more than how it was sent
+        Transaction pizza = transaction(main, OUTBOUND, "50.00", 4, "Anna Nowak", "Przelew na telefon za pizzę", elsewhere);
+        Transaction back = transaction(main, INBOUND, "50.00", 5, "Anna Nowak", "Przelew na telefon zwrot za bilet", elsewhere);
+        Transaction phoneBill = transaction(main, OUTBOUND, "30.00", 6, "Anna Nowak", "Przelew za telefon", elsewhere);
+
+        categoriser.categorise(userId);
+
+        assertThat(code(sent)).isEqualTo("FAMILY_FRIENDS");
+        assertThat(code(received)).isEqualTo("FAMILY_FRIENDS");
+        assertThat(code(blik)).isEqualTo("FAMILY_FRIENDS");
+        assertThat(code(pizza)).isEqualTo("EATING_OUT");
+        assertThat(code(back)).isEqualTo("REFUNDS");
+        assertThat(code(phoneBill)).isNull();
+    }
+
+    @Test
+    void categorise_treatsATransferToTheOwnersOwnPhone_asOwnMoney() {
+        main.setOwnerName("ŁUCJA TESTOWA");
+        accountRepository.save(main);
+        Transaction own = transaction(main, OUTBOUND, "50.00", 1, "Łucja Testowa", "PRZELEW NA TELEFON", null);
+
+        categoriser.categorise(userId);
+
+        assertThat(code(own)).isEqualTo("OWN_TRANSFER");
+    }
+
     @Test
     void categorise_findsTransfersToAndFromTheOwner_atAnotherBank() {
         main.setOwnerName("ŁUCJA TESTOWA");
