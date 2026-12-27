@@ -45,7 +45,7 @@ flowchart LR
 - There is no SSH. Commands go through AWS Session Manager.
 - Caddy (`server/Caddyfile`) sends `/api/investments`, `/api/banking` and `/api/social` to their services and takes away `X-Internal-Key` and `X-User-Id` from outside. The gateway replaces it later.
 - The database is on its own encrypted disk, which stays when the server is replaced.
-- Secrets are in Parameter Store (`/trackit/live/`), made by `scripts/deploy.sh`. They aren't in Terraform's state.
+- Secrets are in Parameter Store (`/trackit/live/`), made by `scripts/live-secrets.sh`. They aren't in Terraform's state.
 - **The live app has its own login pool and its own data**, apart from what's on your computer.
 
 **Not there yet:** `analytics-service` (the web app doesn't use it), events, and alerts when something is down.
@@ -78,37 +78,46 @@ On the free plan nothing is charged at all. Budget alerts are set up.
 
 The live app uses its own application at Enable Banking, registered for production with the redirect URL `https://deqjlhd346p2c.cloudfront.net/banking/connected`. Your computer keeps the sandbox one. In restricted mode only accounts linked to the application at Enable Banking can be read, and it leaves out all others.
 
-`scripts/deploy.sh` takes it from `.env`: `LIVE_ENABLE_BANKING_APP_ID` and `LIVE_ENABLE_BANKING_KEY_PATH`. The key goes to Parameter Store and then into a file on the server that only the services can read. Without these two, everything else works and connecting answers 503.
+`scripts/live-secrets.sh` takes it from `.env`: `LIVE_ENABLE_BANKING_APP_ID` and `LIVE_ENABLE_BANKING_KEY_PATH`. The key goes to Parameter Store and then into a file on the server that only the services can read. Without these two, everything else works and connecting answers 503.
 
 ## Putting a version online
 
+A version goes online when its tag is pushed:
+
 ```bash
-aws login
-scripts/deploy.sh              # what's committed
-scripts/deploy.sh <version>    # back to one of the last few, only the services
-scripts/restore-check.sh       # tries the newest backup on your computer
-scripts/update-prices.sh       # newest prices now, instead of at half past midnight
+git push                       # and wait until its checks are green
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
-It builds the images for the server's ARM processor here, sends them to AWS, starts them, waits until every service answers and then replaces the web app. From GitHub, later, it should go like this:
+GitHub (`.github/workflows/release.yml`) runs every check again and then `scripts/deploy.sh`. The app is away for a minute or two.
 
 ```mermaid
 flowchart LR
-    pr[Pull request] --> ci[Build, test,<br/>check Terraform]
-    ci --> merge[Merge to main]
-    merge --> img[Build images]
-    img --> tag[Version tag, e.g. v0.3.0]
-    tag --> stg[Temporary staging<br/>and smoke test]
-    stg --> ok{You approve}
-    ok --> prod[Deploy to production]
-    prod --> chk[Health check]
-    chk -->|fails| back[Back to the last version]
+    tag[Version tag, e.g. v0.3.0] --> ci[Build and test]
+    ci --> img[Build images]
+    img --> prod[Start on the server]
+    prod --> chk{Every service<br/>answers?}
+    chk -->|yes| web[Replace the web app]
+    chk -->|no| back[Back to the last version]
 ```
 
-- GitHub gets short-lived AWS access through OIDC. No AWS keys are stored in GitHub.
-- Only changed modules are rebuilt.
+- **Going back:** "Re-run all jobs" on the earlier version's run in GitHub.
+- GitHub gets AWS access for an hour at a time through OIDC (`infra/live/release.tf`), only for a `v*` tag of this repository. No AWS keys are stored there. Whoever can push such a tag can release.
+- The repository and its logs are public. The AWS account's number is the GitHub secret `AWS_ACCOUNT_ID` only so that it's left out of them.
 - Versions follow semantic versioning. 1.0.0 is the end of milestone 5.
-- Database migrations must work with both the old and the new version, so going back is always possible.
+- Database migrations must work with both the old and the new version, because going back doesn't undo them.
+- Changes in `infra/` aren't part of a release: run `terraform apply` by hand.
+- A temporary staging before production comes later.
+
+By hand, after `aws login`:
+
+```bash
+scripts/deploy.sh [commit]     # the same release from your computer, when GitHub can't
+scripts/live-secrets.sh        # after changing EODHD_API_KEY or LIVE_ENABLE_BANKING_* in .env, then release
+scripts/restore-check.sh       # tries the newest backup on your computer
+scripts/update-prices.sh       # newest prices now, instead of at half past midnight
+```
 
 ## Staging
 
@@ -126,6 +135,6 @@ The same Terraform with smaller settings, made-up data and its own address. It's
 
 ## Local development
 
-**Build and try everything locally, with made-up or copied data, then put it online with `scripts/deploy.sh`.** The live version is the one with your real data, and the two never sync.
+**Build and try everything locally, with made-up or copied data, then put it online with a version tag, one finished feature at a time.** The live version is the one with your real data, and the two never sync.
 
 This is where it's heading: Docker Compose runs Postgres, the AWS emulator, the gateway and the services. The web app runs with Vite and sends `/api` to the local gateway, so addresses match production.
