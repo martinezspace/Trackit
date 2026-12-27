@@ -115,6 +115,9 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - No savings rate or savings goal here. Only spending from shared accounts counts, and money coming in isn't listed.
 - Says who paid more as a plain fact ("You paid 2,928 more than Adam"), without assuming how the costs should be split. (proposed)
 
+**Accounts not in TrackIt**
+- A notice at the top says how many of the user's accounts are missing, and opens a list: the bank with the last four digits, whose it is, what moved and when. Each can be added, or answered with "Mine, but don't add it" or "Not mine". An answered one isn't asked about again.
+
 **One transaction**
 - All the details the bank gave, a note, and the category. After changing the category, it offers to do the same for this shop from now on, which creates a rule. (rule proposed)
 - With a partner, a Personal switch keeps it from them, and can be changed at any time.

@@ -67,6 +67,10 @@ rules
   direction?                one way only, either when empty (built in V5)
   category_id, priority, is_active
 
+other_accounts              account numbers the user has said are theirs or not (built in V9)
+  user_id, number, answer (MINE | NOT_MINE), answered_at
+  unique (user_id, number)
+
 sync_logs
   connection_id, trigger, status, fetched, new_count
   error_code?, started_at, completed_at?

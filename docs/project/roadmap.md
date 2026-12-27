@@ -148,7 +148,9 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Cashflow, category spending and savings rate on the Banking page, for any choice of bank accounts (19 December 2026)
 - [x] Close, reopen and delete bank accounts (19 December 2026)
 - [x] Fixed-term deposits count as the user's money while they're open, found in the transactions of any bank (22 December 2026; the words are tried only on Erste's files)
-- [ ] Accounts TrackIt doesn't know (Proposed): list the numbers the user's own money goes to and comes from, and let them add the account, say it's theirs, or say it isn't
+- [x] Accounts TrackIt doesn't know (27 December 2026): Banking lists the user's own accounts and brokers found by the numbers in transactions, to add, or to say whose they are
+- [ ] Money friends send back (Proposed): it lowers the expense instead of counting as income, see [other apps](comparison.md#money-friends-send-back)
+- [ ] Recurring payments (Proposed): subscriptions and bills, what they cost a year, and price rises
 - [ ] Money on its way (Proposed): a payment to a broker that arrives a day later makes net worth dip for that day
 - [x] Bank accounts in the Dashboard's net worth, and accounts under their section in the menu (19 December 2026)
 

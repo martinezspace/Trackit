@@ -73,6 +73,16 @@ Each transaction stores who it's with (`payee`), worked out by `Payees` from the
 
 Money moved between your own accounts is neither income nor spending (N9). A transaction whose other account is one of the user's is a transfer. Without the other account's number, an amount leaving one account and the same amount arriving in another, in the same currency within 3 days, is a pair. Uncertain matches are suggested, not applied (not built yet).
 
+## Accounts not in TrackIt
+
+`GET /api/other-accounts` (`OtherAccountsService`, `OtherAccounts`) lists accounts the user's money moves through that aren't here, found by the other side's number in transactions, the largest sums first. `MINE` is one whose payments are mostly own transfers, `INVESTING` one whose payments are mostly investing. Left out are ones that would only be noise: not used for a year, under 500 in total, fixed-term deposits, a single payment that came back whole, and accounts the user deleted here. `Banks` reads well-known banks' names from the number.
+
+`POST /api/other-accounts/answers` saves the answer (`other_accounts`) and categorises again. `MINE` saves an `ACCOUNT` rule for own transfers, unless its payments count as investing. `NOT_MINE` switches such rules off, and from then on neither the name nor the bank's words make its payments a transfer, for example a parent's with the same name. An account that's connected or imported later leaves the list by itself.
+
+The service doesn't know the user's investment accounts, so the web app leaves out a broker where they have one.
+
+An account filled only from files has no owner's name, so accounts are then recognised only by the bank's words and by rules.
+
 ## Summary
 
 `GET /api/bank-summary` gives the chosen accounts' balances and their income and spending per month, category and kind, in the main currency (PLN, EUR or USD). Amounts in another currency are converted at the NBP rate of their day, fetched from investment-service (`GET /api/fx-rates`, with `X-Internal-Key`). Without that service the converted amounts are null, never 0. No accounts chosen means all of them, closed ones too. It also gives the day of their first transaction (`firstDate`), where the web app's "All" starts.
