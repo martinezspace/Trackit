@@ -125,7 +125,7 @@ Two tracks that run side by side.
 - [x] Better guesses for new users (23 December 2026: transfers to yourself by the owner's name, and words that say what a shop sells. On Marcin's 2,151 sorted payments, with no rules, 68% come out right instead of 49%, and 3% wrong)
 - [ ] Payments between people (Proposed): a category of their own, because half of what's left is that
 - [x] Connecting banks on the live server (23 December 2026, a real Erste connection with 6 accounts)
-- [ ] Deployment from GitHub Actions, without stored AWS keys
+- [x] Deployment from GitHub Actions, without stored AWS keys (27 December 2026, v0.1.0 was the first)
 - [ ] Staging that can be created and removed with one command
 - [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
 - [ ] Basic monitoring and alerts
