@@ -4,7 +4,7 @@ import type { InstrumentPosition } from '@/api/instruments'
 import { Fact, Facts } from '@/components/Facts'
 import { Panel } from '@/components/Panel'
 import { toneOf, unknown, useFormat } from '@/lib/format'
-import { useReturnOf, useReturnText } from '@/lib/returns'
+import { heldReturnOf, useReturnOf, useReturnText } from '@/lib/returns'
 
 type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrency'> & { periodName: string }
 
@@ -15,26 +15,40 @@ type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrenc
 export const PositionPanel = ({ position, performance, priceCurrency, periodName }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const shown = useReturnOf()(performance)
+  const ofPeriod = useReturnOf()(performance)
   const returnText = useReturnText()
-  const returnPct = shown.pct
   const { quantity, value, cost, profit, realisedProfit, dividends, realised, taxThisYear, taxIfSold } = position
   // Tax is settled for each calendar year, and the server counts this one
   const [year] = useState(() => new Date().getFullYear())
   const isHeld = Number(quantity) > 0
+  // The same number as in the table on the Investments page. With nothing held, only the period's is left.
+  const headline = isHeld ? heldReturnOf({ heldReturnPct: position.profitPct }) : ofPeriod
   const everSold = realisedProfit === null || Number(realisedProfit) !== 0
 
   return (
     <Panel title={t('instruments.position')}>
       <p className="text-4xl font-light tracking-tight">
         {format.money(value)}{' '}
-        {/* The same number as in the table on the Investments page */}
-        <span className={`text-xl font-semibold tracking-normal ${toneOf(returnPct)}`}>
-          {returnText(shown)}
+        <span className={`text-xl font-semibold tracking-normal ${toneOf(headline.pct)}`}>
+          {returnText(headline)}
         </span>{' '}
-        <span className="inline-block text-base font-normal tracking-normal text-muted-foreground">{periodName}</span>
+        <span className="inline-block text-base font-normal tracking-normal text-muted-foreground">
+          {isHeld ? t('instruments.onHeld') : periodName}
+        </span>
       </p>
       <Facts>
+        {isHeld && (
+          <Fact
+            name={t('instruments.withSales')}
+            hint={t('instruments.withSalesHint')}
+            className={toneOf(performance.earned)}
+          >
+            {format.change(performance.earned)}{' '}
+            <span className="block text-sm font-normal text-muted-foreground">
+              {returnText(ofPeriod)} · <span>{periodName}</span>
+            </span>
+          </Fact>
+        )}
         {isHeld && <Fact name={t('instruments.paid')}>{format.money(cost)}</Fact>}
         {everSold && (
           <Fact name={t('instruments.realisedProfit')} className={toneOf(realisedProfit)}>

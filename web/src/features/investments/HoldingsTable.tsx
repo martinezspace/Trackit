@@ -3,11 +3,12 @@ import { useState, type ReactNode } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { Holding, Performance } from '@/api/portfolio'
+import type { Holding } from '@/api/portfolio'
 import { BrokerLogo } from '@/components/BrokerLogo'
+import { InfoTip } from '@/components/InfoTip'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { toneOf, unknown, useFormat } from '@/lib/format'
-import { useReturnOf, useReturnText } from '@/lib/returns'
+import { heldReturnOf, useReturnOf, useReturnText, type ShownReturn } from '@/lib/returns'
 import { sortHoldings, type AccountRow, type Sorting } from './rows'
 import { Sparkline } from './Sparkline'
 
@@ -35,6 +36,7 @@ export const HoldingsTable = (props: Props) => {
   const { byInstrument, linkToAccount, linkToInstrument } = props
   const { t } = useTranslation()
   const format = useFormat()
+  const returnOf = useReturnOf()
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   // Pointing at something in an account lights up only its own row here, and its slice in the circle
   const [pointingInside, setPointingInside] = useState(false)
@@ -85,6 +87,7 @@ export const HoldingsTable = (props: Props) => {
             aria-sort={sorting === 'return' ? 'descending' : undefined}
           >
             <SortButton name="return" sorting={sorting} onSort={onSort} />
+            <InfoTip name={t('investments.return')}>{t('investments.returnColumnHint')}</InfoTip>
           </th>
           <th className="w-8 desktop:w-11">
             <span className="sr-only">{t('investments.open')}</span>
@@ -133,7 +136,8 @@ export const HoldingsTable = (props: Props) => {
                   </>
                 }
                 trend={trend}
-                performance={performance}
+                value={performance.value}
+                gain={{ shown: returnOf(performance), earned: performance.earned }}
                 total={total}
               >
                 <button
@@ -214,11 +218,10 @@ const Contents = (props: ContentsProps) => {
   const { account, total, sorting, colours, highlighted, onHighlight, linkToInstrument, inside = false } = props
   const { t } = useTranslation()
   const format = useFormat()
-  const returnOf = useReturnOf()
   const { holdings, cash } = account
   return (
     <>
-      {sortHoldings(holdings, sorting, returnOf).map((holding) => (
+      {sortHoldings(holdings, sorting).map((holding) => (
         <Row
           key={holding.instrumentId}
           inside={inside}
@@ -252,7 +255,8 @@ const Contents = (props: ContentsProps) => {
               ? unknown
               : format.price(holding.price, holding.priceCurrency)
           }
-          performance={holding.performance}
+          value={holding.performance.value}
+          gain={{ shown: heldReturnOf(holding), earned: holding.heldProfit }}
           total={total}
         >
           <ChevronRight className="ml-auto text-muted-foreground desktop:mr-3" size={18} aria-hidden />
@@ -319,9 +323,9 @@ type RowProps = {
   shares?: ReactNode
   averagePrice?: ReactNode
   price?: ReactNode
-  performance?: Performance
-  /** For cash, which has a value but doesn't earn anything by itself */
-  value?: string | null
+  value: string | null
+  /** Not for cash, which doesn't earn anything by itself */
+  gain?: { shown: ShownReturn; earned: string | null }
   highlighted: boolean
   onHighlight: (on: boolean) => void
   inside?: boolean
@@ -329,14 +333,10 @@ type RowProps = {
 }
 
 const Row = (props: RowProps) => {
-  const { name, total, trend, shares, averagePrice, price, performance, highlighted, onHighlight, inside } = props
+  const { name, total, trend, shares, averagePrice, price, value, gain, highlighted, onHighlight, inside } = props
   const [pointed, setPointed] = useState(false)
   const format = useFormat()
-  const returnOf = useReturnOf()
   const returnText = useReturnText()
-  const shown = performance ? returnOf(performance) : null
-  const returnPct = shown?.pct ?? null
-  const value = performance ? performance.value : (props.value ?? null)
   const share = value !== null && Number(total) > 0 ? Number(value) / Number(total) : null
 
   return (
@@ -366,18 +366,18 @@ const Row = (props: RowProps) => {
           {share === null ? '' : format.share(share)}
         </span>
         {/* There's no room for the last column on a phone */}
-        {performance && (
-          <span className={`block text-sm font-semibold desktop:hidden ${toneOf(returnPct)}`}>
-            {shown && returnText(shown, 'short')}
+        {gain && (
+          <span className={`block text-sm font-semibold desktop:hidden ${toneOf(gain.shown.pct)}`}>
+            {returnText(gain.shown, 'short')}
           </span>
         )}
       </td>
       <td className={`${hiddenOnPhone} text-right whitespace-nowrap`}>
-        {performance && (
+        {gain && (
           // A time-weighted return and the money can have different signs, when money was added before a rise or a fall
           <>
-            <span className={`block font-semibold ${toneOf(returnPct)}`}>{shown && returnText(shown, 'short')}</span>
-            <span className={`block text-sm ${toneOf(performance.earned)}`}>{format.change(performance.earned)}</span>
+            <span className={`block font-semibold ${toneOf(gain.shown.pct)}`}>{returnText(gain.shown, 'short')}</span>
+            <span className={`block text-sm ${toneOf(gain.earned)}`}>{format.change(gain.earned)}</span>
           </>
         )}
       </td>

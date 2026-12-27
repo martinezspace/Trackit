@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, instrument, instrumentPosition, performance, portfolioAccount, transaction } from '@/test/backend'
+import { account, backend, holding, instrument, instrumentPosition, performance, portfolioAccount, transaction } from '@/test/backend'
 
 const page = '/investments/instruments/n1'
 // The name can have an explanation next to it
@@ -36,16 +36,18 @@ test('shows the position and leaves out what does not matter', async () => {
   expect(screen.queryByText('Profit from sales')).not.toBeInTheDocument()
 })
 
-test('shows the return of the period, the same as in the table', async () => {
+test('shows the return on the shares held, the same as in the table, and the one of the period with sales', async () => {
   backend.accounts = [account()]
-  backend.portfolio = [portfolioAccount()]
+  backend.portfolio = [portfolioAccount({ holdings: [holding({ heldReturnPct: '59.68' })] })]
   backend.positions = [instrumentPosition({ performance: performance({ returnPct: '5.40' }) })]
   open('/investments')
-  expect((await screen.findAllByText('+5.4%')).length).toBeGreaterThan(0)
+  expect((await screen.findAllByText('+59.7%')).length).toBeGreaterThan(0)
   await userEvent.click(screen.getByRole('link', { name: 'Some Company' }))
   await heading()
 
-  expect(screen.getByText('+5.4%')).toBeInTheDocument()
+  expect(screen.getByText('+59.7%')).toBeInTheDocument()
+  expect(screen.getByText('on the shares you hold')).toBeInTheDocument()
+  expect(fact('Earned, with sales')).toHaveTextContent('+50.00 +5.4% ·')
   expect(fact('Unrealised profit')).toHaveTextContent('+299.00')
 })
 

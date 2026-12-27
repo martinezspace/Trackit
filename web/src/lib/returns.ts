@@ -50,6 +50,15 @@ export const perYearOf = (performance: Returns, withDividends: boolean) =>
     ? spreadOverYears(timeWeightedOf(performance, withDividends), performance.investedDays!)
     : null
 
+/**
+ * What the shares still held gained since they were bought, as brokers show it. For one holding, whatever the period
+ * and the return chosen in Settings, so that it can be compared with the broker's app.
+ */
+export const heldReturnOf = ({ heldReturnPct }: { heldReturnPct: string | null }): ShownReturn => ({
+  pct: heldReturnPct,
+  perYear: false,
+})
+
 /** Picks the return the user asked for in Settings: money- or time-weighted, of the price alone or with dividends. */
 export const useReturnOf = () => {
   const withDividends = useDividendsInReturns()

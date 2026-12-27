@@ -1,27 +1,23 @@
 import type { Account } from '@/api/accounts'
 import type { Holding, Performance, PortfolioAccount } from '@/api/portfolio'
-import type { ShownReturn } from '@/lib/returns'
+import { heldReturnOf, type ShownReturn } from '@/lib/returns'
 
 export type Sorting = 'value' | 'return'
 
 /** The return to sort by, the kind the user chose */
 type ReturnOf = (performance: Performance) => ShownReturn
 
-const sortValue = (performance: Performance, sorting: Sorting, returnOf: ReturnOf) => {
-  const amount = sorting === 'value' ? performance.value : returnOf(performance).pct
-  return amount === null ? -Infinity : Number(amount)
-}
-
-const byPerformance =
-  (sorting: Sorting, returnOf: ReturnOf) =>
-  (a: { performance: Performance }, b: { performance: Performance }): number => {
-    const [first, second] = [sortValue(a.performance, sorting, returnOf), sortValue(b.performance, sorting, returnOf)]
+const highestFirst =
+  <Row>(amountOf: (row: Row) => string | null) =>
+  (a: Row, b: Row): number => {
+    const [first, second] = [a, b].map((row) => Number(amountOf(row) ?? -Infinity)) as [number, number]
     return first === second ? 0 : second - first
   }
 
-/** Highest first. */
-export const sortHoldings = (holdings: Holding[], sorting: Sorting, returnOf: ReturnOf) =>
-  holdings.toSorted(byPerformance(sorting, returnOf))
+export const sortHoldings = (holdings: Holding[], sorting: Sorting) =>
+  holdings.toSorted(
+    highestFirst((holding) => (sorting === 'value' ? holding.performance.value : heldReturnOf(holding).pct)),
+  )
 
 export type AccountRow = PortfolioAccount & { account: Account }
 
@@ -37,4 +33,4 @@ export const accountRows = (
       const account = accounts.find(({ id }) => id === each.accountId)
       return account ? [{ ...each, account }] : []
     })
-    .sort(byPerformance(sorting, returnOf))
+    .sort(highestFirst(({ performance }) => (sorting === 'value' ? performance.value : returnOf(performance).pct)))

@@ -22,7 +22,7 @@ import { instrumentPage, useChosenAccounts, usePeriod, withKind } from '@/lib/ch
 import type { OpenedFrom } from '@/lib/listPlace'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
-import { useReturnOf, useReturnText } from '@/lib/returns'
+import { heldReturnOf, useReturnOf, useReturnText } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { useHouseholdView } from '@/lib/household'
 import { useMainCurrency } from '@/lib/mainCurrency'
@@ -372,7 +372,6 @@ type HoldingsProps = {
 const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProps) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const returnOf = useReturnOf()
   // The page of an instrument leads back to the Dashboard, with the same accounts and period
   const location = useLocation()
   const openedFrom: OpenedFrom = { list: 'dashboard', address: location.pathname + location.search }
@@ -395,7 +394,7 @@ const HoldingsTable = ({ holdings, cash, total, linkToInstrument }: HoldingsProp
               name={holding.name}
               detail={withShare(holding.ticker, holding.performance.value)}
               value={holding.performance.value}
-              shown={returnOf(holding.performance)}
+              shown={heldReturnOf(holding)}
               to={linkToInstrument(holding.instrumentId)}
               state={{ openedFrom }}
             />

@@ -116,7 +116,12 @@ type Group = { name: 'banking.spending' | 'banking.income' | 'banking.moving' | 
 const groups = (categories: Category[], inbound: boolean): Group[] => {
   const moving = ['INVESTING', 'OWN_TRANSFER']
   const system = categories.filter(({ code }) => code)
-  const ofType = (type: string) => system.filter((category) => category.type === type && !moving.includes(category.code ?? ''))
+  // Family and friends can be either, so it's on the side the money goes
+  const likely = inbound ? 'CREDIT' : 'DEBIT'
+  const ofType = (side: string) =>
+    system.filter(
+      ({ code, type }) => !moving.includes(code ?? '') && (type === side || (type === 'BOTH' && side === likely)),
+    )
   const spending: Group = { name: 'banking.spending', members: ofType('DEBIT') }
   const income: Group = { name: 'banking.income', members: ofType('CREDIT') }
   const both: Group = { name: 'banking.moving', members: system.filter(({ code }) => moving.includes(code ?? '')) }

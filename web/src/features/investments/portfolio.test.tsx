@@ -27,8 +27,8 @@ beforeEach(() => {
       performance: performance({ value: '3000.00', returnPct: '2.00' }),
       cash: '500.00',
       holdings: [
-        holding({ instrumentId: 'n1', name: 'Big', performance: performance({ value: '2000.00', returnPct: '-3.00' }) }),
-        holding({ instrumentId: 'n2', name: 'Small', performance: performance({ value: '500.00', returnPct: '9.00' }) }),
+        holding({ instrumentId: 'n1', name: 'Big', performance: performance({ value: '2000.00' }), heldReturnPct: '-3.00' }),
+        holding({ instrumentId: 'n2', name: 'Small', performance: performance({ value: '500.00' }), heldReturnPct: '9.00' }),
       ],
     }),
     portfolioAccount({
@@ -142,6 +142,26 @@ test('sorting by return changes the order, and cash stays last', async () => {
   await userEvent.click(screen.getAllByRole('button', { name: 'Return' })[0]!)
 
   expect(rowNames()).toEqual(['Trading', 'My XTB', 'Small', 'Big', 'Cash'])
+})
+
+test('a share shows what the ones still held gained, as brokers do, and its account the return of the period', async () => {
+  backend.portfolio = [
+    portfolioAccount({
+      performance: performance({ returnPct: '12.00', earned: '900.00' }),
+      // Bought and sold several times, so the return on everything put in is lower
+      holdings: [
+        holding({ performance: performance({ returnPct: '36.10', earned: '365.00' }), heldReturnPct: '52.20', heldProfit: '296.00' }),
+      ],
+    }),
+  ]
+  open('/investments')
+  await loaded()
+
+  const share = main().getByRole('row', { name: /^Some Company/ })
+  expect(share).toHaveTextContent('+52.2%')
+  expect(share).toHaveTextContent('+296.00')
+  expect(share).not.toHaveTextContent('+36.1%')
+  expect(main().getByRole('row', { name: /^My XTB/ })).toHaveTextContent('+12.0%')
 })
 
 test("choosing an account's name shows only what's in it", async () => {
@@ -321,9 +341,7 @@ test("an IKE shows how much of the year's limit was paid in", async () => {
 })
 
 test('returns leave dividends out unless the user counts them in settings', async () => {
-  backend.portfolio = [
-    portfolioAccount({ holdings: [holding({ performance: performance({ returnPct: '6.00', priceReturnPct: '5.00' }) })] }),
-  ]
+  backend.together = { performance: performance({ returnPct: '6.00', priceReturnPct: '5.00' }) }
   open('/investments?accounts=a1')
   expect((await main().findAllByText('+5.0%'))[0]).toBeInTheDocument()
 

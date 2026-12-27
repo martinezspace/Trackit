@@ -902,6 +902,8 @@ export interface components {
             ticker: string | null;
             quantity: string;
             performance: components["schemas"]["PerformanceResponseDTO"];
+            heldProfit: string | null;
+            heldReturnPct: string | null;
             price: string | null;
             priceCurrency: string | null;
             priceDate: string | null;

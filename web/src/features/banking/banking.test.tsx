@@ -58,6 +58,19 @@ test('spending is split into categories, and each opens to its transactions', as
   expect(await within(spending).findByRole('link', { name: /Sklep Testowy/ })).toBeInTheDocument()
 })
 
+test.each([
+  ['OUTBOUND', 'Spending'],
+  ['INBOUND', 'Income'],
+])('family and friends can be chosen for money going %s, under %s', async (direction, side) => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = [bankTransaction({ id: 'one', direction, bookingDate: '2026-02-12' })]
+  open('/banking/transactions/one?month=2026-02')
+
+  const picker = await screen.findByLabelText('Category')
+  const option = await within(picker).findByRole('option', { name: 'Family and friends' })
+  expect(option.closest('optgroup')).toHaveAttribute('label', side)
+})
+
 test('a transaction can get another category, remembered for its shop', async () => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = februaryAndJanuary()
