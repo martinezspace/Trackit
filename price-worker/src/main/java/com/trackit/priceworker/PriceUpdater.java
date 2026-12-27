@@ -27,7 +27,7 @@ public class PriceUpdater {
                 log);
     }
 
-    /** One failure doesn't stop the rest. What is missing is due again in the next run. */
+    /** One failure doesn't stop the rest, and only when all fail does the run. What is missing is due again next time. */
     public String run() throws IOException, InterruptedException {
         List<PriceRequest> due = investments.getDue(provider.name());
         int updated = 0;
@@ -53,6 +53,9 @@ public class PriceUpdater {
                 log.accept(name + ": " + e.getMessage());
             }
         }
-        return "%d of %d updated, %d unknown, %d failed".formatted(updated, due.size(), unknown, failed);
+        String result = "%d of %d updated, %d unknown, %d failed".formatted(updated, due.size(), unknown, failed);
+        //Such as with a key that ended. The run then counts as failed, and the live server emails about it.
+        if (updated == 0 && failed > 0) throw new IOException(result);
+        return result;
     }
 }

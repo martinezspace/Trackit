@@ -79,6 +79,15 @@ class PriceUpdaterTest {
     }
 
     @Test
+    void run_throwsException_whenEveryOneFails() {
+        IOException e = assertThrows(IOException.class, () -> updater("key", request -> {
+            throw new IOException("EODHD answered 401");
+        }).run());
+
+        assertEquals("0 of 3 updated, 0 unknown, 3 failed", e.getMessage());
+    }
+
+    @Test
     void run_throwsException_whenTheKeyIsWrong() {
         assertThrows(IOException.class, () -> updater("wrong", PriceUpdaterTest::answer).run());
     }
