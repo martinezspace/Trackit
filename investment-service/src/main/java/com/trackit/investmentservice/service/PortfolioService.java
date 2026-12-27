@@ -33,6 +33,7 @@ import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -42,6 +43,7 @@ import java.util.stream.Collectors;
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
 import static com.trackit.investmentservice.service.Amounts.minus;
 import static com.trackit.investmentservice.service.Amounts.money;
+import static com.trackit.investmentservice.service.Amounts.percent;
 import static com.trackit.investmentservice.service.Amounts.plain;
 import static com.trackit.investmentservice.service.Amounts.plainOrNull;
 import static com.trackit.investmentservice.service.Amounts.sum;
@@ -274,6 +276,10 @@ public class PortfolioService {
         response.setTicker(instrument.getTicker());
         response.setQuantity(plain(position.quantity()));
         response.setPerformance(InstrumentPerformance.of(List.of(account), instrument.getId(), period).toDTO());
+        BigDecimal cost = account.costOfHeld(instrument.getId(), lots, period.to());
+        BigDecimal profit = minus(position.value(), cost);
+        response.setHeldProfit(money(profit));
+        response.setHeldReturnPct(Objects.toString(percent(profit, cost), null));
 
         PriceTimeline prices = account.history().prices().get(instrument.getId());
         if (prices == null) {

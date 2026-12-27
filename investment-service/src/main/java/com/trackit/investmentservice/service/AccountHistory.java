@@ -171,9 +171,25 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
 
     //What is still held of a purchase cost, at the rate of the day it was bought
     BigDecimal remainingCost(Lot lot) {
-        if (FxRates.PLN.equals(currency)) return lot.getRemainingCostPln();
-        return history.rates().convertTrade(lot.getRemainingCost(), lot.getCurrency(), currency, lot.getOpenedOn())
-                .orElse(null);
+        return cost(lot, lot.getRemainingCost(), lot.getRemainingCostPln());
+    }
+
+    //What the shares held at the end of a day cost. Those that left later still counted then.
+    BigDecimal costOfHeld(UUID instrumentId, List<Lot> lots, LocalDate date) {
+        BigDecimal remaining = sum(lots.stream()
+                .filter(lot -> lot.getInstrument().getId().equals(instrumentId) && !lot.getOpenedOn().isAfter(date))
+                .toList(), this::remainingCost);
+        BigDecimal leftLater = sum(sales.stream()
+                .filter(sale -> sale.getLot() != null && sale.getInstrument().getId().equals(instrumentId))
+                .filter(sale -> !sale.getLot().getOpenedOn().isAfter(date) && leftOn(sale).isAfter(date))
+                .toList(), sale -> cost(sale.getLot(), sale.getCost(), sale.getCostPln()));
+        return addUnlessUnknown(remaining, leftLater);
+    }
+
+    private BigDecimal cost(Lot lot, BigDecimal cost, BigDecimal costPln) {
+        if (FxRates.PLN.equals(currency)) return costPln;
+        if (cost == null) return null;
+        return history.rates().convertTrade(cost, lot.getCurrency(), currency, lot.getOpenedOn()).orElse(null);
     }
 
     //Each side at the rate of its own day. Null when the purchase isn't known.
@@ -183,8 +199,7 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
         if (FxRates.PLN.equals(currency)) return sale.getProfitPln();
         BigDecimal proceeds = history.rates()
                 .convertTrade(sale.getProceeds(), sale.getCurrency(), currency, sale.getSoldOn()).orElse(null);
-        BigDecimal cost = history.rates()
-                .convertTrade(sale.getCost(), sale.getCurrency(), currency, sale.getLot().getOpenedOn()).orElse(null);
+        BigDecimal cost = cost(sale.getLot(), sale.getCost(), sale.getCostPln());
         return proceeds == null || cost == null ? null : proceeds.subtract(cost);
     }
 

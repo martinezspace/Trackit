@@ -247,6 +247,35 @@ class PortfolioServiceTest {
         //The cheaper ones were sold first
         assertThat(holding.getAveragePrice()).isEqualTo("70");
         assertThat(holding.getPrice()).isEqualTo("90");
+        //As a broker shows it: 900 for what cost 700, without the 300 from the sale
+        assertThat(holding.getHeldProfit()).isEqualTo("200.00");
+        assertThat(holding.getHeldReturnPct()).isEqualTo("28.57");
+        assertThat(holding.getPerformance().getEarned()).isEqualTo("500.00");
+    }
+
+    @Test
+    void getPortfolio_countsWhatWasHeldAtTheEndOfThePeriod_whenSomeWasSoldLater() {
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "500").setPrice(new BigDecimal("50"));
+        trade(xtb, share, BUY, 3, "10", "700").setPrice(new BigDecimal("70"));
+        trade(xtb, share, SELL, 5, "10", "800").setPrice(new BigDecimal("80"));
+
+        PortfolioHoldingResponseDTO holding = portfolio(null, day(4)).getAccounts().getFirst().getHoldings().getFirst();
+
+        //Both purchases, 20 shares worth 70 each
+        assertThat(holding.getHeldProfit()).isEqualTo("200.00");
+        assertThat(holding.getHeldReturnPct()).isEqualTo("16.67");
+    }
+
+    @Test
+    void getPortfolio_leavesTheHeldReturnUnknown_whenAPriceIsMissing() {
+        money(xtb, DEPOSIT, 1, "2000");
+        trade(xtb, share, BUY, 2, "10", "500");
+
+        PortfolioHoldingResponseDTO holding = portfolio(null, null).getAccounts().getFirst().getHoldings().getFirst();
+
+        assertThat(holding.getHeldProfit()).isNull();
+        assertThat(holding.getHeldReturnPct()).isNull();
     }
 
     @Test

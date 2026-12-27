@@ -17,7 +17,12 @@ public class PortfolioHoldingResponseDTO {
     private String name;
     @Nullable private String ticker;
     private String quantity;
+    //Over the period, sold shares included
     private PerformanceResponseDTO performance;
+    //What the shares held at the end of the period gained since they were bought, whatever the period, as brokers show
+    //it. Without dividends and sold shares. Null when unknown.
+    @Nullable private String heldProfit;
+    @Nullable private String heldReturnPct;
 
     //At the end of the period, in the currency the instrument trades in
     @Nullable private String price;
