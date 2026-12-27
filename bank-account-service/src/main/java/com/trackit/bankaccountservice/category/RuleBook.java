@@ -50,6 +50,21 @@ public class RuleBook {
                 rules.isEmpty() ? 1 : rules.getFirst().getPriority() + 1, rules);
     }
 
+    //Made by rememberAccount: everything with this number is a transfer between the user's own accounts
+    public static boolean saysItsMine(TransactionRule rule) {
+        return rule.getMatchField() == RuleMatchField.ACCOUNT && rule.getDirection() == null
+                && SystemCategory.OWN_TRANSFER.name().equals(rule.getCategory().getCode());
+    }
+
+    //Rules that make money sent to this number or received from it an own transfer. Switched off, as deleted ones are.
+    public void forgetItsMine(UUID userId, String number) {
+        ruleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId).stream()
+                .filter(rule -> rule.getMatchField() == RuleMatchField.ACCOUNT
+                        && SystemCategory.OWN_TRANSFER.name().equals(rule.getCategory().getCode())
+                        && Categoriser.compact(rule.getMatchPattern()).equals(Categoriser.compact(number)))
+                .forEach(rule -> rule.setActive(false));
+    }
+
     //A choice learned from transactions rather than made as a rule, so it goes after the user's other rules
     void learn(UUID userId, Transaction example, Category category, int priority) {
         Cover cover = coverOf(example);

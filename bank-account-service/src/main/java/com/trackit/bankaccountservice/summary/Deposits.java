@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 final class Deposits {
 
     //Ended early, a deposit can come back with a fee taken off. Paid back in full, it comes with interest.
-    private static final BigDecimal LEAST_BACK = new BigDecimal("0.9");
+    static final BigDecimal LEAST_BACK = new BigDecimal("0.9");
     private static final BigDecimal MOST_BACK = new BigDecimal("1.2");
     private static final int TRANSFER_DAYS = 3;
 

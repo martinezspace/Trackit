@@ -3,12 +3,15 @@ package com.trackit.bankaccountservice.category;
 import com.trackit.bankaccountservice.model.BankAccount;
 import com.trackit.bankaccountservice.model.CategorizationStatus;
 import com.trackit.bankaccountservice.model.Category;
+import com.trackit.bankaccountservice.model.OtherAccount;
+import com.trackit.bankaccountservice.model.OtherAccountAnswer;
 import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.model.TransactionRule;
 import com.trackit.bankaccountservice.model.RuleMatchField;
 import com.trackit.bankaccountservice.repository.BankAccountRepository;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
+import com.trackit.bankaccountservice.repository.OtherAccountRepository;
 import com.trackit.bankaccountservice.repository.TransactionRepository;
 import com.trackit.bankaccountservice.repository.TransactionRuleRepository;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +47,7 @@ public class Categoriser {
     private final TransactionRuleRepository ruleRepository;
     private final CategoryRepository categoryRepository;
     private final BankAccountRepository accountRepository;
+    private final OtherAccountRepository otherAccountRepository;
 
     private static final Set<SystemCategory> NAMES_ITS_PURPOSE = Set.of(SystemCategory.INVESTING, SystemCategory.TAXES,
             SystemCategory.FEES, SystemCategory.INTEREST);
@@ -59,6 +63,11 @@ public class Categoriser {
         Set<String> ownNumbers = accounts.stream()
                 .map(BankAccount::getIban).filter(Objects::nonNull).map(Categoriser::compact)
                 .collect(Collectors.toSet());
+
+        //The user said these are someone else's, even when a name or the bank's words say otherwise
+        Set<String> notMine = otherAccountRepository.findByUserId(userId).stream()
+                .filter(other -> other.getAnswer() == OtherAccountAnswer.NOT_MINE).map(OtherAccount::getNumber)
+                .filter(number -> !ownNumbers.contains(number)).collect(Collectors.toSet());
 
         List<Transaction> all = transactionRepository.findByUserId(userId);
         //Older transactions get theirs here, and all of them a better one when Payees learns more
@@ -85,6 +94,11 @@ public class Categoriser {
             }
             Optional<SystemCategory> guess = StarterRules.guess(transaction.getDirection(), transaction.getMerchantName(),
                     transaction.getDescription());
+            if (transaction.getCounterpartyAccount() != null && notMine.contains(compact(transaction.getCounterpartyAccount()))) {
+                guess.filter(category -> category != SystemCategory.OWN_TRANSFER)
+                        .ifPresent(category -> chosen.put(transaction, system.get(category.name())));
+                continue;
+            }
             //Their name is also on what they pay a broker or the tax office, and on what the bank charges them
             if (OwnName.isIn(transaction.getMerchantName(), owners) && guess.filter(NAMES_ITS_PURPOSE::contains).isEmpty()) {
                 chosen.put(transaction, transfer);
