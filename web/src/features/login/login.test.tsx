@@ -123,6 +123,17 @@ test('logging in leads back to the page that was opened, and every request carri
   expect(new Set(tokensSent)).toEqual(new Set(['Bearer token-1']))
 })
 
+test('deleting everything logs out here and at Cognito', async () => {
+  await logIn('/settings/delete')
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Type DELETE to confirm' }), 'DELETE')
+  vi.mocked(leaveFor).mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
+
+  expect((await leftFor()).pathname).toBe('/logout')
+  expect(backend.deletedEverything).toBe(1)
+  expect(await screen.findByRole('heading', { name: 'Log in to TrackIt' })).toBeInTheDocument()
+})
+
 test('an answer that belongs to no login is refused', async () => {
   open('/login/finished?code=once&state=made-up')
   expect(await screen.findByRole('alert')).toHaveTextContent("Logging in didn't work")

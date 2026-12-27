@@ -90,6 +90,11 @@ const polish: Record<string, string> = {
   'An account needs a name': 'Konto musi mieć nazwę',
   'An import is still running on this account. Wait for it or stop it first.':
     'Na tym koncie trwa jeszcze import. Poczekaj na niego albo go zatrzymaj.',
+  'An import is still running. Wait for it or stop it first.': 'Trwa jeszcze import. Poczekaj na niego albo go zatrzymaj.',
+  "Your data can't be collected right now. Try again in a moment.": 'Nie można teraz zebrać Twoich danych. Spróbuj ponownie za chwilę.',
+  'Not everything could be deleted. Try again in a moment.': 'Nie udało się usunąć wszystkiego. Spróbuj ponownie za chwilę.',
+  "Your data is deleted, but your login isn't yet. Try again in a moment.":
+    'Twoje dane są usunięte, ale logowanie jeszcze nie. Spróbuj ponownie za chwilę.',
   'This import is already cancelled': 'Ten import został już cofnięty',
   'The file is empty': 'Plik jest pusty',
   "The file can't be read as CSV": 'Tego pliku nie da się odczytać jako CSV',

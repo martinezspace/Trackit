@@ -119,9 +119,15 @@ export const backend = {
   notifications: [] as Notification[],
   /** The time of the newest one seen, null before the first look */
   seenUntil: null as string | null,
+  /** Why the download or deleting everything is refused, when it is */
+  myDataRefused: undefined as { status: number; detail: string } | undefined,
+  /** How many times everything was deleted */
+  deletedEverything: 0,
 }
 
 export const resetBackend = () => {
+  backend.myDataRefused = undefined
+  backend.deletedEverything = 0
   backend.accounts = []
   backend.imports = []
   backend.issues = []
@@ -977,6 +983,16 @@ export const server = setupServer(
     if (!found) return HttpResponse.json({ status: 404, detail: 'Account not found' }, { status: 404 })
     found.displayName = displayName || found.name
     return HttpResponse.json(found)
+  }),
+  http.get(`${socialApi}/my-data`, () =>
+    backend.myDataRefused
+      ? HttpResponse.json(backend.myDataRefused, { status: backend.myDataRefused.status })
+      : new HttpResponse('a zip file', { headers: { 'Content-Type': 'application/zip' } }),
+  ),
+  http.delete(`${socialApi}/my-data`, () => {
+    if (backend.myDataRefused) return HttpResponse.json(backend.myDataRefused, { status: backend.myDataRefused.status })
+    backend.deletedEverything += 1
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${socialApi}/profile`, () =>
     backend.profile

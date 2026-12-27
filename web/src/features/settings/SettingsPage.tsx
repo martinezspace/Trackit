@@ -1,7 +1,7 @@
 import { ChevronRight, Eye, Landmark, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, Outlet } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { useBankAccounts, useCategories, useDeleteCategory, useRenameCategory, type Category } from '@/api/banking'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -37,6 +37,7 @@ import {
   type Person,
   type SharedAccount,
 } from '@/api/social'
+import { useDownloadData } from '@/api/myData'
 import { logOut, useLoggedIn, usesLogin } from '@/lib/login'
 import { publicNameOf } from '@/lib/accountNames'
 import { sharingItems } from '@/lib/sharing'
@@ -138,7 +139,9 @@ export const SettingsPage = () => {
         <BlockedPeople />
         {import.meta.env.DEV && !usesLogin() && <TestUser />}
         {usesLogin() && <YourLogin />}
+        <YourData />
       </div>
+      <Outlet />
     </Page>
   )
 }
@@ -555,6 +558,35 @@ const YourLogin = () => {
         </Button>
       </div>
       <ErrorMessage error={error} />
+    </Panel>
+  )
+}
+
+/** Everything TrackIt keeps about the user: a copy of it, and deleting it with the login */
+const YourData = () => {
+  const { t } = useTranslation()
+  const download = useDownloadData()
+  return (
+    <Panel id="data" title={t('data.title')}>
+      <div className={row}>
+        <span className="grid">
+          {t('data.download')}
+          <span className="text-sm font-normal text-muted-foreground">{t('data.downloadHint')}</span>
+        </span>
+        <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+          {t(download.isPending ? 'data.collecting' : 'data.downloadButton')}
+        </Button>
+      </div>
+      <ErrorMessage error={download.error} />
+      <div className={`${row} border-t pt-2.5`}>
+        <span className="grid">
+          {t('data.delete')}
+          <span className="text-sm font-normal text-muted-foreground">{t('data.deleteHint')}</span>
+        </span>
+        <ButtonLink variant="outline" to="/settings/delete" preventScrollReset>
+          {t('data.deleteButton')}
+        </ButtonLink>
+      </div>
     </Panel>
   )
 }

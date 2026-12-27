@@ -22,6 +22,7 @@ import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ProfileWindow } from '@/features/profile/ProfileWindow'
 import { PeopleWindow } from '@/features/profile/PeopleWindow'
 import { BlockWindow, PersonPage } from '@/features/profile/PersonPage'
+import { DeleteWindow } from '@/features/settings/DeleteWindow'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { NotificationsPage } from '@/features/social/NotificationsPage'
 import { SocialPage } from '@/features/social/SocialPage'
@@ -115,7 +116,7 @@ export const routes: RouteObject[] = [
                   { path: 'household', element: <HouseholdWindow /> },
                 ],
               },
-              { path: '/settings', element: <SettingsPage /> },
+              { path: '/settings', element: <SettingsPage />, children: [{ path: 'delete', element: <DeleteWindow /> }] },
               { path: '*', element: <NotFoundPage /> },
             ],
           },
