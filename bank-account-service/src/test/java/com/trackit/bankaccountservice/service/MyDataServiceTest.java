@@ -24,7 +24,8 @@ class MyDataServiceTest {
 
     //Every table except Flyway's own holds something of a user. A new one makes a test fail until it's dealt with.
     private static final List<String> OF_A_USER = List.of("bank_connections", "bank_accounts", "categories",
-            "transaction_rules", "import_batches", "import_issues", "transactions", "sync_logs", "auth_states");
+            "transaction_rules", "import_batches", "import_issues", "transactions", "sync_logs", "auth_states",
+            "other_accounts");
 
     @Autowired private MyDataService service;
     @Autowired private JdbcClient jdbc;
@@ -106,6 +107,7 @@ class MyDataServiceTest {
                 .formatted(category, user));
         run("insert into transaction_rules (id, user_id, name, match_field, match_pattern, category_id, priority, is_active, created_at, updated_at) values (gen_random_uuid(), '%s', 'Mum', 'PAYEE', 'Mum', '%s', 1, true, now(), now())"
                 .formatted(user, category));
+        run("insert into other_accounts values (gen_random_uuid(), '%s', '61109010140000071219812874', 'MINE', now())".formatted(user));
         run("insert into import_batches (id, user_id, account_id, format, filename, status, created_at) values ('%s', '%s', '%s', 'ERSTE_CSV', 'file.csv', 'COMPLETED', now())"
                 .formatted(batch, user, account));
         run("insert into import_issues (id, batch_id, row_number, kind, reason) values (gen_random_uuid(), '%s', 3, 'FAILED', 'A reason')"
