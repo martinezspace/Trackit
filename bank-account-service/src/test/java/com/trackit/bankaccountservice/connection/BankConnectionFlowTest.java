@@ -291,6 +291,22 @@ class BankConnectionFlowTest {
     }
 
     @Test
+    void disconnectAll_endsEverySessionOfTheUser() {
+        String state = startAndGetState();
+        approvedWith(new Account("u-1", null, "Konto", "JAN TESTOWY", "PLN", AccountType.CURRENT));
+        when(provider.transactions("u-1", null)).thenReturn(List.of());
+        connections.finish(userId, state, "code-1", null);
+        //One that was never approved has no session to end
+        connections.start(userId, "Mock ASPSP", "PL");
+
+        connections.disconnectAll(userId);
+
+        verify(provider).end("session-1");
+        assertThat(connectionRepository.findByUserId(userId)).hasSize(2)
+                .allSatisfy(each -> assertThat(each.getEncryptedSession()).isNull());
+    }
+
+    @Test
     void disconnect_forgetsASessionThatCantBeReadAnymore() {
         String state = startAndGetState();
         approvedWith(new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT));

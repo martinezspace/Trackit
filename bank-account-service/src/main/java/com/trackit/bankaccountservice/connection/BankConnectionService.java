@@ -165,10 +165,15 @@ public class BankConnectionService {
         connectionRepository.save(connection);
     }
 
+    /** Before everything of the user is deleted */
+    public void disconnectAll(UUID userId) {
+        connectionRepository.findByUserId(userId).forEach(connection -> disconnect(userId, connection.getId()));
+    }
+
     private void endAtTheBank(Supplier<String> session, UUID connectionId) {
         try {
             provider.end(session.get());
-        } catch (ProviderException e) {
+        } catch (ProviderException | BankingUnavailableException e) {
             //Already over at the bank, unreachable, or not readable anymore: it's forgotten here either way
             log.warn("Ending a session failed - connection: {}", connectionId);
         }
