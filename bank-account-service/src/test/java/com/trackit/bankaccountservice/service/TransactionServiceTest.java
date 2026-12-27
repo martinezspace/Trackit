@@ -249,6 +249,7 @@ public class TransactionServiceTest {
 
     @Test
     public void updateTransaction_addsARuleForThePayee_whenAskedToRememberIt() {
+        when(transactionMapper.toResponseDTO(any())).thenReturn(new TransactionResponseDTO());
         UUID categoryId = UUID.randomUUID();
         TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
         updateDTO.setCategoryId(categoryId);
@@ -269,6 +270,7 @@ public class TransactionServiceTest {
 
     @Test
     public void updateTransaction_leavesCategoriesAsTheyAre_whenThereIsNothingToRemember() {
+        when(transactionMapper.toResponseDTO(any())).thenReturn(new TransactionResponseDTO());
         UUID categoryId = UUID.randomUUID();
         TransactionUpdateDTO updateDTO = new TransactionUpdateDTO();
         updateDTO.setCategoryId(categoryId);
@@ -348,7 +350,7 @@ public class TransactionServiceTest {
         Transaction friend2 = open(5, TransactionDirection.OUTBOUND, "JAN KOWALSKI", "99 1090 0000 0000 0000 0000 0001");
         Transaction back = open(6, TransactionDirection.INBOUND, "Jan", "PL99109000000000000000000001");
         Transaction nothing = open(7, TransactionDirection.OUTBOUND, null, null);
-        when(transactionRepository.findByUserIdAndCategoryIsNull(userId))
+        when(transactionRepository.findByUserIdAndCategoryIsNullAndRepaysIsNull(userId))
                 .thenReturn(List.of(shop1, shop2, shop3, friend1, friend2, back, nothing));
         when(transactionMapper.toResponseDTO(any())).thenAnswer(call -> {
             TransactionResponseDTO dto = new TransactionResponseDTO();
@@ -377,7 +379,7 @@ public class TransactionServiceTest {
         other.setId(UUID.randomUUID());
         Transaction elsewhere = open(2, TransactionDirection.OUTBOUND, "SKLEP MERKUS", null);
         elsewhere.setAccount(other);
-        when(transactionRepository.findByUserIdAndCategoryIsNull(userId)).thenReturn(List.of(mine, elsewhere));
+        when(transactionRepository.findByUserIdAndCategoryIsNullAndRepaysIsNull(userId)).thenReturn(List.of(mine, elsewhere));
         when(transactionMapper.toResponseDTO(any())).thenReturn(testResponseDTO);
 
         UncategorisedGroupsResponseDTO groups = transactionService.getUncategorisedGroups(userId, List.of(accountId));

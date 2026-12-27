@@ -137,6 +137,83 @@ class BankSummaryServiceTest {
     }
 
     @Test
+    void summary_countsMoneyReceivedInASpendingCategoryAsLessSpending() {
+        BankAccount main = account("PLN", "1000.00");
+        transaction(main, OUTBOUND, "300.00", LocalDate.of(2026, 12, 2), SystemCategory.TRAVEL);
+        transaction(main, INBOUND, "100.00", LocalDate.of(2026, 12, 3), SystemCategory.TRAVEL);
+        transaction(main, INBOUND, "40.00", LocalDate.of(2026, 12, 4), SystemCategory.FAMILY_FRIENDS);
+        transaction(main, INBOUND, "25.00", LocalDate.of(2026, 12, 5), SystemCategory.OTHER_INCOME);
+        transaction(main, INBOUND, "15.00", LocalDate.of(2026, 12, 6), null);
+
+        assertThat(flowsOf(List.of(), false)).containsExactlyInAnyOrder(
+                tuple("2026-12", "SPENDING", "OUTBOUND", "300.00", 1),
+                tuple("2026-12", "SPENDING", "INBOUND", "-100.00", 1),
+                tuple("2026-12", "SPENDING", "INBOUND", "-40.00", 1),
+                tuple("2026-12", "INCOME", "INBOUND", "25.00", 1),
+                tuple("2026-12", "INCOME", "INBOUND", "15.00", 1));
+    }
+
+    //Friends paid a share of a house in euros: before the period, on another account, and in złoty
+    @Test
+    void summary_takesWhatWasPaidBackOffTheExpense_inItsMonthAndCategory() {
+        BankAccount euro = account("EUR", "0.00");
+        BankAccount main = account("PLN", "0.00");
+        Transaction house = transaction(euro, OUTBOUND, "1000.00", LocalDate.of(2026, 11, 20), SystemCategory.TRAVEL);
+        repays(transaction(main, INBOUND, "1500.00", LocalDate.of(2026, 10, 1), null), house);
+        repays(transaction(euro, INBOUND, "100.00", LocalDate.of(2026, 12, 10), SystemCategory.OTHER_INCOME), house);
+        when(ratesClient.since(LocalDate.of(2026, 9, 24))).thenReturn(new Rates(List.of(
+                new Rates.Rate("EUR", LocalDate.of(2026, 9, 30), new BigDecimal("4.00")),
+                new Rates.Rate("EUR", LocalDate.of(2026, 12, 9), new BigDecimal("4.50")))));
+
+        assertThat(flowsOf(List.of(), false)).containsExactlyInAnyOrder(
+                tuple("2026-11", "SPENDING", "OUTBOUND", "4000.00", 1),
+                tuple("2026-11", "SPENDING", "INBOUND", "-1950.00", 0));
+        //Also with only the account that paid
+        assertThat(flowsOf(List.of(euro.getId()), false)).extracting(each -> each.toList().get(3))
+                .containsExactlyInAnyOrder("4000.00", "-1950.00");
+        //And nothing on the account it came to, or it would count twice
+        assertThat(flowsOf(List.of(main.getId()), false)).isEmpty();
+    }
+
+    @Test
+    void summary_showsAPartnerOnlyWhatWasPaidBackToSharedAccounts_andNotPersonal() {
+        BankAccount shared = account("PLN", "0.00");
+        BankAccount other = account("PLN", "0.00");
+        Transaction house = transaction(shared, OUTBOUND, "1000.00", LocalDate.of(2026, 12, 1), SystemCategory.TRAVEL);
+        repays(transaction(shared, INBOUND, "100.00", LocalDate.of(2026, 12, 2), null), house);
+        repays(transaction(other, INBOUND, "200.00", LocalDate.of(2026, 12, 2), null), house);
+        Transaction personal = transaction(shared, INBOUND, "300.00", LocalDate.of(2026, 12, 2), null);
+        personal.setHousehold(false);
+        repays(personal, house);
+
+        assertThat(flowsOf(List.of(shared.getId()), true)).containsExactlyInAnyOrder(
+                tuple("2026-12", "SPENDING", "OUTBOUND", "1000.00", 1),
+                tuple("2026-12", "SPENDING", "INBOUND", "-100.00", 0));
+    }
+
+    @Test
+    void summary_countsMoneyByItself_whenWhatItPaidBackIsNoLongerSpending() {
+        BankAccount main = account("PLN", "0.00");
+        Transaction moved = transaction(main, OUTBOUND, "1000.00", LocalDate.of(2026, 12, 1), SystemCategory.OWN_TRANSFER);
+        repays(transaction(main, INBOUND, "100.00", LocalDate.of(2026, 12, 2), null), moved);
+
+        assertThat(flowsOf(List.of(), false)).containsExactlyInAnyOrder(
+                tuple("2026-12", "TRANSFER", "OUTBOUND", "1000.00", 1),
+                tuple("2026-12", "INCOME", "INBOUND", "100.00", 1));
+    }
+
+    private void repays(Transaction payment, Transaction expense) {
+        payment.setRepays(expense);
+        transactionRepository.saveAndFlush(payment);
+    }
+
+    private List<org.assertj.core.groups.Tuple> flowsOf(List<UUID> accountIds, boolean withoutPersonal) {
+        return service.summary(userId, accountIds, FROM, TO, "PLN", withoutPersonal).getFlows().stream()
+                .map(flow -> tuple(flow.getMonth(), flow.getKind(), flow.getDirection(), flow.getAmount(), flow.getCount()))
+                .toList();
+    }
+
+    @Test
     void summary_refusesOtherCurrencies() {
         assertThatThrownBy(() -> service.summary(userId, List.of(), FROM, TO, "GBP", false))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -152,7 +229,7 @@ class BankSummaryServiceTest {
         return accountRepository.save(account);
     }
 
-    private void transaction(BankAccount account, TransactionDirection direction, String amount, LocalDate day,
+    private Transaction transaction(BankAccount account, TransactionDirection direction, String amount, LocalDate day,
                              SystemCategory category) {
         Transaction transaction = new Transaction();
         transaction.setAccount(account);
@@ -165,6 +242,6 @@ class BankSummaryServiceTest {
                 .filter(each -> each.getCode().equals(category.name())).findFirst().orElseThrow();
         transaction.setCategory(found);
         transaction.setCategorizationStatus(found == null ? CategorizationStatus.UNCATEGORIZED : CategorizationStatus.AUTO);
-        transactionRepository.save(transaction);
+        return transactionRepository.save(transaction);
     }
 }

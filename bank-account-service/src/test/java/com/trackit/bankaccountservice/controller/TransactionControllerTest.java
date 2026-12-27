@@ -34,11 +34,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(GlobalExceptionHandler.class)
 public class TransactionControllerTest {
 
+    @Test
+    void repayments_areShownAndSaved() throws Exception {
+        UUID user = UUID.randomUUID();
+        UUID expense = UUID.randomUUID();
+        UUID payment = UUID.randomUUID();
+        when(repaymentService.find(user, expense, "EUR")).thenReturn(
+                new com.trackit.bankaccountservice.dto.RepaymentsResponseDTO("EUR", "10.00", java.util.List.of()));
+
+        mockMvc.perform(get("/api/transactions/{id}/repayments", expense).param("currency", "EUR").header("X-User-Id", user))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cost").value("10.00"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/transactions/{id}/repayments", expense).header("X-User-Id", user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"transactionIds\": [\"%s\"]}".formatted(payment)))
+                .andExpect(status().isNoContent());
+
+        verify(repaymentService).save(user, expense, java.util.List.of(payment));
+    }
+
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private com.trackit.bankaccountservice.summary.RepaymentService repaymentService;
 
     @MockitoBean
     private TransactionService transactionService;
