@@ -6,11 +6,14 @@ bucket=$2
 cd /opt/trackit
 export AWS_DEFAULT_REGION=eu-north-1
 
-for file in compose.yml Caddyfile databases.sql backup.sh trackit-backup.service trackit-backup.timer \
-  trackit-prices.service trackit-prices.timer settings.env; do
+for file in compose.yml Caddyfile databases.sql backup.sh check.sh trackit-backup.service trackit-backup.timer \
+  trackit-prices.service trackit-prices.timer trackit-check.service trackit-check.timer settings.env; do
   aws s3 cp --only-show-errors "s3://$bucket/$version/$file" "$file"
 done
-chmod 755 backup.sh
+chmod 755 backup.sh check.sh
+# When the nightly jobs last worked. The first time they count from now.
+mkdir -p done
+for job in backup prices; do [ -e "done/$job" ] || touch "done/$job"; done
 
 # Secrets are written only here, readable only by root
 umask 077
@@ -48,7 +51,7 @@ done
 
 cp trackit-*.service trackit-*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now trackit-backup.timer trackit-prices.timer
+systemctl enable --now trackit-backup.timer trackit-prices.timer trackit-check.timer
 # Only TrackIt's earlier versions. "docker image prune -a" would also take the price worker, which runs only at night,
 # when the login for fetching it again has expired.
 docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$IMAGES/" | grep -v ":$version\$" | xargs -r docker rmi > /dev/null 2>&1 || true

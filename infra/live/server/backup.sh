@@ -11,4 +11,5 @@ for database in investmentdb bankaccountdb socialdb; do
   docker compose exec -T postgres pg_dump -U trackit -Fc "$database" > "$folder/$database.dump"
   aws s3 cp --only-show-errors --region eu-north-1 "$folder/$database.dump" "s3://$BACKUPS_BUCKET/$name/$database.dump"
 done
+mkdir -p done && touch done/backup # check.sh looks at it
 echo "Saved $name"

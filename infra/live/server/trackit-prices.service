@@ -6,3 +6,5 @@ After=docker.service
 Type=oneshot
 WorkingDirectory=/opt/trackit
 ExecStart=/usr/bin/docker compose --profile prices run --rm price-worker
+# Only when that worked. check.sh looks at it.
+ExecStartPost=/usr/bin/touch /opt/trackit/done/prices

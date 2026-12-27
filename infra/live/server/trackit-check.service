@@ -1,0 +1,8 @@
+[Unit]
+Description=Check whether TrackIt works
+After=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=120
+ExecStart=/opt/trackit/check.sh

@@ -156,6 +156,16 @@ data "aws_iam_policy_document" "server" {
     actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
     resources = [for repository in aws_ecr_repository.service : repository.arn]
   }
+  statement {
+    # What server/check.sh reports
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["TrackIt"]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "server" {
