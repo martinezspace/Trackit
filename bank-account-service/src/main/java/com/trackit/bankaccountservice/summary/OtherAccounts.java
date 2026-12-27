@@ -78,7 +78,7 @@ public final class OtherAccounts {
         BigDecimal undecided = BigDecimal.ZERO;
         for (Transaction transaction : transactions) {
             if (transaction.getCategory() == null) undecided = undecided.add(transaction.getAmount());
-            else sums.merge(CategoryKind.of(transaction.getCategory().getCode(),
+            else sums.merge(CategoryKind.of(transaction.getCategory(),
                     transaction.getDirection() == TransactionDirection.INBOUND), transaction.getAmount(), BigDecimal::add);
         }
         BigDecimal most = sums.values().stream().max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);

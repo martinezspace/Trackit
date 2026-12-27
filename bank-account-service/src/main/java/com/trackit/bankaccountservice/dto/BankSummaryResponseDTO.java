@@ -42,8 +42,9 @@ public class BankSummaryResponseDTO {
         private String kind;
         //INBOUND or OUTBOUND. Investing and transfers have both.
         private String direction;
-        //Always positive
+        //Positive, except for money back in SPENDING: INBOUND there is negative, so that adding up gives what was spent
         @Nullable private String amount;
+        //Without payments that pay back an expense, which are counted with it
         private int count;
     }
 }

@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import com.trackit.bankaccountservice.category.CategoryKind;
 import com.trackit.bankaccountservice.category.Payees;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -104,6 +105,11 @@ public class Transaction {
     @Column(name = "is_household")
     private Boolean household;
 
+    //The expense this pays back a part of. Only for money received, chosen by the user.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "repays_id")
+    private Transaction repays;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -111,6 +117,12 @@ public class Transaction {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    //The expense it lowers, in that expense's month and category. None when it counts by itself, also when what it
+    //paid back has since become a transfer or an investment.
+    public Transaction getRepaidExpense() {
+        return repays != null && CategoryKind.of(repays.getCategory(), false) == CategoryKind.SPENDING ? repays : null;
+    }
 
     public boolean isPersonal() {
         return Boolean.FALSE.equals(household);

@@ -4,6 +4,7 @@ import com.trackit.bankaccountservice.category.CategoryKind;
 import com.trackit.bankaccountservice.category.SystemCategory;
 
 import com.trackit.bankaccountservice.model.CategorizationStatus;
+import com.trackit.bankaccountservice.model.CategoryType;
 import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
 import jakarta.persistence.criteria.Predicate;
@@ -60,7 +61,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
             if (filter.categoryId() != null) {
                 conditions.add(cb.equal(transaction.get("category").get("id"), filter.categoryId()));
             }
-            if (filter.uncategorised()) conditions.add(cb.isNull(transaction.get("category")));
+            if (filter.uncategorised()) {
+                conditions.add(cb.isNull(transaction.get("category")));
+                conditions.add(cb.isNull(transaction.get("repays")));
+            }
             if (filter.withoutPersonal()) {
                 conditions.add(cb.or(cb.isNull(transaction.get("household")), cb.isTrue(transaction.get("household"))));
             }
@@ -88,23 +92,42 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
                 Sort.by("bookingDate", "id").descending()));
     }
 
-    //Transfers and investing are told by their category's code, the rest by direction (CategoryKind)
+    //The same as CategoryKind.of. What pays back an expense is left out, because it counts with that expense.
     private static Predicate kind(jakarta.persistence.criteria.Root<Transaction> transaction,
                                   jakarta.persistence.criteria.CriteriaBuilder cb, CategoryKind kind) {
-        var code = transaction.join("category", jakarta.persistence.criteria.JoinType.LEFT).<String>get("code");
+        var category = transaction.join("category", jakarta.persistence.criteria.JoinType.LEFT);
+        //Never null, so that "not" works for transactions without a category and for the user's own ones
+        var code = cb.coalesce(category.<String>get("code"), "");
         Predicate special = code.in(SystemCategory.OWN_TRANSFER.name(), SystemCategory.INVESTING.name());
-        Predicate ordinary = cb.or(cb.isNull(code), cb.not(special));
+        Predicate forSpending = cb.and(cb.isNotNull(category.get("id")), cb.or(
+                cb.equal(category.get("type"), CategoryType.DEBIT), cb.equal(code, SystemCategory.FAMILY_FRIENDS.name())));
+        Predicate income = cb.and(cb.equal(transaction.get("direction"), TransactionDirection.INBOUND), cb.not(forSpending));
+        Predicate ordinary = cb.and(cb.not(special), cb.isNull(transaction.get("repays")));
         return switch (kind) {
             case TRANSFER -> cb.equal(code, SystemCategory.OWN_TRANSFER.name());
             case INVESTING -> cb.equal(code, SystemCategory.INVESTING.name());
-            case INCOME -> cb.and(ordinary, cb.equal(transaction.get("direction"), TransactionDirection.INBOUND));
-            case SPENDING -> cb.and(ordinary, cb.equal(transaction.get("direction"), TransactionDirection.OUTBOUND));
+            case INCOME -> cb.and(ordinary, income);
+            case SPENDING -> cb.and(ordinary, cb.not(income));
         };
     }
 
     List<Transaction> findByUserId(UUID userId);
 
-    List<Transaction> findByUserIdAndCategoryIsNull(UUID userId);
+    //Still to sort. What pays back an expense goes with it and needs no category.
+    List<Transaction> findByUserIdAndCategoryIsNullAndRepaysIsNull(UUID userId);
+
+    List<Transaction> findByRepays_Id(UUID expenseId);
+
+    //What others paid back of these expenses, whichever account it came to
+    List<Transaction> findByRepays_IdIn(Collection<UUID> expenseIds);
+
+    //The same for every expense of these accounts in a period, whenever it was paid back
+    @Query("SELECT t FROM Transaction t JOIN FETCH t.repays e WHERE e.account.id IN :accountIds "
+            + "AND e.bookingDate BETWEEN :from AND :to")
+    List<Transaction> findRepaymentsOf(Collection<UUID> accountIds, LocalDate from, LocalDate to);
+
+    List<Transaction> findByUserIdAndDirectionAndRepaysIsNullAndBookingDateBetween(UUID userId,
+            TransactionDirection direction, LocalDate from, LocalDate to);
 
     List<Transaction> findByAccount_IdInAndBookingDateBetween(Collection<UUID> accountIds, LocalDate from, LocalDate to);
 

@@ -3,6 +3,7 @@ package com.trackit.bankaccountservice.mapper;
 import com.trackit.bankaccountservice.category.CategoryKind;
 import com.trackit.bankaccountservice.category.Payees;
 
+import com.trackit.bankaccountservice.dto.RepaidExpenseResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
@@ -41,8 +42,12 @@ public class TransactionMapper {
         response.setCategoryName(transaction.getCategory() != null
                 ? transaction.getCategory().getName() : null);
         response.setCategoryCode(transaction.getCategory() != null ? transaction.getCategory().getCode() : null);
-        response.setKind(CategoryKind.of(response.getCategoryCode(),
+        Transaction expense = transaction.getRepaidExpense();
+        response.setKind(expense != null ? CategoryKind.SPENDING.name() : CategoryKind.of(transaction.getCategory(),
                 transaction.getDirection() == TransactionDirection.INBOUND).name());
+        response.setRepays(expense == null ? null : new RepaidExpenseResponseDTO(expense.getId().toString(),
+                expense.getPayee() != null ? expense.getPayee() : expense.getDescription(),
+                expense.getBookingDate().format(DATE_ONLY_FORMAT)));
         response.setCategorizationStatus(transaction.getCategorizationStatus().name());
         response.setManual(transaction.isManual());
         response.setNotes(transaction.getNotes());

@@ -135,7 +135,7 @@ final class Deposits {
 
     private static boolean isSpending(Transaction transaction) {
         return transaction.getCategory() != null
-                && CategoryKind.of(transaction.getCategory().getCode(), false) == CategoryKind.SPENDING;
+                && CategoryKind.of(transaction.getCategory(), false) == CategoryKind.SPENDING;
     }
 
     //Titled as a deposit, but sent to an account that's counted already

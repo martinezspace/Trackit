@@ -3,6 +3,7 @@ package com.trackit.bankaccountservice.service;
 import com.trackit.bankaccountservice.category.Categoriser;
 import com.trackit.bankaccountservice.category.RuleBook;
 import com.trackit.bankaccountservice.dto.PagedResponseDTO;
+import com.trackit.bankaccountservice.dto.PaidBackResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
@@ -14,15 +15,20 @@ import com.trackit.bankaccountservice.model.*;
 import com.trackit.bankaccountservice.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -39,16 +45,21 @@ public class TransactionService {
 
     // Queries
 
+    @Transactional(readOnly = true)
     public PagedResponseDTO<TransactionResponseDTO> getTransactions(UUID userId, TransactionFilter filter,
                                                                     Pageable pageable) {
-        return PagedResponseDTO.from(transactionRepository.findFiltered(userId, filter, pageable)
-                .map(mapper::toResponseDTO));
+        Page<Transaction> page = transactionRepository.findFiltered(userId, filter, pageable);
+        Map<UUID, List<PaidBackResponseDTO>> paidBack = paidBack(page.getContent(), repayment -> !filter.withoutPersonal()
+                //A partner isn't shown what came to an account that isn't shared with them
+                || !repayment.isPersonal() && (filter.accountIds() == null || filter.accountIds().isEmpty()
+                        || filter.accountIds().contains(repayment.getAccount().getId())));
+        return PagedResponseDTO.from(page.map(transaction -> toDTO(transaction, paidBack)));
     }
 
     //Uncategorised transactions of these accounts, or of all with none, grouped as remembering a choice for one of
     //them would sort them: by the other account's number, else by who it's with, and by the way the money went
     public UncategorisedGroupsResponseDTO getUncategorisedGroups(UUID userId, List<UUID> accountIds) {
-        List<Transaction> open = transactionRepository.findByUserIdAndCategoryIsNull(userId).stream()
+        List<Transaction> open = transactionRepository.findByUserIdAndCategoryIsNullAndRepaysIsNull(userId).stream()
                 .filter(transaction -> accountIds == null || accountIds.isEmpty()
                         || accountIds.contains(transaction.getAccount().getId()))
                 .sorted(NEWEST_FIRST)
@@ -64,10 +75,11 @@ public class TransactionService {
         return new UncategorisedGroupsResponseDTO(open.size(), largestFirst);
     }
 
+    @Transactional(readOnly = true)
     public TransactionResponseDTO getTransactionById(UUID id, UUID userId) {
         Transaction transaction = transactionRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
-        return mapper.toResponseDTO(transaction);
+        return toDTO(transaction, paidBack(List.of(transaction), repayment -> true));
     }
 
     // Commands
@@ -100,7 +112,7 @@ public class TransactionService {
         if (category != null && request.isRememberForMerchant() && ruleBook.remember(userId, updated, category)) {
             categoriser.categorise(userId);
         }
-        return mapper.toResponseDTO(updated);
+        return toDTO(updated, paidBack(List.of(updated), repayment -> true));
     }
 
     public void deleteTransaction(UUID id, UUID userId) {
@@ -121,6 +133,26 @@ public class TransactionService {
     }
 
     // Helpers
+
+    private TransactionResponseDTO toDTO(Transaction transaction, Map<UUID, List<PaidBackResponseDTO>> paidBack) {
+        TransactionResponseDTO response = mapper.toResponseDTO(transaction);
+        response.setPaidBack(paidBack.getOrDefault(transaction.getId(), List.of()));
+        return response;
+    }
+
+    //What others paid back of each of these, in each currency
+    private Map<UUID, List<PaidBackResponseDTO>> paidBack(List<Transaction> transactions, Predicate<Transaction> shown) {
+        List<UUID> expenses = transactions.stream()
+                .filter(each -> each.getDirection() == TransactionDirection.OUTBOUND).map(Transaction::getId).toList();
+        if (expenses.isEmpty()) return Map.of();
+        Map<UUID, Map<String, BigDecimal>> sums = new HashMap<>();
+        transactionRepository.findByRepays_IdIn(expenses).stream()
+                .filter(each -> each.getRepaidExpense() != null && shown.test(each))
+                .forEach(each -> sums.computeIfAbsent(each.getRepays().getId(), id -> new TreeMap<>())
+                        .merge(each.getCurrency(), each.getAmount(), BigDecimal::add));
+        return sums.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().entrySet()
+                .stream().map(sum -> new PaidBackResponseDTO(sum.getKey(), sum.getValue().toPlainString())).toList()));
+    }
 
     private static final int GROUP_EXAMPLES = 3;
     private static final Comparator<Transaction> NEWEST_FIRST =

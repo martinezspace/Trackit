@@ -46,7 +46,8 @@ public class MyDataService {
                        t.merchant_name as "otherParty", t.counterparty_account as "otherAccount", t.description,
                        c.name as "category", t.categorization_status as "categorised", t.notes,
                        t.balance_after as "balanceAfter", t.is_household as "household", t.is_manual as "manual",
-                       t.external_id as "bankId", t.batch_id as "importId"
+                       t.external_id as "bankId", t.batch_id as "importId",
+                       t.repays_id as "paysBackPartOf"
                 from transactions t join bank_accounts a on a.id = t.account_id
                 left join categories c on c.id = t.category_id
                 where t.user_id = :user order by t.booking_date, t.id"""));

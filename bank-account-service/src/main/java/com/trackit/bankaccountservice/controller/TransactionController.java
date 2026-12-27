@@ -7,11 +7,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import com.trackit.bankaccountservice.dto.PagedResponseDTO;
+import com.trackit.bankaccountservice.dto.RepaymentsResponseDTO;
+import com.trackit.bankaccountservice.dto.RepaymentsUpdateDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
 import com.trackit.bankaccountservice.dto.UncategorisedGroupsResponseDTO;
 import com.trackit.bankaccountservice.service.TransactionService;
+import com.trackit.bankaccountservice.summary.RepaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -32,6 +35,7 @@ import java.util.UUID;
 public class TransactionController {
 
     private final TransactionService service;
+    private final RepaymentService repaymentService;
 
     //GET /api/transactions
     @GetMapping
@@ -112,6 +116,30 @@ public class TransactionController {
             @RequestHeader("X-User-Id") UUID userId) {
         service.deleteTransaction(id, userId);
         return ResponseEntity.noContent().build();
+    }
+
+    //GET /api/transactions/{id}/repayments
+    @GetMapping("/{id}/repayments")
+    @Operation(summary = "Who paid back a part of an expense, and who may have",
+            description = "Money received from 60 days before the expense until 90 days after it, except salary, "
+                    + "interest, investing and the user's own transfers.")
+    public RepaymentsResponseDTO getRepayments(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
+            @RequestParam(required = false) String currency) {
+        return repaymentService.find(userId, id, currency);
+    }
+
+    //PUT /api/transactions/{id}/repayments
+    @PutMapping("/{id}/repayments")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Say which payments pay back a part of an expense. Each lowers it, in its month and category.")
+    public void saveRepayments(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId,
+            @Valid @RequestBody RepaymentsUpdateDTO request) {
+        repaymentService.save(userId, id, request.transactionIds());
     }
 
     //POST /api/transactions/reapply-rules

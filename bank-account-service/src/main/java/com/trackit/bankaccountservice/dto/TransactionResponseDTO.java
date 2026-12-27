@@ -7,6 +7,8 @@ import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 public class TransactionResponseDTO {
@@ -30,7 +32,7 @@ public class TransactionResponseDTO {
     @Nullable private String categoryId;           // null if uncategorized
     @Nullable private String categoryName;         // null if uncategorized - convenience field for UI
     @Nullable private String categoryCode;         // for the categories every user has, which the web app names
-    //How it counts: SPENDING, INCOME, INVESTING or TRANSFER
+    //How it counts: SPENDING, INCOME, INVESTING or TRANSFER. Money received can be SPENDING, which it then lowers.
     @Schema(implementation = CategoryKind.class)
     private String kind;
     private String categorizationStatus;
@@ -38,6 +40,10 @@ public class TransactionResponseDTO {
     @Nullable private String notes;
     //Never shown to a partner, also on an account shared with them
     private boolean personal;
+    //What it pays back a part of. It then counts with that expense, in its month and category.
+    @Nullable private RepaidExpenseResponseDTO repays;
+    //What others paid back of this expense, in each currency. Empty when nobody did.
+    private List<PaidBackResponseDTO> paidBack = List.of();
     private String createdAt;
     private String updatedAt;
 }

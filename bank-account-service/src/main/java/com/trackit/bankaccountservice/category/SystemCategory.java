@@ -5,7 +5,7 @@ public enum SystemCategory {
     GROCERIES, EATING_OUT, TRANSPORT, HOUSING, BILLS, SHOPPING, HEALTH, ENTERTAINMENT, SUBSCRIPTIONS, TRAVEL, CASH,
     FEES, TAXES, OTHER_SPENDING,
     SALARY, REFUNDS, INTEREST, OTHER_INCOME,
-    //Money sent to people is spending, and received from them income
+    //Money sent to people is spending, and money received from them lowers it
     FAMILY_FRIENDS,
     INVESTING, OWN_TRANSFER
 }
