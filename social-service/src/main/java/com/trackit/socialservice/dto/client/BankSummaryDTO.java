@@ -10,7 +10,8 @@ public record BankSummaryDTO(List<Account> accounts, List<Flow> flows) {
     public record Account(String accountId) {
     }
 
-    //kind is SPENDING, INCOME, INVESTING or TRANSFER, direction INBOUND or OUTBOUND
+    //kind is SPENDING, INCOME, INVESTING or TRANSFER, direction INBOUND or OUTBOUND. Money back in SPENDING is negative,
+    //so adding up gives what was spent.
     public record Flow(String kind, String direction, BigDecimal amount, UUID categoryId, int count) {
     }
 }

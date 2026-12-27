@@ -13,6 +13,11 @@ import java.util.UUID;
 public record TransactionsDTO(List<Transaction> content, long totalElements) {
 
     public record Transaction(UUID id, BigDecimal amount, String currency, LocalDate bookingDate, String payee,
-                              String merchantName, UUID categoryId, String categoryName, String categoryCode) {
+                              String merchantName, UUID categoryId, String categoryName, String categoryCode,
+                              String direction, List<PaidBack> paidBack) {
+    }
+
+    //What others paid back of it, in one currency
+    public record PaidBack(String currency, BigDecimal amount) {
     }
 }

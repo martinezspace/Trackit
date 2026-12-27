@@ -13,6 +13,7 @@ import com.trackit.socialservice.dto.HouseholdMoneyResponseDTO.HouseholdPartResp
 import com.trackit.socialservice.dto.HouseholdOwner;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.HouseholdPaymentResponseDTO;
+import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.PaidBackResponseDTO;
 import com.trackit.socialservice.dto.ReturnsResponseDTO;
 import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.BankAccountDTO;
@@ -199,8 +200,12 @@ public class HouseholdService {
                                                                 HouseholdAccounts.Banks from, UUID viewerId) {
         return new HouseholdPaymentResponseDTO(payment.id().toString(), from.owner().name(),
                 from.userId().equals(viewerId), payment.payee() != null ? payment.payee() : payment.merchantName(),
-                payment.bookingDate().toString(), money(payment.amount()), payment.currency(),
-                payment.categoryCode(), payment.categoryCode() == null ? payment.categoryName() : null);
+                payment.bookingDate().toString(),
+                money("INBOUND".equals(payment.direction()) ? payment.amount().negate() : payment.amount()), payment.currency(),
+                payment.categoryCode(), payment.categoryCode() == null ? payment.categoryName() : null,
+                //Missing from an older bank-account-service
+                payment.paidBack() == null ? List.of() : payment.paidBack().stream()
+                        .map(each -> new PaidBackResponseDTO(each.currency(), money(each.amount()))).toList());
     }
 
     private static List<HouseholdDayResponseDTO> days(LocalDate first, LocalDate last, PortfolioDTO portfolio,
