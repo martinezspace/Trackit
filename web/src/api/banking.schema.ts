@@ -74,6 +74,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/other-accounts/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say whether an account is the user's, and categorise its payments again */
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -345,6 +362,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/other-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts that look like the user's own but aren't here, the largest sums first
+         * @description Without fixed-term deposits, ones not used for a year, and ones the user has answered about.
+         */
+        get: operations["find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my-data": {
         parameters: {
             query?: never;
@@ -576,6 +613,11 @@ export interface components {
             createdAt: string;
             updatedAt: string;
         };
+        OtherAccountAnswerDTO: {
+            number: string;
+            /** @enum {string} */
+            answer: "MINE" | "NOT_MINE";
+        };
         CategoryCreateDTO: {
             name: string;
             icon?: string;
@@ -725,6 +767,30 @@ export interface components {
             /** Format: int32 */
             transactionCount: number;
             groups: components["schemas"]["UncategorisedGroupResponseDTO"][];
+        };
+        MovedResponseDTO: {
+            currency: string;
+            sent: string;
+            received: string;
+        };
+        OtherAccountResponseDTO: {
+            number: string;
+            /**
+             * @description MINE: its payments count as the user's own transfers. INVESTING: they count as investing.
+             * @enum {string}
+             */
+            kind: "MINE" | "INVESTING";
+            /** @description Who its payments are with, as most of them say */
+            name: string | null;
+            /** @description What its newest payment was for, to recognise it by */
+            title: string | null;
+            /** @description Read from the number, for well-known banks */
+            bank: string | null;
+            /** Format: int32 */
+            count: number;
+            firstDate: string;
+            lastDate: string;
+            moved: components["schemas"]["MovedResponseDTO"][];
         };
         BankSummaryResponseDTO: {
             currency: string;
@@ -979,6 +1045,30 @@ export interface operations {
                 content: {
                     "*/*": number;
                 };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtherAccountAnswerDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1623,6 +1713,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UncategorisedGroupsResponseDTO"];
+                };
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OtherAccountResponseDTO"][];
                 };
             };
         };

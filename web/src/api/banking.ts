@@ -89,6 +89,33 @@ export const useUncategorisedGroups = (accountIds: string[]) => {
   })
 }
 
+export type OtherAccount = components['schemas']['OtherAccountResponseDTO']
+
+/** Accounts that look like the user's own but aren't in TrackIt, the largest sums first. */
+export const useOtherAccounts = () => {
+  return useQuery({
+    queryKey: [...bankingKey, 'other-accounts'],
+    queryFn: async () => {
+      const { data = [] } = await bankingApi.GET('/api/other-accounts')
+      return data
+    },
+  })
+}
+
+/** Whether one is the user's. Its payments are categorised again, and it isn't asked about any more. */
+export const useAnswerOtherAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (answer: components['schemas']['OtherAccountAnswerDTO']) => {
+      await bankingApi.POST('/api/other-accounts/answers', { body: answer })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: householdKey })
+      return queryClient.invalidateQueries({ queryKey: bankingKey })
+    },
+  })
+}
+
 export const useBankTransaction = (id: string) => {
   return useQuery({
     queryKey: [...bankingKey, 'transactions', id],

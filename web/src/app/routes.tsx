@@ -4,6 +4,7 @@ import { BankingPage } from '@/features/banking/BankingPage'
 import { ConnectedWindow } from '@/features/banking/ConnectedWindow'
 import { ConnectWindow } from '@/features/banking/ConnectWindow'
 import { StatementWindow } from '@/features/banking/StatementWindow'
+import { OtherAccountsWindow } from '@/features/banking/OtherAccounts'
 import { SortWindow } from '@/features/banking/SortWindow'
 import { TransactionWindow } from '@/features/banking/TransactionWindow'
 import { ImportPage } from '@/features/imports/ImportPage'
@@ -85,6 +86,7 @@ export const routes: RouteObject[] = [
                   { path: 'accounts/:accountId/edit', element: <BankAccountWindow /> },
                   { path: 'transactions/:transactionId', element: <TransactionWindow /> },
                   { path: 'sort', element: <SortWindow /> },
+                  { path: 'other-accounts', element: <OtherAccountsWindow /> },
                 ],
               },
               { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },

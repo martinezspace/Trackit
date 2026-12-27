@@ -28,6 +28,7 @@ import { useHouseholdView } from '@/lib/household'
 import { CategoryList } from './CategoryList'
 import { HouseholdBanking } from './HouseholdBanking'
 import { useBankPeriod } from './month'
+import { OtherAccountsNotice } from './OtherAccounts'
 import { PeriodChoice } from './PeriodChoice'
 import { SavingsRate } from './SavingsRate'
 import { SpendingCircle } from './SpendingCircle'
@@ -114,6 +115,7 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
     <>
       {only && <AccountPanel key={only.id} account={only} />}
       {!open.length && <p className="text-muted-foreground">{t('banking.allClosed')}</p>}
+      <OtherAccountsNotice />
       <ToSort accountIds={accountIds} />
       <PeriodChoice firstYear={Number((firstDate ?? period.from).slice(0, 4))} />
       <QueryState query={summary}>

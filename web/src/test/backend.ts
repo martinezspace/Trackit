@@ -7,6 +7,7 @@ import type {
   BankBalances,
   BankConnection,
   BankTransaction,
+  OtherAccount,
   Category,
   StatementImport,
   StatementIssue,
@@ -67,6 +68,9 @@ export const backend = {
   statementIssues: [] as StatementIssue[],
   /** The format of each statement sent. jsdom loses the file's name on the way, so it isn't kept. */
   statementUploads: [] as (string | null)[],
+  /** Accounts the user's money moves through that aren't theirs here */
+  otherAccounts: [] as OtherAccount[],
+  otherAccountAnswers: [] as unknown[],
   banks: [] as Bank[],
   connections: [] as BankConnection[],
   /** What each request to bank-account-service's connection endpoints sent, the newest last */
@@ -128,6 +132,8 @@ export const backend = {
 export const resetBackend = () => {
   backend.myDataRefused = undefined
   backend.deletedEverything = 0
+  backend.otherAccounts = []
+  backend.otherAccountAnswers = []
   backend.accounts = []
   backend.imports = []
   backend.issues = []
@@ -331,6 +337,21 @@ export const bankAccount = (changes: Partial<BankAccount> = {}): BankAccount => 
     closedOn: null,
     createdAt: '2026-03-10T10:00:00',
     updatedAt: '2026-03-10T10:00:00',
+    ...changes,
+  }
+}
+
+export const otherAccount = (changes: Partial<OtherAccount> = {}): OtherAccount => {
+  return {
+    number: '10102010260000042270201111',
+    kind: 'MINE',
+    name: 'Jan Testowy',
+    title: 'Na wakacje',
+    bank: 'PKO BP',
+    count: 3,
+    firstDate: '2025-11-02',
+    lastDate: '2025-12-10',
+    moved: [{ currency: 'PLN', sent: '3500.00', received: '400.50' }],
     ...changes,
   }
 }
@@ -852,6 +873,13 @@ export const server = setupServer(
   }),
   http.delete(`${bankingApi}/categories/:id`, ({ params }) => {
     backend.ownCategories = backend.ownCategories.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${bankingApi}/other-accounts`, () => HttpResponse.json(backend.otherAccounts)),
+  http.post(`${bankingApi}/other-accounts/answers`, async ({ request }) => {
+    const answer = (await request.json()) as { number: string }
+    backend.otherAccountAnswers.push(answer)
+    backend.otherAccounts = backend.otherAccounts.filter(({ number }) => number !== answer.number)
     return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${bankingApi}/transactions/uncategorised-groups`, ({ request }) => {
