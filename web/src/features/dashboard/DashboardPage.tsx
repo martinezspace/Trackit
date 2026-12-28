@@ -467,7 +467,7 @@ const AccountsTable = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
             name={bankAccountName(account)}
             value={balance}
             noReturn
-            to={account.active ? `/banking?accounts=${accountId}` : '/settings'}
+            to={account.active ? `/banking?accounts=${accountId}` : '/settings/accounts'}
           />
         ))}
         {(portfolio.banks?.balances.deposits ?? []).map(({ transactionId, openedOn, amount }) => (

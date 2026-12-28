@@ -126,5 +126,5 @@ test('with no payments shared it leads to choosing what to share', async () => {
   open('/banking?view=household')
 
   expect(await screen.findByText('Nothing shared here yet')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Choose what you share' })).toHaveAttribute('href', '/settings#household')
+  expect(screen.getByRole('link', { name: 'Choose what you share' })).toHaveAttribute('href', '/settings/household')
 })

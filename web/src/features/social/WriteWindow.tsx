@@ -30,7 +30,7 @@ export const WriteWindow = () => {
             <div className="grid gap-3">
               <p>{t('posts.noTrades')}</p>
               <p className="text-muted-foreground">{t('posts.onlyShared')}</p>
-              <ButtonLink variant="outline" className="justify-self-start" to="/settings#sharing">
+              <ButtonLink variant="outline" className="justify-self-start" to="/settings/sharing">
                 {t('posts.chooseAccounts')}
               </ButtonLink>
             </div>

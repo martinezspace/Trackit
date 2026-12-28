@@ -106,7 +106,7 @@ const Person = ({ page: { person, followers, following, sharesWithYou } }: { pag
           <ButtonLink variant="outline" to="/?view=household">
             {t('household.see')}
           </ButtonLink>
-          <ButtonLink variant="ghost" to="/settings#household">
+          <ButtonLink variant="ghost" to="/settings/household">
             {t('household.choose')}
           </ButtonLink>
         </div>

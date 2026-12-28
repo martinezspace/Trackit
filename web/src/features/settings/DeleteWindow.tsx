@@ -34,7 +34,7 @@ export const DeleteWindow = () => {
     <Window
       title={t('data.deleteTitle')}
       description={t('data.deleteText')}
-      onClose={() => navigate('/settings', { preventScrollReset: true })}
+      onClose={() => navigate('/settings/data', { preventScrollReset: true })}
     >
       <form className="grid gap-4" onSubmit={submit}>
         <ul className="grid list-disc gap-1.5 pl-5" aria-label={t('data.goes')}>

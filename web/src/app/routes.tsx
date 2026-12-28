@@ -6,6 +6,7 @@ import { ConnectWindow } from '@/features/banking/ConnectWindow'
 import { StatementWindow } from '@/features/banking/StatementWindow'
 import { PaidBackWindow } from '@/features/banking/PaidBack'
 import { OtherAccountsWindow } from '@/features/banking/OtherAccounts'
+import { RecurringWindow } from '@/features/banking/Recurring'
 import { SortWindow } from '@/features/banking/SortWindow'
 import { TransactionWindow } from '@/features/banking/TransactionWindow'
 import { ImportPage } from '@/features/imports/ImportPage'
@@ -24,8 +25,14 @@ import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ProfileWindow } from '@/features/profile/ProfileWindow'
 import { PeopleWindow } from '@/features/profile/PeopleWindow'
 import { BlockWindow, PersonPage } from '@/features/profile/PersonPage'
+import { Accounts } from '@/features/settings/Accounts'
+import { Categories } from '@/features/settings/Categories'
 import { DeleteWindow } from '@/features/settings/DeleteWindow'
-import { SettingsPage } from '@/features/settings/SettingsPage'
+import { Display } from '@/features/settings/Display'
+import { Household } from '@/features/settings/Household'
+import { LoginAndData } from '@/features/settings/LoginAndData'
+import { SettingsPage, SettingsTopic } from '@/features/settings/SettingsPage'
+import { Sharing } from '@/features/settings/Sharing'
 import { NotificationsPage } from '@/features/social/NotificationsPage'
 import { SocialPage } from '@/features/social/SocialPage'
 import { WriteWindow } from '@/features/social/WriteWindow'
@@ -88,6 +95,7 @@ export const routes: RouteObject[] = [
                   { path: 'transactions/:transactionId', element: <TransactionWindow /> },
                   { path: 'transactions/:transactionId/paid-back', element: <PaidBackWindow /> },
                   { path: 'sort', element: <SortWindow /> },
+                  { path: 'recurring', element: <RecurringWindow /> },
                   { path: 'other-accounts', element: <OtherAccountsWindow /> },
                 ],
               },
@@ -120,7 +128,17 @@ export const routes: RouteObject[] = [
                   { path: 'household', element: <HouseholdWindow /> },
                 ],
               },
-              { path: '/settings', element: <SettingsPage />, children: [{ path: 'delete', element: <DeleteWindow /> }] },
+              { path: '/settings', element: <SettingsPage /> },
+              { path: '/settings/display', element: <SettingsTopic topic="display"><Display /></SettingsTopic> },
+              { path: '/settings/accounts', element: <SettingsTopic topic="accounts"><Accounts /></SettingsTopic> },
+              { path: '/settings/categories', element: <SettingsTopic topic="categories"><Categories /></SettingsTopic> },
+              { path: '/settings/sharing', element: <SettingsTopic topic="sharing"><Sharing /></SettingsTopic> },
+              { path: '/settings/household', element: <SettingsTopic topic="household"><Household /></SettingsTopic> },
+              {
+                path: '/settings/data',
+                element: <SettingsTopic topic="data"><LoginAndData /></SettingsTopic>,
+                children: [{ path: 'delete', element: <DeleteWindow /> }],
+              },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

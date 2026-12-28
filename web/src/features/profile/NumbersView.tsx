@@ -148,7 +148,7 @@ const SharedBadge = ({ shared }: { shared: boolean }) => {
   const { t } = useTranslation()
   return (
     <Link
-      to="/settings#sharing"
+      to="/settings/sharing"
       className={`mt-1.5 inline-flex items-center gap-1.5 justify-self-start rounded-full bg-accent px-2.5 py-1 text-xs font-semibold hover:underline ${shared ? 'text-primary' : 'text-muted-foreground'}`}
     >
       {shared ? <Users size={13} aria-hidden /> : <Lock size={13} aria-hidden />}

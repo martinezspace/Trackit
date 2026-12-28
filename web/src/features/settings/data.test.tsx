@@ -8,14 +8,14 @@ import { backend } from '@/test/backend'
 vi.mock('@/lib/saveFile', () => ({ saveFile: vi.fn<(content: Blob, name: string) => void>() }))
 
 const openWindow = async () => {
-  open('/settings')
+  open('/settings/data')
   const panel = await screen.findByRole('region', { name: 'Your data' })
   await userEvent.click(within(panel).getByRole('link', { name: 'Delete…' }))
   return within(await screen.findByRole('dialog', { name: 'Delete everything for good?' }))
 }
 
 test('everything can be downloaded as one file with the day in its name', async () => {
-  open('/settings')
+  open('/settings/data')
   await userEvent.click(await screen.findByRole('button', { name: 'Download' }))
 
   await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
@@ -27,7 +27,7 @@ test('everything can be downloaded as one file with the day in its name', async 
 test('a download that fails says why and saves nothing', async () => {
   vi.mocked(saveFile).mockClear()
   backend.myDataRefused = { status: 502, detail: "Your data can't be collected right now. Try again in a moment." }
-  open('/settings')
+  open('/settings/data')
   await userEvent.click(await screen.findByRole('button', { name: 'Download' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent("Your data can't be collected right now")

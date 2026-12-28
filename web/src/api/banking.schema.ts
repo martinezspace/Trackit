@@ -95,6 +95,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring-payments/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that payments to someone aren't recurring, or that they are after all */
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/other-accounts/answers": {
         parameters: {
             query?: never;
@@ -105,7 +122,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Say whether an account is the user's, and categorise its payments again */
-        post: operations["answer"];
+        post: operations["answer_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -403,6 +420,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payments that come back every week, month, quarter or year
+         * @description The ones still paid first, the most expensive a year on top. Ones that ended within the last year follow.
+         */
+        get: operations["find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/other-accounts": {
         parameters: {
             query?: never;
@@ -414,7 +451,7 @@ export interface paths {
          * Accounts that look like the user's own but aren't here, the largest sums first
          * @description Without fixed-term deposits, ones not used for a year, and ones the user has answered about.
          */
-        get: operations["find"];
+        get: operations["find_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -668,6 +705,11 @@ export interface components {
             createdAt: string;
             updatedAt: string;
         };
+        RecurringAnswerDTO: {
+            payee: string;
+            currency: string;
+            recurring: boolean;
+        };
         OtherAccountAnswerDTO: {
             number: string;
             /** @enum {string} */
@@ -855,6 +897,41 @@ export interface components {
             currency: string;
             /** @description What they sent together, in the main currency. Null without a rate. */
             amount: string | null;
+        };
+        NotRecurringResponseDTO: {
+            payee: string;
+            currency: string;
+        };
+        RecurringPaymentResponseDTO: {
+            /** @description The newest payment's id */
+            transactionId: string;
+            payee: string;
+            categoryId: string | null;
+            categoryCode: string | null;
+            /** @enum {string} */
+            period: "WEEK" | "MONTH" | "QUARTER" | "YEAR";
+            /** @description The newest payment, or the usual one for bills that vary */
+            amount: string;
+            currency: string;
+            varies: boolean;
+            /** @description In the main currency, at the newest rate */
+            perYear: string | null;
+            /** @description The price before it changed, within the last year */
+            before: string | null;
+            changedOn: string | null;
+            since: string;
+            lastDate: string;
+            /** @description When the next one is expected */
+            nextDate: string;
+            active: boolean;
+        };
+        RecurringPaymentsResponseDTO: {
+            currency: string;
+            /** @description What the ones still paid cost a year, in the main currency */
+            perYear: string | null;
+            payments: components["schemas"]["RecurringPaymentResponseDTO"][];
+            /** @description Ones the user said aren't recurring */
+            hidden: components["schemas"]["NotRecurringResponseDTO"][];
         };
         MovedResponseDTO: {
             currency: string;
@@ -1190,6 +1267,30 @@ export interface operations {
         };
     };
     answer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringAnswerDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    answer_1: {
         parameters: {
             query?: never;
             header?: {
@@ -1884,6 +1985,31 @@ export interface operations {
         };
     };
     find: {
+        parameters: {
+            query?: {
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringPaymentsResponseDTO"];
+                };
+            };
+        };
+    };
+    find_1: {
         parameters: {
             query?: never;
             header?: {

@@ -174,7 +174,7 @@ test('without trades in shared accounts, writing a post points to choosing them'
 
   const window = await screen.findByRole('dialog', { name: 'Write a post' })
   expect(await within(window).findByText('Only trades in accounts you share can be posted about.')).toBeInTheDocument()
-  expect(within(window).getByRole('link', { name: 'Choose accounts' })).toHaveAttribute('href', '/settings#sharing')
+  expect(within(window).getByRole('link', { name: 'Choose accounts' })).toHaveAttribute('href', '/settings/sharing')
 })
 
 test('a post\'s comments are on its page, where the user adds one, and changes and deletes their own', async () => {

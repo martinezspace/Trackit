@@ -27,17 +27,17 @@ test('an unknown address says so and leads back', async () => {
 })
 
 test('the language changes everywhere and is remembered', async () => {
-  open('/settings')
+  open('/settings/display')
   await userEvent.click(screen.getByRole('button', { name: 'Polski' }))
 
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ustawienia')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wygląd')
   expect(sidebar().getByRole('link', { name: 'Inwestycje' })).toBeInTheDocument()
   expect(document.documentElement.lang).toBe('pl')
   expect(localStorage.getItem('language')).toBe('pl')
 })
 
 test('the theme changes from the sidebar and from settings, and is remembered', async () => {
-  open('/settings')
+  open('/settings/display')
   await userEvent.click(sidebar().getByRole('button', { name: 'Light theme' }))
 
   expect(document.documentElement.dataset.theme).toBe('light')
@@ -50,7 +50,7 @@ test('the theme changes from the sidebar and from settings, and is remembered', 
 })
 
 test('pressing the chosen theme again keeps it chosen', async () => {
-  open('/settings')
+  open('/settings/display')
   await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
 
   expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')

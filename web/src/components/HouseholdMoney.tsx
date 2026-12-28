@@ -131,7 +131,7 @@ export const NothingShared = ({ text }: { text: string }) => {
     <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center">
       <h2 className="text-lg font-semibold">{t('household.nothingTitle')}</h2>
       <p className="max-w-[52ch] text-muted-foreground">{text}</p>
-      <ButtonLink className="mt-2" to="/settings#household">
+      <ButtonLink className="mt-2" to="/settings/household">
         {t('household.choose')}
       </ButtonLink>
     </section>

@@ -119,6 +119,33 @@ export const useAnswerOtherAccount = () => {
   })
 }
 
+export type RecurringPayments = components['schemas']['RecurringPaymentsResponseDTO']
+export type RecurringPayment = components['schemas']['RecurringPaymentResponseDTO']
+
+/** Subscriptions and bills from all accounts, the ones still paid first. */
+export const useRecurringPayments = () => {
+  const currency = useMainCurrency()
+  return useQuery({
+    queryKey: [...bankingKey, 'recurring', currency],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/recurring-payments', { params: { query: { currency } } })
+      return data!
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Whether payments to someone are recurring. Ones that aren't leave the list. */
+export const useAnswerRecurring = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (answer: components['schemas']['RecurringAnswerDTO']) => {
+      await bankingApi.POST('/api/recurring-payments/answers', { body: answer })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...bankingKey, 'recurring'] }),
+  })
+}
+
 export const useBankTransaction = (id: string) => {
   return useQuery({
     queryKey: [...bankingKey, 'transactions', id],

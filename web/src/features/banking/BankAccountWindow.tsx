@@ -30,9 +30,9 @@ export const BankAccountWindow = () => {
   const accounts = useBankAccounts()
   const connections = useConnections()
   const fromSettings = search.get('from') === 'settings'
-  const back = () => navigate(fromSettings ? '/settings' : `/banking?accounts=${accountId}`)
+  const back = () => navigate(fromSettings ? '/settings/accounts' : `/banking?accounts=${accountId}`)
   // A closed or deleted account can't stay chosen
-  const gone = (confirmation: string) => navigate(fromSettings ? '/settings' : '/banking', { state: { confirmation } })
+  const gone = (confirmation: string) => navigate(fromSettings ? '/settings/accounts' : '/banking', { state: { confirmation } })
 
   return (
     <Window title={t('accounts.edit')} onClose={back}>

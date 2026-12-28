@@ -82,7 +82,7 @@ const leftFor = async () => {
 }
 
 /** Presses the button, and comes back from the login page as someone who typed the right password */
-const logIn = async (address = '/settings') => {
+const logIn = async (address = '/settings/data') => {
   open(address)
   await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
   const { searchParams } = await leftFor()
@@ -113,7 +113,7 @@ test('the login page is opened with a code challenge, without a secret', async (
 })
 
 test('logging in leads back to the page that was opened, and every request carries the token', async () => {
-  await logIn('/settings')
+  await logIn('/settings/data')
   expect(await screen.findByRole('heading', { name: 'Your login' })).toBeInTheDocument()
   expect(screen.getByText('someone@example.com')).toBeInTheDocument()
   expect(screen.queryByText('Test user')).not.toBeInTheDocument()
@@ -124,7 +124,7 @@ test('logging in leads back to the page that was opened, and every request carri
 })
 
 test('deleting everything logs out here and at Cognito', async () => {
-  await logIn('/settings/delete')
+  await logIn('/settings/data/delete')
   await userEvent.type(await screen.findByRole('textbox', { name: 'Type DELETE to confirm' }), 'DELETE')
   vi.mocked(leaveFor).mockClear()
   await userEvent.click(screen.getByRole('button', { name: 'Delete everything' }))

@@ -30,7 +30,7 @@ test('each number on the profile says whether followers see it', async () => {
   const card = (name: string) => within(numbers).getByText(name).closest('li')!
   expect(within(card('Savings rate')).getByRole('link', { name: 'Followers' })).toHaveAttribute(
     'href',
-    '/settings#sharing',
+    '/settings/sharing',
   )
   expect(within(card('Performance')).getByRole('link', { name: 'Followers' })).toBeInTheDocument()
   expect(within(card('Net worth')).getByRole('link', { name: 'Only you' })).toBeInTheDocument()

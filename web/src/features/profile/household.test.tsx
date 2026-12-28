@@ -58,7 +58,7 @@ test('what the partner sees is changed in Settings, and holds right away', async
   shareable()
   backend.people = [ola('PARTNER')]
   backend.householdSharing = { followerView: true, accounts: [{ accountId: 'home', level: 'PAYMENTS' }] }
-  open('/settings')
+  open('/settings/household')
 
   const panel = within(await screen.findByRole('region', { name: 'What Ola sees' }))
   await userEvent.click(await panel.findByRole('switch', { name: 'My IKE' }))
@@ -147,7 +147,7 @@ test('the household is on the profile and in Settings, where it is ended', async
 
 test('an invitation nobody answered is withdrawn in Settings', async () => {
   backend.people = [ola('INVITED')]
-  open('/settings')
+  open('/settings/household')
 
   const panel = within(await screen.findByRole('region', { name: 'Household' }))
   await userEvent.click(await panel.findByRole('button', { name: 'Withdraw: Ola' }))

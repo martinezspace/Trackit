@@ -78,7 +78,7 @@ const MyProfile = ({ profile }: { profile: Profile }) => {
               <Pencil aria-hidden />
               {t('profile.edit')}
             </ButtonLink>
-            <ButtonLink variant="outline" to="/settings#sharing">
+            <ButtonLink variant="outline" to="/settings/sharing">
               <Settings aria-hidden />
               {t('profile.whatYouShare')}
             </ButtonLink>
@@ -138,7 +138,7 @@ const Connections = ({ profile, asFollower }: { profile: Profile; asFollower: bo
       {profile.requests > 0 && (
         <ButtonLink to={open('requests')}>{t('people.requestsCount', { count: profile.requests })}</ButtonLink>
       )}
-      <ButtonLink variant="outline" to="/settings#household">
+      <ButtonLink variant="outline" to="/settings/household">
         <House aria-hidden />
         {partner ? t('household.with', { name: partner.displayName }) : t('household.title')}
       </ButtonLink>

@@ -282,7 +282,7 @@ test('the return at the top has the sign of the money earned, and the time-weigh
 
 test('settings can put the time-weighted return at the top, and the one on money put in below', async () => {
   backend.together = { performance: performance({ returnPct: '-2.00', putInReturnPct: '7.70', earned: '3443.00' }) }
-  open('/settings')
+  open('/settings/display')
   await userEvent.click(await screen.findByRole('button', { name: 'Of my investments' }))
   await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
   await loaded()
@@ -346,6 +346,7 @@ test('returns leave dividends out unless the user counts them in settings', asyn
   expect((await main().findAllByText('+5.0%'))[0]).toBeInTheDocument()
 
   await userEvent.click(screen.getAllByRole('link', { name: 'Settings' })[0]!)
+  await userEvent.click(await screen.findByRole('link', { name: /Look and currency/ }))
   await userEvent.click(await screen.findByRole('button', { name: 'Count them' }))
   await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
   expect((await main().findAllByText('+6.0%'))[0]).toBeInTheDocument()

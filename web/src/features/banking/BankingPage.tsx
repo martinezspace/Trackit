@@ -30,6 +30,7 @@ import { useBankPeriod } from './month'
 import { OtherAccountsNotice } from './OtherAccounts'
 import { PeriodChoice } from './PeriodChoice'
 import { SharedExpenseNotice } from './PaidBack'
+import { RecurringPanel } from './Recurring'
 import { SavingsRate } from './SavingsRate'
 import { SpendingCircle } from './SpendingCircle'
 import { byCategory, totalsOf } from './summary'
@@ -163,6 +164,8 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
           )
         }}
       </QueryState>
+      {/* It's about all accounts, whatever the period */}
+      {all && <RecurringPanel />}
       <Transactions accountIds={accountIds} period={period} />
     </>
   )

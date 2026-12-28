@@ -9,6 +9,8 @@ import type {
   SharedExpense,
   BankTransaction,
   OtherAccount,
+  RecurringPayment,
+  RecurringPayments,
   Category,
   StatementImport,
   StatementIssue,
@@ -72,6 +74,8 @@ export const backend = {
   /** Accounts the user's money moves through that aren't theirs here */
   otherAccounts: [] as OtherAccount[],
   otherAccountAnswers: [] as unknown[],
+  recurring: [] as RecurringPayment[],
+  notRecurring: [] as RecurringPayments['hidden'],
   banks: [] as Bank[],
   connections: [] as BankConnection[],
   sharedExpenses: [] as SharedExpense[],
@@ -138,6 +142,8 @@ export const resetBackend = () => {
   backend.deletedEverything = 0
   backend.otherAccounts = []
   backend.otherAccountAnswers = []
+  backend.recurring = []
+  backend.notRecurring = []
   backend.accounts = []
   backend.imports = []
   backend.issues = []
@@ -343,6 +349,27 @@ export const bankAccount = (changes: Partial<BankAccount> = {}): BankAccount => 
     closedOn: null,
     createdAt: '2026-03-10T10:00:00',
     updatedAt: '2026-03-10T10:00:00',
+    ...changes,
+  }
+}
+
+export const recurringPayment = (changes: Partial<RecurringPayment> = {}): RecurringPayment => {
+  return {
+    transactionId: 'r1',
+    payee: 'Netflix',
+    categoryId: 'c-subscriptions',
+    categoryCode: 'SUBSCRIPTIONS',
+    period: 'MONTH',
+    amount: '60.00',
+    currency: 'PLN',
+    varies: false,
+    perYear: '720.00',
+    before: null,
+    changedOn: null,
+    since: '2025-06-30',
+    lastDate: '2025-11-30',
+    nextDate: '2025-12-30',
+    active: true,
     ...changes,
   }
 }
@@ -907,6 +934,27 @@ export const server = setupServer(
     const answer = (await request.json()) as { number: string }
     backend.otherAccountAnswers.push(answer)
     backend.otherAccounts = backend.otherAccounts.filter(({ number }) => number !== answer.number)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${bankingApi}/recurring-payments`, ({ request }) => {
+    const isHidden = ({ payee, currency }: RecurringPayment) =>
+      backend.notRecurring.some((hidden) => hidden.payee === payee.toLowerCase() && hidden.currency === currency)
+    const payments = backend.recurring.filter((payment) => !isHidden(payment))
+    const paid = payments.filter(({ active }) => active)
+    return HttpResponse.json({
+      currency: new URL(request.url).searchParams.get('currency') ?? 'PLN',
+      perYear: paid.some(({ perYear }) => perYear === null)
+        ? null
+        : paid.reduce((sum, { perYear }) => sum + Number(perYear), 0).toFixed(2),
+      payments,
+      hidden: backend.notRecurring,
+    } satisfies RecurringPayments)
+  }),
+  http.post(`${bankingApi}/recurring-payments/answers`, async ({ request }) => {
+    const answer = (await request.json()) as { payee: string; currency: string; recurring: boolean }
+    const payee = answer.payee.toLowerCase()
+    backend.notRecurring = backend.notRecurring.filter((hidden) => hidden.payee !== payee || hidden.currency !== answer.currency)
+    if (!answer.recurring) backend.notRecurring.push({ payee, currency: answer.currency })
     return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${bankingApi}/transactions/uncategorised-groups`, ({ request }) => {
