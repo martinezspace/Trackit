@@ -9,14 +9,17 @@ import { Logo } from './Logo'
 import { SegmentedControl } from './SegmentedControl'
 import { Button } from './ui/button'
 
-/** Around the pages anyone can read without a login: the landing page, the privacy policy and the terms */
-export const PublicFrame = ({ children }: { children: ReactNode }) => {
+/**
+ * Around the pages anyone can read without a login: the landing page, the privacy policy and the terms. The `action` is
+ * the main thing to do, and stays at the top with the header where there's room for it.
+ */
+export const PublicFrame = ({ action, children }: { action?: ReactNode; children: ReactNode }) => {
   const { t, i18n } = useTranslation()
   const [error, setError] = useState<Error | null>(null)
 
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto]">
-      <header className="flex items-center justify-between gap-3 bg-sidebar px-4 py-2 desktop:px-9">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-sidebar px-4 py-2 desktop:px-9">
         <div className="flex items-center">
           <Logo />
         </div>
@@ -30,6 +33,7 @@ export const PublicFrame = ({ children }: { children: ReactNode }) => {
             value={i18n.language === 'pl' ? 'pl' : 'en'}
             onChange={setLanguage}
           />
+          {action && <div className="hidden desktop:block">{action}</div>}
           {usesLogin() ? <LoginButton onError={setError} /> : <BackToApp />}
         </div>
       </header>

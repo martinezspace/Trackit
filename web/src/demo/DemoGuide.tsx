@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { Tour, type TourStep } from '@/components/Tour'
 import { Button } from '@/components/ui/button'
-import { Welcome } from '@/components/Welcome'
 import { rememberDemoTour } from '@/lib/introduced'
 
 const seen = 'demo-tour-seen'
@@ -22,13 +21,11 @@ const places = [
   { name: 'social', page: 'social', path: '/social' },
 ] as const
 
-/** Says that it's only a demo, on every page. Who comes in at its start is asked once in a browser tab about a tour. */
+/** Says that it's only a demo, on every page. Who comes in at its start is shown around, once in a browser tab. */
 export const DemoGuide = () => {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const [shown, setShown] = useState<'welcome' | 'tour' | undefined>(() =>
-    pathname === '/' && sessionStorage.getItem(seen) === null ? 'welcome' : undefined,
-  )
+  const [touring, setTouring] = useState(() => pathname === '/' && sessionStorage.getItem(seen) === null)
   const steps = useMemo(
     () =>
       places.map(
@@ -41,10 +38,6 @@ export const DemoGuide = () => {
       ),
     [t],
   )
-  const show = (next?: 'tour') => {
-    sessionStorage.setItem(seen, 'true')
-    setShown(next)
-  }
 
   return (
     <>
@@ -53,8 +46,8 @@ export const DemoGuide = () => {
         aria-label={t('demo.barLabel')}
       >
         <p>{t('demo.bar')}</p>
-        <div className="-mx-3 flex">
-          <Button variant="ghost" className="px-3 text-sm text-primary" onClick={() => show('tour')}>
+        <div className="-mr-3 flex gap-1">
+          <Button className="px-4 text-sm" onClick={() => setTouring(true)}>
             {t('demo.showAround')}
           </Button>
           {/* Not a link inside the app, because leaving the demo starts the real one */}
@@ -63,21 +56,14 @@ export const DemoGuide = () => {
           </a>
         </div>
       </section>
-      {shown === 'welcome' && (
-        <Welcome title={t('demo.welcomeTitle')} text={t('demo.welcomeText')} onClose={() => show()}>
-          <Button onClick={() => show('tour')}>{t('demo.start')}</Button>
-          <Button variant="outline" onClick={() => show()}>
-            {t('demo.alone')}
-          </Button>
-        </Welcome>
-      )}
-      {shown === 'tour' && (
+      {touring && (
         <Tour
           steps={steps}
           finish={t('demo.finish')}
           onClose={(finished) => {
             if (finished) rememberDemoTour()
-            show()
+            sessionStorage.setItem(seen, 'true')
+            setTouring(false)
           }}
         />
       )}
