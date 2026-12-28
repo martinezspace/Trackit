@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { answerWith } from '@/api/client'
+import { hasSeenDemoTour } from '@/lib/introduced'
 import { today } from '@/lib/netWorth'
 import { open } from '@/test/app'
 import { answer } from './backend'
@@ -30,6 +31,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.mocked(window.matchMedia).mockRestore?.()
   window.history.pushState({}, '', '/')
   answerWith(real)
 })
@@ -137,37 +139,61 @@ test("what the demo can't do is refused with a reason, and changes nothing", asy
   expect((await ask('investments/api/investment-accounts')).body).toHaveLength(3)
 })
 
-test('the tour leads through the pages, and is shown once', async () => {
+/** Nothing has to travel, so the tests don't wait for it */
+const withoutMotion = () =>
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => Object.assign(new EventTarget(), { matches: query.includes('reduced-motion') }) as MediaQueryList,
+  )
+
+const arrivedAt = async (title: string | RegExp) => {
+  const card = await screen.findByRole('dialog', { name: title })
+  await waitFor(() => expect(card).toHaveAttribute('aria-busy', 'false'))
+  return within(card)
+}
+
+test('whoever comes in is asked once whether to be shown around', async () => {
   sessionStorage.clear()
   open('/')
-  const first = within(await screen.findByRole('dialog', { name: 'Everything you own, in one number' }))
+  const welcome = within(await screen.findByRole('dialog', { name: "Meet Alex's money" }))
+  await userEvent.click(welcome.getByRole('button', { name: "I'll look around myself" }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(sessionStorage.getItem('demo-tour-seen')).toBe('true')
+  // They may still need it when they get an account
+  expect(hasSeenDemoTour()).toBe(false)
+})
+
+test('the tour goes back and forth, and Escape ends it', async () => {
+  withoutMotion()
+  open('/')
+  await userEvent.click(await screen.findByRole('button', { name: 'Show me around' }))
+  const first = await arrivedAt('Everything you own, in one number')
   expect(first.getByText('1 of 7')).toBeInTheDocument()
+  expect(first.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
   await userEvent.click(first.getByRole('button', { name: 'Next' }))
 
-  await screen.findByRole('dialog', { name: 'What your investments really earned' })
+  const second = await arrivedAt('What your investments really earned')
   expect((await screen.findAllByRole('heading', { name: /^Investments/ }))[0]).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Back' }))
-  await screen.findByRole('dialog', { name: 'Everything you own, in one number' })
+  await userEvent.click(second.getByRole('button', { name: 'Back' }))
+  await arrivedAt('Everything you own, in one number')
   await userEvent.keyboard('{Escape}')
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(sessionStorage.getItem('demo-tour-seen')).toBe('true')
-  await userEvent.click(screen.getByRole('button', { name: 'Show me around' }))
-  expect(await screen.findByRole('dialog', { name: 'Everything you own, in one number' })).toBeInTheDocument()
+  expect(hasSeenDemoTour()).toBe(false)
 })
 
 test.each(['en', 'pl'] as const)('every step of the tour shows a part of its page in %s', async (language) => {
-  sessionStorage.clear()
+  withoutMotion()
   await i18next.changeLanguage(language)
   open('/')
-  for (let step = 1; step <= 7; step++) {
-    const card = await screen.findByRole('dialog')
-    await within(card).findByText(new RegExp(`^${step} (of|z) 7$`))
-    // Drawn around the part, once it's found
-    await waitFor(() => expect(card.previousElementSibling).toHaveAttribute('style'))
-    await userEvent.click(within(card).getAllByRole('button').at(-1)!)
+  await userEvent.click(await screen.findByRole('button', { name: i18next.t('demo.showAround') }))
+  for (const name of ['netWorth', 'returns', 'sorting', 'spending', 'recurring', 'whoPaid', 'social'] as const) {
+    const card = await arrivedAt(i18next.t(`demo.tour.${name}.title`))
+    expect(document.querySelector(`[data-tour="${name}"]`)).toBeInTheDocument()
+    await userEvent.click(card.getAllByRole('button').at(-1)!)
   }
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(hasSeenDemoTour()).toBe(true)
   await i18next.changeLanguage('en')
 })
 

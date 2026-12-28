@@ -155,5 +155,6 @@ test('without accounts it offers to add the first one', async () => {
   backend.accounts = []
   open('/')
 
-  expect(await screen.findByRole('link', { name: 'Add an account' })).toHaveAttribute('href', '/investments/accounts/new')
+  expect(await screen.findByRole('link', { name: 'Add investments' })).toHaveAttribute('href', '/investments/accounts/new')
+  expect(screen.getByRole('link', { name: 'Add a bank account' })).toHaveAttribute('href', '/banking')
 })
