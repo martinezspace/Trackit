@@ -3,22 +3,19 @@ package com.trackit.bankaccountservice.statement;
 import com.trackit.bankaccountservice.category.Payees;
 import com.trackit.bankaccountservice.model.StatementFormat;
 import com.trackit.bankaccountservice.statement.ParsedStatement.RowFailure;
-import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+
+import static com.trackit.bankaccountservice.statement.StatementText.accountNumber;
+import static com.trackit.bankaccountservice.statement.StatementText.amount;
+import static com.trackit.bankaccountservice.statement.StatementText.text;
 
 /**
  * Erste Bank Polska's (before 2026 Santander's) CSV history, one file per account, without a header.
@@ -41,21 +38,23 @@ public class ErsteCsvParser implements StatementParser {
     }
 
     @Override
-    public ParsedStatement parse(InputStream file) {
-        List<CSVRecord> records = read(file);
-        if (records.isEmpty()) throw new StatementFormatException("The file is empty");
+    public boolean recognises(String file) {
+        List<CSVRecord> firstLine = StatementText.records(file.lines().findFirst().orElse(""), ',');
+        if (firstLine.isEmpty() || firstLine.getFirst().size() != COLUMNS) return false;
+        CSVRecord account = firstLine.getFirst();
+        return POLISH_NUMBER.matcher(numberOf(account)).matches() && CURRENCY.matcher(account.get(4).trim()).matches();
+    }
 
+    @Override
+    public List<ParsedStatement> parse(String file) {
+        List<CSVRecord> records = StatementText.records(file, ',');
         CSVRecord account = records.getFirst();
-        String number = account.size() > 2 ? account.get(2).replaceAll("[^0-9]", "") : "";
-        String currency = account.size() > 4 ? account.get(4).trim() : "";
-        if (account.size() != COLUMNS || !POLISH_NUMBER.matcher(number).matches() || !CURRENCY.matcher(currency).matches()) {
-            throw new StatementFormatException("This isn't an Erste statement: its first line doesn't name an account");
-        }
 
         List<StatementRow> rows = new ArrayList<>();
         List<RowFailure> failed = new ArrayList<>();
         for (int i = 1; i < records.size(); i++) {
             CSVRecord record = records.get(i);
+            if (StatementText.isEmpty(record)) continue;
             int rowNumber = i + 1;
             if (record.size() != COLUMNS) {
                 failed.add(new RowFailure(rowNumber, "This row doesn't have the 9 columns of an Erste statement"));
@@ -65,43 +64,19 @@ public class ErsteCsvParser implements StatementParser {
                 rows.add(new StatementRow(rowNumber, day(record.get(0)), day(record.get(1)), text(record.get(2)),
                         text(record.get(3)), accountNumber(record.get(4)), amount(record.get(5)), amount(record.get(6))));
             } catch (DateTimeParseException | NumberFormatException e) {
-                failed.add(new RowFailure(rowNumber, "A date or an amount in this row can't be read"));
+                failed.add(new RowFailure(rowNumber, StatementText.UNREADABLE));
             }
         }
         //Newest first in the file
-        return new ParsedStatement("PL" + number, Payees.of(account.get(3), null), currency, rows.reversed(), failed);
+        return List.of(new ParsedStatement("PL" + numberOf(account), null, Payees.of(account.get(3), null),
+                account.get(4).trim(), rows.reversed(), failed, 0));
     }
 
-    private static List<CSVRecord> read(InputStream file) {
-        //Quotes in names aren't escaped, as in "Firma" sp. z o.o., so text may follow a closing quote
-        try (Reader reader = new InputStreamReader(file, StandardCharsets.UTF_8)) {
-            return CSVFormat.DEFAULT.builder().setIgnoreEmptyLines(true).setTrailingData(true).get()
-                    .parse(reader).getRecords();
-        } catch (IOException | IllegalStateException | java.io.UncheckedIOException e) {
-            throw new StatementFormatException("The file can't be read as CSV");
-        }
+    private static String numberOf(CSVRecord account) {
+        return account.get(2).replaceAll("[^0-9]", "");
     }
 
     private static LocalDate day(String value) {
         return LocalDate.parse(value.trim(), DAY);
-    }
-
-    //Spaces, also non-breaking ones, may group thousands
-    private static BigDecimal amount(String value) {
-        return new BigDecimal(value.replaceAll("[\\s\\u00a0]", "").replace(',', '.'));
-    }
-
-    private static String text(String value) {
-        String trimmed = value.strip().replaceAll("\\s+", " ");
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    //Polish numbers are written in groups, sometimes with the country first or an apostrophe that keeps
-    //a spreadsheet from reading them as a number
-    private static String accountNumber(String value) {
-        String compact = value.replaceAll("[\\s\\u00a0']", "");
-        if (compact.isEmpty()) return null;
-        if (compact.matches("\\d{26}")) return "PL" + compact;
-        return compact.length() > 34 ? compact.substring(0, 34) : compact;
     }
 }

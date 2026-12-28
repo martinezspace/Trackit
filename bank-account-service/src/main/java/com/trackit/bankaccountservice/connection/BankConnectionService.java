@@ -55,11 +55,12 @@ public class BankConnectionService {
     private final SessionCipher cipher;
     private final TransactionTemplate inTransaction;
     private final Clock clock;
+    private final EnableBankingProperties properties;
 
     public BankConnectionService(BankDataProvider provider, BankConnectionRepository connectionRepository,
                                  AuthStateRepository stateRepository, BankAccountRepository accountRepository,
                                  BankSyncService syncService, SessionCipher cipher, TransactionTemplate inTransaction,
-                                 Clock clock) {
+                                 Clock clock, EnableBankingProperties properties) {
         this.provider = provider;
         this.connectionRepository = connectionRepository;
         this.stateRepository = stateRepository;
@@ -68,9 +69,11 @@ public class BankConnectionService {
         this.cipher = cipher;
         this.inTransaction = inTransaction;
         this.clock = clock;
+        this.properties = properties;
     }
 
-    public List<BankResponseDTO> banks(String country) {
+    public List<BankResponseDTO> banks(UUID userId, String country) {
+        requireOpenTo(userId);
         return provider.banks(country).stream()
                 .sorted(Comparator.comparing(Bank::name, String.CASE_INSENSITIVE_ORDER))
                 .map(bank -> {
@@ -91,6 +94,7 @@ public class BankConnectionService {
     }
 
     public ConnectResponseDTO start(UUID userId, String bankName, String country) {
+        requireOpenTo(userId);
         Bank bank = provider.banks(country).stream().filter(each -> each.name().equals(bankName)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("TrackIt can't connect to this bank"));
 
@@ -233,6 +237,12 @@ public class BankConnectionService {
         String ending = account.iban() == null ? "" : " ··" + account.iban().substring(Math.max(0, account.iban().length() - 4));
         String name = account.name() != null ? account.name() : connection.getInstitutionName() + " " + account.currency();
         return name + ending;
+    }
+
+    private void requireOpenTo(UUID userId) {
+        if (!properties.openToEveryone() && !connectionRepository.existsByUserIdAndStatusNot(userId, ConnectionStatus.PENDING)) {
+            throw new ConnectingNotOpenException();
+        }
     }
 
     private BankConnection find(UUID userId, UUID connectionId) {

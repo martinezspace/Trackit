@@ -16,7 +16,9 @@ final class StarterRules {
 
     //How Polish banks describe moving money between the same person's accounts, and changing currency between them
     private static final String OWN_WORDS = "mi[ęe]dzy twoimi kontami|mi[ęe]dzy (swoimi|w[łl]asnymi) rachunkami"
-            + "|przelew w[łl]asny|transakcja efx|wymiana walut\\w*|przewalutowanie [śs]rodk[óo]w";
+            + "|przelew w[łl]asny|transakcja efx|wymiana walut\\w*|przewalutowanie [śs]rodk[óo]w"
+            //Revolut's
+            + "|exchanged to \\w+|top-up by";
 
     //How they describe a transfer to a phone number, which goes to a person
     private static final String TO_A_PERSON = "przelew\\w*( blik)? na (numer )?telefon\\w*|blik na telefon|blik p2p";
@@ -33,7 +35,7 @@ final class StarterRules {
                     + "|degiro|interactive brokers|etoro|saxo|freedom24|finax|binance|zonda|kraken|coinbase"),
             inbound(SystemCategory.INVESTING, "xtb|x-trade|trading ?212|dom maklerski|emakler|bossa|obligacj\\w*"
                     + "|degiro|interactive brokers|etoro|saxo|freedom24|finax|binance|zonda|kraken|coinbase"),
-            outbound(SystemCategory.CASH, "bankomat\\w*|atm|wyp[łl]ata got[óo]wki"),
+            outbound(SystemCategory.CASH, "bankomat\\w*|atm|cash withdrawal|wyp[łl]ata got[óo]wki"),
             outbound(SystemCategory.TAXES, "zus|urz[ąa]d skarbowy|podatek\\w*|mikrorachun\\w*"),
             outbound(SystemCategory.FEES, "op[łl]ata za|prowizja|prowizji"),
 

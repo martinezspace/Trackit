@@ -47,6 +47,12 @@ public class BankAccount {
     @Column(name = "iban", length = 34)
     private String iban;
 
+    //What statement files say about the account when they don't name its number: the kind of file, the name in it and
+    //the currency. The next file finds the account by it.
+    @Size(max = 150)
+    @Column(name = "statement_key", length = 150)
+    private String statementKey;
+
     //User defined label shown in the UI - fals back to name if null
     @Size(max = 100)
     @Column(name = "display_name", length = 100)

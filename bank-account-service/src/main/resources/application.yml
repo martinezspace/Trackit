@@ -41,6 +41,9 @@ enable-banking:
   redirect-url: ${ENABLE_BANKING_REDIRECT_URL}
   # Banks allow about 4 fetches a day without the user present
   sync-interval-hours: 6
+  # Without a contract, Enable Banking gives only accounts linked there by hand. When this is false, only people who
+  # already have a connection can connect a bank, and others are told it isn't open yet.
+  open-to-everyone: ${ENABLE_BANKING_OPEN_TO_EVERYONE:true}
 
 # NBP exchange rates, which investment-service keeps for every service
 services:

@@ -2,7 +2,7 @@ package com.trackit.bankaccountservice.controller;
 
 import com.trackit.bankaccountservice.dto.StatementImportResponseDTO;
 import com.trackit.bankaccountservice.dto.StatementIssueResponseDTO;
-import com.trackit.bankaccountservice.model.StatementFormat;
+import com.trackit.bankaccountservice.dto.StatementUploadResponseDTO;
 import com.trackit.bankaccountservice.statement.StatementImportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,17 +27,20 @@ public class StatementImportController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Import a statement file",
-            description = "Read while the request waits. The account is found by the number in the file, or created. "
-                    + "Transactions the account already has are skipped.")
-    public ResponseEntity<StatementImportResponseDTO> importStatement(
+            description = "Read while the request waits. Which bank it's from is read from the file. Its accounts are found "
+                    + "by number, or created. Transactions an account already has are skipped. When the file doesn't say "
+                    + "which account it is and several fit, nothing is saved and the answer lists them: send it again "
+                    + "with accountId, or with newAccount.")
+    public ResponseEntity<StatementUploadResponseDTO> importStatement(
             @RequestParam("file") MultipartFile file,
-            @RequestParam StatementFormat format,
+            @RequestParam(required = false) UUID accountId,
+            @RequestParam(defaultValue = "false") boolean newAccount,
             @RequestHeader("X-User-Id") UUID userId
     ) throws IOException {
         if (file.isEmpty()) throw new IllegalArgumentException("The file is empty");
         try (InputStream content = file.getInputStream()) {
             String filename = file.getOriginalFilename() == null ? "statement" : file.getOriginalFilename();
-            return ResponseEntity.ok(statementImportService.importStatement(userId, format, filename, content));
+            return ResponseEntity.ok(statementImportService.importStatement(userId, filename, content.readAllBytes(), accountId, newAccount));
         }
     }
 

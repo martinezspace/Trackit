@@ -14,8 +14,9 @@ public class StatementImportResponseDTO {
     //Empty when the file couldn't be read far enough to know its account
     @Nullable private String accountId;
     @Nullable private String accountName;
+    //Empty when TrackIt doesn't recognise the file
     @Schema(implementation = StatementFormat.class)
-    private String format;
+    @Nullable private String format;
     private String filename;
     @Schema(implementation = ImportStatus.class)
     private String status;
@@ -24,6 +25,8 @@ public class StatementImportResponseDTO {
     @Nullable private Integer failedCount;
     //Rows whose balance doesn't follow from the others. Null when the balances couldn't be checked.
     @Nullable private Integer mismatchCount;
+    //Payments that weren't settled yet, so they were left out
+    @Nullable private Integer pendingCount;
     @Nullable private String failureReason;
     private String createdAt;
 }

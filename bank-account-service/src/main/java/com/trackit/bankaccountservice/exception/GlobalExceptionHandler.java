@@ -53,6 +53,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
     }
 
+    // 403 - connecting a bank is only for some people so far
+    @ExceptionHandler(com.trackit.bankaccountservice.connection.ConnectingNotOpenException.class)
+    public ProblemDetail handleNotOpen(com.trackit.bankaccountservice.connection.ConnectingNotOpenException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     // 503 - connecting a bank isn't set up
     @ExceptionHandler(com.trackit.bankaccountservice.connection.BankingUnavailableException.class)
     public ProblemDetail handleUnavailable(com.trackit.bankaccountservice.connection.BankingUnavailableException ex) {

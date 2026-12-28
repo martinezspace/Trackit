@@ -30,6 +30,9 @@ public interface BankAccountRepository  extends JpaRepository<BankAccount, UUID>
     //A statement names its account by number
     Optional<BankAccount> findByUserIdAndIban(UUID userId, String iban);
 
+    //Files of some banks don't have the number. Closed ones too, because old files are what they get.
+    List<BankAccount> findByUserIdAndStatementKeyOrderByCreatedAtAsc(UUID userId, String statementKey);
+
     //The account a connection already brought in
     Optional<BankAccount> findByConnectionIdAndExternalAccountId(UUID connectionId, String externalAccountId);
 }

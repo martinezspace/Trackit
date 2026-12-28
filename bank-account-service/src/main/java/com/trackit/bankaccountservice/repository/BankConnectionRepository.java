@@ -15,6 +15,9 @@ public interface BankConnectionRepository extends JpaRepository<BankConnection, 
     //All connections for a user
     List<BankConnection> findByUserId(UUID userId);
 
+    //Whether the user ever connected a bank, not counting attempts they didn't finish
+    boolean existsByUserIdAndStatusNot(UUID userId, ConnectionStatus status);
+
     //Ownership check - always verify account belongs to this user before operation
     Optional<BankConnection> findByIdAndUserId(UUID id, UUID userId);
 

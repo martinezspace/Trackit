@@ -30,8 +30,9 @@ public class ImportBatch {
     @JoinColumn(name = "account_id")
     private BankAccount account;
 
+    //Null when TrackIt doesn't recognise the file
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(length = 30)
     private StatementFormat format;
 
     @Column(nullable = false)
@@ -53,6 +54,10 @@ public class ImportBatch {
     //Null when the file's balances couldn't be checked
     @Column(name = "mismatch_count")
     private Integer mismatchCount;
+
+    //Payments that weren't settled yet, so they were left out
+    @Column(name = "pending_count")
+    private Integer pendingCount;
 
     //Why the whole file failed. Never contains the file's values.
     @Column(name = "failure_reason")

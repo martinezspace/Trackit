@@ -26,8 +26,9 @@ public class BankConnectionController {
 
     @GetMapping("/banks")
     @Operation(summary = "Banks that can be connected in a country")
-    public ResponseEntity<List<BankResponseDTO>> banks(@RequestParam(defaultValue = "PL") String country) {
-        return ResponseEntity.ok(connectionService.banks(country));
+    public ResponseEntity<List<BankResponseDTO>> banks(@RequestParam(defaultValue = "PL") String country,
+                                                       @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(connectionService.banks(userId, country));
     }
 
     @GetMapping

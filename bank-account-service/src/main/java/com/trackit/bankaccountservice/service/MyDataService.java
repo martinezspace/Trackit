@@ -36,7 +36,7 @@ public class MyDataService {
         Map<String, List<Map<String, Object>>> data = new LinkedHashMap<>();
         data.put("accounts", rows(userId, """
                 select id, connection_id as "connectionId", coalesce(display_name, name) as "name",
-                       name as "nameAtTheBank", owner_name as "owner", iban, currency, account_type as "type",
+                       name as "nameAtTheBank", owner_name as "owner", iban, statement_key as "nameInFiles", currency, account_type as "type",
                        current_balance as "balance", available_balance as "availableBalance",
                        balance_updated_at as "balanceUpdatedAt", created_at as "createdAt", closed_on as "closedOn"
                 from bank_accounts where user_id = :user order by created_at, id"""));
@@ -79,6 +79,7 @@ public class MyDataService {
         data.put("imports", rows(userId, """
                 select id, account_id as "accountId", filename, format, status, new_count as "new",
                        duplicate_count as "duplicates", failed_count as "failed", mismatch_count as "mismatches",
+                       pending_count as "notSettled",
                        failure_reason as "failureReason", created_at as "createdAt"
                 from import_batches where user_id = :user order by created_at, id"""));
         data.put("importIssues", rows(userId, """

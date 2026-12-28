@@ -71,6 +71,8 @@ services:
       ENABLE_BANKING_KEY_PATH: ${ENABLE_BANKING_APP_ID:+/run/trackit/enable-banking.key}
       ENABLE_BANKING_SESSION_KEY: ${ENABLE_BANKING_SESSION_KEY:-}
       ENABLE_BANKING_REDIRECT_URL: ${ADDRESS}/banking/connected
+      # Until there's a contract, only for who already has a connection
+      ENABLE_BANKING_OPEN_TO_EVERYONE: "false"
     volumes:
       - ./keys:/run/trackit:ro
 
