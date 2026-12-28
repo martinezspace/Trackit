@@ -252,7 +252,8 @@ export const Tour = ({ steps, finish, onClose }: Props) => {
       <dialog
         open
         ref={card}
-        className={`absolute m-0 grid w-[min(22rem,calc(100vw-1.5rem))] gap-3 rounded-xl bg-popover p-5 text-popover-foreground shadow-xl outline-none ${
+        // Without transition-none it's hidden for one more frame, and what's hidden can't be focused
+        className={`absolute m-0 grid transition-none w-[min(22rem,calc(100vw-1.5rem))] gap-3 rounded-xl bg-popover p-5 text-popover-foreground shadow-xl outline-none ${
           arrived ? 'animate-in duration-300 fade-in-0 slide-in-from-bottom-3' : 'invisible'
         }`}
         aria-modal
