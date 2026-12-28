@@ -43,6 +43,8 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
     axisPrice: (value: number) => number(value, { maximumFractionDigits: 4 }),
     /** 12.345, without zeros at the end */
     quantity: (value: string) => amount(value, { maximumFractionDigits: 4 }),
+    /** 6.3, for something that isn't an amount */
+    decimal: (value: number) => number(value, { maximumFractionDigits: 1 }),
     /** What one share costs. Not hidden, because it's public. */
     price: (value: string | number, currency: string) =>
       number(Number(value), {

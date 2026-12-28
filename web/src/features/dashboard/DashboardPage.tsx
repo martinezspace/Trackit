@@ -28,6 +28,7 @@ import { usePeriodName } from '@/lib/usePeriodName'
 import { useHouseholdView } from '@/lib/household'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { bankChange, changeOf, today, withBanks, type WithBanks } from '@/lib/netWorth'
+import { HowLong } from './HowLong'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
 const ValueChart = lazy(() => import('@/components/ValueChart').then(({ ValueChart }) => ({ default: ValueChart })))
@@ -86,6 +87,8 @@ const Dashboard = ({ accounts }: { accounts: Account[] }) => {
       <div className="min-w-0">
         <h1 className="text-foreground/75">{[t('dashboard.netWorth'), currency].join(', ')}</h1>
         {shown && <Headline portfolio={shown} />}
+        {/* About now, so not for a period that ended before */}
+        {shown && bankAccounts.length > 0 && !dates.to && <HowLong netWorth={shown.performance.value} />}
       </div>
       <PeriodPicker />
     </div>
