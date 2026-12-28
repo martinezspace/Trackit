@@ -9,6 +9,7 @@ import java.util.List;
 import com.trackit.bankaccountservice.dto.PagedResponseDTO;
 import com.trackit.bankaccountservice.dto.RepaymentsResponseDTO;
 import com.trackit.bankaccountservice.dto.RepaymentsUpdateDTO;
+import com.trackit.bankaccountservice.dto.SharedExpenseResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionUpdateDTO;
@@ -77,6 +78,18 @@ public class TransactionController {
             @Parameter(description = "No accounts means all of them")
             @RequestParam(required = false) List<UUID> accountIds) {
         return ResponseEntity.ok(service.getUncategorisedGroups(userId, accountIds));
+    }
+
+    //GET /api/transactions/shared-expenses
+    @GetMapping("/shared-expenses")
+    @Operation(summary = "Expenses of the last year that others seem to have paid a part of, until the user answers",
+            description = "Several people sent money around the time of a larger expense. Nothing counts differently "
+                    + "until the user chooses who paid, or saves an empty choice.")
+    public List<SharedExpenseResponseDTO> getSharedExpenses(
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
+            @RequestParam(required = false) String currency) {
+        return repaymentService.suggestions(userId, currency);
     }
 
     //GET /api/transactions/{id}

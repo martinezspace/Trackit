@@ -4,6 +4,7 @@ import com.trackit.bankaccountservice.category.CategoryKind;
 import com.trackit.bankaccountservice.category.SystemCategory;
 import com.trackit.bankaccountservice.dto.RepaymentsResponseDTO;
 import com.trackit.bankaccountservice.dto.RepaymentsResponseDTO.RepaymentResponseDTO;
+import com.trackit.bankaccountservice.dto.SharedExpenseResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.fx.MainCurrency;
 import com.trackit.bankaccountservice.fx.Rates;
@@ -24,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Money others paid back for an expense, such as a holiday house one person paid for. */
@@ -43,14 +45,36 @@ public class RepaymentService {
 
     private final TransactionRepository repository;
     private final RatesClient ratesClient;
+    private final SharedExpenses sharedExpenses;
 
-    private record Candidate(Transaction transaction, BigDecimal worth, boolean chosen) {}
+    private record Candidate(Transaction transaction, BigDecimal worth, boolean chosen, boolean suggested) {}
+
+    /** Expenses others seem to have paid a part of, until the user says who did, or that nobody did. */
+    @Transactional(readOnly = true)
+    public List<SharedExpenseResponseDTO> suggestions(UUID userId, String currency) {
+        String main = MainCurrency.of(currency);
+        List<SharedExpenses.Shared> found = sharedExpenses.find(userId);
+        Rates rates = ratesFor(found.stream().flatMap(each -> each.payments().stream()).toList(), main);
+        return found.stream().map(each -> {
+            BigDecimal sum = BigDecimal.ZERO;
+            for (Transaction payment : each.payments()) {
+                BigDecimal worth = worth(payment, rates, main);
+                sum = sum == null || worth == null ? null : sum.add(worth);
+            }
+            Transaction expense = each.expense();
+            return new SharedExpenseResponseDTO(expense.getId().toString(), expense.getPayee(),
+                    expense.getBookingDate().toString(), each.people(), main, money(sum));
+        }).toList();
+    }
 
     @Transactional(readOnly = true)
     public RepaymentsResponseDTO find(UUID userId, UUID expenseId, String currency) {
         String main = MainCurrency.of(currency);
         Transaction expense = expense(userId, expenseId);
         List<Transaction> chosen = repository.findByRepays_Id(expenseId);
+        Set<UUID> suggested = expense.isRepaymentsAnswered() ? Set.of() : sharedExpenses.find(userId).stream()
+                .filter(each -> each.expense().getId().equals(expenseId)).flatMap(each -> each.payments().stream())
+                .map(Transaction::getId).collect(Collectors.toSet());
         LocalDate day = expense.getBookingDate();
         List<Transaction> possible = repository.findByUserIdAndDirectionAndRepaysIsNullAndBookingDateBetween(userId,
                         TransactionDirection.INBOUND, day.minusDays(DAYS_BEFORE), day.plusDays(DAYS_AFTER)).stream()
@@ -61,11 +85,13 @@ public class RepaymentService {
         Rates rates = ratesFor(all, main);
         BigDecimal cost = worth(expense, rates, main);
         List<RepaymentResponseDTO> payments = Stream.concat(
-                        chosen.stream().map(each -> new Candidate(each, worth(each, rates, main), true)),
-                        possible.stream().map(each -> new Candidate(each, worth(each, rates, main), false))
+                        chosen.stream().map(each -> new Candidate(each, worth(each, rates, main), true, false)),
+                        possible.stream().map(each -> new Candidate(each, worth(each, rates, main), false,
+                                        suggested.contains(each.getId())))
                                 //Nobody pays back more than it cost
                                 .filter(each -> cost == null || each.worth() == null || each.worth().compareTo(cost) <= 0))
                 .sorted(Comparator.comparing(Candidate::chosen).reversed()
+                        .thenComparing(Comparator.comparing(Candidate::suggested).reversed())
                         .thenComparing(Candidate::worth, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(each -> each.transaction().getBookingDate())
                         .thenComparing(each -> each.transaction().getId()))
@@ -73,7 +99,7 @@ public class RepaymentService {
         return new RepaymentsResponseDTO(main, money(cost), payments);
     }
 
-    /** These and no others pay back the expense. One that paid back another expense moves to this one. */
+    /** These and no others pay back the expense, or nobody does. Either way it isn't suggested again. One that paid back another expense moves to this one. */
     @Transactional
     public void save(UUID userId, UUID expenseId, Collection<UUID> transactionIds) {
         Transaction expense = expense(userId, expenseId);
@@ -85,6 +111,7 @@ public class RepaymentService {
         repository.findByRepays_Id(expenseId).stream().filter(each -> !ids.contains(each.getId()))
                 .forEach(each -> each.setRepays(null));
         payments.forEach(each -> each.setRepays(expense));
+        expense.setRepaymentsAnswered(true);
     }
 
     private Transaction expense(UUID userId, UUID id) {
@@ -117,7 +144,8 @@ public class RepaymentService {
         Transaction transaction = each.transaction();
         return new RepaymentResponseDTO(transaction.getId().toString(), transaction.getPayee(),
                 transaction.getDescription(), transaction.getBookingDate().toString(),
-                transaction.getAmount().toPlainString(), transaction.getCurrency(), money(each.worth()), each.chosen());
+                transaction.getAmount().toPlainString(), transaction.getCurrency(), money(each.worth()), each.chosen(),
+                each.suggested());
     }
 
     private static String money(BigDecimal amount) {

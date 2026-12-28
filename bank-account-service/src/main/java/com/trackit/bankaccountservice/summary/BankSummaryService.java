@@ -137,6 +137,7 @@ public class BankSummaryService {
         repayments.forEach(repayment -> sums
                 .computeIfAbsent(Key.of(repayment.getRepays(), TransactionDirection.INBOUND), ignored -> new Sum())
                 .add(worth(repayment, true, rates, main)));
+        countTheRestAsIncome(sums);
 
         return sums.entrySet().stream().map(entry -> {
             Key key = entry.getKey();
@@ -149,6 +150,29 @@ public class BankSummaryService {
             flow.setCount(entry.getValue().count);
             return flow;
         }).toList();
+    }
+
+    //Money back can't lower a category below nothing spent in that month. What's above it was received, so it's income:
+    //otherwise a month would show less than nothing spent, and more saved than earned.
+    private static void countTheRestAsIncome(Map<Key, Sum> sums) {
+        for (Key back : List.copyOf(sums.keySet())) {
+            if (back.kind() != CategoryKind.SPENDING || back.direction() != TransactionDirection.INBOUND) continue;
+            Sum received = sums.get(back);
+            Sum spent = sums.get(new Key(back.month(), back.categoryId(), CategoryKind.SPENDING, TransactionDirection.OUTBOUND));
+            if (received.amount == null || spent != null && spent.amount == null) continue;
+            BigDecimal rest = received.amount.add(spent == null ? BigDecimal.ZERO : spent.amount).negate();
+            if (rest.signum() <= 0) continue;
+            Sum income = new Sum();
+            income.amount = rest;
+            sums.put(new Key(back.month(), back.categoryId(), CategoryKind.INCOME, TransactionDirection.INBOUND), income);
+            if (spent == null) {
+                //Nothing was spent there at all, so its transactions are listed with the income
+                income.count = received.count;
+                sums.remove(back);
+            } else {
+                received.amount = spent.amount.negate();
+            }
+        }
     }
 
     //At the rate of its day, and below zero when it lowers spending

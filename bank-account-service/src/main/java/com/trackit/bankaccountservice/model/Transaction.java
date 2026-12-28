@@ -110,6 +110,10 @@ public class Transaction {
     @JoinColumn(name = "repays_id")
     private Transaction repays;
 
+    //The user said who paid back a part of this expense, or that nobody did, so it isn't suggested again
+    @Column(name = "repayments_answered", nullable = false)
+    private boolean repaymentsAnswered;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

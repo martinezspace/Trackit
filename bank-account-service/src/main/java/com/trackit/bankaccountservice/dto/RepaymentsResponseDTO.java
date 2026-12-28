@@ -9,12 +9,14 @@ import java.util.List;
 public record RepaymentsResponseDTO(
         String currency,
         @Schema(description = "The whole expense, in the main currency") @Nullable String cost,
-        @Schema(description = "The chosen ones first, then the largest") List<RepaymentResponseDTO> payments) {
+        @Schema(description = "The chosen ones first, then those TrackIt suggests, then the largest") List<RepaymentResponseDTO> payments) {
 
     public record RepaymentResponseDTO(String id, @Nullable String payee, @Nullable String description,
                                        String bookingDate, String amount, String currency,
                                        @Schema(description = "In the main currency, at the rate of its day")
                                        @Nullable String worth,
-                                       boolean chosen) {
+                                       boolean chosen,
+                                       @Schema(description = "Likely for this expense, until the user has answered")
+                                       boolean suggested) {
     }
 }

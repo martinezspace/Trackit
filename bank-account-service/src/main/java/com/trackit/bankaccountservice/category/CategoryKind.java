@@ -5,7 +5,7 @@ import com.trackit.bankaccountservice.model.CategoryType;
 
 //How a category counts in income and spending
 public enum CategoryKind {
-    //Money received in a spending category is money back, so it lowers the spending
+    //Money received in a spending category is money back, so it lowers the spending, down to 0 (BankSummaryService)
     SPENDING,
     INCOME,
     //Money put into investments or taken back: saved, not spent or earned

@@ -129,6 +129,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
     List<Transaction> findByUserIdAndDirectionAndRepaysIsNullAndBookingDateBetween(UUID userId,
             TransactionDirection direction, LocalDate from, LocalDate to);
 
+    @Query("SELECT t FROM Transaction t LEFT JOIN FETCH t.category WHERE t.userId = :userId AND t.bookingDate >= :from")
+    List<Transaction> findSince(UUID userId, LocalDate from);
+
     List<Transaction> findByAccount_IdInAndBookingDateBetween(Collection<UUID> accountIds, LocalDate from, LocalDate to);
 
     @Modifying
