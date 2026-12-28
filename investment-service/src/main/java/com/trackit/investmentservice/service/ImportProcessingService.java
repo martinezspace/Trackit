@@ -1,13 +1,16 @@
 package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.csv.CsvParser;
+import com.trackit.investmentservice.csv.DegiroParser;
 import com.trackit.investmentservice.csv.FileFormatException;
+import com.trackit.investmentservice.csv.InteractiveBrokersParser;
+import com.trackit.investmentservice.csv.MbankEmaklerParser;
 import com.trackit.investmentservice.csv.NationaleNederlandenPpkParser;
 import com.trackit.investmentservice.csv.ParsedFile;
 import com.trackit.investmentservice.csv.ParsedFile.RowIssue;
 import com.trackit.investmentservice.csv.ParsedTransaction;
+import com.trackit.investmentservice.csv.RevolutParser;
 import com.trackit.investmentservice.csv.Trading212StandardParser;
-import com.trackit.investmentservice.csv.MbankEmaklerParser;
 import com.trackit.investmentservice.csv.XtbStandardParser;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.model.BrokerFormat;
@@ -55,6 +58,9 @@ public class ImportProcessingService {
     private final NationaleNederlandenPpkParser nationaleNederlandenPpkParser;
     private final XtbStandardParser xtbStandardParser;
     private final MbankEmaklerParser mbankEmaklerParser;
+    private final InteractiveBrokersParser interactiveBrokersParser;
+    private final RevolutParser revolutParser;
+    private final DegiroParser degiroParser;
 
     //Runs in background thread - called from ImportService
     //@Async works correctly because it's called outside the class
@@ -187,7 +193,10 @@ public class ImportProcessingService {
             case NATIONALE_NEDERLANDEN_PPK -> nationaleNederlandenPpkParser;
             case XTB_STANDARD -> xtbStandardParser;
             case MBANK_STANDARD -> mbankEmaklerParser;
-            default -> throw new FileFormatException("Files from this broker aren't supported yet");
+            case INTERACTIVE_BROKERS_STANDARD -> interactiveBrokersParser;
+            case REVOLUT_STANDARD -> revolutParser;
+            case DEGIRO_STANDARD -> degiroParser;
+            case BOSSA_STANDARD -> throw new FileFormatException("Files from this broker aren't supported yet");
         };
     }
 }

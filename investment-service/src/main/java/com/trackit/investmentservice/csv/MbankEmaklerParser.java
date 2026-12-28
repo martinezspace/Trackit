@@ -11,11 +11,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.Charset;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -37,13 +32,12 @@ public class MbankEmaklerParser implements CsvParser {
     private static final CSVFormat FORMAT = CSVFormat.DEFAULT.builder().setDelimiter(';').setTrim(true).get();
     //"WYC.BK: 597978 POZ: 1770489 IKE ...": a transfer from the bank. The rest can name the owner, so it's never kept.
     private static final Pattern DEPOSIT = Pattern.compile("^WYC\\.BK: *(\\d+) +POZ: *(\\d+)");
-    private static final Charset WINDOWS_1250 = Charset.forName("windows-1250");
 
     @Override
     public ParsedFile parse(InputStream fileStream) {
         List<String> lines;
         try {
-            lines = decode(fileStream.readAllBytes()).lines().toList();
+            lines = CsvFile.decode(fileStream.readAllBytes()).lines().toList();
         } catch (IOException | UncheckedIOException e) {
             throw new FileFormatException("This file isn't a valid CSV", e);
         }
@@ -172,19 +166,6 @@ public class MbankEmaklerParser implements CsvParser {
             return new BigDecimal(plain);
         } catch (NumberFormatException e) {
             throw RowException.failed("'" + column + "' isn't a number");
-        }
-    }
-
-    //eMakler writes Windows' Polish characters, but a file saved again can be UTF-8
-    private static String decode(byte[] bytes) {
-        try {
-            String text = StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(bytes)).toString();
-            return text.startsWith("\uFEFF") ? text.substring(1) : text;
-        } catch (CharacterCodingException e) {
-            return new String(bytes, WINDOWS_1250);
         }
     }
 

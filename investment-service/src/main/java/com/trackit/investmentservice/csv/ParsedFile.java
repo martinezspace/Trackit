@@ -32,8 +32,8 @@ public class ParsedFile {
 
     public record RowIssue(int rowNumber, IssueKind kind, String reason) {}
 
-    //One position the broker lists as held, in the broker's own ticker
-    public record ListedHolding(int rowNumber, String ticker, BigDecimal quantity) {}
+    //One position the broker lists as held, in the broker's own ticker. The ISIN is null when the file doesn't say.
+    public record ListedHolding(int rowNumber, String isin, String ticker, BigDecimal quantity) {}
 
     void addRow(int rowNumber, Supplier<ParsedTransaction> parseRow) {
         addRows(rowNumber, () -> List.of(parseRow.get()));

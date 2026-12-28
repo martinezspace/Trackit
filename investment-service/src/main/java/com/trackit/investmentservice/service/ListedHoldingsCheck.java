@@ -63,7 +63,7 @@ public class ListedHoldingsCheck {
         Map<UUID, BigDecimal> listedQuantities = new HashMap<>();
         Map<UUID, Integer> listedRows = new HashMap<>();
         for (ListedHolding holding : listed) {
-            Optional<Instrument> found = instrumentMatcher.findKnown(holding.ticker(), source)
+            Optional<Instrument> found = instrumentMatcher.findKnown(holding.isin(), holding.ticker(), source)
                     .map(instrument -> merges.getOrDefault(instrument.getId(), instrument));
             if (found.isEmpty()) {
                 mismatches.add(new Mismatch(holding.rowNumber(), null, UNKNOWN_SHARE));

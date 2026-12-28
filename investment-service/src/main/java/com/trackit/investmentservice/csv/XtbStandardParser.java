@@ -109,7 +109,7 @@ public class XtbStandardParser implements CsvParser {
                 if (!row.text("Instrument/Position").matches("\\d+") || row.text("Ticker").isEmpty()) return;
                 //Short positions are CFDs, which TrackIt doesn't import
                 if (!row.text("Type").equals("BUY")) return;
-                listed.add(new ParsedFile.ListedHolding(row.number(), row.text("Ticker"), row.requiredDecimal("Volume")));
+                listed.add(new ParsedFile.ListedHolding(row.number(), null, row.text("Ticker"), row.requiredDecimal("Volume")));
             });
         } catch (RowException e) {
             return null;

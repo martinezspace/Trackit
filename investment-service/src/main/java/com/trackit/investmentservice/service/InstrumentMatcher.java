@@ -52,9 +52,9 @@ public class InstrumentMatcher {
         return instrument;
     }
 
-    //The instrument a broker's ticker stands for, without creating one
-    public Optional<Instrument> findKnown(String ticker, BrokerFormat source) {
-        return find(ParsedTransaction.builder().ticker(ticker).instrumentName(ticker).build(), source);
+    //The instrument a broker's ticker stands for, without creating one. The ISIN is null when the file doesn't say.
+    public Optional<Instrument> findKnown(String isin, String ticker, BrokerFormat source) {
+        return find(ParsedTransaction.builder().isin(isin).ticker(ticker).instrumentName(ticker).build(), source);
     }
 
     //Prices are only fetched for the primary listing, which is the first one a file had. One purchase in London would then
