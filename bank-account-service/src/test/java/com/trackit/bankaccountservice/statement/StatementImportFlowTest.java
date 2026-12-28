@@ -121,6 +121,14 @@ class StatementImportFlowTest {
     }
 
     @Test
+    void importStatement_savesFilesFromTheNewestBanks() {
+        UUID userId = UUID.randomUUID();
+
+        assertThat(List.of(OtherStatements.MILLENNIUM, OtherStatements.PEKAO, OtherStatements.ALIOR))
+                .allSatisfy(file -> assertThat(importFile(userId, file).getStatus()).isEqualTo("COMPLETED"));
+    }
+
+    @Test
     void importStatement_failsWithAReason_whenTheFileIsntAStatement() {
         UUID userId = UUID.randomUUID();
 
@@ -129,7 +137,7 @@ class StatementImportFlowTest {
         assertThat(result.getStatus()).isEqualTo("FAILED");
         assertThat(result.getAccountId()).isNull();
         assertThat(result.getFailureReason()).isEqualTo("TrackIt doesn't recognise this file. "
-                + "It reads the CSV history from Erste, mBank, PKO, ING and Revolut.");
+                + "It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.");
         assertThat(importService.getImports(userId, null)).hasSize(1);
     }
 

@@ -1,6 +1,6 @@
 package com.trackit.bankaccountservice.statement;
 
-//Made-up statements in the layouts of mBank, PKO BP, ING and Revolut
+//Made-up statements in the layouts of mBank, PKO BP, ING, Revolut, Millennium, Pekao and Alior
 final class OtherStatements {
 
     private OtherStatements() {
@@ -75,6 +75,43 @@ final class OtherStatements {
             2026-12-01;2026-12-01;"FIRMA TESTOWA  UL. PROSTA 1";"Wynagrodzenie";'33 1090 1014 0000 0712 1981 2874 ';"Bank";"PRZELEW";'202633900000000002';5000,00;PLN;;;;;"Konto z Lwem Direct (PLN)";5100,00;PLN;
 
             "Dokument ma charakter informacyjny, nie stanowi dowodu księgowego";
+            """;
+
+    //The accounts are listed with their currency but named without it, and quotes aren't escaped
+    static final String ING_SEVERAL = """
+            "Lista transakcji";;;;"ING Bank Śląski S.A. ul. Sokolska 34, 40-086 Katowice"
+
+            "Dane Użytkownika:";;"Wybrane rachunki:"
+            "JAN TESTOWY";;"KONTO Direct (PLN)";;"11 1050 0099 7603 1234 5678 9123";
+            ;;"OKO (PLN)";;"22 1050 0099 7603 1234 5678 0000";
+
+            "Data transakcji";"Data księgowania";"Dane kontrahenta";"Tytuł";"Nr rachunku";"Nazwa banku";"Szczegóły";"Nr transakcji";"Kwota transakcji (waluta rachunku)";"Waluta";"Kwota blokady/zwolnienie blokady";"Waluta";"Kwota płatności w walucie";"Waluta";"Konto";"Saldo po transakcji";"Waluta";
+            2026-12-05;;" SKLEP TESTOWY ";" Płatność kartą";;;;;-10,00;PLN;;;;;"KONTO Direct";;;
+            2026-12-03;2026-12-03;" JAN TESTOWY ";" Odkładam";;;"PRZELEW";'3';20,00;PLN;;;;;"OKO";20,00;PLN;
+            2026-12-02;2026-12-02;" Apteka "Zdrowie II"  MIASTO ";" Płatność "kartą"";;;"TR.KART";'1';-30,00;PLN;;;;;"KONTO Direct";970,00;PLN;
+            """;
+
+    //A non-breaking space is where the bank's own line ended
+    static final String MILLENNIUM = """
+            "Numer rachunku/karty","Data transakcji","Data rozliczenia","Rodzaj transakcji","Na konto/Z konta","Odbiorca/Zleceniodawca","Opis","Obciążenia","Uznania","Saldo","Waluta"
+            "PL11 1160 2202 0000 0000 1234 5678","2026-12-04","2026-12-05","ZAKUP - FIZ. UŻYCIE KARTY","","","SKLEP TESTOWY 12 MIASTO P~OL~2026-12-03","-19.50","","1973.50","PLN"
+            "1234 **** **** 5678","2026-12-04","2026-12-04","OPŁATA","","Bank Testowy SA","Opłata za kartę~za miesiąc 11/2026","-7.00","","1993.00","PLN"
+            "PL11 1160 2202 0000 0000 1234 5678","2026-12-01","2026-12-01","PRZELEW PRZYCHODZĄCY","33 1090 1014 0000 0712 1981 2874","ANNA NOWAK~UL. PROSTA 1~00-001 MIASTO","CZYNSZ","","2000.00","2000.00","PLN"
+            """.replace('~', '\u00a0');
+
+    static final String PEKAO = """
+            Data księgowania;Data waluty;Nadawca / Odbiorca;Adres nadawcy / odbiorcy;Rachunek źródłowy;Rachunek docelowy;Tytułem;Kwota operacji;Waluta;Numer referencyjny;Typ operacji;Kategoria
+            12.12.2026;11.12.2026;SKLEP TESTOWY 12;MIASTO;'11124000000000000000000001;;*********0000000;-14,30;PLN;'C000000000000001;TRANSAKCJA KARTĄ PŁATNICZĄ;Artykuły spożywcze
+            11.12.2026;11.12.2026;;;'11124000000000000000000001;;PROWIZJA ZA PROWADZENIE RACHUNKU;-6,00;PLN;'C000000000000002;OPŁATA;Opłaty bankowe
+            10.12.2026;10.12.2026;FIRMA TESTOWA;MIASTO;'33109010140000071219812874;'11124000000000000000000001;WYNAGRODZENIE;1 089,00;PLN;'C000000000000003;PRZELEW PRZYCHODZĄCY;Wpływy
+            """;
+
+    static final String ALIOR = """
+            Kryteria transakcji: Okres: 01-12-2026 - 26-12-2026;Produkty: 11222233334444555566667777, 22333344445555666677778888
+            Data transakcji;Data księgowania;Nazwa nadawcy;Nazwa odbiorcy;Szczegóły transakcji;Kwota operacji;Waluta operacji;Kwota w walucie rachunku;Waluta rachunku;Numer rachunku nadawcy;Numer rachunku odbiorcy
+            12-12-2026;14-12-2026;Jan Testowy;HOTEL TESTOWY;Płatność kartą;-100,00;EUR;-431,27;PLN;11 2222 3333 4444 5555 6666 7777;
+            11-12-2026;11-12-2026;FIRMA TESTOWA SP. Z O.O.;Jan Testowy;Wynagrodzenie;4 000,00;PLN;4 000,00;PLN;33 1090 1014 0000 0712 1981 2874;11 2222 3333 4444 5555 6666 7777
+            05-12-2026;05-12-2026;Jan Testowy;;Nr transakcji: 4 Tytuł transakcji: Sklep Kapitał: PLN 229.00;-229,00;PLN;-229,00;PLN;22 3333 4444 5555 6666 7777 8888;11 2222 3333 4444 5555 6666 7777
             """;
 
     static final String REVOLUT = """

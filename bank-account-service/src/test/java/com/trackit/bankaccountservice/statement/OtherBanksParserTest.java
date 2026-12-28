@@ -18,13 +18,15 @@ import static org.assertj.core.api.Assertions.tuple;
 class OtherBanksParserTest {
 
     private final List<StatementParser> parsers = List.of(new ErsteCsvParser(), new MbankCsvParser(), new PkoCsvParser(),
-            new IngCsvParser(), new RevolutCsvParser());
+            new IngCsvParser(), new RevolutCsvParser(), new MillenniumCsvParser(), new PekaoCsvParser(), new AliorCsvParser());
 
     @Test
     void recognises_isTrueForExactlyOneParser() {
-        assertThat(Stream.of(ErsteStatements.THREE_ROWS, MBANK_LIST, MBANK_STATEMENT, PKO, ING, REVOLUT)
+        assertThat(Stream.of(ErsteStatements.THREE_ROWS, MBANK_LIST, MBANK_STATEMENT, PKO, ING, REVOLUT, MILLENNIUM,
+                        MILLENNIUM.replace("\",\"", "\"\t\""), PEKAO, ALIOR)
                 .map(file -> parsers.stream().filter(parser -> parser.recognises(file)).map(parser -> parser.format().bank()).toList()))
-                .containsExactly(List.of("Erste"), List.of("mBank"), List.of("mBank"), List.of("PKO"), List.of("ING"), List.of("Revolut"));
+                .containsExactly(List.of("Erste"), List.of("mBank"), List.of("mBank"), List.of("PKO"), List.of("ING"), List.of("Revolut"),
+                        List.of("Millennium"), List.of("Millennium"), List.of("Pekao"), List.of("Alior"));
         assertThat(parsers).noneMatch(parser -> parser.recognises("hello,world\n") || parser.recognises(""));
     }
 
@@ -97,6 +99,87 @@ class OtherBanksParserTest {
     }
 
     @Test
+    void mbankList_keepsTheBalance_whenTheUserHadItExported() {
+        String withBalances = MBANK_LIST.replace("#Kwota;\n", "#Kwota;#Saldo po operacji;\n").replace("-1 022,15 PLN;;", "-1 022,15 PLN;5 571,06 PLN;");
+
+        assertThat(new MbankCsvParser().parse(withBalances).getFirst().rows().getLast().balanceAfter()).isEqualByComparingTo("5571.06");
+    }
+
+    @Test
+    void pko_findsTheShop_whateverComesFirst_alsoWithTabs() {
+        String otherOrder = PKO.replace("Lokalizacja : Adres : SKLEP TESTOWY 12 Miasto : MIASTO Kraj : POLSKA",
+                "Lokalizacja: Kraj: POLSKA Miasto: MIASTO Adres: SKLEP TESTOWY 12").replace("\",\"", "\"\t\"");
+
+        assertThat(new PkoCsvParser().recognises(otherOrder)).isTrue();
+        assertThat(new PkoCsvParser().parse(otherOrder).getFirst().rows().get(1).counterparty()).isEqualTo("SKLEP TESTOWY 12");
+    }
+
+    @Test
+    void ing_findsAccountsNamedWithoutTheirCurrency_andReadsQuotesInsideACell() {
+        List<ParsedStatement> statements = new IngCsvParser().parse(ING_SEVERAL);
+
+        assertThat(statements).extracting(ParsedStatement::iban).containsExactly("PL11105000997603123456789123", "PL22105000997603123456780000");
+        ParsedStatement first = statements.getFirst();
+        //With an amount already, but not booked
+        assertThat(first.pending()).isEqualTo(1);
+        assertThat(first.failed()).isEmpty();
+        assertThat(first.rows()).extracting(StatementRow::counterparty, StatementRow::description, StatementRow::amount)
+                .containsExactly(tuple("Apteka \"Zdrowie II\"", "Płatność \"kartą\"", new BigDecimal("-30.00")));
+    }
+
+    @Test
+    void millennium_putsCardsOnTheOnlyAccount_andFindsTheShop() {
+        ParsedStatement statement = new MillenniumCsvParser().parse(MILLENNIUM).getFirst();
+
+        assertThat(statement.iban()).isEqualTo("PL11116022020000000012345678");
+        assertThat(statement.failed()).isEmpty();
+        assertThat(statement.rows()).extracting(StatementRow::bookedOn, StatementRow::madeOn, StatementRow::amount,
+                        StatementRow::counterparty, StatementRow::counterpartyAccount)
+                .containsExactly(
+                        tuple(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), new BigDecimal("2000.00"), "ANNA NOWAK", "PL33109010140000071219812874"),
+                        tuple(LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 4), new BigDecimal("-7.00"), "Bank Testowy SA", null),
+                        tuple(LocalDate.of(2026, 12, 5), LocalDate.of(2026, 12, 3), new BigDecimal("-19.50"), "SKLEP TESTOWY 12", null));
+        assertThat(BalanceCheck.mismatched(statement.rows())).hasValueSatisfying(rows -> assertThat(rows).isEmpty());
+    }
+
+    @Test
+    void millennium_keepsACardApart_whenItCantBeToldWhoseItIs() {
+        String card = MILLENNIUM.lines().filter(line -> !line.startsWith("\"PL11")).collect(java.util.stream.Collectors.joining("\n"));
+
+        assertThat(new MillenniumCsvParser().parse(card)).singleElement().satisfies(statement -> {
+            assertThat(statement.iban()).isNull();
+            assertThat(statement.label()).isEqualTo("1234 **** **** 5678");
+        });
+    }
+
+    @Test
+    void pekao_tellsTheUsersAccountByTheDirection() {
+        ParsedStatement statement = new PekaoCsvParser().parse(PEKAO).getFirst();
+
+        assertThat(statement.iban()).isEqualTo("PL11124000000000000000000001");
+        assertThat(statement.failed()).isEmpty();
+        assertThat(statement.rows()).extracting(StatementRow::bookedOn, StatementRow::amount, StatementRow::counterparty,
+                        StatementRow::counterpartyAccount, StatementRow::description)
+                .containsExactly(
+                        tuple(LocalDate.of(2026, 12, 10), new BigDecimal("1089.00"), "FIRMA TESTOWA", "PL33109010140000071219812874", "PRZELEW PRZYCHODZĄCY WYNAGRODZENIE"),
+                        tuple(LocalDate.of(2026, 12, 11), new BigDecimal("-6.00"), null, null, "OPŁATA PROWIZJA ZA PROWADZENIE RACHUNKU"),
+                        tuple(LocalDate.of(2026, 12, 12), new BigDecimal("-14.30"), "SKLEP TESTOWY 12", null, "TRANSAKCJA KARTĄ PŁATNICZĄ *********0000000"));
+    }
+
+    @Test
+    void alior_countsInTheAccountsCurrency_andKeepsACreditLineApart() {
+        List<ParsedStatement> statements = new AliorCsvParser().parse(ALIOR);
+
+        assertThat(statements).extracting(ParsedStatement::iban, ParsedStatement::owner, ParsedStatement::currency)
+                .containsExactly(tuple("PL11222233334444555566667777", "Jan Testowy", "PLN"), tuple("PL22333344445555666677778888", "Jan Testowy", "PLN"));
+        assertThat(statements.getFirst().rows()).extracting(StatementRow::bookedOn, StatementRow::amount, StatementRow::counterparty)
+                .containsExactly(tuple(LocalDate.of(2026, 12, 11), new BigDecimal("4000.00"), "FIRMA TESTOWA SP. Z O.O."),
+                        tuple(LocalDate.of(2026, 12, 14), new BigDecimal("-431.27"), "HOTEL TESTOWY"));
+        //So it's a move between the user's own accounts
+        assertThat(statements.getLast().rows().getFirst().counterpartyAccount()).isEqualTo("PL11222233334444555566667777");
+    }
+
+    @Test
     void revolut_countsTheFee_andKeepsProductsApart() {
         List<ParsedStatement> statements = new RevolutCsvParser().parse(REVOLUT);
 
@@ -117,6 +200,7 @@ class OtherBanksParserTest {
         String polish = "Rodzaj,Produkt,Data rozpoczęcia,Data zakończenia,Opis,Kwota,Opłata,Waluta,State,Saldo\n" + REVOLUT.substring(REVOLUT.indexOf('\n') + 1);
 
         assertThat(new RevolutCsvParser().recognises(polish)).isTrue();
+        assertThat(new RevolutCsvParser().recognises(polish.replace("zakończenia", "zrealizowania"))).isTrue();
         assertThat(new RevolutCsvParser().parse(polish)).hasSize(2);
     }
 
