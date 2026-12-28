@@ -32,7 +32,8 @@ public class PkoCsvParser implements StatementParser {
     private static final int BALANCE = 5;
     private static final int DETAILS = 6;
     private static final Pattern NAMED = Pattern.compile("^([\\p{L} ]+?)\\s*:\\s*(.*)$", Pattern.DOTALL);
-    private static final Pattern SHOP = Pattern.compile("(?:Adres\\s*:\\s*)?(.*?)(?:\\s*Miasto\\s*:.*)?", Pattern.DOTALL);
+    //The parts of a place come in any order
+    private static final Pattern SHOP = Pattern.compile("Adres\\s*:\\s*(.*?)(?:\\s*(?:Miasto|Kraj)\\s*:.*)?", Pattern.DOTALL);
 
     @Override
     public StatementFormat format() {
@@ -41,7 +42,7 @@ public class PkoCsvParser implements StatementParser {
 
     @Override
     public boolean recognises(String file) {
-        List<CSVRecord> first = StatementText.records(file.lines().findFirst().orElse(""), ',');
+        List<CSVRecord> first = StatementText.records(file.lines().findFirst().orElse(""), StatementText.commaOrTab(file));
         if (first.isEmpty()) return false;
         return IntStream.range(0, HEADER.size())
                 .allMatch(i -> cell(first.getFirst(), i).toLowerCase(Locale.ROOT).equals(HEADER.get(i)));
@@ -49,7 +50,7 @@ public class PkoCsvParser implements StatementParser {
 
     @Override
     public List<ParsedStatement> parse(String file) {
-        List<CSVRecord> records = StatementText.records(file, ',');
+        List<CSVRecord> records = StatementText.records(file, StatementText.commaOrTab(file));
         StatementCollector accounts = new StatementCollector(null);
         for (int i = 1; i < records.size(); i++) {
             CSVRecord record = records.get(i);
@@ -94,7 +95,8 @@ public class PkoCsvParser implements StatementParser {
         }
         String place = named(record, "lokalizacja");
         if (place == null) return null;
-        Matcher shop = SHOP.matcher(place);
+        int address = place.indexOf("Adres");
+        Matcher shop = SHOP.matcher(address < 0 ? "" : place.substring(address));
         return shop.matches() ? text(shop.group(1)) : text(place);
     }
 

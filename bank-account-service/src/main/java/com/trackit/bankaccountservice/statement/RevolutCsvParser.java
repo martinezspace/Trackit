@@ -27,7 +27,8 @@ public class RevolutCsvParser implements StatementParser {
 
     private static final Set<String> HEADERS = Set.of(
             "type,product,started date,completed date,description,amount,fee,currency,state,balance",
-            "rodzaj,produkt,data rozpoczęcia,data zakończenia,opis,kwota,opłata,waluta,state,saldo");
+            "rodzaj,produkt,data rozpoczęcia,data zakończenia,opis,kwota,opłata,waluta,state,saldo",
+            "rodzaj,produkt,data rozpoczęcia,data zrealizowania,opis,kwota,opłata,waluta,state,saldo");
     private static final Set<String> SETTLED = Set.of("COMPLETED", "ZAKOŃCZONO");
     private static final Set<String> NEVER_HAPPENED = Set.of("REVERTED", "DECLINED", "FAILED", "COFNIĘTO");
     private static final Set<String> WAITING = Set.of("PENDING", "OCZEKUJĄCE");

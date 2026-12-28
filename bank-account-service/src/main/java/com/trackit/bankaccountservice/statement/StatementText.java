@@ -13,7 +13,10 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +50,18 @@ final class StatementText {
         } catch (IOException | IllegalStateException | UncheckedIOException e) {
             throw new StatementFormatException("The file can't be read as CSV");
         }
+    }
+
+    //PKO and Millennium separate cells with a comma or a tab, whichever the user chose
+    static char commaOrTab(String file) {
+        return file.lines().findFirst().orElse("").contains("\t") ? '\t' : ',';
+    }
+
+    //Where each column is, by its name in small letters. The first one when several share a name.
+    static Map<String, Integer> columns(CSVRecord header) {
+        Map<String, Integer> columns = new HashMap<>();
+        for (int i = 0; i < header.size(); i++) columns.putIfAbsent(header.get(i).strip().toLowerCase(Locale.ROOT), i);
+        return columns;
     }
 
     //A row can be shorter than the header
@@ -83,6 +98,12 @@ final class StatementText {
         if (compact.isEmpty()) return null;
         if (compact.matches("\\d{26}")) return "PL" + compact;
         return compact.length() > 34 ? compact.substring(0, 34) : compact;
+    }
+
+    //Null for one that's partly hidden, as cards' and other banks' numbers sometimes are
+    static String wholeNumber(String value) {
+        String number = accountNumber(value);
+        return number != null && number.matches("[A-Z]{2}\\d{2}[A-Z0-9]{11,30}") ? number : null;
     }
 
     //A Polish account number anywhere in a text, null when there is none

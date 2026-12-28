@@ -52,7 +52,8 @@ import java.util.stream.Collectors;
 public class StatementImportService {
 
     private static final Logger log = LoggerFactory.getLogger(StatementImportService.class);
-    private static final String UNKNOWN_FILE = "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING and Revolut.";
+    private static final String UNKNOWN_FILE = "TrackIt doesn't recognise this file. "
+            + "It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.";
     private static final Pattern SAVINGS = Pattern.compile("saving|oszcz", Pattern.CASE_INSENSITIVE);
 
     private final List<StatementParser> parsers;
