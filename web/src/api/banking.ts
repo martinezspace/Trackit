@@ -10,6 +10,7 @@ type Transaction = components['schemas']['TransactionResponseDTO']
 /** Most pay back nothing, so repays is null, which the generated types can't say about an object */
 export type BankTransaction = Omit<Transaction, 'repays'> & { repays: Transaction['repays'] | null }
 export type StatementImport = components['schemas']['StatementImportResponseDTO']
+export type StatementAccountChoice = components['schemas']['AccountChoiceResponseDTO']
 export type StatementIssue = components['schemas']['StatementIssueResponseDTO']
 export type Bank = components['schemas']['BankResponseDTO']
 export type BankConnection = components['schemas']['BankConnectionResponseDTO']
@@ -338,15 +339,21 @@ export const useDeleteBankAccount = () => {
   })
 }
 
-/** Reads a statement while the request waits. A file that can't be read comes back as a failed import. */
+/** Which account a file is for, only after the backend asked, because the file doesn't say */
+export type StatementUpload = { file: File; accountId?: string; newAccount?: boolean }
+
+/**
+ * Reads a statement while the request waits. A file that can't be read comes back as a failed import, and one that could
+ * belong to several accounts comes back with those, and nothing saved.
+ */
 export const useImportStatement = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, ...choice }: StatementUpload) => {
       const form = new FormData()
       form.append('file', file)
       const { data } = await bankingApi.POST('/api/bank-imports', {
-        params: { query: { format: 'ERSTE_CSV' } },
+        params: { query: choice },
         // The generated type can't describe a file, so the form is passed through as it is
         body: form as unknown as { file: string },
         bodySerializer: (body) => body as unknown as FormData,

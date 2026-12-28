@@ -181,7 +181,7 @@
       },
       "addBank": {
         "title": "Your bank accounts go here",
-        "text": "Import statement files or connect a bank. Payments get their categories by themselves."
+        "text": "Import a statement file from your bank. Payments get their categories by themselves."
       },
       "makeProfile": {
         "title": "Other people, only if you want",
@@ -197,6 +197,14 @@
     "title": "See what your money really does",
     "text": "TrackIt puts your bank accounts and investments together, sorts every payment and counts what you've truly earned.",
     "demoHint": "Made-up data, no login, and nothing is saved.",
+    "start": {
+      "title": "Set up in one evening",
+      "files": { "title": "Download your history", "text": "Your bank and broker let you save it as a file. One for each is enough to begin." },
+      "drop": { "title": "Drop the files in", "text": "TrackIt sees where each file is from, sorts the payments and leaves out what it already has." },
+      "see": { "title": "See the whole picture", "text": "What you own, what it earned and where the rest went, back to the first day in your files." },
+      "banks": "Reads files from these banks",
+      "brokers": "And these brokers"
+    },
     "questions": "Questions and answers",
     "tryIt": "Try it with someone else's money",
     "faq": {
@@ -210,7 +218,7 @@
       },
       "banks": {
         "question": "Which banks and brokers work?",
-        "answer": "Files from XTB, Trading 212, mBank's eMakler and Nationale-Nederlanden PPK, and statement files from Erste. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
+        "answer": "Files from XTB, Trading 212, mBank's eMakler and Nationale-Nederlanden PPK, and statement files from Erste, mBank, PKO, ING and Revolut. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
       },
       "others": {
         "question": "What do other people see?",
@@ -728,7 +736,14 @@
     "more": "Show more",
     "importTitle": "Import a bank statement",
     "importIntro": "Importing the same file twice never adds anything twice.",
-    "importHint": "The CSV history from Erste (Santander before), one file per account. Each file finds its account by number, or makes a new one.",
+    "importHint": "Download your history from the bank as CSV and choose it here. TrackIt sees which bank and account it's from, and adds the account if it's new.",
+    "importBanks": "Banks whose files work",
+    "whichAccount": "Which account is it?",
+    "whichAccountHint": "{{file}} doesn't say, and nothing in it matches what's already here.",
+    "newAccount": "A new account",
+    "importHere": "Import here",
+    "pending": "Not settled yet",
+    "pendingHint": "They can still change, so they're left out. Import a newer file later to get them.",
     "failed": "{{file}} wasn't imported.",
     "result": "What was imported",
     "addedTo": "{{file}}, added to {{account}}",
@@ -747,6 +762,7 @@
     "connectIntro": "Your bank shows you what TrackIt asks for, and you approve it there.",
     "whichBank": "Which bank?",
     "reads": "TrackIt reads your accounts, their balances and transactions.",
+    "notOpenYet": "Connecting a bank directly isn't supported for everyone yet. You can import a statement file from your bank instead, and the rest works the same.",
     "cantMove": "It can't move money or change anything at the bank.",
     "lasts": "Access lasts up to 180 days, and you can end it at any time.",
     "continueTo": "Continue to {{bank}}",

@@ -44,6 +44,10 @@
   --color-xtb: var(--xtb);
   --color-nationale-nederlanden: var(--nationale-nederlanden);
   --color-mbank: var(--mbank);
+  --color-erste: var(--erste);
+  --color-pko: var(--pko);
+  --color-ing: var(--ing);
+  --color-revolut: var(--revolut);
   --color-other-broker: var(--other-broker);
 }
 

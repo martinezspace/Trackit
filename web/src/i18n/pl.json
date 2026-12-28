@@ -181,7 +181,7 @@
       },
       "addBank": {
         "title": "Tu trafiają Twoje konta bankowe",
-        "text": "Importuj pliki z wyciągami albo połącz bank. Płatności same dostają kategorie."
+        "text": "Zaimportuj plik z wyciągiem ze swojego banku. Płatności same dostają kategorie."
       },
       "makeProfile": {
         "title": "Inni ludzie, tylko jeśli chcesz",
@@ -197,6 +197,14 @@
     "title": "Zobacz, co naprawdę robią Twoje pieniądze",
     "text": "TrackIt łączy konta bankowe i inwestycje, porządkuje każdą płatność i liczy, ile naprawdę udało się zarobić.",
     "demoHint": "Zmyślone dane, bez logowania, nic się nie zapisuje.",
+    "start": {
+      "title": "Gotowe w jeden wieczór",
+      "files": { "title": "Pobierz swoją historię", "text": "Bank i broker pozwalają zapisać ją jako plik. Na początek wystarczy po jednym." },
+      "drop": { "title": "Wrzuć pliki", "text": "TrackIt rozpozna, skąd jest każdy plik, posortuje płatności i pominie to, co już ma." },
+      "see": { "title": "Zobacz całość", "text": "Co masz, ile to zarobiło i gdzie poszła reszta, od pierwszego dnia w Twoich plikach." },
+      "banks": "Czyta pliki z tych banków",
+      "brokers": "I od tych brokerów"
+    },
     "questions": "Pytania i odpowiedzi",
     "tryIt": "Wypróbuj na cudzych pieniądzach",
     "faq": {
@@ -210,7 +218,7 @@
       },
       "banks": {
         "question": "Które banki i którzy brokerzy działają?",
-        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku i PPK w Nationale-Nederlanden oraz wyciągi z Erste. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
+        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku i PPK w Nationale-Nederlanden oraz wyciągi z Erste, mBanku, PKO, ING i Revoluta. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
       },
       "others": {
         "question": "Co widzą inni?",
@@ -758,7 +766,14 @@
     "more": "Pokaż więcej",
     "importTitle": "Import wyciągu z banku",
     "importIntro": "Ponowny import tego samego pliku nigdy niczego nie podwaja.",
-    "importHint": "Historia w CSV z Erste (wcześniej Santander), jeden plik na konto. Każdy plik znajduje swoje konto po numerze albo zakłada nowe.",
+    "importHint": "Pobierz z banku historię w CSV i wybierz ją tutaj. TrackIt sam rozpozna bank i konto, a nowe konto doda.",
+    "importBanks": "Banki, których pliki działają",
+    "whichAccount": "Które to konto?",
+    "whichAccountHint": "{{file}} tego nie mówi i nic w nim nie pasuje do tego, co już tu jest.",
+    "newAccount": "Nowe konto",
+    "importHere": "Importuj tutaj",
+    "pending": "Jeszcze nierozliczone",
+    "pendingHint": "Mogą się jeszcze zmienić, więc są pominięte. Dojdą, gdy zaimportujesz nowszy plik.",
     "failed": "{{file}} nie został zaimportowany.",
     "result": "Co zostało zaimportowane",
     "addedTo": "{{file}}, dodany do {{account}}",
@@ -779,6 +794,7 @@
     "connectIntro": "Bank pokaże Ci, o co prosi TrackIt, i tam to zatwierdzisz.",
     "whichBank": "Który bank?",
     "reads": "TrackIt odczytuje Twoje konta, ich salda i transakcje.",
+    "notOpenYet": "Bezpośrednie łączenie z bankiem nie jest jeszcze dostępne dla wszystkich. Zamiast tego możesz zaimportować plik z wyciągiem, a reszta działa tak samo.",
     "cantMove": "Nie może przelewać pieniędzy ani niczego zmieniać w banku.",
     "lasts": "Dostęp trwa do 180 dni i możesz go zakończyć w każdej chwili.",
     "continueTo": "Przejdź do {{bank}}",

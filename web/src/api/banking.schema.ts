@@ -159,7 +159,7 @@ export interface paths {
         put?: never;
         /**
          * Import a statement file
-         * @description Read while the request waits. The account is found by the number in the file, or created. Transactions the account already has are skipped.
+         * @description Read while the request waits. Which bank it's from is read from the file. Its accounts are found by number, or created. Transactions an account already has are skipped. When the file doesn't say which account it is and several fit, nothing is saved and the answer lists them: send it again with accountId, or with newAccount.
          */
         post: operations["importStatement"];
         delete?: never;
@@ -739,12 +739,16 @@ export interface components {
             createdAt: string;
             children: components["schemas"]["CategoryResponseDTO"][];
         };
+        AccountChoiceResponseDTO: {
+            id: string;
+            name: string;
+        };
         StatementImportResponseDTO: {
             id: string;
             accountId: string | null;
             accountName: string | null;
-            /** @enum {string} */
-            format: "ERSTE_CSV";
+            /** @enum {string|null} */
+            format: "ERSTE_CSV" | "MBANK_CSV" | "PKO_CSV" | "ING_CSV" | "REVOLUT_CSV" | null;
             filename: string;
             /** @enum {string} */
             status: "COMPLETED" | "FAILED" | "CANCELLED";
@@ -756,8 +760,14 @@ export interface components {
             failedCount: number | null;
             /** Format: int32 */
             mismatchCount: number | null;
+            /** Format: int32 */
+            pendingCount: number | null;
             failureReason: string | null;
             createdAt: string;
+        };
+        StatementUploadResponseDTO: {
+            imports: components["schemas"]["StatementImportResponseDTO"][];
+            whichAccount: components["schemas"]["AccountChoiceResponseDTO"][];
         };
         ConnectRequestDTO: {
             bankName: string;
@@ -1388,8 +1398,9 @@ export interface operations {
     };
     importStatement: {
         parameters: {
-            query: {
-                format: "ERSTE_CSV";
+            query?: {
+                accountId?: string;
+                newAccount?: boolean;
             };
             header?: {
                 "X-User-Id"?: string;
@@ -1412,7 +1423,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["StatementImportResponseDTO"];
+                    "*/*": components["schemas"]["StatementUploadResponseDTO"];
                 };
             };
         };
@@ -2163,7 +2174,9 @@ export interface operations {
             query?: {
                 country?: string;
             };
-            header?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
             path?: never;
             cookie?: never;
         };

@@ -102,15 +102,19 @@ const polish: Record<string, string> = {
   'This import is already cancelled': 'Ten import został już cofnięty',
   'The file is empty': 'Plik jest pusty',
   "The file can't be read as CSV": 'Tego pliku nie da się odczytać jako CSV',
-  "This isn't an Erste statement: its first line doesn't name an account":
-    'To nie jest wyciąg z Erste: pierwszy wiersz nie podaje konta',
+  "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING and Revolut.":
+    'TrackIt nie rozpoznaje tego pliku. Czyta historię w CSV z Erste, mBanku, PKO, ING i Revoluta.',
+  'The file has no transactions': 'W pliku nie ma transakcji',
+  "None of the file's rows could be read": 'Nie udało się odczytać żadnego wiersza pliku',
+  "TrackIt doesn't know this payment's state": 'TrackIt nie zna stanu tej płatności',
+  "This file doesn't fit the chosen account": 'Ten plik nie pasuje do wybranego konta',
+  "Connecting a bank isn't open to everyone yet": 'Łączenie z bankiem nie jest jeszcze dostępne dla wszystkich',
   "This row doesn't have the 9 columns of an Erste statement": 'Ten wiersz nie ma 9 kolumn wyciągu z Erste',
   "A date or an amount in this row can't be read": 'Nie da się odczytać daty lub kwoty w tym wierszu',
   "Its balance doesn't follow from the other rows, so a transaction may be missing or misread":
     'Saldo nie wynika z pozostałych wierszy, więc może brakować transakcji albo jest źle odczytana',
   'This file is for an account in another currency than the one with its number':
     'Ten plik jest dla konta w innej walucie niż konto o tym numerze',
-  "TrackIt can't read this kind of statement yet": 'TrackIt nie umie jeszcze odczytać takiego wyciągu',
   "Connecting a bank isn't set up on this server": 'Łączenie z bankiem nie jest skonfigurowane na tym serwerze',
   "TrackIt can't connect to this bank": 'TrackIt nie może połączyć się z tym bankiem',
   "This answer from the bank doesn't belong to a connection you started":

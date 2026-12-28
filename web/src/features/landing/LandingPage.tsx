@@ -4,6 +4,7 @@ import { PublicFrame } from '@/components/PublicFrame'
 import { DemoLink } from './DemoLink'
 import { Hero } from './Hero'
 import { Reveal } from './Slide'
+import { Start } from './Start'
 import { Story } from './Story'
 
 const promises = [
@@ -23,6 +24,7 @@ export const LandingPage = () => {
       <div className="overflow-x-clip">
         <Hero />
         <Story />
+        <Start />
 
         <section className="bg-sidebar px-4 py-16 desktop:px-9 desktop:py-24">
           <div className="mx-auto grid max-w-[1168px] gap-10">

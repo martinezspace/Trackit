@@ -2,7 +2,9 @@ import { Landmark } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { ApiError } from '@/api/client'
 import { useBanks, useConnectBank, type Bank } from '@/api/banking'
+import { ButtonLink } from '@/components/ButtonLink'
 import { ChoiceTile } from '@/components/ChoiceTile'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { QueryState } from '@/components/QueryState'
@@ -17,8 +19,23 @@ export const ConnectWindow = () => {
 
   return (
     <Window title={t('banking.connectTitle')} description={t('banking.connectIntro')} onClose={() => navigate('/banking')}>
-      <QueryState query={banks}>{(loaded) => <ChooseBank banks={loaded} />}</QueryState>
+      {isNotOpen(banks.error) ? <NotOpenYet /> : <QueryState query={banks}>{(loaded) => <ChooseBank banks={loaded} />}</QueryState>}
     </Window>
+  )
+}
+
+// Enable Banking gives TrackIt only accounts linked there by hand, so for now connecting is for few people
+const isNotOpen = (error: Error | null) => error instanceof ApiError && error.status === 403
+
+const NotOpenYet = () => {
+  const { t } = useTranslation()
+  return (
+    <div className="grid gap-4">
+      <p>{t('banking.notOpenYet')}</p>
+      <ButtonLink className="justify-self-end" to="/banking/import">
+        {t('banking.import')}
+      </ButtonLink>
+    </div>
   )
 }
 

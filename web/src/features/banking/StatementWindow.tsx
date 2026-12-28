@@ -1,34 +1,69 @@
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { useImportStatement, useStatementIssues, type StatementImport } from '@/api/banking'
+import { useImportStatement, useStatementIssues, type StatementAccountChoice, type StatementImport } from '@/api/banking'
+import { ChoiceTile } from '@/components/ChoiceTile'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Fact, Facts } from '@/components/Facts'
 import { FileDrop } from '@/components/FileDrop'
+import { Initials } from '@/components/Initials'
 import { QueryState } from '@/components/QueryState'
 import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
 import { backendText } from '@/i18n/backend'
+import { banks } from '@/lib/banks'
 
 /** Choosing a statement file, and what came of it. A file is read while the window waits, because they're small. */
 export const StatementWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const upload = useImportStatement()
-  const accountId = upload.data?.accountId
-  const close = () => navigate(accountId ? `/banking?accounts=${accountId}` : '/banking')
+  const imports = upload.data?.imports ?? []
+  const choices = upload.data?.whichAccount ?? []
+  const accountIds = imports.flatMap(({ accountId }) => accountId ?? [])
+  const close = () => navigate(accountIds.length > 0 ? `/banking?accounts=${accountIds.join(',')}` : '/banking')
 
   return (
     <Window title={t('banking.importTitle')} description={t('banking.importIntro')} onClose={close}>
       <div className="grid gap-5">
-        {upload.data ? (
-          <Result result={upload.data} onAnother={() => upload.reset()} onDone={close} />
-        ) : (
-          <FileDrop
-            hint={t('banking.importHint')}
-            files=".csv"
-            sending={upload.isPending}
-            onFile={(file) => upload.mutate(file)}
+        {imports.length > 0 ? (
+          <>
+            {imports.map((result) => (
+              <Result key={result.id} result={result} />
+            ))}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={() => upload.reset()}>
+                {t('import.another')}
+              </Button>
+              <Button onClick={close}>{t('import.finish')}</Button>
+            </div>
+          </>
+        ) : choices.length > 0 && upload.variables ? (
+          <WhichAccount
+            file={upload.variables.file.name}
+            choices={choices}
+            onChoose={(accountId) =>
+              upload.mutate({ file: upload.variables!.file, ...(accountId ? { accountId } : { newAccount: true }) })
+            }
           />
+        ) : (
+          <>
+            <FileDrop
+              hint={t('banking.importHint')}
+              files=".csv"
+              sending={upload.isPending}
+              onFile={(file) => upload.mutate({ file })}
+            />
+            <ul className="flex flex-wrap gap-x-4 gap-y-2" aria-label={t('banking.importBanks')}>
+              {banks.map(({ name, ...looks }) => (
+                <li key={name} className="flex items-center gap-2 text-sm font-medium">
+                  <Initials {...looks} small />
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <ErrorMessage error={upload.error} />
       </div>
@@ -36,46 +71,74 @@ export const StatementWindow = () => {
   )
 }
 
-type ResultProps = { result: StatementImport; onAnother: () => void; onDone: () => void }
+type WhichAccountProps = { file: string; choices: StatementAccountChoice[]; onChoose: (accountId?: string) => void }
 
-const Result = ({ result, onAnother, onDone }: ResultProps) => {
-  const { t, i18n } = useTranslation()
-  const issues = (result.failedCount ?? 0) + (result.mismatchCount ?? 0)
+/** The file doesn't say which account it's from, and it could be one of these or a new one. */
+const WhichAccount = ({ file, choices, onChoose }: WhichAccountProps) => {
+  const { t } = useTranslation()
+  const [chosen, setChosen] = useState<string>()
 
   return (
     <>
-      {result.status === 'FAILED' ? (
-        <p className="font-medium text-destructive" role="alert">
-          {t('banking.failed', { file: result.filename })}{' '}
-          {result.failureReason && backendText(result.failureReason, i18n.language)}
-        </p>
-      ) : (
-        <section aria-label={t('banking.result')}>
-          <p className="mb-2 font-semibold">{t('banking.addedTo', { file: result.filename, account: result.accountName })}</p>
-          <Facts>
-            <Fact name={t('import.new')}>{result.newCount}</Fact>
-            <Fact name={t('import.duplicate')} hint={t('banking.duplicateHint')}>
-              {result.duplicateCount}
-            </Fact>
-            {Boolean(result.failedCount) && <Fact name={t('banking.unreadable')}>{result.failedCount}</Fact>}
-            <Fact name={t('banking.balances')} hint={t('banking.balancesHint')}>
-              {result.mismatchCount === null
-                ? t('banking.balancesUnchecked')
-                : result.mismatchCount === 0
-                  ? t('banking.balancesFit')
-                  : t('banking.balancesDontFit', { count: result.mismatchCount })}
-            </Fact>
-          </Facts>
-          {issues > 0 && <Issues importId={result.id} />}
-        </section>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={onAnother}>
-          {t('import.another')}
-        </Button>
-        <Button onClick={onDone}>{t('import.finish')}</Button>
-      </div>
+      <fieldset>
+        <legend className="font-semibold">{t('banking.whichAccount')}</legend>
+        <p className="mt-1 mb-3 text-muted-foreground">{t('banking.whichAccountHint', { file })}</p>
+        <div className="grid gap-2.5 desktop:grid-cols-2">
+          {choices.map(({ id, name }) => (
+            <ChoiceTile key={id} name="account" icon={null} title={name} checked={chosen === id} onChange={() => setChosen(id)} />
+          ))}
+          <ChoiceTile
+            name="account"
+            icon={<Plus className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+            title={t('banking.newAccount')}
+            checked={chosen === 'new'}
+            onChange={() => setChosen('new')}
+          />
+        </div>
+      </fieldset>
+      <Button className="justify-self-end" disabled={!chosen} onClick={() => onChoose(chosen === 'new' ? undefined : chosen)}>
+        {t('banking.importHere')}
+      </Button>
     </>
+  )
+}
+
+const Result = ({ result }: { result: StatementImport }) => {
+  const { t, i18n } = useTranslation()
+  const issues = (result.failedCount ?? 0) + (result.mismatchCount ?? 0)
+
+  if (result.status === 'FAILED') {
+    return (
+      <p className="font-medium text-destructive" role="alert">
+        {t('banking.failed', { file: result.filename })}{' '}
+        {result.failureReason && backendText(result.failureReason, i18n.language)}
+      </p>
+    )
+  }
+  return (
+    <section aria-label={t('banking.result')}>
+      <p className="mb-2 font-semibold">{t('banking.addedTo', { file: result.filename, account: result.accountName })}</p>
+      <Facts>
+        <Fact name={t('import.new')}>{result.newCount}</Fact>
+        <Fact name={t('import.duplicate')} hint={t('banking.duplicateHint')}>
+          {result.duplicateCount}
+        </Fact>
+        {Boolean(result.pendingCount) && (
+          <Fact name={t('banking.pending')} hint={t('banking.pendingHint')}>
+            {result.pendingCount}
+          </Fact>
+        )}
+        {Boolean(result.failedCount) && <Fact name={t('banking.unreadable')}>{result.failedCount}</Fact>}
+        <Fact name={t('banking.balances')} hint={t('banking.balancesHint')}>
+          {result.mismatchCount === null
+            ? t('banking.balancesUnchecked')
+            : result.mismatchCount === 0
+              ? t('banking.balancesFit')
+              : t('banking.balancesDontFit', { count: result.mismatchCount })}
+        </Fact>
+      </Facts>
+      {issues > 0 && <Issues importId={result.id} />}
+    </section>
   )
 }
 
