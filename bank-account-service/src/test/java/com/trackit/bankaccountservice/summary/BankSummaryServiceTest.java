@@ -141,6 +141,7 @@ class BankSummaryServiceTest {
         BankAccount main = account("PLN", "1000.00");
         transaction(main, OUTBOUND, "300.00", LocalDate.of(2026, 12, 2), SystemCategory.TRAVEL);
         transaction(main, INBOUND, "100.00", LocalDate.of(2026, 12, 3), SystemCategory.TRAVEL);
+        transaction(main, OUTBOUND, "60.00", LocalDate.of(2026, 12, 4), SystemCategory.FAMILY_FRIENDS);
         transaction(main, INBOUND, "40.00", LocalDate.of(2026, 12, 4), SystemCategory.FAMILY_FRIENDS);
         transaction(main, INBOUND, "25.00", LocalDate.of(2026, 12, 5), SystemCategory.OTHER_INCOME);
         transaction(main, INBOUND, "15.00", LocalDate.of(2026, 12, 6), null);
@@ -148,9 +149,28 @@ class BankSummaryServiceTest {
         assertThat(flowsOf(List.of(), false)).containsExactlyInAnyOrder(
                 tuple("2026-12", "SPENDING", "OUTBOUND", "300.00", 1),
                 tuple("2026-12", "SPENDING", "INBOUND", "-100.00", 1),
+                tuple("2026-12", "SPENDING", "OUTBOUND", "60.00", 1),
                 tuple("2026-12", "SPENDING", "INBOUND", "-40.00", 1),
                 tuple("2026-12", "INCOME", "INBOUND", "25.00", 1),
                 tuple("2026-12", "INCOME", "INBOUND", "15.00", 1));
+    }
+
+    //More came back than was spent, because the expense was in another month
+    @Test
+    void summary_neverLowersACategoryBelowNothingSpent_andCountsTheRestAsIncome() {
+        BankAccount main = account("PLN", "0");
+        transaction(main, INBOUND, "8000.00", LocalDate.of(2026, 12, 1), SystemCategory.SALARY);
+        transaction(main, OUTBOUND, "60.00", LocalDate.of(2026, 12, 2), SystemCategory.OTHER_SPENDING);
+        transaction(main, INBOUND, "3500.00", LocalDate.of(2026, 12, 3), SystemCategory.OTHER_SPENDING);
+        transaction(main, INBOUND, "50.00", LocalDate.of(2026, 12, 4), SystemCategory.FAMILY_FRIENDS);
+
+        BankSummaryResponseDTO result = service.summary(userId, List.of(), FROM, TO, "PLN", false);
+
+        assertThat(result.getFlows()).extracting(SummaryFlowResponseDTO::getKind, SummaryFlowResponseDTO::getDirection,
+                        SummaryFlowResponseDTO::getAmount, SummaryFlowResponseDTO::getCount)
+                .containsExactlyInAnyOrder(tuple("INCOME", "INBOUND", "8000.00", 1),
+                        tuple("SPENDING", "OUTBOUND", "60.00", 1), tuple("SPENDING", "INBOUND", "-60.00", 1),
+                        tuple("INCOME", "INBOUND", "3440.00", 0), tuple("INCOME", "INBOUND", "50.00", 1));
     }
 
     //Friends paid a share of a house in euros: before the period, on another account, and in złoty

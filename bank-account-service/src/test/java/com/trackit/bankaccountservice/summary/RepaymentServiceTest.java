@@ -1,6 +1,7 @@
 package com.trackit.bankaccountservice.summary;
 
 import com.trackit.bankaccountservice.category.CategoryKind;
+import com.trackit.bankaccountservice.connection.ConnectionConfig;
 import com.trackit.bankaccountservice.dto.RepaymentsResponseDTO;
 import com.trackit.bankaccountservice.dto.RepaymentsResponseDTO.RepaymentResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
@@ -38,7 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest
-@Import(RepaymentService.class)
+@Import({RepaymentService.class, SharedExpenses.class, ConnectionConfig.class})
 class RepaymentServiceTest {
 
     @Autowired private RepaymentService service;
