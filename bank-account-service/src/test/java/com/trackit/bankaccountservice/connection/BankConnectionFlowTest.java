@@ -274,6 +274,42 @@ class BankConnectionFlowTest {
         assertThatThrownBy(() -> connections.sync(userId, id)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    //Before the old consent ends, as a reminder asks for
+    @Test
+    void renewingAccess_carriesOnTheSameAccounts_andEndsTheOldSession() {
+        Account current = new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT);
+        Account card = new Account("u-2", null, "Karta", "JAN TESTOWY", "PLN", AccountType.CREDIT);
+        String first = startAndGetState();
+        approvedWith(current, card);
+        when(provider.transactions("u-1", null)).thenReturn(List.of(transaction("eb:1", "2026-12-01", "5.00", TransactionDirection.OUTBOUND)));
+        UUID old = UUID.fromString(connections.finish(userId, first, "code-1", null).getId());
+        BankAccount closed = accountRepository.findByConnectionId(old).stream().filter(each -> each.getIban() == null).findFirst().orElseThrow();
+        closed.setActive(false);
+        accountRepository.save(closed);
+
+        when(provider.start(eq(MOCK), anyString(), any())).thenReturn("https://bank.example/login");
+        connections.start(userId, "Mock ASPSP", "PL");
+        ArgumentCaptor<String> states = ArgumentCaptor.forClass(String.class);
+        verify(provider, org.mockito.Mockito.atLeastOnce()).start(eq(MOCK), states.capture(), any());
+        when(provider.finish("code-2")).thenReturn(new Session("session-2", Instant.parse("2027-12-01T10:00:00Z"), List.of(
+                new Account("v-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT),
+                new Account("v-2", null, "Karta", "JAN TESTOWY", "PLN", AccountType.CREDIT))));
+        when(provider.transactions("v-1", null)).thenReturn(List.of(
+                transaction("eb:1", "2026-12-01", "5.00", TransactionDirection.OUTBOUND),
+                transaction("eb:2", "2026-12-02", "6.00", TransactionDirection.OUTBOUND)));
+        UUID renewed = UUID.fromString(connections.finish(userId, states.getValue(), "code-2", null).getId());
+
+        List<BankAccount> accounts = accountRepository.findByUserId(userId);
+        assertThat(accounts).hasSize(2).allSatisfy(each -> assertThat(each.getConnection().getId()).isEqualTo(renewed));
+        assertThat(accounts).filteredOn(each -> each.getIban() == null).singleElement()
+                .satisfies(each -> assertThat(each.isActive()).isFalse());
+        BankAccount carriedOn = accounts.stream().filter(each -> each.getIban() != null).findFirst().orElseThrow();
+        assertThat(transactionsOf(carriedOn)).extracting(Transaction::getExternalId).containsExactly("eb:1", "eb:2");
+        verify(provider).end("session-1");
+        verify(provider, never()).end("session-2");
+        assertThat(connectionRepository.findById(old).orElseThrow().getStatus().name()).isEqualTo("REVOKED");
+    }
+
     @Test
     void disconnect_endsTheSessionAtTheBank_andForgetsIt() {
         String state = startAndGetState();

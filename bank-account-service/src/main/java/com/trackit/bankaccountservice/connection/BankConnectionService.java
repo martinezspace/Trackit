@@ -28,7 +28,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -138,15 +141,20 @@ public class BankConnectionService {
             throw new IllegalArgumentException("The bank didn't share any accounts, so nothing was connected. "
                     + "Each account has to be linked at Enable Banking first.");
         }
+        Set<BankConnection> renewed = new HashSet<>();
         inTransaction.executeWithoutResult(status -> {
             connection.setEncryptedSession(cipher.encrypt(session.id()));
             connection.setStatus(ConnectionStatus.ACTIVE);
             connection.setExpiresAt(LocalDateTime.ofInstant(session.consentUntil(), ZoneOffset.UTC));
             connectionRepository.save(connection);
-            session.accounts().forEach(account -> attach(connection, account));
+            session.accounts().forEach(account -> attach(connection, account).ifPresent(renewed::add));
         });
         log.info("Bank connected - connection: {}, accounts: {}", connection.getId(), session.accounts().size());
-        return toDTO(syncService.sync(connection.getId(), SyncTrigger.MANUAL));
+        BankConnectionResponseDTO synced = toDTO(syncService.sync(connection.getId(), SyncTrigger.MANUAL));
+        //The new consent replaces the old one, unless some accounts are still read with that
+        renewed.stream().filter(old -> accountRepository.findByConnectionId(old.getId()).stream().noneMatch(BankAccount::isActive))
+                .forEach(old -> disconnect(userId, old.getId()));
+        return synced;
     }
 
     public BankConnectionResponseDTO sync(UUID userId, UUID connectionId) {
@@ -180,30 +188,51 @@ public class BankConnectionService {
     }
 
     //An account the user already has, from a file or an earlier connection, is carried on rather than made twice
-    private void attach(BankConnection connection, Account account) {
-        BankAccount existing = account.iban() == null ? null
-                : accountRepository.findByUserIdAndIban(connection.getUserId(), account.iban())
-                .filter(found -> found.getConnection() == null || found.getConnection().getStatus() != ConnectionStatus.ACTIVE)
-                .filter(found -> found.getCurrency().equals(account.currency()))
-                .orElse(null);
+    //Answers with the connection it was read with until now, if that one still works.
+    private Optional<BankConnection> attach(BankConnection connection, Account account) {
+        BankAccount existing = findExisting(connection, account).orElse(null);
         BankAccount saved = existing != null ? existing : newAccount(connection, account);
+        Optional<BankConnection> before = Optional.ofNullable(saved.getConnection())
+                .filter(each -> each.getStatus() == ConnectionStatus.ACTIVE);
         saved.setConnection(connection);
         saved.setExternalAccountId(account.ref());
         if (account.owner() != null) saved.setOwnerName(account.owner());
-        saved.setActive(true);
+        //Renewing access doesn't reopen what the user closed
+        if (before.isEmpty()) saved.setActive(true);
         accountRepository.save(saved);
+        return before;
+    }
+
+    private Optional<BankAccount> findExisting(BankConnection connection, Account account) {
+        if (account.iban() != null) {
+            return accountRepository.findByUserIdAndIban(connection.getUserId(), account.iban())
+                    .filter(found -> found.getCurrency().equals(account.currency()));
+        }
+        //A card has no number to go by, so it's the only one at this bank with the same name, kind and currency
+        List<BankAccount> alike = accountRepository.findByUserId(connection.getUserId()).stream()
+                .filter(each -> each.getIban() == null && each.getConnection() != null
+                        && !each.getConnection().getId().equals(connection.getId())
+                        && each.getConnection().getInstitutionId().equals(connection.getInstitutionId())
+                        && each.getConnection().getCountry().equals(connection.getCountry())
+                        && each.getCurrency().equals(account.currency()) && each.getAccountType() == account.type()
+                        && each.getName().equals(nameOf(connection, account))).toList();
+        return alike.size() == 1 ? Optional.of(alike.getFirst()) : Optional.empty();
     }
 
     private static BankAccount newAccount(BankConnection connection, Account account) {
         BankAccount created = new BankAccount();
         created.setUserId(connection.getUserId());
         created.setIban(account.iban());
-        String ending = account.iban() == null ? "" : " ··" + account.iban().substring(Math.max(0, account.iban().length() - 4));
-        String name = account.name() != null ? account.name() : connection.getInstitutionName() + " " + account.currency();
-        created.setName(name + ending);
+        created.setName(nameOf(connection, account));
         created.setCurrency(account.currency());
         created.setAccountType(account.type());
         return created;
+    }
+
+    private static String nameOf(BankConnection connection, Account account) {
+        String ending = account.iban() == null ? "" : " ··" + account.iban().substring(Math.max(0, account.iban().length() - 4));
+        String name = account.name() != null ? account.name() : connection.getInstitutionName() + " " + account.currency();
+        return name + ending;
     }
 
     private BankConnection find(UUID userId, UUID connectionId) {
