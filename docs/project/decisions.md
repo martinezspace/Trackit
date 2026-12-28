@@ -187,10 +187,11 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 |---|---|---|
 | Where the landing page is | In the web app, at `/` for someone who isn't logged in. Free, and it uses the same look and languages. A separate site only if search traffic starts to matter. | Decided |
 | Demo | At `/demo`, running only in the browser with made-up accounts. It never calls the server, so it costs nothing, can't leak anything and starts afresh each time. | Decided |
-| Guided tour | Seven steps, each highlighting one thing on the real page: net worth, returns, where money went, sorting, sharing. It can be skipped and started again. The same tour can greet a new user. | Decided |
+| Guided tour | Seven steps, each highlighting one thing on the real page: net worth, returns, where money went, sorting, sharing. It can be skipped and started again. A pointer shows what is pressed between steps. | Decided |
+| Introducing new users | Everyone new is greeted once after logging in and shown where to begin. Whether they saw the demo is known only in the same browser, from `localStorage`, and makes it shorter. Nothing about it is kept on the server, because someone new is recognised by having nothing yet. | Decided |
 | Cookies | None. The login is kept in the tab's `sessionStorage`, and the theme, language, currency and display choices in `localStorage`. Without tracking or advertising no cookie banner is needed, but the privacy policy has to say what's stored. | Decided |
 | Counting visitors | Only from the CDN's own numbers, if at all. A tracking tool would bring a consent banner with it. | Proposed |
-| Legal pages | Privacy policy and terms in Polish and English, drafted from [security and privacy](../architecture/security-and-privacy.md), then checked by a lawyer before opening to everyone. For now they name Marcin and their own email address (`web/src/lib/contact.ts`). | Decided |
+| Legal pages | Privacy policy and terms in Polish and English, drafted from [security and privacy](../architecture/security-and-privacy.md), then checked by a lawyer before opening to everyone. While it's by invitation they name nobody and say to ask whoever sent the invitation. | Decided |
 
 ## Before a public launch
 
@@ -200,6 +201,7 @@ None of this blocks 1.0, which is invite-only. All of it blocks opening to every
 - [ ] Enable Banking contract, or banking limited to file import
 - [ ] Price licence that allows public display
 - [ ] Logo licence, or another source (Elbstream's free plan is for small projects)
+- [ ] Name of who runs TrackIt and a contact address in the privacy policy and terms, which GDPR requires (left out for now, 28 December 2026). An address made for TrackIt keeps the private one out.
 - [ ] Legal check of GDPR documents and terms of service
 - [ ] Legal check that trade posts don't count as investment recommendations
 - [ ] AWS account on the paid plan. AWS says free plan accounts shouldn't process sensitive data, so this is needed as soon as real users' data is stored.
