@@ -92,7 +92,10 @@
     "notShared": "Widzisz je tylko ty",
     "shareAccount": "Udostępnij {{name}}",
     "publicName": "Nazwa publiczna: {{name}}",
-    "noInvestmentAccounts": "Nie masz jeszcze kont inwestycyjnych."
+    "noInvestmentAccounts": "Nie masz jeszcze kont inwestycyjnych.",
+    "about": "O TrackIt",
+    "demo": "Jak to działa",
+    "demoHint": "Krótka wycieczka na zmyślonych danych. Twoje zostają bez zmian."
   },
   "data": {
     "title": "Twoje dane",
@@ -110,12 +113,193 @@
     "goesBanks": "Dostęp TrackIt do Twoich banków",
     "goesProfile": "Twój profil, posty i komentarze oraz to, co udostępniasz obserwującym lub partnerowi",
     "goesLogin": "Twoje logowanie. Powrót wymaga nowego zaproszenia",
-    "backups": "Nasze kopie zapasowe przechowują je jeszcze do 30 dni, potem znikną i stamtąd.",
+    "backups": "Nasze kopie zapasowe przechowują je jeszcze do 40 dni, potem znikną i stamtąd.",
     "word": "USUŃ",
     "type": "Wpisz {{word}}, żeby potwierdzić",
     "confirm": "Usuń wszystko",
     "deleting": "Usuwanie…",
     "deleted": "Wszystko zostało usunięte."
+  },
+  "demo": {
+    "see": "Zobacz demo",
+    "bar": "To demo ze zmyślonymi osobami i pieniędzmi. Próbuj do woli: po wyjściu wszystko znika.",
+    "barLabel": "Demo",
+    "showAround": "Oprowadź mnie",
+    "leave": "Wyjdź",
+    "finish": "Rozejrzyj się",
+    "tour": {
+      "netWorth": {
+        "title": "Cały Twój majątek w jednej liczbie",
+        "text": "Konta bankowe i inwestycje razem, dzień po dniu. Wybierz okres nad wykresem albo wskaż linię, żeby zobaczyć konkretny dzień."
+      },
+      "returns": {
+        "title": "Ile naprawdę zarobiły inwestycje",
+        "text": "Wpłaty nigdy nie liczą się jako zysk. Wszyscy brokerzy są tu razem, a każdego można obejrzeć osobno."
+      },
+      "sorting": {
+        "title": "Płatności sortują się same",
+        "text": "Większość płatności dostaje kategorię sama. O resztę TrackIt pyta, sklep po sklepie, i zapamiętuje odpowiedź."
+      },
+      "spending": {
+        "title": "Na co poszły pieniądze",
+        "text": "Według kategorii, w porównaniu z poprzednim miesiącem. Gdy znajomi oddają Ci za coś wspólnego, liczy się tylko Twoja część."
+      },
+      "recurring": {
+        "title": "Subskrypcje, o których można zapomnieć",
+        "text": "Znalezione w Twoich płatnościach, z kosztem na rok. Widać też, gdy cena wzrosła."
+      },
+      "social": {
+        "title": "Obserwuj osoby, którym ufasz",
+        "text": "Transakcje pokazuje się w procentach, nigdy w kwotach. To Ty wybierasz, co widzą inni, i zatwierdzasz, kto Cię obserwuje."
+      },
+      "whoPaid": {
+        "title": "Dwie osoby, jeden budżet",
+        "text": "Przełącz na „Wspólne finanse”, żeby zobaczyć, ile wydajecie razem i kto płacił. Każde z Was wybiera, które konta widzi drugie."
+      }
+    },
+    "welcomeTitle": "Poznaj finanse Alexa",
+    "welcomeText": "Alex i Kasia są zmyśleni, tak jak każda liczba tutaj. Oprowadzić Cię? Zajmie to około minuty i zobaczysz, gdzie co nacisnąć.",
+    "start": "Oprowadź mnie",
+    "alone": "Rozejrzę się bez pomocy"
+  },
+  "tour": {
+    "step": "{{step}} z {{count}}",
+    "next": "Dalej",
+    "back": "Wstecz",
+    "skip": "Pomiń"
+  },
+  "introduction": {
+    "title": "Witaj w TrackIt",
+    "text": "Na razie jest tu pusto. Pokażę Ci, gdzie dodać swoje pieniądze i do czego służy każda strona. Możesz też najpierw zobaczyć demo ze zmyślonymi danymi.",
+    "afterDemo": "Demo już za Tobą, więc zostało jedno: dodać własne pieniądze. Pokażę Ci gdzie.",
+    "howToBegin": "Pokaż mi gdzie",
+    "finish": "Zaczynam",
+    "steps": {
+      "addInvestments": {
+        "title": "Tu trafiają Twoje inwestycje",
+        "text": "Dodaj konto dla każdego brokera, a potem zaimportuj plik, który można u niego pobrać. TrackIt policzy zwroty."
+      },
+      "addBank": {
+        "title": "Tu trafiają Twoje konta bankowe",
+        "text": "Importuj pliki z wyciągami albo połącz bank. Płatności same dostają kategorie."
+      },
+      "makeProfile": {
+        "title": "Inni ludzie, tylko jeśli chcesz",
+        "text": "Utwórz profil, żeby obserwować znajomych albo prowadzić wspólne finanse z bliską osobą. Dopóki czegoś nie udostępnisz, nikt nic nie widzi."
+      },
+      "addFirst": {
+        "title": "Tu wszystko się łączy",
+        "text": "Twój majątek pojawi się tutaj, gdy tylko będzie choć jedno konto. Zacznij od czego chcesz."
+      }
+    }
+  },
+  "landing": {
+    "title": "Zobacz, co naprawdę robią Twoje pieniądze",
+    "text": "TrackIt łączy konta bankowe i inwestycje, porządkuje każdą płatność i liczy, ile naprawdę udało się zarobić.",
+    "demoHint": "Zmyślone dane, bez logowania, nic się nie zapisuje.",
+    "questions": "Pytania i odpowiedzi",
+    "tryIt": "Wypróbuj na cudzych pieniądzach",
+    "faq": {
+      "who": {
+        "question": "Kto może korzystać?",
+        "answer": "Na razie tylko zaproszone osoby. Demo jest otwarte dla każdego."
+      },
+      "move": {
+        "question": "Czy TrackIt może przelewać moje pieniądze?",
+        "answer": "Nie. Może tylko odczytywać konta, salda i płatności. Dostęp dajesz we własnym banku, na określony czas, i możesz go zakończyć, kiedy chcesz. TrackIt nigdy nie widzi hasła do banku."
+      },
+      "banks": {
+        "question": "Które banki i którzy brokerzy działają?",
+        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku i PPK w Nationale-Nederlanden oraz wyciągi z Erste. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
+      },
+      "others": {
+        "question": "Co widzą inni?",
+        "answer": "Tylko to, co włączysz. Obserwujący potrzebują Twojej zgody i widzą procenty. Majątek i zaoszczędzona kwota są widoczne tylko wtedy, gdy je włączysz."
+      },
+      "cost": {
+        "question": "Ile to kosztuje?",
+        "answer": "Nic. Nie ma też reklam, a Twoje dane nie są sprzedawane."
+      },
+      "advice": {
+        "question": "Czy podpowiada, w co inwestować?",
+        "answer": "Nie. TrackIt pokazuje i liczy to, co już masz. Posty mówią, co inni zrobili z własnymi pieniędzmi, i nie są poradą."
+      },
+      "leaving": {
+        "question": "Czy mogę zabrać dane i odejść?",
+        "answer": "Tak, jedno i drugie w ustawieniach. Możesz pobrać wszystko w jednym pliku i usunąć konto razem z całą zawartością."
+      }
+    },
+    "privacy": "Polityka prywatności",
+    "terms": "Regulamin",
+    "changedOn": "Ostatnia zmiana: {{date}}",
+    "hero": {
+      "worth": "Wszystko razem, PLN",
+      "earned": "z inwestycji w tym roku",
+      "salary": "Wypłata",
+      "invested": "Przelane na inwestycje",
+      "paidBack": "Znajomi oddali",
+      "dividend": "Dywidenda"
+    },
+    "returns": {
+      "title": "Ile zarabiasz, a nie ile wpłacasz",
+      "text": "Zaimportuj pliki od swoich brokerów. TrackIt oddziela wpłaty od zysków i pilnuje dywidend, kosztów, szacowanego podatku oraz limitów IKE i IKZE.",
+      "earned": "Zarobione w tym roku, PLN",
+      "limit": "Wpłaty na IKE w tym roku"
+    },
+    "sorting": {
+      "title": "Płatności sortują się same",
+      "text": "Zagadkowy opis z banku zamienia się w sklep z kategorią. Popraw go raz, a zmienią się wszystkie płatności z tego sklepu.",
+      "GROCERIES": "Zakupy spożywcze",
+      "EATING_OUT": "Jedzenie na mieście",
+      "TRANSPORT": "Transport",
+      "BILLS": "Rachunki"
+    },
+    "shared": {
+      "title": "Twoja część, nie cały rachunek",
+      "text": "Domek nad jeziorem był na Twojej karcie, a troje znajomych oddało swoje części. Zaznacz to raz, a jako wydatek liczy się tylko Twoja ćwiartka.",
+      "house": "Tydzień nad jeziorem",
+      "paid": "Zapłacone:",
+      "you": "Ty",
+      "counts": "Liczy się jako wydatek, PLN"
+    },
+    "recurring": {
+      "title": "Subskrypcje się nie ukryją",
+      "text": "TrackIt znajduje to, co wraca co miesiąc, liczy koszt za cały rok i pokazuje, gdy cena wzrosła.",
+      "year": "Subskrypcje rocznie",
+      "up": "Wzrost z {{before}} na {{now}}"
+    },
+    "household": {
+      "title": "Jeden budżet dla dwojga",
+      "text": "Przełącz z „Moje” na „Wspólne finanse” i zobacz, ile wydajecie razem i kto płacił. Każde z Was wybiera, które konta widzi drugie.",
+      "spent": "Wydane razem w tym miesiącu"
+    },
+    "followers": {
+      "title": "Pokaż jak, nigdy ile",
+      "text": "Obserwuj znajomych i pokazuj swoje transakcje w procentach. Ich wartość znasz tylko Ty.",
+      "bought": "Dokupił Norvik Robotics",
+      "before": "Udział w koncie przed",
+      "worth": "Wartość",
+      "why": "„Znów mają więcej zamówień, więc trochę dokupiłem”."
+    },
+    "promises": "Patrzy na Twoje pieniądze. Nie może ich ruszyć.",
+    "promise": {
+      "read": {
+        "title": "Tylko odczyt",
+        "text": "TrackIt nie zrobi przelewu ani transakcji i nigdy nie widzi hasła do banku."
+      },
+      "private": {
+        "title": "Prywatne od początku",
+        "text": "Nikt nic nie widzi, dopóki tego nie udostępnisz, każde konto osobno."
+      },
+      "stored": {
+        "title": "Dane w Unii",
+        "text": "Zaszyfrowane, na serwerze w Sztokholmie. Bez reklam, bez śledzenia, niczego nie sprzedajemy."
+      },
+      "leave": {
+        "title": "Zabierzesz, kiedy chcesz",
+        "text": "Pobierz wszystko w jednym pliku albo wszystko usuń, w każdej chwili."
+      }
+    }
   },
   "login": {
     "title": "Zaloguj się do TrackIt",
@@ -346,7 +530,11 @@
     "banksNotCounted_one": "{{names}} nie jest liczone, bo bank nie podaje, ile na nim jest.",
     "banksNotCounted_few": "{{names}} nie są liczone, bo bank nie podaje, ile na nich jest.",
     "banksNotCounted_many": "{{names}} nie są liczone, bo bank nie podaje, ile na nich jest.",
-    "banksNotCounted_other": "{{names}} nie są liczone, bo bank nie podaje, ile na nich jest."
+    "banksNotCounted_other": "{{names}} nie są liczone, bo bank nie podaje, ile na nich jest.",
+    "emptyTitle": "Dodaj pierwsze konto",
+    "empty": "Inwestycje albo konto bankowe, od czego wolisz. Twój majątek pojawi się tutaj, gdy tylko będzie choć jedno.",
+    "addInvestments": "Dodaj inwestycje",
+    "addBank": "Dodaj konto bankowe"
   },
   "holdingKinds": {
     "STOCK": "Akcje",
@@ -707,7 +895,12 @@
       "expected": "Spodziewana około {{date}}",
       "last": "Ostatnia {{date}}",
       "changed": "Do {{date}} było {{before}}",
-      "every": { "WEEK": "co tydzień", "MONTH": "co miesiąc", "QUARTER": "co 3 miesiące", "YEAR": "co rok" },
+      "every": {
+        "WEEK": "co tydzień",
+        "MONTH": "co miesiąc",
+        "QUARTER": "co 3 miesiące",
+        "YEAR": "co rok"
+      },
       "paid": "Płacone teraz",
       "ended": "Już niepłacone",
       "hidden": "Niecykliczne",

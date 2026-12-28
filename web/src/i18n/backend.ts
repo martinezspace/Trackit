@@ -1,6 +1,7 @@
 // The backend explains problems in English. These are the Polish versions, with {} standing for a part in quotes.
 // A sentence that's missing here is shown in English.
 const polish: Record<string, string> = {
+  "The demo can't do this. It works once you have an account.": 'W wersji demo to nie działa. Zadziała, gdy będziesz mieć konto.',
   'You have no profile yet': 'Nie masz jeszcze profilu',
   'That handle is already taken': 'Ta nazwa użytkownika jest już zajęta',
   'Make your profile first': 'Najpierw utwórz profil',

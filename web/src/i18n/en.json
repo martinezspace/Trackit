@@ -92,7 +92,10 @@
     "notShared": "Only you see it",
     "shareAccount": "Share {{name}}",
     "publicName": "Public name of {{name}}",
-    "noInvestmentAccounts": "You have no investment accounts yet."
+    "noInvestmentAccounts": "You have no investment accounts yet.",
+    "about": "About TrackIt",
+    "demo": "How it works",
+    "demoHint": "A short tour with made-up data. Yours stays as it is."
   },
   "data": {
     "title": "Your data",
@@ -110,12 +113,193 @@
     "goesBanks": "TrackIt's access to your banks",
     "goesProfile": "Your profile, posts and comments, and what you share with followers or a partner",
     "goesLogin": "Your login. Coming back needs a new invitation",
-    "backups": "Our backups still hold it for up to 30 days, then it's gone from there too.",
+    "backups": "Our backups still hold it for up to 40 days, then it's gone from there too.",
     "word": "DELETE",
     "type": "Type {{word}} to confirm",
     "confirm": "Delete everything",
     "deleting": "Deleting…",
     "deleted": "Everything was deleted."
+  },
+  "demo": {
+    "see": "See the demo",
+    "bar": "This is a demo with made-up people and money. Try anything: it's gone when you leave.",
+    "barLabel": "Demo",
+    "showAround": "Show me around",
+    "leave": "Leave",
+    "finish": "Look around",
+    "tour": {
+      "netWorth": {
+        "title": "Everything you own, in one number",
+        "text": "Bank accounts and investments together, every day. Choose a period above the chart, or point at the line to see a day."
+      },
+      "returns": {
+        "title": "What your investments really earned",
+        "text": "Money you add is never counted as a gain. All your brokers are here together, and each can be looked at alone."
+      },
+      "sorting": {
+        "title": "Payments sort themselves",
+        "text": "Most payments get a category by themselves. TrackIt asks about the rest, a shop at a time, and remembers your answer."
+      },
+      "spending": {
+        "title": "Where the money went",
+        "text": "By category, compared with the month before. When friends pay you back for something shared, only your part counts."
+      },
+      "recurring": {
+        "title": "Subscriptions you may have forgotten",
+        "text": "Found in your payments, with what they cost a year. It says when a price went up."
+      },
+      "social": {
+        "title": "Follow people you trust",
+        "text": "People share trades in percent, never in amounts. You choose what others see, and approve who follows you."
+      },
+      "whoPaid": {
+        "title": "Two people, one budget",
+        "text": "Switch to Household to see what you and a partner spend together, and who paid. Each of you chooses which accounts the other sees."
+      }
+    },
+    "welcomeTitle": "Meet Alex's money",
+    "welcomeText": "Alex and Kasia are made up, and so is every number here. Shall I show you around? It takes about a minute, and you'll see where to press for everything.",
+    "start": "Show me around",
+    "alone": "I'll look around myself"
+  },
+  "tour": {
+    "step": "{{step}} of {{count}}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip"
+  },
+  "introduction": {
+    "title": "Welcome to TrackIt",
+    "text": "It's empty for now. I'll show you where to add your money and what each page is for. Or see it full first, in a demo with made-up data.",
+    "afterDemo": "You've already seen the demo, so only one thing is left: adding your own money. I'll show you where.",
+    "howToBegin": "Show me where",
+    "finish": "Start",
+    "steps": {
+      "addInvestments": {
+        "title": "Your investments go here",
+        "text": "Add an account for each broker, then import the file your broker lets you download. TrackIt works out the returns."
+      },
+      "addBank": {
+        "title": "Your bank accounts go here",
+        "text": "Import statement files or connect a bank. Payments get their categories by themselves."
+      },
+      "makeProfile": {
+        "title": "Other people, only if you want",
+        "text": "Make a profile to follow friends or run a household with a partner. Until you share something, nobody sees anything."
+      },
+      "addFirst": {
+        "title": "This is where it all comes together",
+        "text": "Your net worth shows up here as soon as there's one account. Begin with whichever you like."
+      }
+    }
+  },
+  "landing": {
+    "title": "See what your money really does",
+    "text": "TrackIt puts your bank accounts and investments together, sorts every payment and counts what you've truly earned.",
+    "demoHint": "Made-up data, no login, and nothing is saved.",
+    "questions": "Questions and answers",
+    "tryIt": "Try it with someone else's money",
+    "faq": {
+      "who": {
+        "question": "Who can use it?",
+        "answer": "For now only people who were invited. The demo is open to everyone."
+      },
+      "move": {
+        "question": "Can TrackIt move my money?",
+        "answer": "No. It can only read accounts, balances and payments. You give that access at your own bank, for a limited time, and can end it whenever you want. TrackIt never sees your bank password."
+      },
+      "banks": {
+        "question": "Which banks and brokers work?",
+        "answer": "Files from XTB, Trading 212, mBank's eMakler and Nationale-Nederlanden PPK, and statement files from Erste. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
+      },
+      "others": {
+        "question": "What do other people see?",
+        "answer": "Only what you switch on. Followers need your approval, and they see percentages. Net worth and the amount you saved are shown only if you turn them on."
+      },
+      "cost": {
+        "question": "What does it cost?",
+        "answer": "Nothing. There are no ads either, and your data isn't sold."
+      },
+      "advice": {
+        "question": "Does it tell me what to invest in?",
+        "answer": "No. TrackIt shows and counts what you already have. Posts are what other people did with their own money, not advice."
+      },
+      "leaving": {
+        "question": "Can I take my data and leave?",
+        "answer": "Yes, both in Settings. You can download everything as one file, and delete your account with everything in it."
+      }
+    },
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "changedOn": "Last changed on {{date}}",
+    "hero": {
+      "worth": "Everything together, PLN",
+      "earned": "from investments this year",
+      "salary": "Salary",
+      "invested": "Moved to investments",
+      "paidBack": "Friends paid you back",
+      "dividend": "Dividend"
+    },
+    "returns": {
+      "title": "What you earned, not what you added",
+      "text": "Import the files from your brokers. TrackIt separates your deposits from the gains and keeps an eye on dividends, costs, estimated tax and IKE and IKZE limits.",
+      "earned": "Earned this year, PLN",
+      "limit": "IKE paid in this year"
+    },
+    "sorting": {
+      "title": "Payments sort themselves",
+      "text": "A bank's cryptic line becomes a shop with a category. Correct one once, and every payment from that shop follows.",
+      "GROCERIES": "Groceries",
+      "EATING_OUT": "Eating out",
+      "TRANSPORT": "Transport",
+      "BILLS": "Bills"
+    },
+    "shared": {
+      "title": "Your part, not the whole bill",
+      "text": "You paid for the lake house and three friends paid you back. Mark it once and only your quarter counts as spending.",
+      "house": "A week at the lake",
+      "paid": "You paid",
+      "you": "You",
+      "counts": "Counts as spending, PLN"
+    },
+    "recurring": {
+      "title": "Subscriptions can't hide",
+      "text": "TrackIt finds what comes back every month, adds it up for a whole year and points out when a price went up.",
+      "year": "Subscriptions a year",
+      "up": "Went up from {{before}} to {{now}}"
+    },
+    "household": {
+      "title": "One budget for two",
+      "text": "Switch from Me to Household and see what you spend together and who paid. Each of you chooses which accounts the other sees.",
+      "spent": "Spent together this month"
+    },
+    "followers": {
+      "title": "Show how, never how much",
+      "text": "Follow friends and share your trades in percent. What a trade was worth stays with you.",
+      "bought": "Bought more Norvik Robotics",
+      "before": "Share of the account before",
+      "worth": "What it's worth",
+      "why": "“Their orders grew again, so I bought a bit more.”"
+    },
+    "promises": "It looks at your money. It can't touch it.",
+    "promise": {
+      "read": {
+        "title": "Read only",
+        "text": "TrackIt can't make a transfer or a trade, and never sees your bank password."
+      },
+      "private": {
+        "title": "Private from the start",
+        "text": "Nobody sees anything until you share it, one account at a time."
+      },
+      "stored": {
+        "title": "Kept in the EU",
+        "text": "Encrypted, on a server in Stockholm. No ads, no tracking and nothing sold."
+      },
+      "leave": {
+        "title": "Yours to take",
+        "text": "Download everything as one file, or delete it all, whenever you want."
+      }
+    }
   },
   "login": {
     "title": "Log in to TrackIt",
@@ -328,7 +512,11 @@
     "deposit": "Fixed-term deposit",
     "depositSince": "since {{day}}",
     "banksNotCounted_one": "{{names}} isn't counted, because its bank doesn't say how much is on it.",
-    "banksNotCounted_other": "{{names}} aren't counted, because their bank doesn't say how much is on them."
+    "banksNotCounted_other": "{{names}} aren't counted, because their bank doesn't say how much is on them.",
+    "emptyTitle": "Add your first account",
+    "empty": "Investments or a bank account, whichever you like. Your net worth shows up here as soon as there's one.",
+    "addInvestments": "Add investments",
+    "addBank": "Add a bank account"
   },
   "holdingKinds": {
     "STOCK": "Stocks",
@@ -663,7 +851,12 @@
       "expected": "Expected around {{date}}",
       "last": "Last paid {{date}}",
       "changed": "Was {{before}} until {{date}}",
-      "every": { "WEEK": "every week", "MONTH": "every month", "QUARTER": "every 3 months", "YEAR": "every year" },
+      "every": {
+        "WEEK": "every week",
+        "MONTH": "every month",
+        "QUARTER": "every 3 months",
+        "YEAR": "every year"
+      },
       "paid": "Paid now",
       "ended": "No longer paid",
       "hidden": "Not recurring",

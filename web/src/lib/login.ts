@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { ErrorResponse, UserManager, WebStorageStateStore, type User } from 'oidc-client-ts'
+import { isDemo } from './demo'
 import { leaveFor } from './leave'
 
 /**
@@ -10,7 +11,8 @@ import { leaveFor } from './leave'
  */
 const issuer = (): string | undefined => import.meta.env.VITE_LOGIN_ISSUER || undefined
 
-export const usesLogin = () => issuer() !== undefined
+/** The demo is for people without a login, so it never has one */
+export const usesLogin = () => issuer() !== undefined && !isDemo()
 
 /** Registered at Cognito, so it can't change only here */
 export const finishedAddress = '/login/finished'
