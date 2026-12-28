@@ -98,6 +98,17 @@ test('nobody sees a page before logging in, and nothing is asked for', async () 
   expect(tokensSent).toEqual([])
 })
 
+test('the landing page says what TrackIt is, and leads to the demo and the login', async () => {
+  open('/')
+  expect(await screen.findByRole('heading', { level: 1, name: 'All your money, in one place you understand' })).toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: 'See the demo' })[0]).toHaveAttribute('href', '/demo')
+  expect(screen.getByText('Can TrackIt move my money?')).toBeInTheDocument()
+  expect(tokensSent).toEqual([])
+
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  expect((await leftFor()).origin).toBe(new URL(page).origin)
+})
+
 test('the login page is opened with a code challenge, without a secret', async () => {
   open('/investments')
   await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
