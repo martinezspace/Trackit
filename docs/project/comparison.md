@@ -18,7 +18,7 @@ Someone pays for a holiday house and friends send their shares, some before it's
 
 **What TrackIt does** (since 27 December 2026):
 1. Money received in a spending category, or from family and friends, lowers that category instead of counting as income, as in most of these apps. It covers small things such as a shared pizza by itself.
-2. "Others paid part of this" on an expense: TrackIt lists money received around that time, and the user ticks who paid. It counts in the expense's month, which the simple way gets wrong when friends pay earlier or later. The expense then shows "Your part". Lunch Money's grouping is the closest.
+2. "Others paid part of this" on an expense: TrackIt lists money received around that time, and the user ticks who paid. It counts in the expense's month, which the simple way gets wrong when friends pay earlier or later. The expense then shows "Your part". Lunch Money's grouping is the closest. TrackIt also asks by itself when several people sent money around a larger expense, with the likely payments ticked.
 
 For example, with 5,000 of salary and a house for 4,000, of which friends sent 3,000: counted as income, the month saves 50% (4,000 of 8,000). Taken off the house, it saves 80% (4,000 of 5,000).
 
@@ -39,7 +39,7 @@ Splitting costs and reminding people who owe stays with [trip groups](roadmap.md
 
 ## What to take, in order
 
-The first is built, the rest are proposed.
+The first two are built, the rest are proposed.
 
 1. **Money paid back** (above).
 2. **When a bank stops updating:** the day of the last update and a reminder before consent ends. It's the biggest complaint about the biggest app.

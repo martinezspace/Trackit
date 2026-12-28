@@ -140,7 +140,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 
 - [ ] Ask Enable Banking about contracts for a solo developer (do this early)
 - [x] Replace Tink with Enable Banking for your own accounts (sandbox, 19 December 2026; restricted production 23 December 2026)
-- [ ] Consent renewal reminders
+- [x] Consent renewal reminders, renewing before the old consent ends, and a warning when a bank stops updating (27 December 2026)
 - [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
 - [ ] Statement import for other banks, reusing the "Other" mapping
 - [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones a group at a time by payee or other account, choosing a category and remembering it for the payee or the other account, own categories: done. Managing rules: not yet)
@@ -149,7 +149,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Close, reopen and delete bank accounts (19 December 2026)
 - [x] Fixed-term deposits count as the user's money while they're open, found in the transactions of any bank (22 December 2026; the words are tried only on Erste's files)
 - [x] Accounts TrackIt doesn't know (27 December 2026): Banking lists the user's own accounts and brokers found by the numbers in transactions, to add, or to say whose they are
-- [x] Money friends send back (27 December 2026): it lowers the expense instead of counting as income, by its category or by ticking who paid, see [other apps](comparison.md#money-friends-send-back)
+- [x] Money friends send back (27 December 2026): it lowers the expense instead of counting as income, by its category or by ticking who paid, which TrackIt suggests, see [other apps](comparison.md#money-friends-send-back)
 - [ ] Recurring payments (Proposed): subscriptions and bills, what they cost a year, and price rises
 - [ ] Money on its way (Proposed): a payment to a broker that arrives a day later makes net worth dip for that day
 - [x] Bank accounts in the Dashboard's net worth, and accounts under their section in the menu (19 December 2026)

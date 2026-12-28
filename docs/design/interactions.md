@@ -116,11 +116,13 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Says who paid more as a plain fact ("You paid 2,928 more than Adam"), without assuming how the costs should be split. (proposed)
 
 **Accounts not in TrackIt**
+- A notice at the top, also on the Dashboard, says when a bank hasn't updated for 2 days ("Update now"), when its access ends within 14 days, and when it has ended ("Renew access", which goes straight to the bank). With one account chosen, its own panel says it instead.
+- A notice asks about an expense that several people seem to have paid a part of, one at a time: "Check who paid" opens the list with the likely payments ticked, "Nobody did" ends the question.
 - A notice at the top says how many of the user's accounts are missing, and opens a list: the bank with the last four digits, whose it is, what moved and when. Each can be added, or answered with "Mine, but don't add it" or "Not mine". An answered one isn't asked about again.
 
 **One transaction**
 - All the details the bank gave, a note, and the category. After changing the category, it offers to do the same for this shop from now on, which creates a rule. (rule proposed)
-- An expense has "Others paid part of this": tick who paid from the money received around that time, with the cost, what was paid back and your part adding up below. It then says how much was paid back, in lists too. Money that pays back an expense has a link to it instead of a category.
+- An expense has "Others paid part of this": tick who paid from the money received around that time, with the cost, what was paid back and your part adding up below. It then says how much was paid back, in lists too. Money that pays back an expense has a link to it instead of a category. When more came back in a category than was spent there, the rest is listed in Income with "More came back than you spent".
 - With a partner, a Personal switch keeps it from them, and can be changed at any time.
 
 **Import** offers connecting a bank or uploading a statement. (proposed)

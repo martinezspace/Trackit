@@ -37,7 +37,8 @@ sequenceDiagram
 - The bank sits behind a `BankDataProvider` interface, so another provider can be added without touching the rest.
 - The `state` value is random, used once and expires after 30 minutes (`auth_states`).
 - **Built (December 2026):** the callback goes to the web app's `/banking/connected`, which hands the code and state to `POST /api/bank-connections/finish`. Statement accounts with the same IBAN are carried on, and what the files already had isn't added twice. Disconnecting keeps the history.
-- Consent usually lasts 180 days. The user is reminded before it ends, and an expired connection keeps its history.
+- Consent usually lasts 180 days. The web app reminds the user in the last 14 days (`web/src/lib/bankConnections.ts`), and says when a connection has ended or hasn't updated for 2 days. An expired connection keeps its history.
+- Renewing is connecting the same bank again, also before the old consent ends. Its accounts are carried on by IBAN, or, for a card without one, by being the only one at that bank with the same name, kind and currency. The old session is ended once no open account uses it. Accounts the user closed stay closed.
 
 ## Syncing
 
@@ -77,12 +78,15 @@ Money moved between your own accounts is neither income nor spending (N9). A tra
 
 Money received counts by its category's type (`CategoryKind.of`): in a spending category, or in `FAMILY_FRIENDS`, it's money back and lowers the spending. Without a category, or in one for income, it's income. `TransactionRepository`'s filter by kind follows the same rule, so that the list behind a total holds what the total counts.
 
+It lowers a category down to 0 in a month, never below. When more came back than was spent there, because the expense was in another month, the rest is `INCOME` in the same category (`BankSummaryService`). Otherwise a month would show more saved than earned. Such a flow has a `count` of 0 when its transactions are already counted in `SPENDING`.
+
 For an expense shared with others, such as a holiday house, the user says which payments pay back a part of it (`transactions.repays_id`, `RepaymentService`):
 
 - `GET /api/transactions/{id}/repayments` gives the chosen ones, then money received from 60 days before the expense until 90 days after it, the largest first. Salary, interest, investing, own transfers and anything larger than the expense are left out.
 - `PUT` with `transactionIds` replaces the choice. A payment can pay back one expense, so choosing it again elsewhere moves it.
 - It then counts in the expense's month and category, whichever account it came to and whenever, and isn't offered for sorting. Its own category stays underneath, and counts again if the expense is deleted or stops being spending.
 - Each amount is converted at the rate of its own day.
+- `GET /api/transactions/shared-expenses` suggests expenses that look shared (`SharedExpenses`), so that the user doesn't have to know about any of this: at least 500 PLN in the last year, and at least two people who sent 10–60% of it each from 45 days before until 30 days after, within 10 days of each other. Those payments are `suggested` in the list above, and the web app ticks them. It changes no numbers until the user saves. Saving, also an empty choice, answers it for good (`repayments_answered`).
 - With `withoutPersonal`, which is what a partner is shown, only payments to the accounts asked for count, and never ones marked Personal.
 
 ## Accounts not in TrackIt
