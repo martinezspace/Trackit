@@ -43,6 +43,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 - The main number is net worth, with everything combined.
 - **One** change under it, for the chosen period, as a percentage and an amount. It replaces the fixed three (this month, 3 months, this year). The change counts money put in, unlike on Investments. When more was put in during the period than there was at its start, there's only the amount, because the change is mostly new money and a percentage of the start says nothing.
+- Under the change, how long the net worth would last with usual spending: "Enough for 2.6 years of usual spending", rounded down, with an "i" that says how it's worked out. Usual is the average of the last 12 full months, or fewer when there's less history. It isn't shown with fewer than 3 full months, when something is unknown, or for a period that ended before today.
 - No Import button. Imports are on Investments and Banking.
 - The three tables follow the period and the accounts:
   - **Change:** titled after the period. The change, then money put in and earned by investments, which add up to it, and the return, the same as on Investments.

@@ -39,7 +39,7 @@ Splitting costs and reminding people who owe stays with [trip groups](roadmap.md
 
 ## What to take, in order
 
-The first three are built, the rest are proposed.
+The first four are built, the last is proposed.
 
 1. **Money paid back** (above).
 2. **When a bank stops updating:** the day of the last update and a reminder before consent ends. It's the biggest complaint about the biggest app.
@@ -58,12 +58,29 @@ The home pages of eight apps, opened in a browser on 28 December 2026: Monarch, 
 | How to start, in three steps | Freenance, Finary | **Added** |
 | One feature at a time, a drawing beside a sentence | Monarch, Copilot, getquin, Finary | Have it, and ours move |
 | A part about privacy and only being able to read | Finary, getquin, myfund.pl | Have it |
-| One number as the promise: "how many years you could live without working" | Freenance | A reason to build "how long it would last" next, then show it here |
+| One number as the promise: "how many years you could live without working" | Freenance | "How long it would last" is built. Next, show it here |
 | Ready for OKI from January 2027 | myfund.pl | Say it once it's true |
 | Ratings, number of users, press | Finary, getquin, Sharesight, Kubera, Copilot | Not until they're real |
 | A demo without an account | myfund.pl links one | Have it, with a tour |
 | Cookie banner over the page | Six of the eight | Don't need one, and it shows |
 | An AI assistant as the main thing | Copilot, Freenance, getquin | No |
+
+## Open source parsers
+
+Read on GitHub on 28 December 2026, to compare what ours read with what others found in real files. Only the layouts were used. What we had missed is fixed: ING's unescaped quotes, its unbooked payments and account names without the currency, PKO's places in another order and files with tabs, and another Polish header at Revolut.
+
+| Project | Licence | Reads |
+|---|---|---|
+| [ike-terminal](https://github.com/pulos-lab/ike-terminal) (Polish) | MIT | BOSSA, mBank, PKO, ING, DEGIRO, Interactive Brokers, XTB, Trading 212. The closest to ours, and the one to look at for BOSSA |
+| [pitownik](https://github.com/karolkieglerski/pitownik) (Polish, PIT-38) | MIT | XTB, Interactive Brokers, Trading 212, Revolut, eToro, E*TRADE |
+| [Pitly](https://github.com/volodymyr-kovtun/Pitly) (PIT-38) | MIT | Interactive Brokers, Trading 212 |
+| [pit38-calculator](https://github.com/dedefelrodrigues/pit38-calculator) (PIT-38) | MIT | Interactive Brokers, DEGIRO |
+| [vestly](https://github.com/oesuosom/vestly) | MIT | XTB, eMakler, Revolut, treasury bonds |
+| [portfolio-manager](https://github.com/Zacco1248/portfolio-manager) | MIT | XTB, treasury bonds |
+| [stoic-budget](https://github.com/stoic-budget/stoic-budget) | MIT | Over 120 banks, mostly from PDFs |
+| [Export to Ghostfolio](https://github.com/dickwolff/Export-To-Ghostfolio) | Apache 2.0 | About 30 brokers, with sample files |
+
+Several Polish home budget projects have no licence or the AGPL, so nothing but the look of the banks' files was taken from them.
 
 ## What not to take
 

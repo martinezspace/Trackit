@@ -38,6 +38,9 @@ Two tracks that run side by side.
 - [x] Cancel finished imports, and recover stuck ones (D9)
 - [x] Try the parsers on real files from XTB, Trading 212 and PPK (15 December 2026)
 - [x] mBank eMakler, from its transaction and financial histories, tried on a real IKE (18 December 2026)
+- [x] Interactive Brokers, Revolut and DEGIRO (28 December 2026, tried only on made-up files)
+- [ ] Try Interactive Brokers, Revolut and DEGIRO on a real file each
+- [ ] BOSSA, and the brokerage accounts of PKO and ING, once there's a real file
 - [ ] eMakler dividends, tax and withdrawals, once a file has some
 - [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
 - [x] Confirm new instruments with their type and country, and merge the same share from two brokers
@@ -145,7 +148,9 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Consent renewal reminders, renewing before the old consent ends, and a warning when a bank stops updating (27 December 2026)
 - [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
 - [x] Statement files from mBank, PKO, ING and Revolut, recognised by themselves (28 December 2026, tried only on made-up files)
-- [ ] Try mBank, PKO, ING and Revolut on a real file each
+- [x] Statement files from Millennium, Pekao and Alior, and what other open source parsers know about ING's and PKO's files (28 December 2026, tried only on made-up files)
+- [ ] Try mBank, PKO, ING, Millennium, Pekao, Alior and Revolut on a real file each
+- [ ] Credit Agricole, whose files vary, and VeloBank, which only has PDFs
 - [ ] Statement import for any other bank, reusing the "Other" mapping
 - [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones a group at a time by payee or other account, choosing a category and remembering it for the payee or the other account, own categories: done. Managing rules: not yet)
 - [ ] Recognise transfers between your own accounts (N9) (done in bank-account-service, by the other account's number, the bank's own wording, a remembered account number or a matching amount within 3 days, and deleted accounts stay yours; analytics still counts them)
@@ -155,6 +160,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Accounts TrackIt doesn't know (27 December 2026): Banking lists the user's own accounts and brokers found by the numbers in transactions, to add, or to say whose they are
 - [x] Money friends send back (27 December 2026): it lowers the expense instead of counting as income, by its category or by ticking who paid, which TrackIt suggests, see [other apps](comparison.md#money-friends-send-back)
 - [x] Recurring payments (28 December 2026): subscriptions and bills found in the transactions, what they cost a year, new prices, and ones no longer paid. Still to come: a notification when a price goes up
+- [x] How long the net worth would last with usual spending, on the Dashboard (28 December 2026)
 - [ ] Money on its way (Proposed): a payment to a broker that arrives a day later makes net worth dip for that day
 - [x] Bank accounts in the Dashboard's net worth, and accounts under their section in the menu (19 December 2026)
 

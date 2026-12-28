@@ -12,7 +12,7 @@ Bank accounts, their transactions and how they are categorised. Schema: [banking
 
 Statement import uses the same column mapping as the [investments "Other" import](investment-service.md#other-import). The mapping code lives in `libs/`.
 
-**Built so far (December 2026):** the CSV history from Erste, mBank, PKO, ING and Revolut, through `POST /api/bank-imports`, read while the request waits. Which bank it's from is told by the file's header (`StatementParser.recognises`), so nobody has to say. Only Erste's is tried on real files. The others follow what open-source tools that read them expect, so check the first real file of each.
+**Built so far (December 2026):** the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut, through `POST /api/bank-imports`, read while the request waits. Which bank it's from is told by the file's header (`StatementParser.recognises`), so nobody has to say. Only Erste's is tried on real files. The others follow what open-source tools that read them expect, so check the first real file of each.
 
 | File | Names the account | Several accounts | Balances |
 |---|---|---|---|
@@ -21,6 +21,9 @@ Statement import uses the same column mapping as the [investments "Other" import
 | mBank, monthly statement | by number | no | yes |
 | PKO (iPKO) | not at all | no | yes |
 | ING | by name in the rows, with the number above them | yes | yes |
+| Millennium | by number in each row, or a card's partly hidden one, which goes to the file's only account | yes | yes |
+| Pekao | by number: the source when money left, the target when it arrived | yes | no |
+| Alior | by number: the sender's when money left, the recipient's when it arrived. A credit line is an account of its own | yes | no |
 | Revolut | by product and currency | yes | yes |
 
 An account without a number is found by `statement_key`: the kind of file, the currency and the name in it. PKO's says nothing, so its file goes to the account that already has one of its transactions. When none has, nothing is saved, the answer lists the accounts it could be (`whichAccount`), and the web app asks and sends it again with `accountId` or `newAccount`. Payments the bank hasn't settled yet are left out and counted (`pending_count`), because their day and amount can still change. `GET /api/bank-imports` lists past imports and `GET /api/bank-imports/{id}/issues` the rows that couldn't be read or whose balance doesn't follow from the others. The account is found by its number or created. A transaction's key is a hash of its day, amount, balance and description, so overlapping files add only what's new. A card's file doesn't say how much is owed, so its balance stays unknown. The "Other" mapping isn't built yet.

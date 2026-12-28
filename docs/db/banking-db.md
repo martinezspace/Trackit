@@ -84,6 +84,7 @@ sync_logs
 
 import_batches, import_issues, import_mappings
   same as in investment-db
+  (V14: formats for Millennium, Pekao and Alior)
   (V13: import_batches.format is empty for a file nobody recognises, and pending_count counts unsettled payments)
   (built in V1: import_batches and import_issues, read while the request waits, so without a running state;
    transactions also have batch_id, balance_after and counterparty_account)
