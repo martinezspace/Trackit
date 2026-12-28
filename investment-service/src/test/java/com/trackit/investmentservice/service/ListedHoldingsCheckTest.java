@@ -55,9 +55,9 @@ class ListedHoldingsCheckTest {
         account.setUserId(UUID.randomUUID());
         when(lotRepository.findByAccount_IdOrderByOpenedOnAsc(account.getId())).thenReturn(lots);
         when(transactionRepository.findLastDate(account.getId())).thenReturn(Optional.of(LocalDate.of(2026, 12, 19)));
-        when(instrumentMatcher.findKnown(any(), any())).thenReturn(Optional.empty());
-        when(instrumentMatcher.findKnown("AAPL.US", BrokerFormat.XTB_STANDARD)).thenReturn(Optional.of(apple));
-        when(instrumentMatcher.findKnown("FB2A.DE", BrokerFormat.XTB_STANDARD)).thenReturn(Optional.of(meta));
+        when(instrumentMatcher.findKnown(any(), any(), any())).thenReturn(Optional.empty());
+        when(instrumentMatcher.findKnown(null, "AAPL.US", BrokerFormat.XTB_STANDARD)).thenReturn(Optional.of(apple));
+        when(instrumentMatcher.findKnown(null, "FB2A.DE", BrokerFormat.XTB_STANDARD)).thenReturn(Optional.of(meta));
     }
 
     @Test
@@ -127,7 +127,7 @@ class ListedHoldingsCheckTest {
     }
 
     private ListedHolding listed(int row, String ticker, String quantity) {
-        return new ListedHolding(row, ticker, new BigDecimal(quantity));
+        return new ListedHolding(row, null, ticker, new BigDecimal(quantity));
     }
 
     private void held(Instrument instrument, String remaining) {

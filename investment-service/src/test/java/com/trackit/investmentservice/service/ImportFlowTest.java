@@ -386,6 +386,36 @@ class ImportFlowTest {
         assertThat(accountRepository.findById(accountId)).isPresent();
     }
 
+    @Test
+    void import_readsTheSameShareFromInteractiveBrokersAndDegiro_andAFileAgainAddsNothing() {
+        String share = "US" + String.format("%010d", Math.abs(UUID.randomUUID().getMostSignificantBits() % 10_000_000_000L));
+        byte[] interactiveBrokers = ("""
+                Statement,Header,Field Name,Field Value
+                Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+                Trades,Data,Order,Stocks,EUR,TST,"2024-01-02, 10:00:00",3,10,10,-30,-1,31,0,0,O
+                Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price
+                Open Positions,Data,Summary,Stocks,EUR,TST,3,1,10
+                Dividends,Header,Currency,Date,Description,Amount
+                Dividends,Data,EUR,2024-02-02,TST(ISIN) Cash Dividend EUR 0.1 per Share (Ordinary Dividend),0.3
+                Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Type
+                Financial Instrument Information,Data,Stocks,TST,TEST COMPANY,1,ISIN,COMMON
+                """).replace("ISIN", share).getBytes(StandardCharsets.UTF_8);
+        ImportBatchResponseDTO first = importFile(BrokerFormat.INTERACTIVE_BROKERS_STANDARD, "ib.csv", interactiveBrokers);
+        assertThat(counts(first)).containsExactly(2, 0, 0, 0);
+        assertThat(first.getMismatchCount()).isZero();
+        assertThat(counts(importFile(BrokerFormat.INTERACTIVE_BROKERS_STANDARD, "ib.csv", interactiveBrokers))).containsExactly(0, 2, 0, 0);
+
+        ImportBatchResponseDTO degiro = importFile(BrokerFormat.DEGIRO_STANDARD, "Account.csv", ("""
+                Data,Czas,Data,Produkt,Isin,Opis,Kurs,Zmiana,,Saldo,,Identyfikator zlecenia
+                05-03-2024,09:05,05-03-2024,TEST CO,ISIN,"Kupno 2 Test Co@12 EUR (ISIN)",,EUR,"-24,00",EUR,"0,00",a
+                05-03-2024,09:05,05-03-2024,TEST CO,ISIN,DEGIRO Opłata Transakcyjna i/lub opłata stron trzecich,,EUR,"-1,00",EUR,"0,00",a
+                """).replace("ISIN", share).getBytes(StandardCharsets.UTF_8));
+        assertThat(counts(degiro)).containsExactly(2, 0, 0, 0);
+        assertThat(transactions()).extracting(InvestmentTransactionResponseDTO::getInstrumentId).containsOnly(transactions().getFirst().getInstrumentId());
+        assertThat(jdbcTemplate.queryForObject("SELECT sum(remaining) FROM lots WHERE account_id = ?", java.math.BigDecimal.class, accountId))
+                .isEqualByComparingTo("5");
+    }
+
     private ImportBatchResponseDTO importCsv(String rows) {
         return importFile(HEADER + rows);
     }
