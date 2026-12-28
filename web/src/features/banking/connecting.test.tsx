@@ -48,6 +48,21 @@ test("when connecting isn't set up, the window says so", async () => {
   expect(await screen.findByText(/couldn't be loaded/i)).toBeInTheDocument()
 })
 
+test("someone it isn't open to yet is told so, and led to importing a file", async () => {
+  server.use(
+    http.get(`${bankingApi}/bank-connections/banks`, () =>
+      HttpResponse.json({ status: 403, detail: "Connecting a bank isn't open to everyone yet" }, { status: 403 }),
+    ),
+  )
+  open('/banking')
+  await userEvent.click(await screen.findByRole('link', { name: 'Connect a bank' }))
+
+  const window = await screen.findByRole('dialog', { name: 'Connect a bank' })
+  expect(await within(window).findByText(/isn't supported for everyone yet/)).toBeInTheDocument()
+  await userEvent.click(within(window).getByRole('link', { name: 'Import statement' }))
+  expect(await screen.findByRole('dialog', { name: 'Import a bank statement' })).toBeInTheDocument()
+})
+
 test("coming back from the bank finishes connecting with what it sent", async () => {
   open('/banking/connected?state=s-1&code=c-1')
 

@@ -12,6 +12,7 @@ import type {
   RecurringPayment,
   RecurringPayments,
   Category,
+  StatementAccountChoice,
   StatementImport,
   StatementIssue,
 } from '@/api/banking'
@@ -67,7 +68,9 @@ export const backend = {
   /** The balance at the end of each day of each account, oldest first */
   dailyBalances: {} as Record<string, { date: string; balance: string }[]>,
   /** What the next statement import answers. Without one it's refused, as bank-account-service refuses an empty file. */
-  statementResult: undefined as StatementImport | undefined,
+  statementResult: undefined as StatementImport | StatementImport[] | undefined,
+  /** The accounts the file could be from, until one is chosen */
+  whichAccount: [] as StatementAccountChoice[],
   statementIssues: [] as StatementIssue[],
   /** The format of each statement sent. jsdom loses the file's name on the way, so it isn't kept. */
   statementUploads: [] as (string | null)[],
@@ -160,6 +163,7 @@ export const resetBackend = () => {
   backend.bankTransactions = []
   backend.dailyBalances = {}
   backend.statementResult = undefined
+  backend.whichAccount = []
   backend.statementIssues = []
   backend.statementUploads = []
   backend.banks = []
@@ -507,6 +511,7 @@ export const statementImport = (changes: Partial<StatementImport> = {}): Stateme
     duplicateCount: 0,
     failedCount: 0,
     mismatchCount: 0,
+    pendingCount: 0,
     failureReason: null,
     createdAt: '2026-03-10T10:00:00Z',
     ...changes,
@@ -1072,9 +1077,11 @@ export const server = setupServer(
     })
   }),
   http.post(`${bankingApi}/bank-imports`, ({ request }) => {
-    backend.statementUploads.push(new URL(request.url).searchParams.get('format'))
+    const choice = new URL(request.url).search
+    backend.statementUploads.push(choice)
+    if (backend.whichAccount.length > 0 && !choice) return HttpResponse.json({ imports: [], whichAccount: backend.whichAccount })
     return backend.statementResult
-      ? HttpResponse.json(backend.statementResult)
+      ? HttpResponse.json({ imports: [backend.statementResult].flat(), whichAccount: [] })
       : HttpResponse.json({ status: 400, title: 'Bad Request', detail: 'The file is empty' }, { status: 400 })
   }),
   http.get(`${bankingApi}/bank-imports/:id/issues`, () => HttpResponse.json(backend.statementIssues)),

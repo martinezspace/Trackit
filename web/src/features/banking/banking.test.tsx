@@ -254,11 +254,42 @@ test('an imported statement says what it added, and leads to its account', async
   expect(result).toHaveTextContent('New3')
   expect(result).toHaveTextContent('Already there2')
   expect(result).toHaveTextContent('All follow from the amounts')
-  expect(backend.statementUploads).toEqual(['ERSTE_CSV'])
+  expect(backend.statementUploads).toEqual([''])
 
   await userEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /Erste PLN ··2874/ })).toHaveAttribute('aria-current', 'true')
+})
+
+test('a file with several accounts says what each one got', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.statementResult = [
+    statementImport({ accountName: 'mBank PLN ··5387', pendingCount: 2 }),
+    statementImport({ id: 'statement-2', accountId: 'bank-2', accountName: 'mBank EUR ··9999', newCount: 1 }),
+  ]
+  open('/banking/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)
+
+  const [first, second] = await screen.findAllByRole('region', { name: 'What was imported' })
+  expect(first).toHaveTextContent('added to mBank PLN ··5387')
+  expect(first).toHaveTextContent('Not settled yet')
+  expect(second).toHaveTextContent('added to mBank EUR ··9999')
+  expect(second).not.toHaveTextContent('Not settled yet')
+})
+
+test("which account it is, is asked only when the file doesn't say", async () => {
+  backend.whichAccount = [{ id: 'bank-1', name: 'PKO PLN' }]
+  backend.statementResult = statementImport({ accountName: 'PKO PLN' })
+  open('/banking/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)
+
+  const question = await screen.findByRole('group', { name: 'Which account is it?' })
+  expect(screen.getByRole('button', { name: 'Import here' })).toBeDisabled()
+  await userEvent.click(within(question).getByRole('radio', { name: 'PKO PLN' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Import here' }))
+
+  expect(await screen.findByRole('region', { name: 'What was imported' })).toHaveTextContent('added to PKO PLN')
+  expect(backend.statementUploads).toEqual(['', '?accountId=bank-1'])
 })
 
 test('rows whose balance doesn\'t fit are listed', async () => {
@@ -284,13 +315,13 @@ test("a file that isn't a statement says why, and another can be chosen", async 
     duplicateCount: null,
     failedCount: null,
     mismatchCount: null,
-    failureReason: "This isn't an Erste statement: its first line doesn't name an account",
+    failureReason: "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING and Revolut.",
   })
   open('/banking/import')
   await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    "historia.csv wasn't imported. This isn't an Erste statement: its first line doesn't name an account",
+    "historia.csv wasn't imported. TrackIt doesn't recognise this file.",
   )
   await userEvent.click(screen.getByRole('button', { name: 'Import another file' }))
   expect(screen.getByLabelText('Choose a file', { selector: 'input' })).toBeInTheDocument()
