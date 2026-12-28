@@ -6,10 +6,15 @@ import { useInstruments } from '@/api/instruments'
  * `always` is for pages with other people's instruments, which the user's own list doesn't tell about.
  */
 export const LogoCredit = ({ always = false }: { always?: boolean }) => {
-  const { t } = useTranslation()
   const instruments = useInstruments()
   if (!always && !instruments.data?.some(({ logoUrl }) => logoUrl !== null)) return null
 
+  return <ElbstreamCredit />
+}
+
+/** The link itself, for where nobody has to be logged in */
+export const ElbstreamCredit = () => {
+  const { t } = useTranslation()
   return (
     <p className="text-base text-muted-foreground">
       <a className="hover:underline" href="https://elbstream.com" target="_blank" rel="noreferrer">

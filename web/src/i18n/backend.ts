@@ -68,6 +68,18 @@ const polish: Record<string, string> = {
   "This doesn't look like the account statement of Revolut's investments":
     'To nie wygląda na wyciąg z konta inwestycyjnego w Revolucie',
   "This doesn't look like an account statement from DEGIRO": 'To nie wygląda na wyciąg z rachunku w DEGIRO',
+  "This doesn't look like a file with trades or money operations from BOSSA":
+    'To nie wygląda na plik z transakcjami ani z operacjami finansowymi z BOSSA',
+  "This doesn't look like a report of transactions from PKO's brokerage house":
+    'To nie wygląda na raport transakcji z biura maklerskiego PKO',
+  "This doesn't look like a history of transactions or money from ING's brokerage house":
+    'To nie wygląda na historię transakcji ani historię finansową z biura maklerskiego ING',
+  'The trades are in the other file': 'Transakcje są w drugim pliku',
+  'The exchange cancelled this trade': 'Giełda unieważniła tę transakcję',
+  "Shares bought in a public offering can't be read yet, so they're missing here":
+    'Akcji kupionych w ofercie publicznej jeszcze nie da się odczytać, więc ich tu brakuje',
+  "Shares that were bought back can't be read yet, so they still count as held":
+    'Wykupionych akcji jeszcze nie da się odczytać, więc nadal liczą się jako posiadane',
   "This is DEGIRO's list of transactions. Import the account statement (Account.csv) instead, which has the trades and the money too":
     'To lista transakcji z DEGIRO. Zaimportuj zamiast niej wyciąg z rachunku (Account.csv), który ma i transakcje, i pieniądze',
   'A change the company made to its shares, such as a split or a merger. TrackIt gets splits with the prices, and the others aren\'t supported yet':

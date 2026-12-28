@@ -16,6 +16,20 @@
 }
 
 /* Turns the colours from tokens.css into Tailwind classes */
+@theme {
+  /* Draws the eye to one button a few times, then leaves it alone */
+  --animate-beckon: beckon 2.4s ease-out 1.5s 4;
+  @keyframes beckon {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 55%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 1.25rem transparent;
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -53,6 +67,7 @@
   --color-alior: var(--alior);
   --color-interactive-brokers: var(--interactive-brokers);
   --color-degiro: var(--degiro);
+  --color-bossa: var(--bossa);
   --color-other-broker: var(--other-broker);
 }
 

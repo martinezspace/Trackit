@@ -29,7 +29,7 @@ You give access at your own bank, for a limited time, through Enable Banking. It
 
 - **Amazon Web Services** runs the server, the database, the backups and the login. Everything is stored in Stockholm, Sweden. Pages reach you through Amazon's network, so it sees your IP address. Amazon is an American company. If data ever leaves the European Economic Area, the EU's standard contractual clauses in Amazon's contract apply.
 - **Enable Banking** in Finland passes on what your bank sends, if you connect one.
-- **Elbstream** provides company logos. Your browser loads them from there, so it sees your IP address and which logos were shown. It isn't told who you are.
+- **Elbstream** provides the logos of companies, banks and brokers. Your browser loads them from there, so it sees your IP address and which logos were shown. It isn't told who you are.
 - **Other users** see only what you choose to share. Followers never see single amounts of what you hold. A partner sees the accounts you pick.
 
 The company that provides share prices is asked about shares, never about people.

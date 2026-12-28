@@ -29,7 +29,7 @@ Dostęp dajesz we własnym banku, na określony czas, przez Enable Banking. Trac
 
 - **Amazon Web Services** prowadzi serwer, bazę danych, kopie zapasowe i logowanie. Wszystko jest przechowywane w Sztokholmie w Szwecji. Strony docierają do Ciebie przez sieć Amazona, więc widzi on Twój adres IP. Amazon to firma amerykańska. Jeśli dane kiedykolwiek opuszczą Europejski Obszar Gospodarczy, obowiązują standardowe klauzule umowne UE z umowy z Amazonem.
 - **Enable Banking** z Finlandii przekazuje to, co wysyła Twój bank, jeśli go połączysz.
-- **Elbstream** dostarcza logo firm. Pobiera je stamtąd Twoja przeglądarka, więc Elbstream widzi Twój adres IP i to, które logo pokazano. Nie dowiaduje się, kim jesteś.
+- **Elbstream** dostarcza logo firm, banków i brokerów. Pobiera je stamtąd Twoja przeglądarka, więc Elbstream widzi Twój adres IP i to, które logo pokazano. Nie dowiaduje się, kim jesteś.
 - **Inni użytkownicy** widzą tylko to, co im udostępnisz. Obserwujący nigdy nie widzą kwot poszczególnych pozycji. Osoba, z którą prowadzisz wspólne finanse, widzi konta, które wybierzesz.
 
 Firma, która podaje ceny akcji, jest pytana o akcje, nigdy o osoby.

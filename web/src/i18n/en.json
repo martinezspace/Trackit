@@ -130,7 +130,7 @@
     "tour": {
       "netWorth": {
         "title": "Everything you own, in one number",
-        "text": "Bank accounts and investments together, every day. Choose a period above the chart, or point at the line to see a day."
+        "text": "This is Alex, who is made up, and so is every number here. Bank accounts and investments are together, for every day. Choose a period above the chart, or point at the line to see a day."
       },
       "returns": {
         "title": "What your investments really earned",
@@ -156,11 +156,7 @@
         "title": "Two people, one budget",
         "text": "Switch to Household to see what you and a partner spend together, and who paid. Each of you chooses which accounts the other sees."
       }
-    },
-    "welcomeTitle": "Meet Alex's money",
-    "welcomeText": "Alex and Kasia are made up, and so is every number here. Shall I show you around? It takes about a minute, and you'll see where to press for everything.",
-    "start": "Show me around",
-    "alone": "I'll look around myself"
+    }
   },
   "tour": {
     "step": "{{step}} of {{count}}",
@@ -218,7 +214,7 @@
       },
       "banks": {
         "question": "Which banks and brokers work?",
-        "answer": "Files from XTB, Trading 212, mBank's eMakler, Interactive Brokers, Revolut, DEGIRO and Nationale-Nederlanden PPK, and statement files from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
+        "answer": "Files from XTB, Trading 212, mBank's eMakler, BOSSA, PKO, ING, Interactive Brokers, Revolut, DEGIRO and Nationale-Nederlanden PPK, and statement files from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
       },
       "others": {
         "question": "What do other people see?",
@@ -411,7 +407,10 @@
       "INTERACTIVE_BROKERS_STANDARD": "The activity statement as CSV, in English: Performance & Reports, Statements, Activity. One file covers at most a year, so import older years too.",
       "REVOLUT_STANDARD": "The account statement of your investments, as an Excel (CSV) file. Not the one of your bank account, which goes to Banking.",
       "DEGIRO_STANDARD": "The account statement as CSV (Account.csv), from the first day. The list of transactions isn't needed.",
-      "MBANK_STANDARD": "eMakler's transaction history and its financial history, both as CSV. Import both: the first has the trades, the second the money paid in."
+      "MBANK_STANDARD": "eMakler's transaction history and its financial history, both as CSV. Import both: the first has the trades, the second the money paid in.",
+      "BOSSA_STANDARD": "BOSSA's history of trades and its history of money operations, both as CSV. Import the trades first: the other file has the money paid in and the dividends.",
+      "PKO_STANDARD": "The report of transactions as CSV. PKO's file has only trades, so TrackIt counts every purchase as money paid in and every sale as money taken out. Dividends and waiting cash aren't in it.",
+      "ING_STANDARD": "ING's history of transactions (historiaTransakcji) and its financial history (historiaFinansowa), both as CSV. Import both: the first has the trades, the second the money paid in and the dividends."
     },
     "drop": "Drop the file here",
     "or": "or",

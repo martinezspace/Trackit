@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Initials } from '@/components/Initials'
+import { CompanyLogo } from '@/components/CompanyLogo'
+import { ElbstreamCredit } from '@/components/LogoCredit'
 import { banks } from '@/lib/banks'
-import { brokers } from '@/lib/brokers'
+import { brokers, type Broker } from '@/lib/brokers'
 import { Reveal } from './Slide'
 
 const steps = ['files', 'drop', 'see'] as const
@@ -33,19 +34,22 @@ export const Start = () => {
         <Names title={t('landing.start.banks')} of={banks} />
         <Names title={t('landing.start.brokers')} of={brokers} />
       </div>
+      <ElbstreamCredit />
     </section>
   )
 }
 
-const Names = ({ title, of }: { title: string; of: { name: string; letters: string; colour: string }[] }) => (
+type Company = Pick<Broker, 'name' | 'letters' | 'colour' | 'symbol' | 'mark'>
+
+const Names = ({ title, of }: { title: string; of: Company[] }) => (
   <div>
     <h3 className="mb-4 font-semibold">{title}</h3>
     <ul className="flex flex-wrap gap-3">
-      {of.map(({ name, letters, colour }, index) => (
+      {of.map(({ name, letters, colour, symbol, mark }, index) => (
         <li key={name}>
           <Reveal delay={index * 90}>
             <span className="flex items-center gap-2.5 rounded-xl border bg-card py-2 pr-4 pl-2 font-medium">
-              <Initials letters={letters} colour={colour} />
+              <CompanyLogo letters={letters} colour={colour} symbol={symbol} mark={mark} />
               {name}
             </span>
           </Reveal>

@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useCreateAccount, type AccountType } from '@/api/accounts'
-import { BrokerLogo } from '@/components/BrokerLogo'
+import { CompanyLogo } from '@/components/CompanyLogo'
+import { ElbstreamCredit } from '@/components/LogoCredit'
 import { ChoiceTile } from '@/components/ChoiceTile'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
@@ -68,12 +69,12 @@ export const NewAccountWindow = () => {
             <legend className="mb-2 text-sm font-semibold">{t('accounts.broker')}</legend>
             {brokers.length === 0 && <p className="mb-2.5 text-sm text-muted-foreground">{t('accounts.noBrokerForType')}</p>}
             <div className="grid gap-2.5 desktop:grid-cols-2">
-              {brokers.map(({ name: each }) => (
+              {brokers.map(({ name: each, letters, colour, symbol, mark }) => (
                 <ChoiceTile
                   key={each}
                   name="broker"
                   required
-                  icon={<BrokerLogo name={each} />}
+                  icon={<CompanyLogo letters={letters} colour={colour} symbol={symbol} mark={mark} />}
                   title={each}
                   checked={choice === each}
                   onChange={() => setChoice(each)}
@@ -88,6 +89,11 @@ export const NewAccountWindow = () => {
                 onChange={() => setChoice(other)}
               />
             </div>
+            {brokers.length > 0 && (
+              <div className="mt-2.5">
+                <ElbstreamCredit />
+              </div>
+            )}
           </fieldset>
         )}
 

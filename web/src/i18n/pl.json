@@ -130,7 +130,7 @@
     "tour": {
       "netWorth": {
         "title": "Cały Twój majątek w jednej liczbie",
-        "text": "Konta bankowe i inwestycje razem, dzień po dniu. Wybierz okres nad wykresem albo wskaż linię, żeby zobaczyć konkretny dzień."
+        "text": "To Alex, osoba zmyślona, tak jak każda liczba tutaj. Konta bankowe i inwestycje są razem, dzień po dniu. Wybierz okres nad wykresem albo wskaż linię, żeby zobaczyć konkretny dzień."
       },
       "returns": {
         "title": "Ile naprawdę zarobiły inwestycje",
@@ -156,11 +156,7 @@
         "title": "Dwie osoby, jeden budżet",
         "text": "Przełącz na „Wspólne finanse”, żeby zobaczyć, ile wydajecie razem i kto płacił. Każde z Was wybiera, które konta widzi drugie."
       }
-    },
-    "welcomeTitle": "Poznaj finanse Alexa",
-    "welcomeText": "Alex i Kasia są zmyśleni, tak jak każda liczba tutaj. Oprowadzić Cię? Zajmie to około minuty i zobaczysz, gdzie co nacisnąć.",
-    "start": "Oprowadź mnie",
-    "alone": "Rozejrzę się bez pomocy"
+    }
   },
   "tour": {
     "step": "{{step}} z {{count}}",
@@ -218,7 +214,7 @@
       },
       "banks": {
         "question": "Które banki i którzy brokerzy działają?",
-        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku, Interactive Brokers, Revoluta, DEGIRO i PPK w Nationale-Nederlanden oraz wyciągi z Erste, mBanku, PKO, ING, Millennium, Pekao, Aliora i Revoluta. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
+        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku, BOSSA, PKO, ING, Interactive Brokers, Revoluta, DEGIRO i PPK w Nationale-Nederlanden oraz wyciągi z Erste, mBanku, PKO, ING, Millennium, Pekao, Aliora i Revoluta. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
       },
       "others": {
         "question": "Co widzą inni?",
@@ -413,7 +409,10 @@
       "INTERACTIVE_BROKERS_STANDARD": "Wyciąg z aktywności (Activity Statement) w CSV, po angielsku: Performance & Reports, Statements, Activity. Jeden plik obejmuje najwyżej rok, więc zaimportuj też starsze lata.",
       "REVOLUT_STANDARD": "Wyciąg z konta inwestycyjnego w pliku Excel (CSV). Nie z konta bankowego, bo ten trafia do Bankowości.",
       "DEGIRO_STANDARD": "Wyciąg z rachunku w CSV (Account.csv), od pierwszego dnia. Lista transakcji nie jest potrzebna.",
-      "MBANK_STANDARD": "Historia transakcji i historia finansowa z eMaklera, obie w CSV. Zaimportuj obie: pierwsza ma transakcje, druga wpłaty."
+      "MBANK_STANDARD": "Historia transakcji i historia finansowa z eMaklera, obie w CSV. Zaimportuj obie: pierwsza ma transakcje, druga wpłaty.",
+      "BOSSA_STANDARD": "Historia transakcji i historia operacji finansowych z BOSSA, obie w CSV. Najpierw zaimportuj transakcje: w drugim pliku są wpłaty i dywidendy.",
+      "PKO_STANDARD": "Raport transakcji w CSV. Plik z PKO ma tylko transakcje, więc TrackIt liczy każdy zakup jako wpłatę, a każdą sprzedaż jako wypłatę. Dywidend i wolnych środków w nim nie ma.",
+      "ING_STANDARD": "Historia transakcji (historiaTransakcji) i historia finansowa (historiaFinansowa) z ING, obie w CSV. Zaimportuj obie: pierwsza ma transakcje, druga wpłaty i dywidendy."
     },
     "drop": "Upuść plik tutaj",
     "or": "lub",

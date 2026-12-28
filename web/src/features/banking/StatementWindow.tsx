@@ -7,7 +7,8 @@ import { ChoiceTile } from '@/components/ChoiceTile'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Fact, Facts } from '@/components/Facts'
 import { FileDrop } from '@/components/FileDrop'
-import { Initials } from '@/components/Initials'
+import { CompanyLogo } from '@/components/CompanyLogo'
+import { ElbstreamCredit } from '@/components/LogoCredit'
 import { QueryState } from '@/components/QueryState'
 import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
@@ -58,11 +59,12 @@ export const StatementWindow = () => {
             <ul className="flex flex-wrap gap-x-4 gap-y-2" aria-label={t('banking.importBanks')}>
               {banks.map(({ name, ...looks }) => (
                 <li key={name} className="flex items-center gap-2 text-sm font-medium">
-                  <Initials {...looks} small />
+                  <CompanyLogo {...looks} small />
                   {name}
                 </li>
               ))}
             </ul>
+            <ElbstreamCredit />
           </>
         )}
         <ErrorMessage error={upload.error} />

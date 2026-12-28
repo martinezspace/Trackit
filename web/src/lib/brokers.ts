@@ -1,11 +1,16 @@
 import type { AccountType } from '@/api/accounts'
 import type { ImportFormat } from '@/api/imports'
+import { revolutMark } from './marks'
 
 export type Broker = {
   /** Saved as the account's broker, so changing a name disconnects existing accounts from their import. */
   name: string
   letters: string
   colour: string
+  /** The company's share, which Elbstream finds the logo by */
+  symbol?: string
+  /** The logo itself, when Elbstream has none */
+  mark?: string
   format: ImportFormat
   /** File name endings, as the browser's file chooser wants them */
   files: string
@@ -18,22 +23,28 @@ export type Broker = {
 /** Brokers whose files TrackIt can read. */
 export const brokers: Broker[] = [
   { name: 'Trading 212', letters: 'T', colour: 'bg-trading212', format: 'TRADING212_STANDARD', files: '.csv', types: ['BROKERAGE'], payee: 'Trading Markets' },
-  { name: 'XTB', letters: 'X', colour: 'bg-xtb', format: 'XTB_STANDARD', files: '.xlsx,.xls', types: ['BROKERAGE', 'IKE', 'IKZE'] },
-  { name: 'mBank', letters: 'm', colour: 'bg-mbank', format: 'MBANK_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
+  { name: 'XTB', letters: 'X', colour: 'bg-xtb', symbol: 'XTB.WA', format: 'XTB_STANDARD', files: '.xlsx,.xls', types: ['BROKERAGE', 'IKE', 'IKZE'] },
+  { name: 'mBank', letters: 'm', colour: 'bg-mbank', symbol: 'MBK.WA', format: 'MBANK_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
+  { name: 'BOSSA', letters: 'B', colour: 'bg-bossa', symbol: 'BOS.WA', format: 'BOSSA_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
+  // investment-service knows this one by its name, because its file has only trades (InvestmentAccount.hasOnlyTrades)
+  { name: 'PKO', letters: 'PKO', colour: 'bg-pko', symbol: 'PKO.WA', format: 'PKO_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
+  { name: 'ING', letters: 'ING', colour: 'bg-ing', symbol: 'INGA.AS', format: 'ING_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
   {
     name: 'Interactive Brokers',
     letters: 'IB',
     colour: 'bg-interactive-brokers',
+    symbol: 'IBKR',
     format: 'INTERACTIVE_BROKERS_STANDARD',
     files: '.csv',
     types: ['BROKERAGE'],
   },
-  { name: 'Revolut', letters: 'R', colour: 'bg-revolut', format: 'REVOLUT_STANDARD', files: '.csv', types: ['BROKERAGE'] },
+  { name: 'Revolut', letters: 'R', colour: 'bg-revolut', mark: revolutMark, format: 'REVOLUT_STANDARD', files: '.csv', types: ['BROKERAGE'] },
   { name: 'DEGIRO', letters: 'D', colour: 'bg-degiro', format: 'DEGIRO_STANDARD', files: '.csv', types: ['BROKERAGE'] },
   {
     name: 'Nationale-Nederlanden',
     letters: 'NN',
     colour: 'bg-nationale-nederlanden',
+    symbol: 'NN.AS',
     format: 'NATIONALE_NEDERLANDEN_PPK',
     files: '.xlsx,.xls',
     types: ['PPK'],
