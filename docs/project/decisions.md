@@ -50,7 +50,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Shares moved between brokers | Moved in: counted at what was paid at the other broker, from XTB's lists of positions. Moved out: at what they are worth on the day they arrive at the new broker. | Done |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
-| mBank and BOSSA | Presets when a sample export is available, "Other" until then. mBank's eMakler is built from Marcin's IKE files, with a list of eMakler's share names, because its files have no tickers. | mBank asked for by Marcin, 18 Dec 2026. BOSSA proposed |
+| mBank, BOSSA, PKO and ING | Presets. BOSSA, PKO and ING are built without a sample of our own, from how the open-source ike-terminal describes real files, because they're where many IKE accounts are. mBank's eMakler is built from Marcin's IKE files, with a list of eMakler's share names, because its files have no tickers. | mBank asked for by Marcin, 18 Dec 2026. The others too, 28 Dec 2026 |
 | Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Done |
 | Rate for a trade | The last one published before the trade date. I believe Polish tax uses the same rule, but that isn't confirmed yet. | Proposed |
 
@@ -112,7 +112,7 @@ Checked in December 2026: KNF, the financial regulator, has a free public API wi
 
 ### Logos: Elbstream
 
-Free for every stock, ETF and fund, by ISIN or ticker, with no key. In exchange, every page with a logo links to Elbstream, and the browser loads the images from them, so they see which logos a user looks at, but not who the user is. EODHD's own logos were older, cropped and missed most ETFs. *(proposed)*
+Free for every stock, ETF and fund, by ISIN or ticker, with no key. In exchange, every page with a logo links to Elbstream, and the browser loads the images from them, so they see which logos a user looks at, but not who the user is. The logos of banks and brokers on the landing page and in the import windows come from there too. EODHD's own logos were older, cropped and missed most ETFs. *(proposed)*
 
 Its terms describe the free plan as for websites and small projects, and the API as for business customers, so a public launch needs a licence or another source.
 

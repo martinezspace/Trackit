@@ -40,7 +40,9 @@ Two tracks that run side by side.
 - [x] mBank eMakler, from its transaction and financial histories, tried on a real IKE (18 December 2026)
 - [x] Interactive Brokers, Revolut and DEGIRO (28 December 2026, tried only on made-up files)
 - [ ] Try Interactive Brokers, Revolut and DEGIRO on a real file each
-- [ ] BOSSA, and the brokerage accounts of PKO and ING, once there's a real file
+- [x] BOSSA, and the brokerage houses of PKO and ING, also for IKE and IKZE (28 December 2026, from ike-terminal's description of real files, tried only on made-up ones)
+- [ ] Try BOSSA, PKO and ING on a real file each
+- [ ] Shares from public offerings, buybacks and bonds in BOSSA's files
 - [ ] eMakler dividends, tax and withdrawals, once a file has some
 - [x] Use the purchase XTB says was sold, and FIFO only when a file doesn't say
 - [x] Confirm new instruments with their type and country, and merge the same share from two brokers

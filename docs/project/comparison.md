@@ -71,7 +71,7 @@ Read on GitHub on 28 December 2026, to compare what ours read with what others f
 
 | Project | Licence | Reads |
 |---|---|---|
-| [ike-terminal](https://github.com/pulos-lab/ike-terminal) (Polish) | MIT | BOSSA, mBank, PKO, ING, DEGIRO, Interactive Brokers, XTB, Trading 212. The closest to ours, and the one to look at for BOSSA |
+| [ike-terminal](https://github.com/pulos-lab/ike-terminal) (Polish) | MIT | BOSSA, mBank, PKO, ING, DEGIRO, Interactive Brokers, XTB, Trading 212. The closest to ours. Our BOSSA, PKO and ING brokerage files are built from its description of real ones |
 | [pitownik](https://github.com/karolkieglerski/pitownik) (Polish, PIT-38) | MIT | XTB, Interactive Brokers, Trading 212, Revolut, eToro, E*TRADE |
 | [Pitly](https://github.com/volodymyr-kovtun/Pitly) (PIT-38) | MIT | Interactive Brokers, Trading 212 |
 | [pit38-calculator](https://github.com/dedefelrodrigues/pit38-calculator) (PIT-38) | MIT | Interactive Brokers, DEGIRO |
