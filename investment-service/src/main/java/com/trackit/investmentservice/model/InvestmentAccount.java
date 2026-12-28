@@ -71,6 +71,12 @@ public class InvestmentAccount {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    //PKO gives no file with the money, so what's paid in and what waits on the account can't be known. The web app names
+    //the broker (lib/brokers.ts).
+    public boolean hasOnlyTrades() {
+        return "PKO".equals(brokerName);
+    }
+
     public boolean isActive() {
         return closedAt == null;
     }

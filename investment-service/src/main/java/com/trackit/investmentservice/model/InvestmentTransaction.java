@@ -155,8 +155,9 @@ public class InvestmentTransaction {
 
     //PPK payments go straight into the fund, and shares from another broker were paid for there.
     //The purchase is then also the deposit, and there is never any cash. Shares that leave don't bring any either.
+    //So it is when the broker's file has only trades, because where the money came from isn't known.
     public boolean isPaidDirectly() {
-        return isMoved() || account.getAccountType() == AccountType.PPK && isTrade();
+        return isMoved() || isTrade() && (account.getAccountType() == AccountType.PPK || account.hasOnlyTrades());
     }
 
     public boolean isDeposit() {

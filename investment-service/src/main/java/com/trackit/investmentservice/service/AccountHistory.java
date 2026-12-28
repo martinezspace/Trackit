@@ -122,9 +122,10 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
         return !account.isActive() && (history.days().isEmpty() || history.days().getLast().date().isBefore(date));
     }
 
-    //Money paid into the account in one calendar year, which yearly limits such as IKE's count. In PLN.
+    //Money paid into the account in one calendar year, which yearly limits such as IKE's count. In PLN. Unknown when
+    //the broker's file has only trades: a purchase can be paid with what an earlier sale brought.
     BigDecimal paidIn(int year) {
-        if (importing) return null;
+        if (importing || account.hasOnlyTrades()) return null;
         return sum(transactions(null, date -> date.getYear() == year)
                 .filter(transaction -> transaction.getTransactionType() == TransactionType.DEPOSIT).toList(),
                 transaction -> amount(transaction, FxRates.PLN));

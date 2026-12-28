@@ -48,8 +48,16 @@ public class InstrumentMatcher {
         //Dividends can be paid in another currency than the share trades in, so only trades tell us about listings
         if (TRADES.contains(parsed.getTransactionType())) {
             addListing(instrument, parsed.getTicker(), parsed.getPriceCurrency());
+            if (source == BrokerFormat.BOSSA_STANDARD) rememberName(instrument, parsed, source);
         }
         return instrument;
+    }
+
+    //BOSSA's trades have an ISIN and its dividends only the name, so the name has to lead to the same share
+    private void rememberName(Instrument instrument, ParsedTransaction parsed, BrokerFormat source) {
+        String name = parsed.getInstrumentName();
+        if (parsed.getIsin() == null || aliasRepository.findBySourceAndRawTickerIsNullAndRawName(source, name).isPresent()) return;
+        saveAlias(instrument, source, null, name);
     }
 
     //The instrument a broker's ticker stands for, without creating one. The ISIN is null when the file doesn't say.
@@ -111,14 +119,18 @@ public class InstrumentMatcher {
         instrumentRepository.save(instrument);
 
         if (parsed.getIsin() == null) {
-            InstrumentAlias alias = new InstrumentAlias();
-            alias.setSource(source);
-            alias.setRawTicker(parsed.getTicker());
-            alias.setRawName(parsed.getInstrumentName());
-            alias.setInstrument(instrument);
-            aliasRepository.save(alias);
+            saveAlias(instrument, source, parsed.getTicker(), parsed.getInstrumentName());
         }
         return instrument;
+    }
+
+    private void saveAlias(Instrument instrument, BrokerFormat source, String ticker, String name) {
+        InstrumentAlias alias = new InstrumentAlias();
+        alias.setSource(source);
+        alias.setRawTicker(ticker);
+        alias.setRawName(name);
+        alias.setInstrument(instrument);
+        aliasRepository.save(alias);
     }
 
     private InstrumentType typeOf(ParsedTransaction parsed) {

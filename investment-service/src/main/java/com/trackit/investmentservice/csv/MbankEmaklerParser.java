@@ -1,6 +1,5 @@
 package com.trackit.investmentservice.csv;
 
-import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.model.TransactionType;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -103,7 +102,7 @@ public class MbankEmaklerParser implements CsvParser {
         }
         //What moved on the account: a buy also costs the commission, and a sale brings in less by it
         BigDecimal amount = type == TransactionType.BUY ? value.add(commission) : value.subtract(commission);
-        EmaklerNames.Share share = EmaklerNames.of(name);
+        EmaklerNames.Share share = EmaklerNames.of(name, row.get(2));
 
         return ParsedTransaction.builder()
                 //The file has no IDs. The time has seconds, and one order filled in parts has several rows.
@@ -116,7 +115,7 @@ public class MbankEmaklerParser implements CsvParser {
                 .ticker(share == null ? null : share.ticker())
                 .instrumentName(name)
                 //Without a ticker it would be taken for a PPK fund
-                .instrumentType(share == null ? InstrumentType.STOCK : null)
+                .instrumentType(PolishBrokerFile.kindOf(name))
                 .quantity(quantity)
                 .price(price)
                 .priceCurrency(emptyToNull(row.get(6)))
