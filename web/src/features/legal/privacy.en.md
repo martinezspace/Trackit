@@ -1,0 +1,60 @@
+TrackIt shows you your own money. This page says what it keeps to do that, who else sees any of it, and how to take it back.
+
+## Who is responsible
+
+TrackIt is run by {name}, a private person in Poland, who decides what happens with your data (the "controller"). Write to {email} about anything on this page.
+
+## What TrackIt keeps
+
+- **Your login:** your email address. Your password is kept by Amazon's login service. TrackIt never sees it.
+- **Investments:** your accounts and transactions, from the files you upload.
+- **Banking:** your account names, numbers and balances, and your payments with the names, account numbers and titles your bank gives. Also the categories, rules and notes you add.
+- **Profile and social:** your name, handle and description, your posts and comments, whom you follow and who follows you, your partner, and what you chose to share.
+- **Technical logs:** what the server did and what failed, with internal numbers instead of names, and without amounts or account numbers.
+
+Your payments also name other people, such as a friend who paid you back. TrackIt uses that only to show you your own payments.
+
+## Why, and on what basis
+
+- To give you what you signed up for: showing, sorting and adding up your money (Article 6(1)(b) of the GDPR).
+- To keep the service safe and working: logs, backups and warnings about failures. The same goes for the names of other people in your payments (Article 6(1)(f), a legitimate interest).
+
+There are no ads and no tracking. Your data isn't sold, isn't used to train AI, and no decisions about you are made automatically.
+
+## Banks
+
+You give access at your own bank, for a limited time, through Enable Banking. It only lets TrackIt read accounts, balances and payments. TrackIt can't move money and never sees your bank password. You can end the access at any time, in TrackIt or at your bank.
+
+## Who else receives something
+
+- **Amazon Web Services** runs the server, the database, the backups and the login. Everything is stored in Stockholm, Sweden. Pages reach you through Amazon's network, so it sees your IP address. Amazon is an American company. If data ever leaves the European Economic Area, the EU's standard contractual clauses in Amazon's contract apply.
+- **Enable Banking** in Finland passes on what your bank sends, if you connect one.
+- **Elbstream** provides company logos. Your browser loads them from there, so it sees your IP address and which logos were shown. It isn't told who you are.
+- **Other users** see only what you choose to share. Followers never see single amounts of what you hold. A partner sees the accounts you pick.
+
+The company that provides share prices is asked about shares, never about people.
+
+## How long it's kept
+
+- Until you delete it. You can delete everything, with your login, in Settings.
+- Backups hold deleted data for up to 40 days more, and then it's gone from there too.
+- Files from brokers are deleted within about 30 days of uploading. Bank statement files aren't kept at all, only what was read from them.
+- Technical logs are overwritten as new ones come.
+
+## Your rights
+
+You can see, download, correct and delete your data yourself in TrackIt. You can also ask for that by email, ask to limit how your data is used, or object to it. If you think something is wrong, you can complain to the Polish data protection office, [UODO](https://uodo.gov.pl).
+
+## What's stored in your browser
+
+TrackIt has no cookies of its own. It keeps your login in the browser tab, until you close it, and your theme, language and display choices in the browser. Both are needed for it to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
+
+The demo runs entirely in your browser. Nothing you do there is sent or kept.
+
+## Safety
+
+Connections are encrypted, and so are the database, files and backups. Access to banks is encrypted once more by TrackIt itself. No system is perfectly safe, so if something happens to your data that puts you at risk, you'll be told.
+
+## Changes
+
+If this page changes in a way that matters, you'll hear about it before it applies.

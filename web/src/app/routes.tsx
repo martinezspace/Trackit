@@ -19,6 +19,7 @@ import { AccountPage } from '@/features/investments/AccountPage'
 import { AccountWindow } from '@/features/investments/AccountWindow'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
+import { LegalPage } from '@/features/legal/LegalPage'
 import { LoginFinished } from '@/features/login/LoginFinished'
 import { HouseholdWindow } from '@/features/profile/HouseholdWindow'
 import { ProfilePage } from '@/features/profile/ProfilePage'
@@ -46,6 +47,9 @@ import { ErrorPage, NotFoundPage } from './pages'
 
 export const routes: RouteObject[] = [
   { path: finishedAddress, element: <LoginFinished />, errorElement: <ErrorPage /> },
+  // Anyone can read them, also without a login
+  { path: '/privacy', element: <LegalPage document="privacy" />, errorElement: <ErrorPage /> },
+  { path: '/terms', element: <LegalPage document="terms" />, errorElement: <ErrorPage /> },
   {
     element: <LoginGate />,
     errorElement: <ErrorPage />,

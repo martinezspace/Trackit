@@ -3,19 +3,22 @@ import { useTranslation } from 'react-i18next'
 import { useDownloadData } from '@/api/myData'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { LegalLinks } from '@/components/LegalLinks'
 import { Panel } from '@/components/Panel'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { Button } from '@/components/ui/button'
 import { currentTestUser, switchTestUser, testUsers } from '@/lib/devUser'
+import { isDemo } from '@/lib/demo'
 import { logOut, useLoggedIn, usesLogin } from '@/lib/login'
 import { row } from './row'
 
 /** The login, and everything TrackIt keeps about the user */
 export const LoginAndData = () => (
   <>
-    {import.meta.env.DEV && !usesLogin() && <TestUser />}
+    {import.meta.env.DEV && !usesLogin() && !isDemo() && <TestUser />}
     {usesLogin() && <YourLogin />}
     <YourData />
+    <LegalLinks />
   </>
 )
 

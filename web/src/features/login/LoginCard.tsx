@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LegalLinks } from '@/components/LegalLinks'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { setLanguage } from '@/i18n'
 
@@ -21,6 +22,7 @@ export const LoginCard = ({ title, children }: { title: string; children: ReactN
         value={i18n.language === 'pl' ? 'pl' : 'en'}
         onChange={setLanguage}
       />
+      <LegalLinks />
     </main>
   )
 }

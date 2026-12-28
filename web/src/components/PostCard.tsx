@@ -45,6 +45,7 @@ export const PostCard = ({ post, onItsPage = false }: Props) => {
     <article
       className="grid min-w-0 gap-3.5 rounded-2xl bg-card px-4 py-4 desktop:px-6 desktop:py-5"
       aria-labelledby={`post-${post.id}`}
+      data-tour="social"
     >
       <header className="flex items-center gap-3">
         <Avatar name={author.displayName} handle={author.handle} />

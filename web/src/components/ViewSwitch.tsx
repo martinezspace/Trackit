@@ -9,15 +9,17 @@ export const ViewSwitch = ({ className }: { className?: string }) => {
   if (!partner) return null
   return (
     <div className={className}>
-      <SegmentedControl
-        label={t('household.view')}
-        options={[
-          { value: 'me', text: t('household.me') },
-          { value: 'household', text: t('household.title') },
-        ]}
-        value={isHousehold ? 'household' : 'me'}
-        onChange={show}
-      />
+      <div className="w-fit" data-tour="household">
+        <SegmentedControl
+          label={t('household.view')}
+          options={[
+            { value: 'me', text: t('household.me') },
+            { value: 'household', text: t('household.title') },
+          ]}
+          value={isHousehold ? 'household' : 'me'}
+          onChange={show}
+        />
+      </div>
     </div>
   )
 }

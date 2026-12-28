@@ -1,8 +1,10 @@
+import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { ErrorMessage } from '@/components/ErrorMessage'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { demoAddress } from '@/lib/demo'
 import { logIn } from '@/lib/login'
 import { LoginCard } from './LoginCard'
 
@@ -21,6 +23,10 @@ export const LoginPage = () => {
     <LoginCard title={t('login.title')}>
       <p className="text-muted-foreground">{t('login.invited')}</p>
       <Button onClick={start}>{t('login.logIn')}</Button>
+      {/* Not a link inside the app, because the demo starts it again with its own data */}
+      <a className={cn(buttonVariants({ variant: 'outline' }))} href={demoAddress}>
+        {t('demo.see')}
+      </a>
       <ErrorMessage error={error} />
     </LoginCard>
   )

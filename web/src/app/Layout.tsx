@@ -1,5 +1,5 @@
 import { ChevronDown, Eye, EyeOff, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useAccounts } from '@/api/accounts'
@@ -7,13 +7,17 @@ import { useBankAccounts } from '@/api/banking'
 import { NewCount } from '@/components/NewCount'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { pageWithAccounts } from '@/lib/choices'
+import { isDemo } from '@/lib/demo'
 import { useHouseholdView, withHousehold } from '@/lib/household'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
 import { setTheme, useTheme } from '@/lib/theme'
 import { AccountChooser } from './AccountChooser'
 import { AccountList } from './AccountList'
 import { BankAccountList } from './BankAccountList'
-import { Logo } from './Logo'
+import { Logo } from '@/components/Logo'
+
+// Only the demo needs it, so nobody else downloads it
+const DemoGuide = lazy(() => import('@/demo/DemoGuide').then(({ DemoGuide }) => ({ default: DemoGuide })))
 
 const settings = { to: '/settings', name: 'settings', Icon: Settings } as const
 
@@ -162,6 +166,11 @@ export const Layout = () => {
       </header>
 
       <main id="main" className="pb-23 focus:outline-none desktop:min-h-dvh desktop:pb-15" tabIndex={-1}>
+        {isDemo() && (
+          <Suspense fallback={null}>
+            <DemoGuide />
+          </Suspense>
+        )}
         <Outlet />
       </main>
 
