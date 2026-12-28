@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { elbstreamLogo } from '@/lib/elbstream'
+import type { Mark } from '@/lib/marks'
 import { Initials } from './Initials'
 
-type Props = { letters: string; colour: string; symbol?: string; mark?: string; small?: boolean }
+type Props = { letters: string; colour: string; symbol?: string; mark?: Mark; small?: boolean }
 
 /**
  * A bank's or a broker's logo, or its initials when there is none. The name is always written next to it. Where one is
@@ -13,16 +14,14 @@ export const CompanyLogo = ({ symbol, mark, small = false, ...initials }: Props)
   const size = small ? 'size-6.5 rounded-sm' : 'size-9 rounded-lg'
   if (mark)
     return (
-      <span className={`grid shrink-0 place-items-center bg-black text-white ${size}`} aria-hidden>
-        <svg className="size-[62%] fill-current" viewBox="0 0 24 24">
-          <path d={mark} />
-        </svg>
-      </span>
+      <svg className={`shrink-0 fill-current ${mark.colours} ${size}`} viewBox={mark.viewBox} aria-hidden>
+        <path fillRule="evenodd" d={mark.path} />
+      </svg>
     )
   if (!symbol || missing) return <Initials {...initials} small={small} />
   return (
     <img
-      className={`shrink-0 bg-white object-cover ${size}`}
+      className={`shrink-0 object-cover ${size}`}
       src={elbstreamLogo(symbol)}
       alt=""
       loading="lazy"
