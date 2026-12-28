@@ -64,6 +64,9 @@ public class MyDataService {
         data.put("otherAccounts", rows(userId, """
                 select number, answer, answered_at as "answeredAt"
                 from other_accounts where user_id = :user order by answered_at, id"""));
+        data.put("notRecurring", rows(userId, """
+                select payee, currency, answered_at as "answeredAt"
+                from not_recurring where user_id = :user order by answered_at, id"""));
         data.put("connections", rows(userId, """
                 select id, institution_name as "bank", country, status, expires_at as "consentUntil",
                        last_synced_at as "lastSyncedAt", created_at as "createdAt"
@@ -103,6 +106,7 @@ public class MyDataService {
         delete(userId, "transaction_rules where user_id = :user");
         delete(userId, "categories where user_id = :user");
         delete(userId, "other_accounts where user_id = :user");
+        delete(userId, "not_recurring where user_id = :user");
         delete(userId, "sync_logs where connection_id in " + CONNECTIONS);
         delete(userId, "auth_states where user_id = :user");
         delete(userId, "bank_accounts where user_id = :user");
