@@ -68,7 +68,7 @@ Broker keys should only have permission to read history. If a broker can't limit
 - Access to banks is ended at Enable Banking first. If it can't be reached, TrackIt forgets the access anyway, and the consent runs out by itself.
 - Uploaded files go before the rows that name them.
 - What belongs to nobody stays: instruments, prices, exchange rates and splits.
-- Backups hold it for up to 30 days more. **After restoring a backup, whoever deleted their account since then has to be deleted again.** The services log the user's ID when it happens.
+- Backups hold it for up to 40 days more: 30 days, then a week as an older version. **After restoring a backup, whoever deleted their account since then has to be deleted again.** The services log the user's ID when it happens.
 - A token already given out works for up to 15 minutes more, but finds nothing.
 
 **The download** has no secrets (access to banks) and nothing others wrote. Lots and profits are left out, because they're worked out from the transactions. The login's email is only at Cognito, and Settings shows it. Text that a spreadsheet would run as a formula gets an apostrophe in the CSV files, because anyone can put one in a transfer's title.
@@ -87,5 +87,6 @@ Not built yet. Records who looked at whose data when it isn't their own (partner
 | Price provider | Tickers only, never who holds them |
 | NBP | Nothing personal |
 | AI provider, later | Masked samples, with consent |
+| Elbstream | Which logos a browser loads, and its IP address |
 
-Keep this list current, because the privacy policy has to match it.
+Keep this list current, because the privacy policy (`web/src/features/legal/privacy.*.md`) has to match it. So does what the browser stores, how long things are kept, and who runs TrackIt.

@@ -178,19 +178,19 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 |---|---|---|
 | Uploaded files | Encrypted, deleted after 30 days | Decided |
 | GDPR basics | Account deletion, data export, privacy policy, encryption and an access log from the first release | Decided |
-| Deleting an account | At once and for good, with the login, after typing a word. No waiting period. Nightly backups keep it for up to 30 days more. | Proposed |
+| Deleting an account | At once and for good, with the login, after typing a word. No waiting period. Nightly backups keep it for up to 40 days more. | Proposed |
 | AI import | Later. Sends headers and a few masked rows, with consent, and the user confirms the result. | Decided |
 
 ## Landing page and demo
 
 | Topic | Decision | Status |
 |---|---|---|
-| Where the landing page is | In the web app, at `/` for someone who isn't logged in. Free, and it uses the same look and languages. A separate site only if search traffic starts to matter. | Proposed |
-| Demo | At `/demo`, running only in the browser with made-up accounts. It never calls the server, so it costs nothing, can't leak anything and starts afresh each time. | Proposed |
-| Guided tour | Five or six steps, each highlighting one thing on the real page: net worth, returns, where money went, sorting, sharing. It can be skipped and started again. The same tour can greet a new user. | Proposed |
-| Cookies | None. The login is kept in the tab's `sessionStorage`, and the theme, language, currency and display choices in `localStorage`. Without tracking or advertising no cookie banner is needed, but the privacy policy has to say what's stored. | Proposed |
+| Where the landing page is | In the web app, at `/` for someone who isn't logged in. Free, and it uses the same look and languages. A separate site only if search traffic starts to matter. | Decided |
+| Demo | At `/demo`, running only in the browser with made-up accounts. It never calls the server, so it costs nothing, can't leak anything and starts afresh each time. | Decided |
+| Guided tour | Seven steps, each highlighting one thing on the real page: net worth, returns, where money went, sorting, sharing. It can be skipped and started again. The same tour can greet a new user. | Decided |
+| Cookies | None. The login is kept in the tab's `sessionStorage`, and the theme, language, currency and display choices in `localStorage`. Without tracking or advertising no cookie banner is needed, but the privacy policy has to say what's stored. | Decided |
 | Counting visitors | Only from the CDN's own numbers, if at all. A tracking tool would bring a consent banner with it. | Proposed |
-| Legal pages | Privacy policy and terms in Polish and English, drafted from [security and privacy](../architecture/security-and-privacy.md), then checked by a lawyer before opening to everyone. They need the name of who runs TrackIt and a public contact address. | Proposed |
+| Legal pages | Privacy policy and terms in Polish and English, drafted from [security and privacy](../architecture/security-and-privacy.md), then checked by a lawyer before opening to everyone. For now they name Marcin and their own email address (`web/src/lib/contact.ts`). | Decided |
 
 ## Before a public launch
 

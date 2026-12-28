@@ -166,12 +166,19 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.
 - Without a profile, the page is a form for name, handle and a few words. Editing them later is a window over the page.
 - What you own is shown as each holding's share, never an amount, so it reads the same for you and your followers.
-- "Your data", in Settings under "Login and data", downloads everything as one file, and opens a window that deletes it. The window lists what goes, says that backups keep it for up to 30 days, and asks for the word DELETE. Then you're logged out. (proposed)
+- "Your data", in Settings under "Login and data", downloads everything as one file, and opens a window that deletes it. The window lists what goes, says that backups keep it for up to 40 days, and asks for the word DELETE. Then you're logged out. (proposed)
 - On your own machine only, Settings has "Test user", to act as one of the made-up people, or as Guest, whom another device on the home network starts as.
 - Under the bio: followers, following and, when there are some, requests waiting, each opening its list in a window, and "Find people". Followers see only the numbers.
 - A person's page shows Follow (or Follow back), which turns into "Requested" until they accept, and withdraws the request when pressed. A request from them is answered at the top of their page.
 - Once they accept you, a person's page shows what they share for the period you pick, in your main currency and with returns the way you chose in Settings. Before that it says what to do.
 - Blocking is asked first, then leads back to your profile. Blocked people are listed only in Settings, where they're unblocked.
+
+## Before logging in
+
+- The landing page is at `/` until someone logs in: what TrackIt does, pictures of the demo in the chosen language and theme, and questions and answers. Every other address shows the login, which also leads to the demo.
+- The demo (`/demo`) is the whole app with made-up people and money. A bar at the top of every page says so, starts the tour and leaves. Changes work until the page is loaded again. What needs a server, such as importing or connecting a bank, says that it works with an account.
+- The tour darkens all but one part of a real page and explains it on a card with Back, Next and Skip. It starts once in a browser tab, for who comes in at the start of the demo, and Esc ends it.
+- The privacy policy and the terms are linked from all of these and from Settings, "Login and data".
 
 ## Needs building in the backend
 

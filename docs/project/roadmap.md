@@ -170,9 +170,10 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] In-app notifications (21 December 2026: follow requests, accepted requests and comments, opened from Social, with a count on it in the menu, and partner invitations)
 - [ ] Security review focused on who can see what
 - [x] Settings split into topics, each with its own page (28 December 2026)
-- [ ] Landing page at `/` for people who aren't logged in: what TrackIt does, with pictures from the demo, and questions and answers (Proposed)
-- [ ] Demo at `/demo` with made-up data and a short guided tour (Proposed), see [decisions](decisions.md#landing-page-and-demo)
-- [ ] Privacy policy and terms, linked from the landing page and the login, then invite the first people
+- [x] Landing page at `/` for people who aren't logged in: what TrackIt does, with pictures from the demo, and questions and answers (28 December 2026)
+- [x] Demo at `/demo` with made-up data and a short guided tour (28 December 2026), see [decisions](decisions.md#landing-page-and-demo)
+- [x] Privacy policy and terms, linked from the landing page, the login and Settings (28 December 2026, not checked by a lawyer yet)
+- [ ] Invite the first people
 
 **Done when:** invited people use it and nobody can see anything they shouldn't. This is **1.0**.
 
