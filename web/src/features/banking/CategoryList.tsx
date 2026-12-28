@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router'
 import { useBankTransactions, useCategories, type Category, type FlowKind } from '@/api/banking'
 import { QueryState } from '@/components/QueryState'
 import { useFormat } from '@/lib/format'
-import { categoryName, colourOf, transactionTitle } from './categories'
+import { categoryName, colourOf, isForSpending, transactionTitle } from './categories'
 import { CategoryIcon } from './CategoryIcon'
 import type { BankPeriod } from './month'
 import type { CategoryTotal } from './summary'
@@ -87,6 +87,8 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
   const listId = useId()
   const name = categoryName(category, t)
   const income = kind === 'INCOME'
+  // More came back in it than was spent there that month
+  const moneyBack = income && isForSpending(category)
   const change = before === null || total.amount === null || before <= 0 ? null : (total.amount - before) / before
 
   return (
@@ -106,7 +108,9 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
           <CategoryIcon code={category?.code} own={Boolean(category && !category.code)} />
           <span className="grid min-w-0">
             <span className="truncate font-semibold">{name}</span>
-            <span className="truncate text-sm text-muted-foreground">{t('banking.transactionCount', { count: total.count })}</span>
+            <span className="truncate text-sm text-muted-foreground">
+              {moneyBack ? t('banking.moreThanSpent') : t('banking.transactionCount', { count: total.count })}
+            </span>
           </span>
         </span>
         <span className={`text-right font-semibold whitespace-nowrap tabular-nums ${income ? 'text-profit' : ''}`}>
@@ -134,16 +138,32 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
         </span>
       )}
       <div id={listId} hidden={!open}>
-        {open && <CategoryTransactions categoryId={total.categoryId} kind={kind} period={period} accountIds={accountIds} />}
+        
+        {open && (
+          <CategoryTransactions
+            categoryId={total.categoryId}
+            kind={moneyBack ? 'SPENDING' : kind}
+            direction={moneyBack ? 'INBOUND' : undefined}
+            period={period}
+            accountIds={accountIds}
+          />
+        )}
+      
       </div>
     </li>
   )
 }
 
-type TransactionsProps = { categoryId: string; kind: FlowKind; period: BankPeriod; accountIds: string[] }
+type TransactionsProps = {
+  categoryId: string
+  kind: FlowKind
+  direction?: 'INBOUND'
+  period: BankPeriod
+  accountIds: string[]
+}
 
 /** In a box of its own under the category, as on the board. */
-const CategoryTransactions = ({ categoryId, kind, period, accountIds }: TransactionsProps) => {
+const CategoryTransactions = ({ categoryId, kind, direction, period, accountIds }: TransactionsProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { search } = useLocation()
@@ -154,6 +174,7 @@ const CategoryTransactions = ({ categoryId, kind, period, accountIds }: Transact
       from: period.from,
       to: period.to,
       kind,
+      direction,
       ...(categoryId ? { categoryId } : { uncategorised: true }),
     },
     20,

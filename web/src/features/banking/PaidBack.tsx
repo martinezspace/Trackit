@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { useRepayments, useSaveRepayments, type BankTransaction, type Repayments } from '@/api/banking'
+import { useRepayments, useSaveRepayments, useSharedExpenses, type SharedExpense, type BankTransaction, type Repayments } from '@/api/banking'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Fact, Facts } from '@/components/Facts'
@@ -17,6 +17,49 @@ const add = (amounts: (string | null)[]) =>
 
 const partOf = (cost: string | null, paidBack: number | null) =>
   cost === null || paidBack === null ? null : Number(cost) - paidBack
+
+/**
+ * A larger expense around which several people sent money: until it's known who paid, their money counts in other
+ * months and categories. One at a time, the largest first.
+ */
+export const SharedExpenseNotice = () => {
+  const shared = useSharedExpenses().data?.[0]
+  return shared ? <SharedExpenseQuestion key={shared.id} shared={shared} /> : null
+}
+
+const SharedExpenseQuestion = ({ shared }: { shared: SharedExpense }) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const { search } = useLocation()
+  const save = useSaveRepayments(shared.id)
+  const title = t('banking.shared', { count: shared.people, title: shared.title ?? t('banking.transaction') })
+
+  return (
+    <section
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-card px-4 py-3.5 desktop:px-6"
+      aria-label={title}
+    >
+      <div className="grid min-w-0 flex-1 basis-60">
+        <p className="font-semibold break-words">{title}</p>
+        <p className="text-sm text-muted-foreground">
+          {t('banking.sharedHint', {
+            amount: `${format.money(shared.amount)} ${shared.currency}`,
+            date: format.date(shared.bookingDate),
+          })}
+        </p>
+        <ErrorMessage error={save.error} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink to={{ pathname: `/banking/transactions/${shared.id}/paid-back`, search }} preventScrollReset>
+          {t('banking.sharedCheck')}
+        </ButtonLink>
+        <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate([])}>
+          {t('banking.sharedNo')}
+        </Button>
+      </div>
+    </section>
+  )
+}
 
 /** On an expense: what others paid back, what's left to the user, and choosing who. */
 export const PaidBackPanel = ({ transaction }: { transaction: BankTransaction }) => {
@@ -98,15 +141,17 @@ const Choose = ({ transactionId, repayments, onDone }: ChooseProps) => {
   const save = useSaveRepayments(transactionId)
   const { cost, currency, payments } = repayments
   const before = payments.filter(({ chosen }) => chosen).map(({ id }) => id)
-  const [ticked, setTicked] = useState(before)
+  const suggested = payments.filter((payment) => payment.suggested).map(({ id }) => id)
+  const [ticked, setTicked] = useState([...before, ...suggested])
   const [all, setAll] = useState(false)
   const paidBack = add(payments.filter(({ id }) => ticked.includes(id)).map(({ worth }) => worth))
   const changed = ticked.length !== before.length || ticked.some((id) => !before.includes(id))
-  const shown = all ? payments : payments.slice(0, Math.max(shownAtFirst, before.length))
+  const shown = all ? payments : payments.slice(0, Math.max(shownAtFirst, before.length + suggested.length))
 
   if (payments.length === 0) return <p>{t('banking.nobodyPaid')}</p>
   return (
     <div className="grid gap-4">
+      {suggested.length > 0 && <p className="rounded-lg bg-accent px-3 py-2.5">{t('banking.sharedTicked')}</p>}
       <ul className="grid divide-y">
         {shown.map((payment) => {
           const title = transactionTitle({ ...payment, merchantName: null })

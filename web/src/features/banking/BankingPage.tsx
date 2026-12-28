@@ -8,20 +8,19 @@ import {
   useBankTransactions,
   useConnections,
   useDailyBalances,
-  useSyncConnection,
   type BankAccount,
   type BankConnection,
   type SummaryFlow,
 } from '@/api/banking'
+import { BankNotices, FixConnection } from '@/components/BankNotices'
 import { ButtonLink } from '@/components/ButtonLink'
-import { ErrorMessage } from '@/components/ErrorMessage'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
-import { Button } from '@/components/ui/button'
 import { ViewSwitch } from '@/components/ViewSwitch'
 import { backendText } from '@/i18n/backend'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
+import { problemOf } from '@/lib/bankConnections'
 import { useChosenAccounts } from '@/lib/choices'
 import { toNumber, useFormat } from '@/lib/format'
 import { useHouseholdView } from '@/lib/household'
@@ -30,6 +29,7 @@ import { HouseholdBanking } from './HouseholdBanking'
 import { useBankPeriod } from './month'
 import { OtherAccountsNotice } from './OtherAccounts'
 import { PeriodChoice } from './PeriodChoice'
+import { SharedExpenseNotice } from './PaidBack'
 import { SavingsRate } from './SavingsRate'
 import { SpendingCircle } from './SpendingCircle'
 import { byCategory, totalsOf } from './summary'
@@ -113,8 +113,11 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
 
   return (
     <>
+      {/* The one chosen account says it itself */}
+      <BankNotices except={only?.connectionId} />
       {only && <AccountPanel key={only.id} account={only} />}
       {!open.length && <p className="text-muted-foreground">{t('banking.allClosed')}</p>}
+      <SharedExpenseNotice />
       <OtherAccountsNotice />
       <ToSort accountIds={accountIds} />
       <PeriodChoice firstYear={Number((firstDate ?? period.from).slice(0, 4))} />
@@ -233,41 +236,43 @@ const AccountPanel = ({ account }: { account: BankAccount }) => {
   )
 }
 
-/** Where the account comes from, how fresh it is, and fetching what's new. */
+/** Where the account comes from, how fresh it is, and fetching what's new or renewing access. */
 const Connection = ({ connection }: { connection: BankConnection }) => {
   const { t, i18n } = useTranslation()
   const format = useFormat()
-  const sync = useSyncConnection()
-  const active = connection.status === 'ACTIVE'
+  const problem = problemOf(connection)
+  // Ended by the user, or by the bank
+  const over = connection.status === 'REVOKED' || problem === 'ended'
 
   return (
     <div className="grid gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p>
-          {active
-            ? t('banking.connectedThrough', { bank: connection.bankName })
-            : t('banking.connectionEnded', { bank: connection.bankName })}
-          {active && connection.lastSyncedAt && (
-            <span className="text-muted-foreground">
-              {' · '}
-              {t('banking.updated', { when: format.dateTime(connection.lastSyncedAt) })}
-            </span>
+        <div className="grid gap-0.5">
+          <p>
+            {t(over ? 'banking.connectionEnded' : 'banking.connectedThrough', { bank: connection.bankName })}
+            {connection.lastSyncedAt && (
+              <span className={problem === 'stale' ? 'font-semibold' : 'text-muted-foreground'}>
+                {' · '}
+                {t('banking.updated', { when: format.dateTime(connection.lastSyncedAt) })}
+              </span>
+            )}
+            {!over && connection.consentExpiresAt && (
+              <span className={problem === 'ending' ? 'font-semibold' : 'text-muted-foreground'}>
+                {' · '}
+                {t('banking.accessUntil', { date: format.date(connection.consentExpiresAt.slice(0, 10)) })}
+              </span>
+            )}
+          </p>
+          {problem && (
+            <p>{t(problem === 'stale' ? 'banking.bankStaleHint' : problem === 'ending' ? 'banking.accessEndingHint' : 'banking.renewHint')}</p>
           )}
-          {active && connection.consentExpiresAt && (
-            <span className="text-muted-foreground">
-              {' · '}
-              {t('banking.accessUntil', { date: format.date(connection.consentExpiresAt.slice(0, 10)) })}
-            </span>
-          )}
-        </p>
-        {active ? (
-          <Button variant="outline" disabled={sync.isPending} onClick={() => sync.mutate(connection.id)}>
-            {t(sync.isPending ? 'banking.updating' : 'banking.updateNow')}
-          </Button>
-        ) : (
+        </div>
+        {connection.status === 'REVOKED' ? (
           <ButtonLink variant="outline" to="/banking/connect">
             {t('banking.connectAgain')}
           </ButtonLink>
+        ) : (
+          <FixConnection connection={connection} problem={problem} />
         )}
       </div>
       {connection.lastError && (
@@ -275,7 +280,6 @@ const Connection = ({ connection }: { connection: BankConnection }) => {
           {backendText(connection.lastError, i18n.language)}
         </p>
       )}
-      <ErrorMessage error={sync.error} />
     </div>
   )
 }

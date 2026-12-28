@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { leaveFor } from '@/lib/leave'
 import { open } from '@/test/app'
 import { backend, bankAccount, bankConnection, server } from '@/test/backend'
@@ -9,6 +9,14 @@ import { backend, bankAccount, bankConnection, server } from '@/test/backend'
 vi.mock('@/lib/leave', () => ({ leaveFor: vi.fn<(url: string) => void>() }))
 
 const bankingApi = `${window.location.origin}/api/banking/api`
+
+// Shortly after the made-up bank was last updated
+beforeEach(() => {
+  vi.mocked(leaveFor).mockClear()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-19T18:30:00Z'))
+})
+afterEach(() => vi.useRealTimers())
 
 test('a chosen bank is asked for, after saying what TrackIt reads, and the user goes there', async () => {
   backend.banks = [
@@ -75,8 +83,11 @@ test("a failed update says why, and an ended connection offers to connect again"
 
   expect(await screen.findByText('The connection to Mock ASPSP has ended')).toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent("The bank's consent has ended. Connect the bank again.")
-  expect(screen.getByRole('link', { name: 'Connect again' })).toHaveAttribute('href', '/banking/connect')
   expect(screen.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument()
+  // The account's own panel says it, so there's no second notice
+  expect(screen.queryByText('Access to Mock ASPSP has ended')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Renew access' }))
+  await waitFor(() => expect(leaveFor).toHaveBeenCalledWith('https://bank.example/login'))
 })
 
 test('an account can be renamed, and an empty name goes back to the bank\'s', async () => {
@@ -107,4 +118,51 @@ test('a connected account can be disconnected, and keeps its history', async () 
 
   expect(await screen.findByText('The connection to Mock ASPSP has ended')).toBeInTheDocument()
   expect(backend.connectionRequests).toEqual([{ path: 'disconnect conn-1' }])
+})
+
+// Two accounts, so that neither has its own panel
+const twoAccounts = () => {
+  backend.bankAccounts = [bankAccount({ connectionId: 'conn-1' }), bankAccount({ id: 'bank-2', connectionId: 'conn-1' })]
+}
+
+test.each(['/banking', '/'])('%s says when a bank stopped updating, and why', async (address) => {
+  twoAccounts()
+  backend.connections = [bankConnection({ lastSyncedAt: '2026-12-16T10:00:00', lastError: "Enable Banking can't be reached. Try again later." })]
+  open(address)
+
+  const notice = within(await screen.findByRole('region', { name: "Mock ASPSP hasn't updated since 16 Dec 2026" }))
+  expect(notice.getByText(/Last attempt: Enable Banking can't be reached/)).toBeInTheDocument()
+  await userEvent.click(notice.getByRole('button', { name: 'Update now' }))
+
+  await waitFor(() => expect(screen.queryByText(/hasn't updated since/)).not.toBeInTheDocument())
+  expect(backend.connectionRequests).toEqual([{ path: 'sync conn-1' }])
+})
+
+test('two weeks before access ends, renewing it is offered, and goes straight to the bank', async () => {
+  twoAccounts()
+  backend.connections = [bankConnection({ consentExpiresAt: '2027-01-01T10:00:00' })]
+  open('/banking')
+
+  const notice = within(await screen.findByRole('region', { name: 'Access to Mock ASPSP ends on 1 Jan 2027' }))
+  expect(notice.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument()
+  await userEvent.click(notice.getByRole('button', { name: 'Renew access' }))
+  await waitFor(() => expect(leaveFor).toHaveBeenCalledWith('https://bank.example/login'))
+  expect(backend.connectionRequests).toEqual([{ path: 'connect', body: { bankName: 'Mock ASPSP', country: 'PL' } }])
+})
+
+test('nothing is said about a bank that works, one the user disconnected, or one only a closed account used', async () => {
+  backend.bankAccounts = [
+    bankAccount({ connectionId: 'conn-1' }),
+    bankAccount({ id: 'bank-2', connectionId: 'conn-2' }),
+    bankAccount({ id: 'bank-3', connectionId: 'conn-3', active: false }),
+  ]
+  backend.connections = [
+    bankConnection(),
+    bankConnection({ id: 'conn-2', status: 'REVOKED', lastSyncedAt: '2026-10-01T10:00:00' }),
+    bankConnection({ id: 'conn-3', status: 'EXPIRED' }),
+  ]
+  open('/banking')
+
+  expect(await screen.findByLabelText('The month in numbers')).toBeInTheDocument()
+  expect(screen.queryByText(/Mock ASPSP/)).not.toBeInTheDocument()
 })

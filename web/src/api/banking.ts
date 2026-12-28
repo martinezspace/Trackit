@@ -55,6 +55,7 @@ export type TransactionFilter = {
   kind?: FlowKind
   categoryId?: string
   uncategorised?: boolean
+  direction?: 'INBOUND' | 'OUTBOUND'
   search?: string
 }
 
@@ -184,6 +185,20 @@ export const useRepayments = (transactionId: string) => {
         params: { path: { id: transactionId }, query: { currency } },
       })
       return data!
+    },
+  })
+}
+
+export type SharedExpense = components['schemas']['SharedExpenseResponseDTO']
+
+/** Expenses others seem to have paid a part of, until the user says who did, or that nobody did. */
+export const useSharedExpenses = () => {
+  const currency = useMainCurrency()
+  return useQuery({
+    queryKey: [...bankingKey, 'shared-expenses', currency],
+    queryFn: async () => {
+      const { data = [] } = await bankingApi.GET('/api/transactions/shared-expenses', { params: { query: { currency } } })
+      return data
     },
   })
 }

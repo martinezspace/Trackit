@@ -7,6 +7,7 @@ import { useBankAccounts, useBankBalances, type BankAccount } from '@/api/bankin
 import { usePortfolio, type Holding, type Portfolio } from '@/api/portfolio'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useAccountNotices } from '@/components/accountNotices'
+import { BankNotices } from '@/components/BankNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { ButtonLink } from '@/components/ButtonLink'
 import { HouseholdMoney } from '@/components/HouseholdMoney'
@@ -165,6 +166,7 @@ const Tables = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
 
   return (
     <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
+      <BankNotices />
       <NoticeList notices={notices} />
       {uncounted.length > 0 && (
         <p className="text-sm text-muted-foreground">

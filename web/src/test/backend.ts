@@ -6,6 +6,7 @@ import type {
   BankAccount,
   BankBalances,
   BankConnection,
+  SharedExpense,
   BankTransaction,
   OtherAccount,
   Category,
@@ -73,6 +74,9 @@ export const backend = {
   otherAccountAnswers: [] as unknown[],
   banks: [] as Bank[],
   connections: [] as BankConnection[],
+  sharedExpenses: [] as SharedExpense[],
+  /** Payments TrackIt ticks for the user */
+  suggestedPayments: [] as string[],
   /** What each request to bank-account-service's connection endpoints sent, the newest last */
   connectionRequests: [] as { path: string; body?: unknown }[],
   renames: [] as { id: string; displayName: string }[],
@@ -154,6 +158,8 @@ export const resetBackend = () => {
   backend.statementUploads = []
   backend.banks = []
   backend.connections = []
+  backend.sharedExpenses = []
+  backend.suggestedPayments = []
   backend.connectionRequests = []
   backend.renames = []
   backend.summaryRequests = []
@@ -448,6 +454,7 @@ const matches = (transaction: BankTransaction, query: URLSearchParams) => {
     (!from || transaction.bookingDate >= from) &&
     (!to || transaction.bookingDate <= to) &&
     (!query.get('kind') || (transaction.kind === query.get('kind') && !transaction.repays)) &&
+    (!query.get('direction') || transaction.direction === query.get('direction')) &&
     (!query.get('categoryId') || transaction.categoryId === query.get('categoryId')) &&
     (query.get('uncategorised') !== 'true' || (transaction.categoryId === null && !transaction.repays)) &&
     (!search || `${transaction.merchantName ?? ''} ${transaction.description ?? ''}`.toLowerCase().includes(search))
@@ -832,6 +839,18 @@ export const server = setupServer(
       const sign = kind === 'SPENDING' && direction === 'INBOUND' ? -1 : 1
       flows.set(key, { ...flow, amount: flow.amount + sign * Number(transaction.amount), count: flow.count + (transaction.repays ? 0 : 1) })
     }
+    // It never lowers a category below nothing spent: the rest is income
+    for (const [key, back] of flows) {
+      if (back.kind !== 'SPENDING' || back.direction !== 'INBOUND') continue
+      const spent = flows.get([back.month, back.categoryId, 'SPENDING', 'OUTBOUND'].join('|'))
+      const rest = -(back.amount + (spent?.amount ?? 0))
+      if (rest <= 0) continue
+      flows.set([back.month, back.categoryId, 'INCOME', 'INBOUND'].join('|'), {
+        ...back, kind: 'INCOME', amount: rest, count: spent ? 0 : back.count,
+      })
+      if (spent) flows.set(key, { ...back, amount: -spent.amount })
+      else flows.delete(key)
+    }
     return HttpResponse.json({
       currency: query.get('currency'),
       from: query.get('from'),
@@ -904,12 +923,13 @@ export const server = setupServer(
         .map((group) => ({ payee: group[0]!.payee, count: group.length, latest: group.slice(0, 3) })),
     })
   }),
+  http.get(`${bankingApi}/transactions/shared-expenses`, () => HttpResponse.json(backend.sharedExpenses)),
   http.get(`${bankingApi}/transactions/:id/repayments`, ({ params, request }) => {
     const expense = backend.bankTransactions.find(({ id }) => id === params.id)!
     const payments = backend.bankTransactions
       .filter(({ direction, repays, categoryCode }) => direction === 'INBOUND' && (!repays || repays.id === expense.id) && categoryCode !== 'SALARY')
       .map(({ id, payee, description, bookingDate, amount, currency, repays }) => ({
-        id, payee, description, bookingDate, amount, currency, worth: amount, chosen: Boolean(repays),
+        id, payee, description, bookingDate, amount, currency, worth: amount, chosen: Boolean(repays), suggested: backend.suggestedPayments.includes(id),
       }))
       .toSorted((a, b) => Number(b.chosen) - Number(a.chosen) || Number(b.worth) - Number(a.worth))
     return HttpResponse.json({ currency: new URL(request.url).searchParams.get('currency'), cost: expense.amount, payments })
@@ -917,6 +937,8 @@ export const server = setupServer(
   http.put(`${bankingApi}/transactions/:id/repayments`, async ({ params, request }) => {
     const { transactionIds } = (await request.json()) as { transactionIds: string[] }
     const expense = backend.bankTransactions.find(({ id }) => id === params.id)!
+    backend.sharedExpenses = backend.sharedExpenses.filter(({ id }) => id !== expense.id)
+    backend.suggestedPayments = []
     let sum = 0
     for (const each of backend.bankTransactions) {
       if (transactionIds.includes(each.id)) {

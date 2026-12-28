@@ -383,6 +383,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions/shared-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expenses of the last year that others seem to have paid a part of, until the user answers
+         * @description Several people sent money around the time of a larger expense. Nothing counts differently until the user chooses who paid, or saves an empty choice.
+         */
+        get: operations["getSharedExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/other-accounts": {
         parameters: {
             query?: never;
@@ -802,12 +822,14 @@ export interface components {
             /** @description In the main currency, at the rate of its day */
             worth: string | null;
             chosen: boolean;
+            /** @description Likely for this expense, until the user has answered */
+            suggested: boolean;
         };
         RepaymentsResponseDTO: {
             currency: string;
             /** @description The whole expense, in the main currency */
             cost: string | null;
-            /** @description The chosen ones first, then the largest */
+            /** @description The chosen ones first, then those TrackIt suggests, then the largest */
             payments: components["schemas"]["RepaymentResponseDTO"][];
         };
         UncategorisedGroupResponseDTO: {
@@ -820,6 +842,19 @@ export interface components {
             /** Format: int32 */
             transactionCount: number;
             groups: components["schemas"]["UncategorisedGroupResponseDTO"][];
+        };
+        SharedExpenseResponseDTO: {
+            id: string;
+            title: string | null;
+            bookingDate: string;
+            /**
+             * Format: int32
+             * @description How many people sent money
+             */
+            people: number;
+            currency: string;
+            /** @description What they sent together, in the main currency. Null without a rate. */
+            amount: string | null;
         };
         MovedResponseDTO: {
             currency: string;
@@ -1819,6 +1854,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UncategorisedGroupsResponseDTO"];
+                };
+            };
+        };
+    };
+    getSharedExpenses: {
+        parameters: {
+            query?: {
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SharedExpenseResponseDTO"][];
                 };
             };
         };
