@@ -100,13 +100,16 @@ class MbankEmaklerParserTest {
 
     @Test
     void parse_importsAnUnknownShareByItsName_asAStock() {
-        ParsedFile file = parse(TRADES + "02.03.2026 10:00:00;CDPROJEKT;GPW;K;1;250,00;PLN;5,00;PLN;250,00;PLN\n");
+        ParsedFile file = parse(TRADES + "02.03.2026 10:00:00;TESTCO;WWA-GPW;K;1;250,00;PLN;5,00;PLN;250,00;PLN\n"
+                + "02.03.2026 10:00:00;CDPROJEKT;WWA-GPW;K;1;250,00;PLN;5,00;PLN;250,00;PLN\n");
 
         ParsedTransaction buy = file.getTransactions().getFirst();
         assertThat(buy.getTicker()).isNull();
         assertThat(buy.getIsin()).isNull();
-        assertThat(buy.getInstrumentName()).isEqualTo("CDPROJEKT");
+        assertThat(buy.getInstrumentName()).isEqualTo("TESTCO");
         assertThat(buy.getInstrumentType()).isEqualTo(InstrumentType.STOCK);
+        //One from the list of the Warsaw exchange
+        assertThat(file.getTransactions().get(1).getTicker()).isEqualTo("CDR.PL");
     }
 
     @Test

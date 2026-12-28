@@ -197,6 +197,22 @@ class AccountHistoryServiceTest {
         assertThat(days.get(8).getTotal()).isEqualTo("1400.00");
     }
 
+    //PKO gives no file with the money. A sale is then money taken out, and the next purchase brings it back.
+    @Test
+    void getDailyValues_countsTradesAsMoneyInAndOut_whenTheBrokerHasOnlyTrades() {
+        account.setBrokerName("PKO");
+        trade(BUY, 2, "10", "600");
+        trade(SELL, 5, "4", "280");
+        price(2, "60");
+
+        List<DailyValueResponseDTO> days = history();
+
+        assertThat(days).allMatch(day -> day.getCash().equals("0.00"));
+        assertThat(days.get(0).getNetDeposits()).isEqualTo("600.00");
+        assertThat(days.get(8).getNetDeposits()).isEqualTo("320.00");
+        assertThat(days.get(8).getTotal()).isEqualTo("360.00");
+    }
+
     @Test
     void getDailyValues_leavesCashUnknown_whenOlderTransactionsAreMissing() {
         trade(BUY, 2, "10", "600");

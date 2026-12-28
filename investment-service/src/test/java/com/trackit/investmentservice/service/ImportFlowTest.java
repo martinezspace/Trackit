@@ -416,6 +416,26 @@ class ImportFlowTest {
                 .isEqualByComparingTo("5");
     }
 
+    @Test
+    void import_findsBossasShareByItsName_whenTheMoneyHasNoIsin() {
+        String name = "T" + Math.abs(UUID.randomUUID().getMostSignificantBits() % 100_000_000L);
+        ImportBatchResponseDTO trades = importFile(BrokerFormat.BOSSA_STANDARD, "hisPW.csv", ("""
+                data;papier;isin;-;ilość;cena;wartość;prowizja;po prowizji;waluta
+                02.01.2024 10:00:00;%s;%s;K;10;15,00;150,00;5,00;155,00;PLN
+                """).formatted(name, isin).getBytes(java.nio.charset.Charset.forName("windows-1250")));
+        assertThat(counts(trades)).containsExactly(1, 0, 0, 0);
+
+        ImportBatchResponseDTO money = importFile(BrokerFormat.BOSSA_STANDARD, "operacje.csv", ("""
+                data;tytuł operacji;szczegóły;kwota;waluta
+                2024-01-01;Przelew do DM BOŚ;;200,00;PLN
+                2024-02-01;Wypłata dywidendy %s;;10,00;PLN
+                """).formatted(name).getBytes(StandardCharsets.UTF_8));
+        assertThat(counts(money)).containsExactly(2, 0, 0, 0);
+        assertThat(transactions()).filteredOn(each -> each.getInstrumentId() != null)
+                .extracting(InvestmentTransactionResponseDTO::getInstrumentId).hasSize(2)
+                .containsOnly(transactions().stream().filter(each -> "BUY".equals(each.getTransactionType())).findFirst().orElseThrow().getInstrumentId());
+    }
+
     private ImportBatchResponseDTO importCsv(String rows) {
         return importFile(HEADER + rows);
     }
