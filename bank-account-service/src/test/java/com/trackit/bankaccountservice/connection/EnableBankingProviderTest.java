@@ -34,7 +34,7 @@ class EnableBankingProviderTest {
     void setUp() throws Exception {
         fake = new FakeEnableBanking();
         EnableBankingProperties properties = new EnableBankingProperties(fake.url(), "app-1", fake.keyFile.toString(),
-                "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", "http://localhost/banking/connected", 6);
+                "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", "http://localhost/banking/connected", 6, true);
         provider = new EnableBankingProvider(properties, json, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -199,7 +199,7 @@ class EnableBankingProviderTest {
 
     @Test
     void withoutAKey_connectingIsRefused() {
-        EnableBankingProperties empty = new EnableBankingProperties(fake.url(), "", "", "", "http://localhost", 6);
+        EnableBankingProperties empty = new EnableBankingProperties(fake.url(), "", "", "", "http://localhost", 6, true);
         EnableBankingProvider unconfigured = new EnableBankingProvider(empty, json, Clock.systemUTC());
 
         assertThatThrownBy(() -> unconfigured.banks("PL")).isInstanceOf(BankingUnavailableException.class);

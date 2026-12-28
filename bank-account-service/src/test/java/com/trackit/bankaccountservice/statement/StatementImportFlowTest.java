@@ -1,8 +1,8 @@
 package com.trackit.bankaccountservice.statement;
 
 import com.trackit.bankaccountservice.dto.StatementImportResponseDTO;
+import com.trackit.bankaccountservice.dto.StatementUploadResponseDTO;
 import com.trackit.bankaccountservice.model.BankAccount;
-import com.trackit.bankaccountservice.model.StatementFormat;
 import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.repository.BankAccountRepository;
@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
@@ -129,7 +128,8 @@ class StatementImportFlowTest {
 
         assertThat(result.getStatus()).isEqualTo("FAILED");
         assertThat(result.getAccountId()).isNull();
-        assertThat(result.getFailureReason()).isEqualTo("This isn't an Erste statement: its first line doesn't name an account");
+        assertThat(result.getFailureReason()).isEqualTo("TrackIt doesn't recognise this file. "
+                + "It reads the CSV history from Erste, mBank, PKO, ING and Revolut.");
         assertThat(importService.getImports(userId, null)).hasSize(1);
     }
 
@@ -154,8 +154,74 @@ class StatementImportFlowTest {
     }
 
     private StatementImportResponseDTO importFile(UUID userId, String content) {
-        return importService.importStatement(userId, StatementFormat.ERSTE_CSV, "historia.csv",
-                new ByteArrayInputStream(bytes(content)));
+        return upload(userId, content, null, false).imports().getFirst();
+    }
+
+    @Test
+    void importStatement_fillsEveryAccountInTheFile() {
+        UUID userId = UUID.randomUUID();
+
+        StatementUploadResponseDTO result = upload(userId, OtherStatements.MBANK_LIST, null, false);
+
+        assertThat(result.imports()).extracting(StatementImportResponseDTO::getAccountName, StatementImportResponseDTO::getNewCount,
+                        StatementImportResponseDTO::getPendingCount)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("mBank PLN ··5387", 3, 1),
+                        org.assertj.core.groups.Tuple.tuple("mBank EUR ··9999", 1, 0));
+        assertThat(upload(userId, OtherStatements.MBANK_LIST, null, false).imports())
+                .extracting(StatementImportResponseDTO::getNewCount).containsExactly(0, 0);
+        assertThat(accountRepository.findByUserId(userId)).hasSize(2)
+                .allSatisfy(account -> assertThat(account.getCurrentBalance()).isNull());
+    }
+
+    @Test
+    void importStatement_findsARevolutAccountAgain_byItsProductAndCurrency() {
+        UUID userId = UUID.randomUUID();
+        upload(userId, OtherStatements.REVOLUT, null, false);
+
+        StatementUploadResponseDTO later = upload(userId, OtherStatements.REVOLUT.substring(0, OtherStatements.REVOLUT.indexOf('\n') + 1)
+                + "CARD_PAYMENT,Current,2026-12-06 12:00:00,2026-12-07 12:00:00,Sklep Testowy,-3.00,0.00,PLN,COMPLETED,67.00\n", null, false);
+
+        assertThat(later.whichAccount()).isEmpty();
+        assertThat(accountRepository.findByUserId(userId)).extracting(BankAccount::getName)
+                .containsExactlyInAnyOrder("Revolut PLN", "Revolut Savings PLN");
+        assertThat(later.imports().getFirst().getAccountName()).isEqualTo("Revolut PLN");
+    }
+
+    @Test
+    void importStatement_asksWhichAccount_onlyWhenAPkoFileFitsNoneForCertain() {
+        UUID userId = UUID.randomUUID();
+        String first = OtherStatements.PKO;
+        String header = first.substring(0, first.indexOf('\n') + 1);
+        String later = header + "\"2026-12-09\",\"2026-12-09\",\"Przelew z rachunku\",\"-6.80\",\"PLN\",\"+1900.00\",\"Tytuł : KINO\"\n";
+        String accountId = upload(userId, first, null, false).imports().getFirst().getAccountId();
+
+        //It overlaps, so it's the same account
+        assertThat(upload(userId, first, null, false).imports().getFirst().getAccountId()).isEqualTo(accountId);
+
+        StatementUploadResponseDTO asked = upload(userId, later, null, false);
+        assertThat(asked.imports()).isEmpty();
+        assertThat(asked.whichAccount()).containsExactly(new StatementUploadResponseDTO.AccountChoiceResponseDTO(accountId, "PKO PLN"));
+        assertThat(importService.getImports(userId, null)).hasSize(2);
+
+        assertThat(upload(userId, later, UUID.fromString(accountId), false).imports().getFirst().getAccountId()).isEqualTo(accountId);
+        assertThat(upload(userId, later.replace("KINO", "TEATR"), null, true).imports().getFirst().getAccountId()).isNotEqualTo(accountId);
+        assertThat(accountRepository.findByUserId(userId)).hasSize(2);
+    }
+
+    @Test
+    void importStatement_refusesAnotherUsersAccount() {
+        UUID stranger = UUID.randomUUID();
+        String theirs = upload(stranger, OtherStatements.PKO, null, false).imports().getFirst().getAccountId();
+        UUID userId = UUID.randomUUID();
+
+        StatementImportResponseDTO result = upload(userId, OtherStatements.PKO, UUID.fromString(theirs), false).imports().getFirst();
+
+        assertThat(result.getFailureReason()).isEqualTo("This file doesn't fit the chosen account");
+        assertThat(accountRepository.findByUserId(userId)).isEmpty();
+    }
+
+    private StatementUploadResponseDTO upload(UUID userId, String content, UUID accountId, boolean newAccount) {
+        return importService.importStatement(userId, "historia.csv", bytes(content), accountId, newAccount);
     }
 
     private List<Transaction> transactions(BankAccount account) {

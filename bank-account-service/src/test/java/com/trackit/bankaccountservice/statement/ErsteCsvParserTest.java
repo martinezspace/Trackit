@@ -2,13 +2,11 @@ package com.trackit.bankaccountservice.statement;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static com.trackit.bankaccountservice.statement.ErsteStatements.*;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 class ErsteCsvParserTest {
@@ -70,18 +68,16 @@ class ErsteCsvParserTest {
     }
 
     @Test
-    void parse_throwsException_whenTheFirstLineDoesntNameAnAccount() {
-        assertThatThrownBy(() -> parse("Data,Opis,Kwota\n01-01-2026,Wpłata,\"1,00\"\n"))
-                .isInstanceOf(StatementFormatException.class)
-                .hasMessage("This isn't an Erste statement: its first line doesn't name an account");
+    void recognises_isFalse_whenTheFirstLineDoesntNameAnAccount() {
+        assertThat(parser.recognises("Data,Opis,Kwota\n01-01-2026,Wpłata,\"1,00\"\n")).isFalse();
     }
 
     @Test
-    void parse_throwsException_whenTheFileIsEmpty() {
-        assertThatThrownBy(() -> parse("")).isInstanceOf(StatementFormatException.class);
+    void recognises_isFalse_whenTheFileIsEmpty() {
+        assertThat(parser.recognises("")).isFalse();
     }
 
     private ParsedStatement parse(String content) {
-        return parser.parse(new ByteArrayInputStream(bytes(content)));
+        return parser.parse(content).getFirst();
     }
 }

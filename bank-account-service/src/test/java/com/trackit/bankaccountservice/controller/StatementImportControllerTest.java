@@ -3,7 +3,7 @@ package com.trackit.bankaccountservice.controller;
 import com.trackit.bankaccountservice.dto.StatementImportResponseDTO;
 import com.trackit.bankaccountservice.exception.GlobalExceptionHandler;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
-import com.trackit.bankaccountservice.model.StatementFormat;
+import com.trackit.bankaccountservice.dto.StatementUploadResponseDTO;
 import com.trackit.bankaccountservice.statement.StatementImportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,22 +42,20 @@ class StatementImportControllerTest {
         StatementImportResponseDTO result = new StatementImportResponseDTO();
         result.setStatus("COMPLETED");
         result.setNewCount(3);
-        when(importService.importStatement(eq(USER), eq(StatementFormat.ERSTE_CSV), eq("historia.csv"), any()))
-                .thenReturn(result);
+        when(importService.importStatement(eq(USER), eq("historia.csv"), any(), eq(null), eq(false)))
+                .thenReturn(new StatementUploadResponseDTO(List.of(result), List.of()));
 
         mockMvc.perform(multipart("/api/bank-imports")
                         .file(new MockMultipartFile("file", "historia.csv", "text/csv", "x".getBytes()))
-                        .param("format", "ERSTE_CSV")
                         .header("X-User-Id", USER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.newCount").value(3));
+                .andExpect(jsonPath("$.imports[0].newCount").value(3));
     }
 
     @Test
     void importStatement_returns400_whenTheFileIsEmpty() throws Exception {
         mockMvc.perform(multipart("/api/bank-imports")
                         .file(new MockMultipartFile("file", "historia.csv", "text/csv", new byte[0]))
-                        .param("format", "ERSTE_CSV")
                         .header("X-User-Id", USER))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("The file is empty"));

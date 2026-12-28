@@ -11,7 +11,6 @@ import com.trackit.bankaccountservice.dto.StatementImportResponseDTO;
 import com.trackit.bankaccountservice.model.AccountType;
 import com.trackit.bankaccountservice.model.BankAccount;
 import com.trackit.bankaccountservice.model.BankConnection;
-import com.trackit.bankaccountservice.model.StatementFormat;
 import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.repository.AuthStateRepository;
@@ -26,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -74,6 +72,8 @@ class BankConnectionFlowTest {
     private TransactionRepository transactionRepository;
     @Autowired
     private SessionCipher cipher;
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     private UUID userId;
 
@@ -103,6 +103,23 @@ class BankConnectionFlowTest {
     void start_refusesABankTheProviderDoesntOffer() {
         assertThatThrownBy(() -> connections.start(userId, "Some Other Bank", "PL"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void whenItsNotOpenToEveryone_onlyWhoHasAConnectionCanMakeAnother() {
+        String state = startAndGetState();
+        approvedWith(new Account("u-1", IBAN, "Konto osobiste", "JAN TESTOWY", "PLN", AccountType.CURRENT));
+        connections.finish(userId, state, "code-1", null);
+        UUID stranger = UUID.randomUUID();
+        connections.start(stranger, "Mock ASPSP", "PL"); //Never finished, so it doesn't count
+
+        BankConnectionService closed = new BankConnectionService(provider, connectionRepository, stateRepository, accountRepository,
+                syncService, cipher, new org.springframework.transaction.support.TransactionTemplate(transactionManager), java.time.Clock.systemUTC(),
+                new EnableBankingProperties("http://x", "app", "/key.pem", "", "http://x", 6, false));
+
+        assertThat(closed.banks(userId, "PL")).hasSize(1);
+        assertThatThrownBy(() -> closed.banks(stranger, "PL")).isInstanceOf(ConnectingNotOpenException.class);
+        assertThatThrownBy(() -> closed.start(stranger, "Mock ASPSP", "PL")).isInstanceOf(ConnectingNotOpenException.class);
     }
 
     @Test
@@ -176,11 +193,11 @@ class BankConnectionFlowTest {
 
     @Test
     void anAccountFromStatementFiles_isCarriedOn_andWhatTheFilesHadIsntAddedTwice() {
-        statements.importStatement(userId, StatementFormat.ERSTE_CSV, "historia.csv", new ByteArrayInputStream(("""
+        statements.importStatement(userId, "historia.csv", ("""
                 2026-12-10,01-12-2026,'11 1090 1014 0000 0712 1981 2874,JAN TESTOWY,PLN,"80,00","80,00",2,
                 02-12-2026,02-12-2026,Zakup,,,"-20,00","80,00",1,
                 01-12-2026,01-12-2026,Wpłata,,,"100,00","100,00",2,
-                """).getBytes(StandardCharsets.UTF_8)));
+                """).getBytes(StandardCharsets.UTF_8), null, false);
         BankAccount fromFiles = accountRepository.findByUserIdAndIban(userId, IBAN).orElseThrow();
 
         String state = startAndGetState();
@@ -229,8 +246,8 @@ class BankConnectionFlowTest {
                 01-12-2026,01-12-2026,Wpłata,,,"100,00","100,00",4,
                 """.getBytes(StandardCharsets.UTF_8);
 
-        StatementImportResponseDTO first = statements.importStatement(userId, StatementFormat.ERSTE_CSV, "a.csv", new ByteArrayInputStream(file));
-        StatementImportResponseDTO again = statements.importStatement(userId, StatementFormat.ERSTE_CSV, "a.csv", new ByteArrayInputStream(file));
+        StatementImportResponseDTO first = statements.importStatement(userId, "a.csv", file, null, false).imports().getFirst();
+        StatementImportResponseDTO again = statements.importStatement(userId, "a.csv", file, null, false).imports().getFirst();
 
         assertThat(List.of(first.getNewCount(), first.getDuplicateCount())).containsExactly(2, 2);
         assertThat(List.of(again.getNewCount(), again.getDuplicateCount())).containsExactly(0, 4);

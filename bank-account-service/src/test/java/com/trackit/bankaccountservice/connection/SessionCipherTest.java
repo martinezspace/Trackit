@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SessionCipherTest {
 
     private static SessionCipher cipher(String key) {
-        return new SessionCipher(new EnableBankingProperties("http://x", "app", "/key.pem", key, "http://x", 6));
+        return new SessionCipher(new EnableBankingProperties("http://x", "app", "/key.pem", key, "http://x", 6, true));
     }
 
     private final SessionCipher cipher = cipher("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");

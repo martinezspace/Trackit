@@ -70,11 +70,20 @@ class BankConnectionControllerTest {
 
     @Test
     void banks_returns503_whenConnectingIsntSetUp() throws Exception {
-        when(connectionService.banks("PL")).thenThrow(new BankingUnavailableException());
+        when(connectionService.banks(USER, "PL")).thenThrow(new BankingUnavailableException());
 
-        mockMvc.perform(get("/api/bank-connections/banks"))
+        mockMvc.perform(get("/api/bank-connections/banks").header("X-User-Id", USER))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").value("Connecting a bank isn't set up on this server"));
+    }
+
+    @Test
+    void banks_returns403_whenConnectingIsntOpenToTheUser() throws Exception {
+        when(connectionService.banks(USER, "PL")).thenThrow(new com.trackit.bankaccountservice.connection.ConnectingNotOpenException());
+
+        mockMvc.perform(get("/api/bank-connections/banks").header("X-User-Id", USER))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Connecting a bank isn't open to everyone yet"));
     }
 
     @Test
