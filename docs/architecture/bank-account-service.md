@@ -89,6 +89,18 @@ For an expense shared with others, such as a holiday house, the user says which 
 - `GET /api/transactions/shared-expenses` suggests expenses that look shared (`SharedExpenses`), so that the user doesn't have to know about any of this: at least 500 PLN in the last year, and at least two people who sent 10–60% of it each from 45 days before until 30 days after, within 10 days of each other. Those payments are `suggested` in the list above, and the web app ticks them. It changes no numbers until the user saves. Saving, also an empty choice, answers it for good (`repayments_answered`).
 - With `withoutPersonal`, which is what a partner is shown, only payments to the accounts asked for count, and never ones marked Personal.
 
+## Recurring payments
+
+`GET /api/recurring-payments` (`RecurringService`) lists subscriptions, bills and other payments that come back every week, month, quarter or year, from the last 3 years, with what they cost a year in the main currency. Nothing is stored: `Recurring` works them out each time, and the rules are only there.
+
+- Payments to one payee, in one currency, belong together when each comes a whole number of periods after the first, give or take a few days, and for a similar amount. It takes 4 weekly, 3 monthly or quarterly, or 2 yearly ones, and one can be missed.
+- Two prices at one payee are two subscriptions, as at an app store. A price that moved by up to about a third is the same one with a new price, given in `before` and `changedOn` for a year. A payee that changed its name is carried on when the date, amount and category fit.
+- `BILLS` and `HOUSING` may vary more and count with the average of their last year (`varies`).
+- Groceries, eating out and cash are never recurring. Elsewhere, except for subscriptions and bills, most payments to the payee must belong to the pattern. Otherwise it's a habit, like a bus ticket every Saturday.
+- One is active until a week after its next payment was due, counted to the newest transaction there is, so that a bank which stopped updating doesn't end it. Ones that ended over a year ago are left out.
+
+`POST /api/recurring-payments/answers` hides a payee the user says isn't recurring (`not_recurring`), or shows it again.
+
 ## Accounts not in TrackIt
 
 `GET /api/other-accounts` (`OtherAccountsService`, `OtherAccounts`) lists accounts the user's money moves through that aren't here, found by the other side's number in transactions, the largest sums first. `MINE` is one whose payments are mostly own transfers, `INVESTING` one whose payments are mostly investing. Left out are ones that would only be noise: not used for a year, under 500 in total, fixed-term deposits, a single payment that came back whole, and accounts the user deleted here. `Banks` reads well-known banks' names from the number.

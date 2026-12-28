@@ -73,6 +73,10 @@ other_accounts              account numbers the user has said are theirs or not 
   user_id, number, answer (MINE | NOT_MINE), answered_at
   unique (user_id, number)
 
+not_recurring               payees whose payments aren't recurring, as the user said (built in V12)
+  user_id, payee (lower case), currency, answered_at
+  unique (user_id, payee, currency)
+
 sync_logs
   connection_id, trigger, status, fetched, new_count
   error_code?, started_at, completed_at?

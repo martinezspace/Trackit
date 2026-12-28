@@ -127,6 +127,9 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 **Import** offers connecting a bank or uploading a statement. (proposed)
 
+**Subscriptions and bills**
+- A panel shows what's paid again and again, the most expensive first, with what it all costs a year and a month, when the next payment is due, and what a price was before it changed. It appears once some are found, and only with all accounts chosen. A window lists all of them, also ones no longer paid, and "Not recurring" hides one, which can be shown again.
+
 ## Social
 
 - No Import button.
@@ -153,16 +156,17 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 ## Profile and settings
 
+- Settings is a short list of topics, each with a line saying what's in it: look and currency, accounts, categories, sharing and privacy, household, login and data. Each opens its own page. On a wide screen the other topics stay on the left, and on a phone "Settings" leads back. Links from elsewhere open the right topic.
 - Savings rate, amount saved, net worth, performance %, net worth growth %, followers, following and household.
 - Performance and net worth growth are labelled separately, because deposits also make net worth grow.
-- Followers and following open a list. Household names the partner and leads to its panel in Settings: who it is and since when, invitations, and ending it.
+- Followers and following open a list. Household names the partner and leads to its page in Settings: who it is and since when, invitations, and ending it.
 - "Share a household" is on a person's page, unless you already have a partner. Inviting, answering and ending are a window over it. Before inviting or accepting you choose what the other will see, with everything off at the start, and Settings has the same choices, saved as they're changed. An invitation is therefore never accepted straight from Notifications: "Answer" opens that window.
 - Milestones and dividends are there too, visible only to you.
 - Settings decide what is shared, one switch per item, and one per investment account, each off at the start, with a public name to give it (else its kind and broker). Only trades in shared accounts can be posted about, and "Write a post" says so when there's nothing to offer. Amounts (net worth and amount saved) are hidden at the start, because together with the percentages they reveal what each position is worth. "View as follower" shows the result.
 - Each number carries a badge, "Followers" or "Only you", which leads to the switch in Settings.
 - Without a profile, the page is a form for name, handle and a few words. Editing them later is a window over the page.
 - What you own is shown as each holding's share, never an amount, so it reads the same for you and your followers.
-- "Your data", last in Settings, downloads everything as one file, and opens a window that deletes it. The window lists what goes, says that backups keep it for up to 30 days, and asks for the word DELETE. Then you're logged out. (proposed)
+- "Your data", in Settings under "Login and data", downloads everything as one file, and opens a window that deletes it. The window lists what goes, says that backups keep it for up to 30 days, and asks for the word DELETE. Then you're logged out. (proposed)
 - On your own machine only, Settings has "Test user", to act as one of the made-up people, or as Guest, whom another device on the home network starts as.
 - Under the bio: followers, following and, when there are some, requests waiting, each opening its list in a window, and "Find people". Followers see only the numbers.
 - A person's page shows Follow (or Follow back), which turns into "Requested" until they accept, and withdraws the request when pressed. A request from them is answered at the top of their page.

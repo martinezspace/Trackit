@@ -128,7 +128,7 @@ Two tracks that run side by side.
 - [x] Deployment from GitHub Actions, without stored AWS keys (27 December 2026, v0.1.0 was the first)
 - [ ] Staging that can be created and removed with one command
 - [x] Backups every night, plus one real restore test (22 December 2026, `scripts/restore-check.sh`)
-- [ ] Basic monitoring and alerts (built: site, backup, prices, banks and disks. Left: release it, then `terraform apply` in `infra/live` and confirm the email)
+- [x] Basic monitoring and alerts (27 December 2026: site, backup, prices, banks and disks, by email. When they're switched on, each alarm sends one email about its first state)
 - [x] Account deletion and data export (27 December 2026: "Your data" in Settings, one ZIP in JSON and CSV, and deleting data, bank access and login)
 - [ ] Access log: logins, downloads, deletions, consent changes and what a partner looked at
 
@@ -150,7 +150,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Fixed-term deposits count as the user's money while they're open, found in the transactions of any bank (22 December 2026; the words are tried only on Erste's files)
 - [x] Accounts TrackIt doesn't know (27 December 2026): Banking lists the user's own accounts and brokers found by the numbers in transactions, to add, or to say whose they are
 - [x] Money friends send back (27 December 2026): it lowers the expense instead of counting as income, by its category or by ticking who paid, which TrackIt suggests, see [other apps](comparison.md#money-friends-send-back)
-- [ ] Recurring payments (Proposed): subscriptions and bills, what they cost a year, and price rises
+- [x] Recurring payments (28 December 2026): subscriptions and bills found in the transactions, what they cost a year, new prices, and ones no longer paid. Still to come: a notification when a price goes up
 - [ ] Money on its way (Proposed): a payment to a broker that arrives a day later makes net worth dip for that day
 - [x] Bank accounts in the Dashboard's net worth, and accounts under their section in the menu (19 December 2026)
 
@@ -169,7 +169,10 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [ ] Single payments marked Household from accounts that aren't shared, remembered for a shop, with the choice to mark earlier ones too
 - [x] In-app notifications (21 December 2026: follow requests, accepted requests and comments, opened from Social, with a count on it in the menu, and partner invitations)
 - [ ] Security review focused on who can see what
-- [ ] Privacy policy and terms, then invite the first people
+- [x] Settings split into topics, each with its own page (28 December 2026)
+- [ ] Landing page at `/` for people who aren't logged in: what TrackIt does, with pictures from the demo, and questions and answers (Proposed)
+- [ ] Demo at `/demo` with made-up data and a short guided tour (Proposed), see [decisions](decisions.md#landing-page-and-demo)
+- [ ] Privacy policy and terms, linked from the landing page and the login, then invite the first people
 
 **Done when:** invited people use it and nobody can see anything they shouldn't. This is **1.0**.
 

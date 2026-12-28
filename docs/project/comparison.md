@@ -39,7 +39,7 @@ Splitting costs and reminding people who owe stays with [trip groups](roadmap.md
 
 ## What to take, in order
 
-The first two are built, the rest are proposed.
+The first three are built, the rest are proposed.
 
 1. **Money paid back** (above).
 2. **When a bank stops updating:** the day of the last update and a reminder before consent ends. It's the biggest complaint about the biggest app.
