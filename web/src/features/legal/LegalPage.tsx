@@ -3,7 +3,6 @@ import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Markdown } from '@/components/Markdown'
 import { PublicFrame } from '@/components/PublicFrame'
-import { contact } from '@/lib/contact'
 import { useFormat } from '@/lib/format'
 
 type Document = 'privacy' | 'terms'
@@ -36,7 +35,7 @@ const Text = ({ document }: { document: Document }) => {
   const { i18n } = useTranslation()
   const language = i18n.language === 'pl' ? 'pl' : 'en'
   const { data } = useSuspenseQuery({ queryKey: ['legal', document, language], queryFn: () => texts[`./${document}.${language}.md`]!(), staleTime: Infinity })
-  const sections = data.replaceAll('{name}', contact.name).replaceAll('{email}', contact.email).split(/^## /m)
+  const sections = data.split(/^## /m)
   return sections.map((section, index) => {
     // What comes before the first heading has none
     const [heading, ...rest] = section.split('\n')

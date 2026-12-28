@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setLanguage } from '@/i18n'
-import { contact } from '@/lib/contact'
 import { logIn, useLoggedIn, usesLogin } from '@/lib/login'
 import { ButtonLink } from './ButtonLink'
 import { ErrorMessage } from './ErrorMessage'
@@ -44,9 +43,6 @@ export const PublicFrame = ({ children }: { children: ReactNode }) => {
       </main>
       <footer className="flex flex-wrap items-center gap-x-6 border-t bg-sidebar px-4 py-3 text-muted-foreground desktop:px-9">
         <LegalLinks />
-        <a className="inline-flex min-h-11 items-center break-all hover:text-foreground hover:underline" href={`mailto:${contact.email}`}>
-          {contact.email}
-        </a>
       </footer>
     </div>
   )

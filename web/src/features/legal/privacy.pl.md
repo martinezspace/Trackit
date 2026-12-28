@@ -2,7 +2,7 @@ TrackIt pokazuje Ci Twoje własne pieniądze. Tu przeczytasz, co w tym celu prze
 
 ## Kto odpowiada za dane
 
-TrackIt prowadzi {name}, osoba prywatna z Polski, która decyduje, co dzieje się z Twoimi danymi (administrator danych). W każdej sprawie z tej strony pisz na {email}.
+TrackIt prowadzi osoba prywatna z Polski, która decyduje, co dzieje się z Twoimi danymi (administrator danych). TrackIt jest tylko dla zaproszonych, więc ją znasz: w każdej sprawie z tej strony pytaj osobę, od której masz zaproszenie.
 
 ## Co TrackIt przechowuje
 
@@ -43,11 +43,11 @@ Firma, która podaje ceny akcji, jest pytana o akcje, nigdy o osoby.
 
 ## Twoje prawa
 
-Swoje dane możesz sam lub sama zobaczyć, pobrać, poprawić i usunąć w TrackIt. Możesz też poprosić o to e-mailem, zażądać ograniczenia przetwarzania albo się mu sprzeciwić. Jeśli uważasz, że coś jest nie tak, możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych ([UODO](https://uodo.gov.pl)).
+Swoje dane możesz sam lub sama zobaczyć, pobrać, poprawić i usunąć w TrackIt. Możesz też poprosić o to osobę, od której masz zaproszenie, zażądać ograniczenia przetwarzania albo się mu sprzeciwić. Jeśli uważasz, że coś jest nie tak, możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych ([UODO](https://uodo.gov.pl)).
 
 ## Co jest zapisane w przeglądarce
 
-TrackIt nie ma własnych plików cookie. Logowanie trzyma w karcie przeglądarki, do jej zamknięcia, a motyw, język i sposób wyświetlania w przeglądarce. Jedno i drugie jest potrzebne do działania, więc nie ma czego akceptować. Strona logowania Amazona używa plików cookie potrzebnych do zalogowania.
+TrackIt nie ma własnych plików cookie. Logowanie trzyma w karcie przeglądarki, do jej zamknięcia, a motyw, język i sposób wyświetlania w przeglądarce, razem z informacją, że wprowadzenie już było. Wszystko to jest potrzebne do działania, więc nie ma czego akceptować. Strona logowania Amazona używa plików cookie potrzebnych do zalogowania.
 
 Demo działa w całości w Twojej przeglądarce. Nic, co tam robisz, nie jest wysyłane ani zapisywane.
 

@@ -2,7 +2,7 @@ TrackIt shows you your own money. This page says what it keeps to do that, who e
 
 ## Who is responsible
 
-TrackIt is run by {name}, a private person in Poland, who decides what happens with your data (the "controller"). Write to {email} about anything on this page.
+TrackIt is run by a private person in Poland, who decides what happens with your data (the "controller"). It's by invitation only, so you know them: ask whoever invited you about anything on this page.
 
 ## What TrackIt keeps
 
@@ -43,11 +43,11 @@ The company that provides share prices is asked about shares, never about people
 
 ## Your rights
 
-You can see, download, correct and delete your data yourself in TrackIt. You can also ask for that by email, ask to limit how your data is used, or object to it. If you think something is wrong, you can complain to the Polish data protection office, [UODO](https://uodo.gov.pl).
+You can see, download, correct and delete your data yourself in TrackIt. You can also ask whoever invited you to do it, ask to limit how your data is used, or object to it. If you think something is wrong, you can complain to the Polish data protection office, [UODO](https://uodo.gov.pl).
 
 ## What's stored in your browser
 
-TrackIt has no cookies of its own. It keeps your login in the browser tab, until you close it, and your theme, language and display choices in the browser. Both are needed for it to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
+TrackIt has no cookies of its own. It keeps your login in the browser tab, until you close it, and your theme, language and display choices in the browser, with a note that you've seen the introduction. All of it is needed for TrackIt to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
 
 The demo runs entirely in your browser. Nothing you do there is sent or kept.
 

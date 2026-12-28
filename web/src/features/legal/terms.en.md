@@ -2,7 +2,7 @@ TrackIt is a personal project, for now open only to people who were invited. The
 
 ## Who runs it
 
-{name}, a private person in Poland. You can write to {email}.
+A private person in Poland, the one who invited you. Ask them about anything here.
 
 ## What it does
 
@@ -18,7 +18,7 @@ Banks, brokers and price providers send incomplete, late or wrong data, and Trac
 
 ## Your login
 
-You need to be 18 or older and to have an invitation. The login is only for you. Say so by email if you think someone else got in.
+You need to be 18 or older and to have an invitation. The login is only for you. Tell whoever invited you if you think someone else got in.
 
 ## What's yours stays yours
 
@@ -46,4 +46,4 @@ You can delete your account with everything in it at any time, in Settings. The 
 
 ## Complaints, changes and law
 
-Write to {email}, and you'll get an answer within 14 days. If these rules change in a way that matters, you'll hear about it at least 14 days before, and can delete your account if you don't agree. Polish law applies. If you're a consumer elsewhere in the EU, you keep the protection of your own country's law.
+Tell whoever invited you, and you'll get an answer within 14 days. If these rules change in a way that matters, you'll hear about it at least 14 days before, and can delete your account if you don't agree. Polish law applies. If you're a consumer elsewhere in the EU, you keep the protection of your own country's law.

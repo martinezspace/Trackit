@@ -2,7 +2,7 @@ TrackIt to prywatny projekt, na razie tylko dla zaproszonych osób. To zasady ko
 
 ## Kto go prowadzi
 
-{name}, osoba prywatna z Polski. Możesz pisać na {email}.
+Osoba prywatna z Polski, ta, od której masz zaproszenie. Pytaj ją o wszystko, co tu jest.
 
 ## Co robi
 
@@ -18,7 +18,7 @@ Banki, brokerzy i dostawcy cen przysyłają dane niepełne, spóźnione lub bł�
 
 ## Twoje logowanie
 
-Musisz mieć ukończone 18 lat i zaproszenie. Logowanie jest tylko dla Ciebie. Napisz e-mail, jeśli podejrzewasz, że zalogował się ktoś inny.
+Musisz mieć ukończone 18 lat i zaproszenie. Logowanie jest tylko dla Ciebie. Daj znać osobie, od której masz zaproszenie, jeśli podejrzewasz, że zalogował się ktoś inny.
 
 ## Co Twoje, zostaje Twoje
 
@@ -46,4 +46,4 @@ Konto ze wszystkim, co w nim jest, możesz usunąć w każdej chwili w ustawieni
 
 ## Reklamacje, zmiany i prawo
 
-Pisz na {email}, a odpowiedź dostaniesz w ciągu 14 dni. Jeśli te zasady zmienią się w istotny sposób, dowiesz się o tym co najmniej 14 dni wcześniej i możesz usunąć konto, jeśli się nie zgadzasz. Obowiązuje prawo polskie. Jeśli jesteś konsumentem z innego kraju UE, zachowujesz ochronę, jaką daje Ci prawo Twojego kraju.
+Zgłoś to osobie, od której masz zaproszenie, a odpowiedź dostaniesz w ciągu 14 dni. Jeśli te zasady zmienią się w istotny sposób, dowiesz się o tym co najmniej 14 dni wcześniej i możesz usunąć konto, jeśli się nie zgadzasz. Obowiązuje prawo polskie. Jeśli jesteś konsumentem z innego kraju UE, zachowujesz ochronę, jaką daje Ci prawo Twojego kraju.
