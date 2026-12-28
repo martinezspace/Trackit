@@ -83,7 +83,7 @@ export const BankingPage = () => {
 const NoAccounts = () => {
   const { t } = useTranslation()
   return (
-    <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center">
+    <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center" data-tour="addBank">
       <h2 className="text-lg font-semibold">{t('banking.emptyTitle')}</h2>
       <p className="max-w-[46ch] text-muted-foreground">{t('banking.empty')}</p>
       <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -133,7 +133,7 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
                 <section className="grid justify-items-center rounded-xl bg-card px-4 py-4" aria-label={t('banking.spendingSplit')}>
                   <SpendingCircle totals={spending} highlighted={highlighted} onHighlight={setHighlighted} />
                 </section>
-                <Panel title={t('banking.whereItWent')}>
+                <Panel title={t('banking.whereItWent')} tour="spending">
                   <CategoryList
                     totals={spending}
                     before={before && byCategory(before, 'SPENDING')}
@@ -187,6 +187,7 @@ const ToSort = ({ accountIds }: { accountIds: string[] }) => {
     <section
       className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-card px-4 py-3.5 desktop:px-6"
       aria-label={t('banking.toSort', { count })}
+      data-tour="sorting"
     >
       <div className="grid">
         <p className="font-semibold">{t('banking.toSort', { count })}</p>

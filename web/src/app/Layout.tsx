@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useAccounts } from '@/api/accounts'
 import { useBankAccounts } from '@/api/banking'
+import { Logo } from '@/components/Logo'
 import { NewCount } from '@/components/NewCount'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { pageWithAccounts } from '@/lib/choices'
@@ -14,7 +15,7 @@ import { setTheme, useTheme } from '@/lib/theme'
 import { AccountChooser } from './AccountChooser'
 import { AccountList } from './AccountList'
 import { BankAccountList } from './BankAccountList'
-import { Logo } from '@/components/Logo'
+import { Introduction } from './Introduction'
 
 // Only the demo needs it, so nobody else downloads it
 const DemoGuide = lazy(() => import('@/demo/DemoGuide').then(({ DemoGuide }) => ({ default: DemoGuide })))
@@ -166,10 +167,12 @@ export const Layout = () => {
       </header>
 
       <main id="main" className="pb-23 focus:outline-none desktop:min-h-dvh desktop:pb-15" tabIndex={-1}>
-        {isDemo() && (
+        {isDemo() ? (
           <Suspense fallback={null}>
             <DemoGuide />
           </Suspense>
+        ) : (
+          <Introduction />
         )}
         <Outlet />
       </main>

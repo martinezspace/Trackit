@@ -32,7 +32,7 @@ export const SocialPage = () => {
       }
     >
       {profile.data === null ? (
-        <div className="grid max-w-[720px] gap-3 rounded-2xl bg-card px-4 py-5 desktop:px-6">
+        <div className="grid max-w-[720px] gap-3 rounded-2xl bg-card px-4 py-5 desktop:px-6" data-tour="makeProfile">
           <p>{t('posts.makeProfile')}</p>
           <ButtonLink className="justify-self-start" to="/profile">
             {t('profile.makeTitle')}

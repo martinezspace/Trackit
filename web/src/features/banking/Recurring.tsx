@@ -23,7 +23,7 @@ export const RecurringPanel = () => {
   if (!found || paid.length === 0) return null
 
   return (
-    <Panel title={t('banking.recurring.title')} action={<PerYear found={found} />}>
+    <Panel title={t('banking.recurring.title')} action={<PerYear found={found} />} tour="recurring">
       <ul className="grid gap-x-8 desktop:grid-cols-2">
         {paid.slice(0, shownOnPage).map((payment) => (
           <li key={payment.transactionId} className="flex min-h-14 items-center gap-3 py-2">

@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDownloadData } from '@/api/myData'
@@ -6,9 +7,9 @@ import { ErrorMessage } from '@/components/ErrorMessage'
 import { LegalLinks } from '@/components/LegalLinks'
 import { Panel } from '@/components/Panel'
 import { SegmentedControl } from '@/components/SegmentedControl'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { currentTestUser, switchTestUser, testUsers } from '@/lib/devUser'
-import { isDemo } from '@/lib/demo'
+import { demoAddress, isDemo } from '@/lib/demo'
 import { logOut, useLoggedIn, usesLogin } from '@/lib/login'
 import { row } from './row'
 
@@ -18,9 +19,29 @@ export const LoginAndData = () => (
     {import.meta.env.DEV && !usesLogin() && !isDemo() && <TestUser />}
     {usesLogin() && <YourLogin />}
     <YourData />
-    <LegalLinks />
+    <About />
   </>
 )
+
+const About = () => {
+  const { t } = useTranslation()
+  return (
+    <Panel title={t('settings.about')}>
+      {!isDemo() && (
+        <div className={row}>
+          <span className="grid">
+            {t('settings.demo')}
+            <span className="text-sm font-normal text-muted-foreground">{t('settings.demoHint')}</span>
+          </span>
+          <a className={cn(buttonVariants({ variant: 'outline' }))} href={demoAddress}>
+            {t('demo.see')}
+          </a>
+        </div>
+      )}
+      <LegalLinks />
+    </Panel>
+  )
+}
 
 const YourLogin = () => {
   const { t } = useTranslation()

@@ -122,7 +122,7 @@ const Costs = ({ costs, before, period, partner }: CostsProps) => {
             )}
           </div>
         </Panel>
-        <Panel title={t('household.whoPaid')}>
+        <Panel title={t('household.whoPaid')} tour="whoPaid">
           <ul className="grid gap-3">
             {costs.payers.map(({ owner, spent, sharing }) =>
               sharing ? (

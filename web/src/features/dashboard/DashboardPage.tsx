@@ -94,7 +94,7 @@ const Dashboard = ({ accounts }: { accounts: Account[] }) => {
   return (
     <>
       <title>{`${t('nav.dashboard')} | TrackIt`}</title>
-      <section className="grid gap-4 bg-(image:--sky) pt-4 pb-4 desktop:pt-7">
+      <section className="grid gap-4 bg-(image:--sky) pt-4 pb-4 desktop:pt-7" data-tour="netWorth">
         <ViewSwitch className="px-4 desktop:px-9" />
         {header}
         {shown ? (
@@ -493,12 +493,15 @@ const AccountsTable = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
 const NoAccounts = () => {
   const { t } = useTranslation()
   return (
-    <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center">
-      <h2 className="text-lg font-semibold">{t('accounts.emptyTitle')}</h2>
-      <p className="max-w-[46ch] text-muted-foreground">{t('accounts.empty')}</p>
-      <ButtonLink className="mt-2" to="/investments/accounts/new">
-        {t('accounts.add')}
-      </ButtonLink>
+    <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center" data-tour="addFirst">
+      <h2 className="text-lg font-semibold">{t('dashboard.emptyTitle')}</h2>
+      <p className="max-w-[46ch] text-muted-foreground">{t('dashboard.empty')}</p>
+      <div className="mt-2 flex flex-wrap justify-center gap-2">
+        <ButtonLink to="/investments/accounts/new">{t('dashboard.addInvestments')}</ButtonLink>
+        <ButtonLink variant="outline" to="/banking">
+          {t('dashboard.addBank')}
+        </ButtonLink>
+      </div>
     </section>
   )
 }

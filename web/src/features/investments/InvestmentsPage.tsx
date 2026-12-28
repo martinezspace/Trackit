@@ -170,7 +170,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
 
   return (
     <>
-      <section className="bg-(image:--sky) pt-4 desktop:pt-7">
+      <section className="bg-(image:--sky) pt-4 desktop:pt-7" data-tour="returns">
         {header}
         <div className="grid items-center pb-6 desktop:grid-cols-[minmax(0,1fr)_450px]">
           <div className="min-w-0">
@@ -370,7 +370,7 @@ const YearlyLimit = ({ paidIn, limit, year }: YearlyLimitProps) => {
 const NoAccounts = () => {
   const { t } = useTranslation()
   return (
-    <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center">
+    <section className="grid justify-items-center gap-3 rounded-xl bg-card px-5 py-14 text-center" data-tour="addInvestments">
       <h2 className="text-lg font-semibold">{t('accounts.emptyTitle')}</h2>
       <p className="max-w-[46ch] text-muted-foreground">{t('accounts.empty')}</p>
       <ButtonLink className="mt-2" to="/investments/accounts/new">

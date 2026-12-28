@@ -30,20 +30,29 @@ const reasonFrom = async (response: Response): Promise<string | undefined> => {
   return undefined
 }
 
+type Answer = (request: Request) => Promise<Response>
+
+let send: Answer = (request) => globalThis.fetch(request)
+
+/** Answers every request in the browser instead of sending it. Only the demo does this. */
+export const answerWith = (answer: Answer) => {
+  send = answer
+}
+
 // The service's own addresses start with /api too. That second one goes away when the gateway gives each service a prefix.
 export const investmentsApi = createClient<InvestmentPaths>({
   baseUrl: `${window.location.origin}/api/investments`,
-  fetch: (request) => globalThis.fetch(request),
+  fetch: (request) => send(request),
 })
 
 export const bankingApi = createClient<BankingPaths>({
   baseUrl: `${window.location.origin}/api/banking`,
-  fetch: (request) => globalThis.fetch(request),
+  fetch: (request) => send(request),
 })
 
 export const socialApi = createClient<SocialPaths>({
   baseUrl: `${window.location.origin}/api/social`,
-  fetch: (request) => globalThis.fetch(request),
+  fetch: (request) => send(request),
 })
 
 for (const api of [investmentsApi, bankingApi, socialApi]) {
