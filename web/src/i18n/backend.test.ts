@@ -24,6 +24,13 @@ test.each([
   "The quantity and price don't give the amount",
   'The row has no currency',
   "An amount isn't a number",
+  "This doesn't look like a file with trades or money operations from BOSSA",
+  "This doesn't look like a report of transactions from PKO's brokerage house",
+  "This doesn't look like a history of transactions or money from ING's brokerage house",
+  'The trades are in the other file',
+  'The exchange cancelled this trade',
+  "Shares bought in a public offering can't be read yet, so they're missing here",
+  "Shares that were bought back can't be read yet, so they still count as held",
   "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.",
 ])('"%s" has a Polish version', (english) => {
   expect(backendText(english, 'pl')).not.toBe(english)

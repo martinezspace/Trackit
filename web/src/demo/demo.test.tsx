@@ -151,11 +151,13 @@ const arrivedAt = async (title: string | RegExp) => {
   return within(card)
 }
 
-test('whoever comes in is asked once whether to be shown around', async () => {
+test('whoever comes in is shown around once, and can skip it', async () => {
+  withoutMotion()
   sessionStorage.clear()
   open('/')
-  const welcome = within(await screen.findByRole('dialog', { name: "Meet Alex's money" }))
-  await userEvent.click(welcome.getByRole('button', { name: "I'll look around myself" }))
+  const first = await arrivedAt('Everything you own, in one number')
+  expect(first.getByText(/This is Alex, who is made up/)).toBeInTheDocument()
+  await userEvent.click(first.getByRole('button', { name: 'Skip' }))
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(sessionStorage.getItem('demo-tour-seen')).toBe('true')

@@ -52,6 +52,15 @@ test('the kind of account comes first and decides which brokers can be read', as
   expect(backend.accounts).toMatchObject([{ accountType: 'PPK' }])
 })
 
+test('an IKE can be at every broker whose IKE files can be read', async () => {
+  open('/investments/accounts/new')
+  await userEvent.click(screen.getByRole('radio', { name: /^IKE/ }))
+
+  const brokers = within(screen.getByRole('group', { name: 'Where is it?' })).getAllByRole('radio')
+  expect(brokers.map((each) => each.closest('label')?.textContent)).toEqual(['XTB', 'mBank', 'BOSSA', 'PKO', 'ING', 'Another broker'])
+  expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toBeInTheDocument()
+})
+
 test('an account at another broker can be added but not imported into', async () => {
   open('/investments/accounts/new')
   await userEvent.click(screen.getByRole('radio', { name: /^Regular account/ }))

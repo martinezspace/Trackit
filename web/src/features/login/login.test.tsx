@@ -104,6 +104,8 @@ test('the landing page says what TrackIt is, and leads to the demo and the login
   expect(screen.getAllByRole('link', { name: 'See the demo' })[0]).toHaveAttribute('href', '/demo')
   expect(screen.getByRole('heading', { name: 'Payments sort themselves' })).toBeInTheDocument()
   expect(screen.getByText('Can TrackIt move my money?')).toBeInTheDocument()
+  // The logos are free only with this link, and asking for the user's own instruments would need a login
+  expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toHaveAttribute('href', 'https://elbstream.com')
   expect(tokensSent).toEqual([])
 
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }))

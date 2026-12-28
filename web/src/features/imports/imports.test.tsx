@@ -41,6 +41,9 @@ test.each([
   ['Interactive Brokers', 'INTERACTIVE_BROKERS_STANDARD', /activity statement/],
   ['Revolut', 'REVOLUT_STANDARD', /account statement of your investments/],
   ['DEGIRO', 'DEGIRO_STANDARD', /Account\.csv/],
+  ['BOSSA', 'BOSSA_STANDARD', /Import the trades first/],
+  ['PKO', 'PKO_STANDARD', /has only trades/],
+  ['ING', 'ING_STANDARD', /historiaFinansowa/],
 ])('a file from %s is sent as its own, and says which file to take', async (brokerName, format, hint) => {
   backend.accounts = [account({ brokerName })]
   open('/investments/import')
