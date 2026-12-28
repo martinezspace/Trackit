@@ -47,6 +47,24 @@ The first three are built, the rest are proposed.
 4. **How long it would last:** net worth divided by a usual year's spending. One number, once spending is right.
 5. **Treasury bonds**, with the other things added by hand.
 
+## Their websites
+
+The home pages of eight apps, opened in a browser on 28 December 2026: Monarch, Copilot, Freenance, Finary, getquin, Sharesight, Kubera and myfund.pl. Snowball Analytics didn't load, and Lunch Money showed almost nothing.
+
+| What they do | Who | For TrackIt |
+|---|---|---|
+| One short sentence on top, one button, the app right below | All | Have it, with the ridge instead of a phone |
+| Whose accounts work, by name or number | Copilot, Sharesight, Monarch, Finary, getquin, myfund.pl | **Added:** the banks and brokers whose files work |
+| How to start, in three steps | Freenance, Finary | **Added** |
+| One feature at a time, a drawing beside a sentence | Monarch, Copilot, getquin, Finary | Have it, and ours move |
+| A part about privacy and only being able to read | Finary, getquin, myfund.pl | Have it |
+| One number as the promise: "how many years you could live without working" | Freenance | A reason to build "how long it would last" next, then show it here |
+| Ready for OKI from January 2027 | myfund.pl | Say it once it's true |
+| Ratings, number of users, press | Finary, getquin, Sharesight, Kubera, Copilot | Not until they're real |
+| A demo without an account | myfund.pl links one | Have it, with a tour |
+| Cookie banner over the page | Six of the eight | Don't need one, and it shows |
+| An AI assistant as the main thing | Copilot, Freenance, getquin | No |
+
 ## What not to take
 
 - Stock scores, hedge fund filings and price alerts: that's another product.

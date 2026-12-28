@@ -112,6 +112,8 @@ Two tracks that run side by side.
 - [ ] Zooming into a chart by dragging across it
 - [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
 - [x] Prices updated by themselves on the live server, every night. On your own machine the price worker is still started by hand
+- [ ] More brokers: Interactive Brokers, Revolut and DEGIRO first. [Export-To-Ghostfolio](https://github.com/dickwolff/Export-To-Ghostfolio) (Apache 2.0) has a sample file of each
+- [ ] OKI from January 2027: check the act, then its yearly tax, and which brokers' files have it
 - [ ] Trading 212 API sync, if its terms allow it
 
 **Done when:** you can run TrackIt locally and use it instead of your spreadsheet or current app.
@@ -142,7 +144,9 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Replace Tink with Enable Banking for your own accounts (sandbox, 19 December 2026; restricted production 23 December 2026)
 - [x] Consent renewal reminders, renewing before the old consent ends, and a warning when a bank stops updating (27 December 2026)
 - [x] Erste statement import and the Banking page with accounts, balances over time and transactions (19 December 2026)
-- [ ] Statement import for other banks, reusing the "Other" mapping
+- [x] Statement files from mBank, PKO, ING and Revolut, recognised by themselves (28 December 2026, tried only on made-up files)
+- [ ] Try mBank, PKO, ING and Revolut on a real file each
+- [ ] Statement import for any other bank, reusing the "Other" mapping
 - [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones a group at a time by payee or other account, choosing a category and remembering it for the payee or the other account, own categories: done. Managing rules: not yet)
 - [ ] Recognise transfers between your own accounts (N9) (done in bank-account-service, by the other account's number, the bank's own wording, a remembered account number or a matching amount within 3 days, and deleted accounts stay yours; analytics still counts them)
 - [x] Cashflow, category spending and savings rate on the Banking page, for any choice of bank accounts (19 December 2026)
@@ -171,6 +175,7 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [ ] Security review focused on who can see what
 - [x] Settings split into topics, each with its own page (28 December 2026)
 - [x] Landing page at `/` for people who aren't logged in: what TrackIt does, with animated drawings of each feature, and questions and answers (28 December 2026)
+- [x] How to start in three steps, and whose files work, on the landing page (28 December 2026)
 - [x] Demo at `/demo` with made-up data and a short guided tour (28 December 2026), see [decisions](decisions.md#landing-page-and-demo)
 - [x] Privacy policy and terms, linked from the landing page, the login and Settings (28 December 2026, not checked by a lawyer yet)
 - [x] Someone new is greeted and shown where to begin (28 December 2026)

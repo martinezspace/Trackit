@@ -125,7 +125,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - An expense has "Others paid part of this": tick who paid from the money received around that time, with the cost, what was paid back and your part adding up below. It then says how much was paid back, in lists too. Money that pays back an expense has a link to it instead of a category. When more came back in a category than was spent there, the rest is listed in Income with "More came back than you spent".
 - With a partner, a Personal switch keeps it from them, and can be changed at any time.
 
-**Import** offers connecting a bank or uploading a statement. (proposed)
+**Import** takes a file from any bank TrackIt knows and says what each account in it got. It asks which account a file is for only when the file doesn't say and nothing in it matches. **Connect a bank** says it isn't supported yet to those it isn't open to, and leads to importing.
 
 **Subscriptions and bills**
 - A panel shows what's paid again and again, the most expensive first, with what it all costs a year and a month, when the next payment is due, and what a price was before it changed. It appears once some are found, and only with all accounts chosen. A window lists all of them, also ones no longer paid, and "Not recurring" hides one, which can be shown again.
@@ -175,7 +175,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 ## Before logging in
 
-- The landing page is at `/` until someone logs in. The logo's mountains are drawn as a year of net worth, then each feature plays as a small animated drawing beside its text: on a wide screen on a stage that stays while the texts scroll, pushing the last scene up, on a phone under each text. Then what TrackIt can't do with your money, and questions and answers. No screenshots, because they're blurry and can't move. Every other address shows the login, which also leads to the demo.
+- The landing page is at `/` until someone logs in. The logo's mountains are drawn as a year of net worth, then each feature plays as a small animated drawing beside its text: on a wide screen on a stage that stays while the texts scroll, pushing the last scene up, on a phone under each text. Then how to start in three steps with the banks and brokers whose files work, what TrackIt can't do with your money, and questions and answers. No screenshots, because they're blurry and can't move. Every other address shows the login, which also leads to the demo.
 - The demo (`/demo`) is the whole app with made-up people and money. A bar at the top of every page says so, starts the tour and leaves. Changes work until the page is loaded again. What needs a server, such as importing or connecting a bank, says that it works with an account.
 - The demo first asks whether to show you around, once in a browser tab. The tour darkens all but one part of a real page and explains it on a card with Back, Next and Skip. Between steps a pointer (a fingertip on a phone) travels to what has to be pressed, presses it, and only then the page changes and the light glides to the next part, so that you see how to get there. That takes 1 to 3 seconds. Esc ends it.
 - Someone new, without accounts and a profile, is greeted after logging in and shown where to add investments and a bank, what Social is for and where it all comes together. Who finished the demo's tour in the same browser gets only the first two. It's asked once, and Settings, "Login and data", leads to the demo again.

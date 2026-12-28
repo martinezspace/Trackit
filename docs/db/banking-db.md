@@ -30,6 +30,7 @@ accounts
   connection_id?            empty when filled from files
   user_id, external_id?, iban?, name, display_name?, currency
   owner_name?               as the bank writes it, to recognise the user's own transfers (built in V7)
+  statement_key?            what files say about it when they don't have its number (built in V13)
   type             CURRENT | SAVINGS | CREDIT | OTHER
   closed_at?
 
@@ -83,6 +84,7 @@ sync_logs
 
 import_batches, import_issues, import_mappings
   same as in investment-db
+  (V13: import_batches.format is empty for a file nobody recognises, and pending_count counts unsettled payments)
   (built in V1: import_batches and import_issues, read while the request waits, so without a running state;
    transactions also have batch_id, balance_after and counterparty_account)
 ```

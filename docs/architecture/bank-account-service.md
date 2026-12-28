@@ -12,7 +12,18 @@ Bank accounts, their transactions and how they are categorised. Schema: [banking
 
 Statement import uses the same column mapping as the [investments "Other" import](investment-service.md#other-import). The mapping code lives in `libs/`.
 
-**Built so far (December 2026):** Erste's CSV history, one file per account, through `POST /api/bank-imports?format=ERSTE_CSV`, read while the request waits. `GET /api/bank-imports` lists past imports and `GET /api/bank-imports/{id}/issues` the rows that couldn't be read or whose balance doesn't follow from the others. The account is found by its number or created. A transaction's key is a hash of its day, amount, balance and description, so overlapping files add only what's new. A card's file doesn't say how much is owed, so its balance stays unknown. The "Other" mapping isn't built yet.
+**Built so far (December 2026):** the CSV history from Erste, mBank, PKO, ING and Revolut, through `POST /api/bank-imports`, read while the request waits. Which bank it's from is told by the file's header (`StatementParser.recognises`), so nobody has to say. Only Erste's is tried on real files. The others follow what open-source tools that read them expect, so check the first real file of each.
+
+| File | Names the account | Several accounts | Balances |
+|---|---|---|---|
+| Erste | by number | no | yes |
+| mBank, list of operations | by number, half hidden in the rows and whole above them | yes | no, so the balance stays unknown |
+| mBank, monthly statement | by number | no | yes |
+| PKO (iPKO) | not at all | no | yes |
+| ING | by name in the rows, with the number above them | yes | yes |
+| Revolut | by product and currency | yes | yes |
+
+An account without a number is found by `statement_key`: the kind of file, the currency and the name in it. PKO's says nothing, so its file goes to the account that already has one of its transactions. When none has, nothing is saved, the answer lists the accounts it could be (`whichAccount`), and the web app asks and sends it again with `accountId` or `newAccount`. Payments the bank hasn't settled yet are left out and counted (`pending_count`), because their day and amount can still change. `GET /api/bank-imports` lists past imports and `GET /api/bank-imports/{id}/issues` the rows that couldn't be read or whose balance doesn't follow from the others. The account is found by its number or created. A transaction's key is a hash of its day, amount, balance and description, so overlapping files add only what's new. A card's file doesn't say how much is owed, so its balance stays unknown. The "Other" mapping isn't built yet.
 
 An account can start with file imports and be connected later. Both sources may contain the same transaction, so matching also compares date, amount and description, and possible duplicates are shown to the user rather than removed.
 
@@ -36,6 +47,7 @@ sequenceDiagram
 
 - The bank sits behind a `BankDataProvider` interface, so another provider can be added without touching the rest.
 - The `state` value is random, used once and expires after 30 minutes (`auth_states`).
+- **Not open to everyone:** with `ENABLE_BANKING_OPEN_TO_EVERYONE=false`, as on the live server, only people who already have a connection can make another. Others get 403, and the web app says it isn't supported yet and offers a file instead.
 - **Built (December 2026):** the callback goes to the web app's `/banking/connected`, which hands the code and state to `POST /api/bank-connections/finish`. Statement accounts with the same IBAN are carried on, and what the files already had isn't added twice. Disconnecting keeps the history.
 - Consent usually lasts 180 days. The web app reminds the user in the last 14 days (`web/src/lib/bankConnections.ts`), and says when a connection has ended or hasn't updated for 2 days. An expired connection keeps its history.
 - Renewing is connecting the same bank again, also before the old consent ends. Its accounts are carried on by IBAN, or, for a card without one, by being the only one at that bank with the same name, kind and currency. The old session is ended once no open account uses it. Accounts the user closed stay closed.
