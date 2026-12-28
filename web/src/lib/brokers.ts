@@ -21,6 +21,16 @@ export const brokers: Broker[] = [
   { name: 'XTB', letters: 'X', colour: 'bg-xtb', format: 'XTB_STANDARD', files: '.xlsx,.xls', types: ['BROKERAGE', 'IKE', 'IKZE'] },
   { name: 'mBank', letters: 'm', colour: 'bg-mbank', format: 'MBANK_STANDARD', files: '.csv', types: ['BROKERAGE', 'IKE', 'IKZE'] },
   {
+    name: 'Interactive Brokers',
+    letters: 'IB',
+    colour: 'bg-interactive-brokers',
+    format: 'INTERACTIVE_BROKERS_STANDARD',
+    files: '.csv',
+    types: ['BROKERAGE'],
+  },
+  { name: 'Revolut', letters: 'R', colour: 'bg-revolut', format: 'REVOLUT_STANDARD', files: '.csv', types: ['BROKERAGE'] },
+  { name: 'DEGIRO', letters: 'D', colour: 'bg-degiro', format: 'DEGIRO_STANDARD', files: '.csv', types: ['BROKERAGE'] },
+  {
     name: 'Nationale-Nederlanden',
     letters: 'NN',
     colour: 'bg-nationale-nederlanden',

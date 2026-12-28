@@ -63,6 +63,21 @@ const polish: Record<string, string> = {
   'This file has no {} sheet': 'W tym pliku nie ma arkusza {}',
   "This file isn't a valid Excel file": 'To nie jest prawidłowy plik Excel',
   "This file isn't a valid CSV": 'To nie jest prawidłowy plik CSV',
+  "This doesn't look like an activity statement from Interactive Brokers. Download it as CSV and in English":
+    'To nie wygląda na wyciąg z aktywności (Activity Statement) z Interactive Brokers. Pobierz go w CSV i po angielsku',
+  "This doesn't look like the account statement of Revolut's investments":
+    'To nie wygląda na wyciąg z konta inwestycyjnego w Revolucie',
+  "This doesn't look like an account statement from DEGIRO": 'To nie wygląda na wyciąg z rachunku w DEGIRO',
+  "This is DEGIRO's list of transactions. Import the account statement (Account.csv) instead, which has the trades and the money too":
+    'To lista transakcji z DEGIRO. Zaimportuj zamiast niej wyciąg z rachunku (Account.csv), który ma i transakcje, i pieniądze',
+  'A change the company made to its shares, such as a split or a merger. TrackIt gets splits with the prices, and the others aren\'t supported yet':
+    'Zmiana, której dokonała spółka, na przykład split albo fuzja. Splity TrackIt bierze razem z cenami, a reszta nie jest jeszcze obsługiwana',
+  'It was taken back later, or takes something back, so together they change nothing':
+    'Zostało później cofnięte albo samo coś cofa, więc razem nic nie zmieniają',
+  'No money moved, so it changes nothing': 'Nie ruszyły się żadne pieniądze, więc nic to nie zmienia',
+  "The quantity and price don't give the amount": 'Liczba i cena nie dają kwoty transakcji',
+  'The row has no currency': 'Wiersz nie ma waluty',
+  "An amount isn't a number": 'Kwota nie jest liczbą',
   "This doesn't look like a Trading 212 export: it has no {} and {} columns":
     'To nie wygląda na eksport z Trading 212: brakuje kolumn {} i {}',
   "Files from this broker aren't supported yet": 'Pliki od tego brokera nie są jeszcze obsługiwane',
@@ -102,8 +117,8 @@ const polish: Record<string, string> = {
   'This import is already cancelled': 'Ten import został już cofnięty',
   'The file is empty': 'Plik jest pusty',
   "The file can't be read as CSV": 'Tego pliku nie da się odczytać jako CSV',
-  "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING and Revolut.":
-    'TrackIt nie rozpoznaje tego pliku. Czyta historię w CSV z Erste, mBanku, PKO, ING i Revoluta.',
+  "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.":
+    'TrackIt nie rozpoznaje tego pliku. Czyta historię w CSV z Erste, mBanku, PKO, ING, Millennium, Pekao, Aliora i Revoluta.',
   'The file has no transactions': 'W pliku nie ma transakcji',
   "None of the file's rows could be read": 'Nie udało się odczytać żadnego wiersza pliku',
   "TrackIt doesn't know this payment's state": 'TrackIt nie zna stanu tej płatności',

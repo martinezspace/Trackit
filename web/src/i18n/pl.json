@@ -218,7 +218,7 @@
       },
       "banks": {
         "question": "Które banki i którzy brokerzy działają?",
-        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku i PPK w Nationale-Nederlanden oraz wyciągi z Erste, mBanku, PKO, ING i Revoluta. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
+        "answer": "Pliki z XTB, Trading 212, eMaklera w mBanku, Interactive Brokers, Revoluta, DEGIRO i PPK w Nationale-Nederlanden oraz wyciągi z Erste, mBanku, PKO, ING, Millennium, Pekao, Aliora i Revoluta. Bank można też połączyć bezpośrednio przez Enable Banking, ale to wciąż próby i nie jest to jeszcze dostępne dla wszystkich."
       },
       "others": {
         "question": "Co widzą inni?",
@@ -410,6 +410,9 @@
       "TRADING212_STANDARD": "Eksport CSV z Trading 212. Jeden plik obejmuje najwyżej 12 miesięcy, więc starsze lata importuj po kolei.",
       "XTB_STANDARD": "Eksport historii konta z XTB w pliku Excel.",
       "NATIONALE_NEDERLANDEN_PPK": "Eksport historii PPK w pliku Excel.",
+      "INTERACTIVE_BROKERS_STANDARD": "Wyciąg z aktywności (Activity Statement) w CSV, po angielsku: Performance & Reports, Statements, Activity. Jeden plik obejmuje najwyżej rok, więc zaimportuj też starsze lata.",
+      "REVOLUT_STANDARD": "Wyciąg z konta inwestycyjnego w pliku Excel (CSV). Nie z konta bankowego, bo ten trafia do Bankowości.",
+      "DEGIRO_STANDARD": "Wyciąg z rachunku w CSV (Account.csv), od pierwszego dnia. Lista transakcji nie jest potrzebna.",
       "MBANK_STANDARD": "Historia transakcji i historia finansowa z eMaklera, obie w CSV. Zaimportuj obie: pierwsza ma transakcje, druga wpłaty."
     },
     "drop": "Upuść plik tutaj",
@@ -524,6 +527,24 @@
   "dashboard": {
     "netWorth": "Majątek netto",
     "chart": "Majątek netto w czasie",
+    "lasts": "Na jak długo wystarczy",
+    "lastsUnderAMonth": "Wystarczy na mniej niż miesiąc zwykłych wydatków",
+    "lastsMonths_one": "Wystarczy na {{count}} miesiąc zwykłych wydatków",
+    "lastsMonths_few": "Wystarczy na {{count}} miesiące zwykłych wydatków",
+    "lastsMonths_many": "Wystarczy na {{count}} miesięcy zwykłych wydatków",
+    "lastsMonths_other": "Wystarczy na {{count}} miesiąca zwykłych wydatków",
+    "lastsYears_one": "Wystarczy na {{years}} rok zwykłych wydatków",
+    "lastsYears_few": "Wystarczy na {{years}} lata zwykłych wydatków",
+    "lastsYears_many": "Wystarczy na {{years}} lat zwykłych wydatków",
+    "lastsYears_other": "Wystarczy na {{years}} roku zwykłych wydatków",
+    "lastsOver_one": "Wystarczy na ponad {{count}} rok zwykłych wydatków",
+    "lastsOver_few": "Wystarczy na ponad {{count}} lata zwykłych wydatków",
+    "lastsOver_many": "Wystarczy na ponad {{count}} lat zwykłych wydatków",
+    "lastsOver_other": "Wystarczy na ponad {{count}} roku zwykłych wydatków",
+    "lastsHint_one": "Majątek netto podzielony przez miesięczne wydatki: {{monthly}}, z ostatniego pełnego miesiąca. Tak, jakby nic więcej nie wpływało, a ceny i inwestycje stały w miejscu. Liczą się wszystkie konta, także emerytalne.",
+    "lastsHint_few": "Majątek netto podzielony przez miesięczne wydatki: {{monthly}}, średnio z ostatnich {{count}} pełnych miesięcy. Tak, jakby nic więcej nie wpływało, a ceny i inwestycje stały w miejscu. Liczą się wszystkie konta, także emerytalne.",
+    "lastsHint_many": "Majątek netto podzielony przez miesięczne wydatki: {{monthly}}, średnio z ostatnich {{count}} pełnych miesięcy. Tak, jakby nic więcej nie wpływało, a ceny i inwestycje stały w miejscu. Liczą się wszystkie konta, także emerytalne.",
+    "lastsHint_other": "Majątek netto podzielony przez miesięczne wydatki: {{monthly}}, średnio z ostatnich {{count}} pełnych miesięcy. Tak, jakby nic więcej nie wpływało, a ceny i inwestycje stały w miejscu. Liczą się wszystkie konta, także emerytalne.",
     "putIn": "Wpłacono",
     "earned": "Zarobiły inwestycje",
     "return": "Stopa zwrotu z inwestycji",

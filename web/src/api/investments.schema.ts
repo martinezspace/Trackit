@@ -812,7 +812,7 @@ export interface components {
             id: string;
             accountId: string;
             /** @enum {string} */
-            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK";
+            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD";
             filename: string;
             /** @enum {string} */
             status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -838,7 +838,7 @@ export interface components {
             /** Format: uuid */
             accountId: string;
             /** @enum {string} */
-            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK";
+            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD";
             filename: string;
         };
         InvestmentTransactionResponseDTO: {
@@ -1422,7 +1422,7 @@ export interface operations {
         parameters: {
             query: {
                 accountId: string;
-                brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK";
+                brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD";
             };
             header?: {
                 "X-User-Id"?: string;

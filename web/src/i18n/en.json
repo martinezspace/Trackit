@@ -218,7 +218,7 @@
       },
       "banks": {
         "question": "Which banks and brokers work?",
-        "answer": "Files from XTB, Trading 212, mBank's eMakler and Nationale-Nederlanden PPK, and statement files from Erste, mBank, PKO, ING and Revolut. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
+        "answer": "Files from XTB, Trading 212, mBank's eMakler, Interactive Brokers, Revolut, DEGIRO and Nationale-Nederlanden PPK, and statement files from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut. Connecting a bank directly works through Enable Banking, but it's still being tried out and isn't open to everyone yet."
       },
       "others": {
         "question": "What do other people see?",
@@ -408,6 +408,9 @@
       "TRADING212_STANDARD": "The CSV export from Trading 212. One file covers at most 12 months, so import older years one after another.",
       "XTB_STANDARD": "The Excel export of your account history from XTB.",
       "NATIONALE_NEDERLANDEN_PPK": "The Excel export of your PPK history.",
+      "INTERACTIVE_BROKERS_STANDARD": "The activity statement as CSV, in English: Performance & Reports, Statements, Activity. One file covers at most a year, so import older years too.",
+      "REVOLUT_STANDARD": "The account statement of your investments, as an Excel (CSV) file. Not the one of your bank account, which goes to Banking.",
+      "DEGIRO_STANDARD": "The account statement as CSV (Account.csv), from the first day. The list of transactions isn't needed.",
       "MBANK_STANDARD": "eMakler's transaction history and its financial history, both as CSV. Import both: the first has the trades, the second the money paid in."
     },
     "drop": "Drop the file here",
@@ -508,6 +511,16 @@
   "dashboard": {
     "netWorth": "Net worth",
     "chart": "Net worth over time",
+    "lasts": "How long it would last",
+    "lastsUnderAMonth": "Less than a month of usual spending",
+    "lastsMonths_one": "Enough for {{count}} month of usual spending",
+    "lastsMonths_other": "Enough for {{count}} months of usual spending",
+    "lastsYears_one": "Enough for {{years}} year of usual spending",
+    "lastsYears_other": "Enough for {{years}} years of usual spending",
+    "lastsOver_one": "Enough for over {{count}} year of usual spending",
+    "lastsOver_other": "Enough for over {{count}} years of usual spending",
+    "lastsHint_one": "Net worth divided by what you spend in a month: {{monthly}}, from the last full month. It's as if nothing more came in, and prices and investments stood still. All your accounts count, also ones for retirement.",
+    "lastsHint_other": "Net worth divided by what you spend in a month: {{monthly}}, the average of the last {{count}} full months. It's as if nothing more came in, and prices and investments stood still. All your accounts count, also ones for retirement.",
     "putIn": "You put in",
     "earned": "Investments earned",
     "return": "Return on investments",

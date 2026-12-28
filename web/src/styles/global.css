@@ -48,6 +48,11 @@
   --color-pko: var(--pko);
   --color-ing: var(--ing);
   --color-revolut: var(--revolut);
+  --color-millennium: var(--millennium);
+  --color-pekao: var(--pekao);
+  --color-alior: var(--alior);
+  --color-interactive-brokers: var(--interactive-brokers);
+  --color-degiro: var(--degiro);
   --color-other-broker: var(--other-broker);
 }
 

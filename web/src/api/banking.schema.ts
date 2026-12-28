@@ -748,7 +748,7 @@ export interface components {
             accountId: string | null;
             accountName: string | null;
             /** @enum {string|null} */
-            format: "ERSTE_CSV" | "MBANK_CSV" | "PKO_CSV" | "ING_CSV" | "REVOLUT_CSV" | null;
+            format: "ERSTE_CSV" | "MBANK_CSV" | "PKO_CSV" | "ING_CSV" | "REVOLUT_CSV" | "MILLENNIUM_CSV" | "PEKAO_CSV" | "ALIOR_CSV" | null;
             filename: string;
             /** @enum {string} */
             status: "COMPLETED" | "FAILED" | "CANCELLED";
