@@ -315,7 +315,7 @@ test("a file that isn't a statement says why, and another can be chosen", async 
     duplicateCount: null,
     failedCount: null,
     mismatchCount: null,
-    failureReason: "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING and Revolut.",
+    failureReason: "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.",
   })
   open('/banking/import')
   await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)

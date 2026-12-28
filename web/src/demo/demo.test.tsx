@@ -195,7 +195,8 @@ test.each(['en', 'pl'] as const)('every step of the tour shows a part of its pag
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(hasSeenDemoTour()).toBe(true)
   await i18next.changeLanguage('en')
-})
+  // It walks through every page, which takes a slow machine a while
+}, 20_000)
 
 test('only the demo says that it is one', async () => {
   window.history.pushState({}, '', '/')

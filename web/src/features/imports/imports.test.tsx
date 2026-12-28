@@ -37,6 +37,19 @@ test('an IKE at mBank takes both eMakler files, each sent as mBank', async () =>
   expect(backend.uploads).toEqual([{ accountId: 'a1', format: 'MBANK_STANDARD' }])
 })
 
+test.each([
+  ['Interactive Brokers', 'INTERACTIVE_BROKERS_STANDARD', /activity statement/],
+  ['Revolut', 'REVOLUT_STANDARD', /account statement of your investments/],
+  ['DEGIRO', 'DEGIRO_STANDARD', /Account\.csv/],
+])('a file from %s is sent as its own, and says which file to take', async (brokerName, format, hint) => {
+  backend.accounts = [account({ brokerName })]
+  open('/investments/import')
+
+  expect(await screen.findByText(hint)).toBeInTheDocument()
+  await userEvent.upload(screen.getByLabelText('Choose a file', { selector: 'input' }), new File(['x'], 'file.csv'))
+  await waitFor(() => expect(backend.uploads).toEqual([{ accountId: 'a1', format }]))
+})
+
 test("a file of the wrong kind isn't sent", async () => {
   backend.accounts = [account()]
   open('/investments/import')

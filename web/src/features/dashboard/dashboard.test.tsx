@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, bankAccount, holding, instrumentPosition, performance, portfolioAccount } from '@/test/backend'
+import { account, backend, bankAccount, bankTransaction, holding, instrumentPosition, performance, portfolioAccount } from '@/test/backend'
 
 const main = () => within(screen.getByRole('main'))
 const table = async (name: string) =>
@@ -125,6 +125,34 @@ test('bank accounts count towards net worth, and one whose balance is unknown is
   expect(main().getByText("A card isn't counted, because its bank doesn't say how much is on it.")).toBeInTheDocument()
   // The same every day here, so it adds nothing to the change
   expect((await table('This year')).getByText('Bank accounts').nextElementSibling).toHaveTextContent('0.00')
+})
+
+test('says how long it would last with usual spending, but not for a period that ended before', async () => {
+  const today = new Date()
+  // The same amount in each of the last 13 months
+  backend.bankTransactions = Array.from({ length: 13 }, (_, index) =>
+    bankTransaction({
+      id: `month-${index}`,
+      amount: '100.00',
+      bookingDate: new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1 - index, 1)).toISOString().slice(0, 10),
+    }),
+  )
+  backend.bankAccounts = [bankAccount({ currentBalance: '2400.00' })]
+  open('/')
+
+  // 3,600 at 100 a month is 3 years
+  expect(await main().findByText('Enough for 3 years of usual spending')).toBeInTheDocument()
+  await userEvent.click(main().getByRole('button', { name: /How long it would last/ }))
+  expect(await screen.findByText(/100.00, the average of the last 12 full months/)).toBeInTheDocument()
+})
+
+test("doesn't say how long it would last with a short history or for a period that ended before", async () => {
+  backend.bankAccounts = [bankAccount({ currentBalance: '2400.00' })]
+  backend.bankTransactions = [bankTransaction({ bookingDate: new Date().toISOString().slice(0, 10) })]
+  open('/?period=2025-01-01_2025-06-30')
+
+  expect(await main().findByRole('heading', { name: 'What you own' })).toBeInTheDocument()
+  expect(main().queryByText(/usual spending/)).not.toBeInTheDocument()
 })
 
 test('an open fixed-term deposit counts towards net worth and leads to the transaction that opened it', async () => {
