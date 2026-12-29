@@ -44,7 +44,7 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
         if (index < history.days().size()) return history.days().get((int) index);
         Day last = history.days().getLast();
         BigDecimal total = last.total();
-        return new Day(date, BigDecimal.ZERO, BigDecimal.ZERO,
+        return new Day(date, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                 total == null || last.netDeposits() == null ? null : last.netDeposits().subtract(total), null, Map.of());
     }
 

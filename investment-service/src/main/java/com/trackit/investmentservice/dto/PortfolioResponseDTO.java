@@ -18,6 +18,8 @@ public class PortfolioResponseDTO {
     private PerformanceResponseDTO performance;
     //An estimate of Belka tax for the calendar year of to, on accounts taxed each year (BelkaTax)
     @Nullable private String taxToPay;
+    //The tax an OKI has instead, for the same year. Null without an OKI among the accounts, and before 2027.
+    @Nullable private OkiTaxResponseDTO oki;
     private List<PortfolioDayResponseDTO> days;
     private List<PortfolioAccountResponseDTO> accounts;
     //What is held at the end, by kind. Cash is apart.

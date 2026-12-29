@@ -6,6 +6,7 @@ import java.math.RoundingMode;
 //An estimate of Belka tax: 19% of the profit from sales and of dividends, in PLN.
 //Sales are added up over the whole year, so a loss on one lowers the tax on others.
 //Tax already taken abroad counts towards it on dividends, but not beyond 19%. Null amounts are unknown.
+//An OKI has its own tax instead (OkiTax).
 //Losses from earlier years, which can lower it too, aren't known here.
 final class BelkaTax {
 

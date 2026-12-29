@@ -58,6 +58,7 @@ public class PortfolioService {
     private final AccountHistoryLoader accountHistoryLoader;
     private final LotRepository lotRepository;
     private final UserInstrumentRepository userInstrumentRepository;
+    private final OkiTaxService okiTaxService;
     private final Clock clock;
 
     //No accounts means all of them, closed ones too. from and to can be null: since the first transaction, and until today.
@@ -81,6 +82,7 @@ public class PortfolioService {
         response.setFrom(nothingYet ? null : start.toString());
         response.setTo(end.toString());
         response.setTaxToPay(money(taxToPay(accounts, end.getYear())));
+        response.setOki(okiTaxService.estimate(userId, accounts, end.getYear()));
         Map<InstrumentType, Set<UUID>> held = heldByKind(userId, accounts, period);
         response.setKinds(kinds(held, accounts, period));
         if (kind == null) {

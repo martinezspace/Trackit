@@ -86,7 +86,8 @@ public class AccountHistoryService {
     }
 
     //Amounts are null when unknown. positions has only what was held that day.
-    record Day(LocalDate date, BigDecimal securities, BigDecimal cash, BigDecimal netDeposits,
+    //zloty is the part of cash that is in PLN itself, in PLN whatever the currency of the rest
+    record Day(LocalDate date, BigDecimal securities, BigDecimal cash, BigDecimal zloty, BigDecimal netDeposits,
                LocalDate oldestPriceDate, Map<UUID, Position> positions) {
 
         BigDecimal total() {
@@ -154,15 +155,15 @@ public class AccountHistoryService {
                 if (belowZero && cashValue.compareTo(lowestCash) < 0) cashIsComplete = false;
             }
             Securities securities = securitiesValue(held, prices, currency, date, rates);
-            days.add(new Day(date, securities.value(), cashValue, netDeposits, securities.oldestPriceDate(),
-                    securities.positions()));
+            days.add(new Day(date, securities.value(), cashValue, cash.getOrDefault(FxRates.PLN, BigDecimal.ZERO),
+                    netDeposits, securities.oldestPriceDate(), securities.positions()));
         }
 
         //A broker account can't go further below zero, so older transactions are missing.
         //The balance is then wrong on every day, not only on the days it shows.
         if (!cashIsComplete) {
             days.replaceAll(day -> new Day(
-                    day.date(), day.securities(), null, null, day.oldestPriceDate(), day.positions()));
+                    day.date(), day.securities(), null, null, null, day.oldestPriceDate(), day.positions()));
         }
         return new History(days, cashIsComplete, transactions, prices, rates, arrivals);
     }

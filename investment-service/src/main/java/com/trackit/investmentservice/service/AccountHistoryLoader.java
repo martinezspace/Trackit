@@ -1,6 +1,7 @@
 package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.ImportStatus;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
@@ -29,6 +30,12 @@ class AccountHistoryLoader {
     //No accounts means all of them, closed ones too. Part of the caller's database transaction.
     List<AccountHistory> load(UUID userId, Collection<UUID> accountIds, String currency) {
         return findAccounts(userId, accountIds).stream().map(account -> load(account, currency)).toList();
+    }
+
+    //Every account of one kind, closed ones too. Part of the caller's database transaction.
+    List<AccountHistory> loadOfType(UUID userId, AccountType type, String currency) {
+        return findAccounts(userId, null).stream().filter(account -> account.getAccountType() == type)
+                .map(account -> load(account, currency)).toList();
     }
 
     //An import saves its rows one by one and works out lots at the end. In between they don't fit together.
