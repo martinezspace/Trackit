@@ -71,7 +71,7 @@ export const useChosenAccounts = (allIds: string[]) => {
   return { chosen, all, linkTo, linkToToggled }
 }
 
-const kinds: InstrumentType[] = ['STOCK', 'ETF', 'BOND', 'FUND', 'OTHER']
+const kinds: InstrumentType[] = ['STOCK', 'ETF', 'BOND', 'TREASURY_BOND', 'FUND', 'OTHER']
 
 /** The kind of holdings Investments is narrowed to, if any. */
 export const useKind = (): InstrumentType | undefined => {

@@ -8,7 +8,9 @@ import { portfolioKey } from './portfolio'
 /** An instrument the user traded, and what they said about it. */
 export type Instrument = components['schemas']['UserInstrumentResponseDTO']
 export type InstrumentType = Instrument['type']
-export type InstrumentPosition = components['schemas']['InstrumentPositionResponseDTO']
+type PositionResponse = components['schemas']['InstrumentPositionResponseDTO']
+// The generated type leaves out that this can be null
+export type InstrumentPosition = Omit<PositionResponse, 'bond'> & { bond: PositionResponse['bond'] | null }
 export type Transaction = components['schemas']['InstrumentTransactionResponseDTO']
 
 /**

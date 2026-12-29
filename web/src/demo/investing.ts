@@ -391,6 +391,7 @@ export const investmentsOf = (plans: Plan[]) => {
         importId: null,
         saleProfit: profits.has(trade.id) ? money(profits.get(trade.id)!) : null,
       })),
+      bond: null,
     }
   }
 

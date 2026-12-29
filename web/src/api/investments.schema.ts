@@ -206,6 +206,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bonds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bonds bought on an account, the newest first */
+        get: operations["getPurchases"];
+        put?: never;
+        /**
+         * Add bonds that were bought
+         * @description Interest, tax and the money when they're due follow by themselves
+         */
+        post: operations["buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bonds/{id}/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give some of the bonds back early
+         * @description The fee and the tax are worked out
+         */
+        post: operations["redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions/{id}/cancel": {
         parameters: {
             query?: never;
@@ -643,6 +684,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bonds/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The series sold in the month of a day
+         * @description Without rates for the first days of a month, until the Ministry of Finance publishes them
+         */
+        get: operations["getOffer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account-history": {
         parameters: {
             query?: never;
@@ -703,13 +764,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bonds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove bonds added by mistake
+         * @description With their interest and everything given back early
+         */
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         InstrumentConfirmDTO: {
             /** @enum {string} */
-            type: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            type: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             country?: string;
             okiTaxFree?: boolean;
         };
@@ -725,7 +806,7 @@ export interface components {
             ticker: string | null;
             isin: string | null;
             /** @enum {string} */
-            type: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            type: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             country: string | null;
             logoUrl: string | null;
             confirmed: boolean;
@@ -787,7 +868,7 @@ export interface components {
             ticker?: string;
             name: string;
             /** @enum {string} */
-            instrumentType: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            instrumentType: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             currency: string;
             exchange?: string;
             country?: string;
@@ -798,7 +879,7 @@ export interface components {
             ticker: string | null;
             name: string;
             /** @enum {string} */
-            instrumentType: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            instrumentType: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             currency: string | null;
             exchange: string | null;
             country: string | null;
@@ -843,6 +924,22 @@ export interface components {
             /** @enum {string} */
             brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD";
             filename: string;
+        };
+        BondPurchaseCreateDTO: {
+            /** Format: uuid */
+            accountId: string;
+            series: string;
+            /** Format: date */
+            boughtOn: string;
+            /** Format: int32 */
+            quantity: number;
+            exchanged?: boolean;
+        };
+        BondRedemptionCreateDTO: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            quantity: number;
         };
         InvestmentTransactionResponseDTO: {
             id: string;
@@ -898,6 +995,8 @@ export interface components {
             averageValue: string | null;
             taxFreeValue: string | null;
             taxFreeLimit: string;
+            savingsValue: string | null;
+            savingsLimit: string;
             undecided: components["schemas"]["UndecidedResponseDTO"][];
         };
         PerformanceResponseDTO: {
@@ -946,7 +1045,7 @@ export interface components {
         };
         PortfolioKindResponseDTO: {
             /** @enum {string} */
-            instrumentType: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            instrumentType: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             performance: components["schemas"]["PerformanceResponseDTO"];
         };
         PortfolioResponseDTO: {
@@ -1004,6 +1103,22 @@ export interface components {
             cashBefore: string | null;
             cashAfter: string | null;
         };
+        BondDetailsResponseDTO: {
+            series: string;
+            /** @enum {string} */
+            kind: "OTS" | "ROR" | "DOR" | "TOS" | "COI" | "ROS" | "EDO" | "ROD";
+            boughtOn: string;
+            maturesOn: string;
+            /** @enum {string} */
+            basedOn: "FIXED" | "REFERENCE_RATE" | "INFLATION";
+            paysOut: boolean;
+            ratePct: string | null;
+            rateUntil: string | null;
+            marginPct: string | null;
+            feeIfRedeemed: string | null;
+            taxIfRedeemed: string | null;
+            amountIfRedeemed: string | null;
+        };
         InstrumentDayResponseDTO: {
             date: string;
             price: string | null;
@@ -1014,7 +1129,7 @@ export interface components {
             name: string;
             ticker: string | null;
             /** @enum {string} */
-            type: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            type: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             confirmed: boolean;
             importing: boolean;
             heldByAccountIds: string[];
@@ -1028,6 +1143,7 @@ export interface components {
             performance: components["schemas"]["PerformanceResponseDTO"];
             position: components["schemas"]["PositionResponseDTO"];
             transactions: components["schemas"]["InstrumentTransactionResponseDTO"][];
+            bond: components["schemas"]["BondDetailsResponseDTO"];
         };
         InstrumentTransactionResponseDTO: {
             id: string;
@@ -1082,7 +1198,7 @@ export interface components {
             instrumentTicker: string | null;
             isin: string | null;
             /** @enum {string} */
-            instrumentType: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+            instrumentType: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
             country: string | null;
             quantity: string;
             missingQuantity: string;
@@ -1106,6 +1222,33 @@ export interface components {
             currency: string;
             date: string;
             plnRate: string;
+        };
+        BondPurchaseResponseDTO: {
+            id: string;
+            instrumentId: string;
+            series: string;
+            boughtOn: string;
+            maturesOn: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            held: number;
+            ratePct: string | null;
+            value: string | null;
+        };
+        BondOfferResponseDTO: {
+            series: string;
+            /** @enum {string} */
+            kind: "OTS" | "ROR" | "DOR" | "TOS" | "COI" | "ROS" | "EDO" | "ROD";
+            /** Format: int32 */
+            months: number;
+            maturesOn: string;
+            /** @enum {string} */
+            basedOn: "FIXED" | "REFERENCE_RATE" | "INFLATION";
+            paysOut: boolean;
+            ratePct: string | null;
+            marginPct: string | null;
+            exchangePrice: string | null;
         };
         DailyValueResponseDTO: {
             date: string;
@@ -1516,6 +1659,80 @@ export interface operations {
             };
         };
     };
+    getPurchases: {
+        parameters: {
+            query: {
+                accountId: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BondPurchaseResponseDTO"][];
+                };
+            };
+        };
+    };
+    buy: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BondPurchaseCreateDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    redeem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BondRedemptionCreateDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cancelTransaction: {
         parameters: {
             query: {
@@ -1794,7 +2011,7 @@ export interface operations {
                 from?: string;
                 to?: string;
                 /** @description Only what is of this kind and held at the end, without cash */
-                kind?: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
+                kind?: "STOCK" | "ETF" | "BOND" | "TREASURY_BOND" | "FUND" | "OTHER";
                 /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
                 currency?: string;
             };
@@ -2135,6 +2352,28 @@ export interface operations {
             };
         };
     };
+    getOffer: {
+        parameters: {
+            query: {
+                boughtOn: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BondOfferResponseDTO"][];
+                };
+            };
+        };
+    };
     getDailyValues: {
         parameters: {
             query: {
@@ -2194,6 +2433,28 @@ export interface operations {
             path: {
                 instrumentId: string;
                 splitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
             };
             cookie?: never;
         };

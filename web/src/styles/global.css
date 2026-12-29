@@ -68,6 +68,7 @@
   --color-interactive-brokers: var(--interactive-brokers);
   --color-degiro: var(--degiro);
   --color-bossa: var(--bossa);
+  --color-treasury-bonds: var(--treasury-bonds);
   --color-other-broker: var(--other-broker);
 }
 
