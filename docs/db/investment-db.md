@@ -108,6 +108,7 @@ instrument_aliases          what each broker calls it
 
 user_instruments            what one user says about it, never changes other users' numbers
   user_id, instrument_id, type?, country?, merged_into_id?
+  oki_tax_free?    whether it counts towards the tax-free amount on an OKI, empty until the user says
   unique (user_id, instrument_id)
 
 provider_symbols            what the price provider calls it, one row per listing

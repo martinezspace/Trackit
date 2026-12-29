@@ -118,7 +118,10 @@ Two tracks that run side by side.
 - [x] Price providers tested against your holdings, then one chosen and connected (EODHD)
 - [x] Prices updated by themselves on the live server, every night. On your own machine the price worker is still started by hand
 - [ ] More brokers: Interactive Brokers, Revolut and DEGIRO first. [Export-To-Ghostfolio](https://github.com/dickwolff/Export-To-Ghostfolio) (Apache 2.0) has a sample file of each
-- [ ] OKI from January 2027: check the act, then its yearly tax, and which brokers' files have it
+- [x] OKI from January 2027: the act checked, its yearly tax estimated, and what's tax-free guessed or asked (29 December 2026)
+- [ ] Files of OKI accounts, once someone has a real one
+- [ ] The OKI's 25,000 zł limit for savings, together with treasury bonds
+- [ ] Every December: next year's OKI rate in `OkiTax` and the IKE, IKZE and PPE limits in `accountTypes.ts`
 - [ ] Trading 212 API sync, if its terms allow it
 
 **Done when:** you can run TrackIt locally and use it instead of your spreadsheet or current app.

@@ -53,7 +53,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 ## Investments
 
 - Same periods as the Dashboard, plus an Import button.
-- Under the value is what was earned during the period, as a percentage and an amount, not how much the value changed. Money added or taken out isn't earned, and selling or buying only moves money between shares and cash. Below the chart: money put in (never with a plus, because it isn't a gain), dividends and tax the broker took. With one IKE, IKZE or PPE account, also how much of this year's limit was paid in.
+- Under the value is what was earned during the period, as a percentage and an amount, not how much the value changed. Money added or taken out isn't earned, and selling or buying only moves money between shares and cash. Below the chart: money put in (never with a plus, because it isn't a gain), dividends and tax the broker took. With one IKE, IKZE or PPE account, also how much of this year's limit was paid in. With an OKI, also the estimated OKI tax for the year and how much of the tax-free 100,000 zł is used, and a notice for each fund TrackIt can't place, leading to the question.
 - Only investments count. The middle of the circle is an amount in PLN, and banks aren't a slice.
 - All accounts: circle by account, and rows that expand to their instruments. A switch above the circle shows what all accounts hold together instead, with the same share on two accounts as one slice. One account: circle by instrument, with logo and ticker.
 - On a wide screen, instruments have columns for shares, average price and current price. On a phone the number of shares and the current price are under the name.
