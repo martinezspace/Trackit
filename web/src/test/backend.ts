@@ -16,7 +16,7 @@ import type {
   StatementImport,
   StatementIssue,
 } from '@/api/banking'
-import type { AssetDays, NewProperty, Place, Property } from '@/api/assets'
+import type { AssetDays, HouseNumber, NewProperty, Place, Property, Street, Town } from '@/api/assets'
 import type { BondOffer, BondPurchase, NewBonds } from '@/api/bonds'
 import type { HouseholdCosts, HouseholdMoney, HouseholdPayment } from '@/api/household'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
@@ -70,8 +70,10 @@ export const backend = {
   properties: [] as Property[],
   /** What all property was worth, oldest first. Without any it's the same every day, and bought before. */
   assetDays: [] as AssetDays['days'],
-  /** What the address lookup finds, whatever it's asked */
-  addresses: [] as Place[],
+  /** What there is to choose an address from. Without streets, it's a village where they have no names. */
+  towns: [] as Town[],
+  streets: [] as Street[],
+  houseNumbers: [] as HouseNumber[],
   /** What each request about property sent, the newest last */
   propertyRequests: [] as { path: string; body?: unknown }[],
   /** What the register of prices leads to. Without it the register doesn't answer. */
@@ -178,7 +180,9 @@ export const resetBackend = () => {
   backend.bondRequests = []
   backend.properties = []
   backend.assetDays = []
-  backend.addresses = []
+  backend.towns = []
+  backend.streets = []
+  backend.houseNumbers = []
   backend.propertyRequests = []
   backend.estimate = undefined
   backend.merges = []
@@ -899,9 +903,14 @@ export const server = setupServer(
     const ends = [query.get('from')!, query.get('to')!].map((date) => ({ date, value, putIn: value }))
     return HttpResponse.json({ currency: query.get('currency'), days: backend.assetDays.length ? backend.assetDays : ends })
   }),
-  http.post(`${api}/properties/address-search`, async ({ request }) => {
-    backend.propertyRequests.push({ path: 'address-search', body: await request.json() })
-    return HttpResponse.json(backend.addresses)
+  http.get(`${api}/properties/towns`, ({ request }) => {
+    const name = new URL(request.url).searchParams.get('name')!.toLowerCase()
+    return HttpResponse.json(backend.towns.filter((town) => town.name.toLowerCase().startsWith(name)))
+  }),
+  http.get(`${api}/properties/towns/:id/streets`, () => HttpResponse.json(backend.streets)),
+  http.post(`${api}/properties/house-numbers`, async ({ request }) => {
+    backend.propertyRequests.push({ path: 'house-numbers', body: await request.json() })
+    return HttpResponse.json(backend.houseNumbers)
   }),
   http.post(`${api}/properties`, async ({ request }) => {
     const sent = (await request.json()) as NewProperty

@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test } from 'vitest'
 import type { BondOffer } from '@/api/bonds'
 import { open } from '@/test/app'
 import { account, api, backend, bondPurchase, instrumentPosition, server } from '@/test/backend'
+import { chooseDay } from '@/test/day'
 
 const offer = (changes: Partial<BondOffer> = {}): BondOffer => ({
   series: 'EDO1236',
@@ -20,6 +21,9 @@ const offer = (changes: Partial<BondOffer> = {}): BondOffer => ({
 })
 
 const bondAccount = () => account({ brokerName: 'Obligacje skarbowe', displayName: 'My bonds' })
+
+// The app loads the calendar when it's first opened, which can take longer than one test is allowed
+beforeAll(() => import('@/components/DateCalendar'))
 
 beforeEach(() => {
   backend.bondOffer = [
@@ -90,13 +94,14 @@ test('some bonds can be given back early', async () => {
   await userEvent.click(screen.getByRole('link', { name: /EDO1236/ }))
 
   const window = await screen.findByRole('dialog', { name: 'EDO1236' })
+  await chooseDay(within(window).getByLabelText('Money came on'), '2026-12-10')
   const quantity = within(window).getByLabelText('Number of bonds')
   await userEvent.clear(quantity)
   await userEvent.type(quantity, '4')
   await userEvent.click(within(window).getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  expect(backend.bondRequests).toMatchObject([{ quantity: 4 }])
+  expect(backend.bondRequests).toMatchObject([{ date: '2026-12-10', quantity: 4 }])
 })
 
 test('bonds added by mistake can be removed', async () => {
