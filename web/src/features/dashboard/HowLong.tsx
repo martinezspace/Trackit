@@ -7,8 +7,14 @@ import { howLong, usualMonths } from '@/lib/howLong'
 // Beyond this it's the same answer
 const mostYears = 100
 
+type Props = {
+  netWorth: string | null
+  /** Whether there's property that isn't in it, to say so */
+  withoutProperty?: boolean
+}
+
 /** How long the net worth would last with usual spending. Nothing without bank accounts, or with too short a history. */
-export const HowLong = ({ netWorth }: { netWorth: string | null }) => {
+export const HowLong = ({ netWorth, withoutProperty = false }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { from, to } = usualMonths()
@@ -30,6 +36,7 @@ export const HowLong = ({ netWorth }: { netWorth: string | null }) => {
       {result.lasts < 1 ? t('dashboard.lastsUnderAMonth') : length()}
       <InfoTip name={t('dashboard.lasts')}>
         {t('dashboard.lastsHint', { monthly: format.money(result.monthly), count: result.months })}
+        {withoutProperty && ` ${t('dashboard.lastsWithoutProperty')}`}
       </InfoTip>
     </p>
   )
