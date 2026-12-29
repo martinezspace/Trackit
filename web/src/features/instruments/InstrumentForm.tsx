@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { countriesIn } from '@/lib/countries'
 
+// Treasury bonds aren't a choice: they're added with their series, on an account of their own
 const types: InstrumentType[] = ['STOCK', 'ETF', 'BOND', 'FUND', 'OTHER']
 const different = 'different'
 

@@ -16,6 +16,7 @@ import { toneOf, useFormat } from '@/lib/format'
 import { openedFromOf, type BackToList } from '@/lib/listPlace'
 import { datesOf } from '@/lib/period'
 import { usePeriodName } from '@/lib/usePeriodName'
+import { BondPanel } from './BondPanel'
 import { PositionPanel } from './PositionPanel'
 import { TransactionHistory } from './TransactionHistory'
 import { mergeSameDay, type Merged } from './sameDay'
@@ -174,14 +175,17 @@ const Details = ({ back, position, transactions, chosen, accountName, linkToWind
                   ]
                     .filter(Boolean)
                     .join(', ')}
-                  <Link
-                    className="-my-3 ml-1 inline-grid size-11 place-items-center rounded-lg align-middle text-foreground/75 hover:bg-accent hover:text-foreground desktop:my-0 desktop:size-8"
-                    to={linkToWindow('edit')}
-                    aria-label={t('instruments.editTitle')}
-                    preventScrollReset
-                  >
-                    <Pencil size={15} aria-hidden />
-                  </Link>
+                  {/* Everything about a treasury bond is known */}
+                  {type !== 'TREASURY_BOND' && (
+                    <Link
+                      className="-my-3 ml-1 inline-grid size-11 place-items-center rounded-lg align-middle text-foreground/75 hover:bg-accent hover:text-foreground desktop:my-0 desktop:size-8"
+                      to={linkToWindow('edit')}
+                      aria-label={t('instruments.editTitle')}
+                      preventScrollReset
+                    >
+                      <Pencil size={15} aria-hidden />
+                    </Link>
+                  )}
                 </p>
               </div>
             </div>
@@ -223,7 +227,10 @@ const Details = ({ back, position, transactions, chosen, accountName, linkToWind
       <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-4.5 desktop:px-9 desktop:py-6.5">
         <Notices position={position} linkToEdit={linkToWindow('edit')} />
         <div className="grid grid-cols-1 items-start gap-3.5 desktop:grid-cols-[minmax(0,400px)_minmax(0,1fr)] desktop:gap-4.5">
-          <PositionPanel {...position} periodName={positionPeriod} />
+          <div className="grid gap-3.5 desktop:gap-4.5">
+            <PositionPanel {...position} periodName={positionPeriod} />
+            {position.bond && <BondPanel bond={position.bond} isHeld={Number(position.position.quantity) > 0} />}
+          </div>
           <TransactionHistory
             transactions={transactions}
             accountName={accountName}
@@ -259,6 +266,10 @@ const Notices = ({ position, linkToEdit }: { position: InstrumentPosition; linkT
   if (isHeld && price === null) notices.push({ key: 'price', text: t('instruments.missingPrice') })
   if (isHeld && priceSource === 'TRADE' && priceDate !== null) {
     notices.push({ key: 'trade', text: t('instruments.priceFromTrade', { day: format.date(priceDate) }) })
+  }
+  // Its rate is published some days after a new period begins
+  if (isHeld && position.bond?.ratePct === null && position.bond.rateUntil !== null) {
+    notices.push({ key: 'rate', text: t('bonds.waitingForRate') })
   }
   if (!confirmed) {
     notices.push({

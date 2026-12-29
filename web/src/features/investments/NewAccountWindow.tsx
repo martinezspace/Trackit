@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useCreateAccount, type AccountType } from '@/api/accounts'
+import { BrokerLogo } from '@/components/BrokerLogo'
 import { CompanyLogo } from '@/components/CompanyLogo'
 import { ElbstreamCredit } from '@/components/LogoCredit'
 import { ChoiceTile } from '@/components/ChoiceTile'
@@ -13,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Window } from '@/components/Window'
 import { accountTypes, yearlyLimit } from '@/lib/accountTypes'
+import { bondAccountTypes, bondsBroker } from '@/lib/bonds'
 import { brokersFor, findBroker } from '@/lib/brokers'
 import { useFormat } from '@/lib/format'
 
@@ -33,22 +35,30 @@ export const NewAccountWindow = () => {
 
   const brokers = type ? brokersFor(type) : []
   const broker = choice === undefined ? undefined : findBroker(choice)
-  const brokerName = broker?.name ?? otherName.trim()
-  const usualName = type === 'BROKERAGE' || type === 'OTHER' || !type ? brokerName : `${brokerName} ${t(`accounts.type.${type}`)}`
+  const isForBonds = choice === bondsBroker.name
+  const brokerName = isForBonds ? bondsBroker.name : (broker?.name ?? otherName.trim())
+  const shownBroker = isForBonds ? t('bonds.title') : brokerName
+  const usualName = type === 'BROKERAGE' || type === 'OTHER' || !type ? shownBroker : `${shownBroker} ${t(`accounts.type.${type}`)}`
 
   const chooseType = (next: AccountType) => {
     setType(next)
     // A broker that can't read this kind of account isn't a choice any more
-    if (choice !== other && !brokersFor(next).some(({ name: each }) => each === choice)) setChoice(undefined)
+    const possible = isForBonds ? bondAccountTypes.includes(next) : brokersFor(next).some(({ name: each }) => each === choice)
+    if (choice !== other && !possible) setChoice(undefined)
+  }
+
+  const nextStep = (id: string) => {
+    if (isForBonds) return `/investments/accounts/${id}/bonds/new`
+    return broker ? `/investments/import?account=${id}` : '/investments'
   }
 
   const save = (event: FormEvent) => {
     event.preventDefault()
     if (!type) return
     createAccount.mutate(
-      { brokerName, accountType: type, currency, displayName: (name.trim() || usualName).slice(0, 100) },
-      // A new account is empty, so the next step is its first file
-      { onSuccess: ({ id }) => navigate(broker ? `/investments/import?account=${id}` : '/investments', { replace: true }) },
+      { brokerName, accountType: type, currency: isForBonds ? 'PLN' : currency, displayName: (name.trim() || usualName).slice(0, 100) },
+      // A new account is empty, so the next step is its first file or its first bonds
+      { onSuccess: ({ id }) => navigate(nextStep(id), { replace: true }) },
     )
   }
 
@@ -80,6 +90,17 @@ export const NewAccountWindow = () => {
                   onChange={() => setChoice(each)}
                 />
               ))}
+              {bondAccountTypes.includes(type) && (
+                <ChoiceTile
+                  name="broker"
+                  required
+                  icon={<BrokerLogo name={bondsBroker.name} />}
+                  title={t('bonds.title')}
+                  subtitle={t('bonds.about')}
+                  checked={isForBonds}
+                  onChange={() => setChoice(bondsBroker.name)}
+                />
+              )}
               <ChoiceTile
                 name="broker"
                 required
@@ -114,22 +135,24 @@ export const NewAccountWindow = () => {
                 )}
               </Field>
             )}
-            <Field label={t('accounts.currency')}>
-              {(ids) => (
-                <NativeSelect
-                  {...ids}
-                  className="w-full"
-                  value={currency}
-                  onChange={(event) => setCurrency(event.target.value)}
-                >
-                  {currencies.map((each) => (
-                    <NativeSelectOption key={each} value={each}>
-                      {each}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              )}
-            </Field>
+            {!isForBonds && (
+              <Field label={t('accounts.currency')}>
+                {(ids) => (
+                  <NativeSelect
+                    {...ids}
+                    className="w-full"
+                    value={currency}
+                    onChange={(event) => setCurrency(event.target.value)}
+                  >
+                    {currencies.map((each) => (
+                      <NativeSelectOption key={each} value={each}>
+                        {each}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                )}
+              </Field>
+            )}
             <Field label={t('accounts.name')} hint={t('accounts.nameHint')}>
               {(ids) => (
                 <Input

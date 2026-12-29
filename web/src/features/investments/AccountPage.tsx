@@ -1,4 +1,4 @@
-import { Pencil, Upload } from 'lucide-react'
+import { Pencil, Plus, Upload } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useParams } from 'react-router'
@@ -10,8 +10,10 @@ import { Button } from '@/components/ui/button'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
+import { holdsBonds } from '@/lib/bonds'
 import { findBroker } from '@/lib/brokers'
 import { useFormat } from '@/lib/format'
+import { Bonds } from './Bonds'
 
 export const AccountPage = () => {
   const { t } = useTranslation()
@@ -22,7 +24,7 @@ export const AccountPage = () => {
   return (
     <Page
       title={account?.displayName ?? t('nav.investments')}
-      subtitle={account && [account.brokerName, t(`accounts.type.${account.accountType}`), account.currency].join(', ')}
+      subtitle={account && [holdsBonds(account) ? t('bonds.title') : account.brokerName, t(`accounts.type.${account.accountType}`), account.currency].join(', ')}
       back={{ to: '/investments', text: t('nav.investments') }}
       actions={
         account ? (
@@ -37,6 +39,12 @@ export const AccountPage = () => {
                 {t('import.action')}
               </ButtonLink>
             )}
+            {account.active && holdsBonds(account) && (
+              <ButtonLink to="bonds/new">
+                <Plus aria-hidden />
+                {t('bonds.add')}
+              </ButtonLink>
+            )}
           </>
         ) : null
       }
@@ -46,7 +54,7 @@ export const AccountPage = () => {
           account ? (
             <div className="grid gap-4">
               {!account.active && <Closed account={account} />}
-              <ImportHistory account={account} />
+              {holdsBonds(account) ? <Bonds account={account} /> : <ImportHistory account={account} />}
             </div>
           ) : (
             <p>{t('accounts.notFound')}</p>

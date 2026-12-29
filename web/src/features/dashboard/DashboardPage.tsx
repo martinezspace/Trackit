@@ -41,6 +41,7 @@ const kindColours: Record<Kind, string> = {
   STOCK: 'var(--chart-2)',
   FUND: 'var(--chart-3)',
   BOND: 'var(--chart-4)',
+  TREASURY_BOND: 'var(--chart-6)',
   OTHER: 'var(--chart-5)',
 }
 

@@ -17,6 +17,8 @@ import { InstrumentWindow } from '@/features/instruments/InstrumentWindow'
 import { TransactionPanel } from '@/features/instruments/TransactionPanel'
 import { AccountPage } from '@/features/investments/AccountPage'
 import { AccountWindow } from '@/features/investments/AccountWindow'
+import { AddBondsWindow } from '@/features/investments/AddBondsWindow'
+import { BondWindow } from '@/features/investments/BondWindow'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
 import { LegalPage } from '@/features/legal/LegalPage'
@@ -84,7 +86,11 @@ export const routes: RouteObject[] = [
               {
                 path: '/investments/accounts/:accountId',
                 element: <AccountPage />,
-                children: [{ path: 'edit', element: <AccountWindow /> }],
+                children: [
+                  { path: 'edit', element: <AccountWindow /> },
+                  { path: 'bonds/new', element: <AddBondsWindow /> },
+                  { path: 'bonds/:purchaseId', element: <BondWindow /> },
+                ],
               },
               { path: '/investments/accounts/:accountId/imports/:importId', element: <ImportPage /> },
               {

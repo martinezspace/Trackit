@@ -6,13 +6,13 @@ import { Panel } from '@/components/Panel'
 import { toneOf, unknown, useFormat } from '@/lib/format'
 import { heldReturnOf, useReturnOf, useReturnText } from '@/lib/returns'
 
-type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrency'> & { periodName: string }
+type Props = Pick<InstrumentPosition, 'position' | 'performance' | 'priceCurrency' | 'type'> & { periodName: string }
 
 /**
  * What the user has today, what it earned during the period, and everything it earned so far.
  * Realised and unrealised profit are apart, because only realised profit is taxed.
  */
-export const PositionPanel = ({ position, performance, priceCurrency, periodName }: Props) => {
+export const PositionPanel = ({ position, performance, priceCurrency, type, periodName }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
   const ofPeriod = useReturnOf()(performance)
@@ -23,6 +23,8 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
   const isHeld = Number(quantity) > 0
   // The same number as in the table on the Investments page. With nothing held, only the period's is left.
   const headline = isHeld ? heldReturnOf({ heldReturnPct: position.profitPct }) : ofPeriod
+  // The tax on these is taken before the money comes, and what's left after giving them back is in BondPanel
+  const isBond = type === 'TREASURY_BOND'
   const everSold = realisedProfit === null || Number(realisedProfit) !== 0
 
   return (
@@ -33,7 +35,7 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
           {returnText(headline)}
         </span>{' '}
         <span className="inline-block text-base font-normal tracking-normal text-muted-foreground">
-          {isHeld ? t('instruments.onHeld') : periodName}
+          {isHeld ? t(isBond ? 'bonds.onHeld' : 'instruments.onHeld') : periodName}
         </span>
       </p>
       <Facts>
@@ -55,26 +57,30 @@ export const PositionPanel = ({ position, performance, priceCurrency, periodName
             {format.change(realisedProfit)}
           </Fact>
         )}
-        <Fact name={t('instruments.dividends')} className={toneOf(dividends)}>
+        <Fact name={t(isBond ? 'bonds.paidOut' : 'instruments.dividends')} className={toneOf(dividends)}>
           {Number(dividends) === 0 && dividends !== null ? t('instruments.none') : format.change(dividends)}
         </Fact>
         <Fact name={t('instruments.realised')} hint={t('instruments.realisedHint')} className={toneOf(realised)} separate>
           {format.change(realised)}
         </Fact>
-        <Fact name={t('instruments.taxThisYear', { year })} hint={t('instruments.taxThisYearHint')}>
-          {format.money(taxThisYear)}
-        </Fact>
+        {!isBond && (
+          <Fact name={t('instruments.taxThisYear', { year })} hint={t('instruments.taxThisYearHint')}>
+            {format.money(taxThisYear)}
+          </Fact>
+        )}
         {isHeld && (
           <>
             <Fact name={t('instruments.unrealised')} hint={t('instruments.unrealisedHint')} className={toneOf(profit)}>
               {format.change(profit)}
             </Fact>
-            <Fact name={t('instruments.taxIfSold')} hint={t('instruments.taxIfSoldHint')}>
-              {format.money(taxIfSold)}
-            </Fact>
+            {!isBond && (
+              <Fact name={t('instruments.taxIfSold')} hint={t('instruments.taxIfSoldHint')}>
+                {format.money(taxIfSold)}
+              </Fact>
+            )}
           </>
         )}
-        <Fact name={t('instruments.shares')} separate>
+        <Fact name={t(isBond ? 'bonds.quantity' : 'instruments.shares')} separate>
           {format.quantity(quantity)}
         </Fact>
         {isHeld && (

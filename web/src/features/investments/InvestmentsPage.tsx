@@ -1,4 +1,4 @@
-import { Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
@@ -14,6 +14,7 @@ import { SegmentedControl } from '@/components/SegmentedControl'
 import { QueryState } from '@/components/QueryState'
 import { ViewSwitch } from '@/components/ViewSwitch'
 import { instrumentPage, useChosenAccounts, useKind, usePeriod, withKind } from '@/lib/choices'
+import { holdsBonds } from '@/lib/bonds'
 import { toneOf, useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
 import { usePeriodName } from '@/lib/usePeriodName'
@@ -69,6 +70,9 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const portfolio = usePortfolio(all ? [] : chosen, datesOf(period), kind)
   const currency = useMainCurrency()
 
+  const onlyAccount = chosen.length === 1 ? accounts.find(({ id }) => id === chosen[0]) : undefined
+  const addsBonds = onlyAccount !== undefined && holdsBonds(onlyAccount)
+
   const names = [
     ...(kind ? [t(`holdingKinds.${kind}`)] : []),
     ...(all ? [] : accounts.filter(({ id }) => chosen.includes(id)).map(({ displayName }) => displayName)),
@@ -84,10 +88,16 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
         </div>
         <ButtonLink
           className="absolute top-0 right-4 desktop:static desktop:order-2"
-          to={chosen.length === 1 ? `/investments/import?account=${chosen[0]}` : '/investments/import'}
+          to={
+            addsBonds
+              ? `/investments/accounts/${onlyAccount.id}/bonds/new`
+              : onlyAccount
+                ? `/investments/import?account=${onlyAccount.id}`
+                : '/investments/import'
+          }
         >
-          <Upload aria-hidden />
-          {t('import.action')}
+          {addsBonds ? <Plus aria-hidden /> : <Upload aria-hidden />}
+          {t(addsBonds ? 'bonds.add' : 'import.action')}
         </ButtonLink>
         <div className="desktop:order-1">
           <PeriodPicker />
@@ -233,7 +243,7 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
           )}
           <div className="mt-2 flex flex-wrap gap-x-6 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:hover:underline">
             <Link to={linkTo(chosen, '/investments/transactions')}>{t('transactions.all')}</Link>
-            {only && <Link to={`/investments/accounts/${only.accountId}`}>{t('investments.pastImports')}</Link>}
+            {only && <Link to={`/investments/accounts/${only.accountId}`}>{t(holdsBonds(only.account) ? 'bonds.list' : 'investments.pastImports')}</Link>}
             {only && <Link to={`/investments/accounts/${only.accountId}/edit`}>{t('accounts.edit')}</Link>}
           </div>
         </section>
@@ -379,7 +389,7 @@ const UsedBar = ({ used }: { used: number }) => (
 const OkiTax = ({ oki, year }: { oki: NonNullable<Portfolio['oki']>; year: number }) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const { tax, ratePct, averageValue, taxFreeValue, taxFreeLimit } = oki
+  const { tax, ratePct, averageValue, taxFreeValue, taxFreeLimit, savingsValue, savingsLimit } = oki
   return (
     <>
       <SummaryFact
@@ -398,6 +408,11 @@ const OkiTax = ({ oki, year }: { oki: NonNullable<Portfolio['oki']>; year: numbe
           {t('accounts.ofLimit', { limit: format.price(taxFreeLimit, 'PLN') })}
         </span>
         {taxFreeValue !== null && <UsedBar used={Math.min(Number(taxFreeValue) / Number(taxFreeLimit), 1)} />}
+        {Number(savingsValue) > 0 && (
+          <span className="mt-1 block text-sm font-normal text-foreground/75">
+            {t('investments.okiSavings', { value: format.money(savingsValue), limit: format.price(savingsLimit, 'PLN') })}
+          </span>
+        )}
       </SummaryFact>
     </>
   )
