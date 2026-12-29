@@ -24,6 +24,10 @@ fx:
   nbp-url: http://localhost:1/never-call-the-real-one-in-tests
   update-cron: "-"
 
+bonds:
+  data-url: http://localhost:1/never-call-the-real-one-in-tests
+  update-cron: "-"
+
 internal:
   key: internal-service-key
 

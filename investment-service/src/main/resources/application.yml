@@ -42,6 +42,12 @@ fx:
   # NBP publishes around noon on working days
   update-cron: "0 30 12-20/2 * * MON-FRI"
 
+bonds:
+  # Rates of the treasury's savings bonds, from the Ministry of Finance
+  data-url: https://api.dane.gov.pl/1.4
+  # Soon after midnight for the new day's values and interest, then again for a new file
+  update-cron: "0 5 0,8,16 * * *"
+
 internal:
   key: ${INTERNAL_KEY}
 
