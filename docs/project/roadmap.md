@@ -103,9 +103,10 @@ Two tracks that run side by side.
 - [x] Treasury bonds added by hand, with interest, tax, early redemption and their value every day (29 December 2026)
 - [ ] Treasury bonds from the order history of obligacjeskarbowe.pl, once someone has a real file
 - [x] Property: flats estimated from real sales nearby, houses and land with the user's own value, counted in net worth (29 December 2026)
+- [ ] Before loans and cars: go over what's built and what's missing, compare with other apps, and rethink how the app is laid out, because the features have grown
 - [ ] Loans: what's left to pay every day, and whether refinancing would pay off, against the average rate of new mortgages
 - [ ] Cars: a value typed in that falls month by month, with a yearly reminder to check it
-- [ ] After those three, a look at the design of the whole app, because the features have grown
+- [x] Addresses suggested while typing, also for numbers missing from the register, and the app's own calendar for every date (29 December 2026)
 - [ ] Property and loans for a partner, and in analytics
 - [ ] Cash kept outside of accounts
 - [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
