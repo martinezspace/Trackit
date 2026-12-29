@@ -28,7 +28,7 @@ class MyDataServiceTest {
     private static final List<String> OF_A_USER = List.of("accounts", "import_batches", "import_issues", "transactions",
             "lots", "lot_sales", "user_instruments");
     private static final List<String> OF_NOBODY = List.of("instruments", "listings", "instrument_aliases", "prices",
-            "provider_symbols", "fx_rates", "stock_splits", "flyway_schema_history");
+            "provider_symbols", "fx_rates", "stock_splits", "bond_series", "bond_rates", "treasury_bonds", "flyway_schema_history");
 
     @Autowired private MyDataService service;
     @Autowired private JdbcClient jdbc;

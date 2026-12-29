@@ -34,7 +34,20 @@ class OkiTaxTest {
         assertThat(OkiTax.of(average("0", "1000"), null)).isNull();
     }
 
+    @Test
+    void of_taxesSavingsAboveTheirOwnLimit() {
+        //25,000 of the bonds is tax-free, and the rest isn't, although 60,000 of the whole limit is left
+        assertThat(OkiTax.of(average("15000", "40000", "0"), RATE)).isEqualByComparingTo("127.50");
+        assertThat(OkiTax.of(average("0", "25000", "0"), RATE)).isEqualByComparingTo("0");
+        //Together they're above the limit of everything
+        assertThat(OkiTax.of(average("90000", "20000", "0"), RATE)).isEqualByComparingTo("85");
+    }
+
     private static Average average(String taxFree, String taxed) {
-        return new Average(new BigDecimal(taxFree), new BigDecimal(taxed));
+        return average(taxFree, "0", taxed);
+    }
+
+    private static Average average(String taxFree, String savings, String taxed) {
+        return new Average(new BigDecimal(taxFree), new BigDecimal(savings), new BigDecimal(taxed));
     }
 }

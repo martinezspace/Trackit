@@ -218,6 +218,22 @@ class InvestmentTransactionServiceTest {
         verify(transactionRepository, never()).save(any());
     }
 
+    @Test
+    void cancelTransaction_throwsException_whenTheAccountHoldsBonds() {
+        testAccount.setBrokerName(InvestmentAccount.BONDS);
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId))
+                .thenReturn(Optional.of(testAccount));
+        when(transactionRepository.findByIdAndAccount_Id(transactionId, accountId))
+                .thenReturn(Optional.of(testTransaction));
+
+        assertThatThrownBy(() -> transactionService.cancelTransaction(transactionId, accountId, userId))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Remove the bonds");
+
+        assertThat(testTransaction.isCancelled()).isFalse();
+        verify(transactionRepository, never()).save(any());
+    }
+
     // cancelAllTransactionsForBatch
     @Test
     void cancelAllTransactionsForBatch_cancelsAllTransactions() {

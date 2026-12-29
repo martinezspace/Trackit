@@ -47,7 +47,9 @@ public class TryOki {
         SpringApplication.from(InvestmentServiceApplication::main).with(MadeUp.class).run(
                 "--spring.datasource.url=jdbc:tc:postgresql:16-alpine:///tryoki?TC_TMPFS=/var/lib/postgresql/data:rw",
                 "--spring.datasource.username=test", "--spring.datasource.password=test",
-                "--login.issuer=", "--login.client-id=", "--login.test-users=true", "--server.port=8080");
+                "--login.issuer=", "--login.client-id=", "--login.test-users=true",
+                //The tests' settings are here too, and those never call the real one
+                "--bonds.data-url=https://api.dane.gov.pl/1.4", "--server.port=8080");
     }
 
     @TestConfiguration(proxyBeanMethods = false)

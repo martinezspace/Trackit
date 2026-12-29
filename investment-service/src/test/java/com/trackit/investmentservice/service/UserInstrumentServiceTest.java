@@ -270,6 +270,22 @@ class UserInstrumentServiceTest {
     }
 
     @Test
+    void treasuryBonds_canNotBeChangedOrMerged_andSuggestNothing() {
+        Instrument bond = bond("EDO1236 (10.12.2026)");
+        Instrument sameSeries = bond("EDO1236 (20.12.2026)");
+
+        assertThat(find(userId, bond).getPossibleDuplicates()).isEmpty();
+        assertThatThrownBy(() -> service.merge(userId, bond.getId(), sameSeries.getId()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Treasury bonds");
+        assertThatThrownBy(() -> service.merge(userId, atXtb.getId(), bond.getId()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Treasury bonds");
+        assertThatThrownBy(() -> confirm(userId, bond, InstrumentType.BOND, "PL"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Treasury bonds");
+        assertThatThrownBy(() -> confirm(userId, atXtb, InstrumentType.TREASURY_BOND, "PL"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Treasury bonds");
+    }
+
+    @Test
     void merge_throwsException_whenTheOtherOneIsAlreadyMerged() {
         Instrument atThird = instrument("SP500", "SXR8.PL", null);
         buy(xtb, atThird, "1");
@@ -356,6 +372,13 @@ class UserInstrumentServiceTest {
         instrument.setInstrumentType(InstrumentType.STOCK);
         instrument.addListing(ticker, null, "EUR");
         return instrumentRepository.save(instrument);
+    }
+
+    private Instrument bond(String name) {
+        Instrument bond = instrument(name, "EDO1236", null);
+        bond.setInstrumentType(InstrumentType.TREASURY_BOND);
+        buy(xtb, bond, "1");
+        return bond;
     }
 
     private InvestmentAccount account(UUID owner) {

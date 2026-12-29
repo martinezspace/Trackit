@@ -120,6 +120,23 @@ class OkiTaxServiceTest {
     }
 
     @Test
+    void estimate_hasALowerTaxFreeLimit_forTreasuryBonds() {
+        Instrument bond = instrument("EDO0137", null, InstrumentType.TREASURY_BOND);
+        money(oki, DEPOSIT, 1, "50000");
+        buy(oki, bond, 1, "500", "50000");
+        price(bond, 1, "100");
+
+        OkiTaxResponseDTO result = estimate();
+
+        //0.85% of the 25,000 above it
+        assertThat(result.getTax()).isEqualTo("212.50");
+        assertThat(result.getSavingsValue()).isEqualTo("50000.00");
+        assertThat(result.getSavingsLimit()).isEqualTo("25000");
+        assertThat(result.getTaxFreeValue()).isEqualTo("25000.00");
+        assertThat(result.getUndecided()).isEmpty();
+    }
+
+    @Test
     void estimate_countsAFundAsTaxedAndAsksAboutIt_untilTheUserAnswers() {
         Instrument fund = instrument("Polish ETF", "PLBETFW00015", InstrumentType.ETF);
         money(oki, DEPOSIT, 1, "50000");

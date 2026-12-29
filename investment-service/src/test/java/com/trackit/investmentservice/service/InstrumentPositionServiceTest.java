@@ -1,6 +1,7 @@
 package com.trackit.investmentservice.service;
 
 import java.util.Arrays;
+import com.trackit.investmentservice.bonds.BondRepository;
 import com.trackit.investmentservice.dto.PerformanceResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentDayResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
@@ -56,7 +57,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest
 @Import({InstrumentPositionService.class, PortfolioService.class, OkiTaxService.class, AccountHistoryLoader.class,
-        AccountHistoryService.class, HoldingService.class, HoldingMapper.class})
+        BondRepository.class, AccountHistoryService.class, HoldingService.class, HoldingMapper.class})
 class InstrumentPositionServiceTest {
 
     @TestConfiguration
