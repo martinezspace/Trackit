@@ -1,4 +1,8 @@
 import type { RouteObject } from 'react-router'
+import { AddPropertyWindow } from '@/features/assets/AddPropertyWindow'
+import { AssetsPage } from '@/features/assets/AssetsPage'
+import { EditPropertyWindow } from '@/features/assets/EditPropertyWindow'
+import { PropertyWindow } from '@/features/assets/PropertyWindow'
 import { BankAccountWindow } from '@/features/banking/BankAccountWindow'
 import { BankingPage } from '@/features/banking/BankingPage'
 import { ConnectedWindow } from '@/features/banking/ConnectedWindow'
@@ -107,6 +111,15 @@ export const routes: RouteObject[] = [
                   { path: 'sort', element: <SortWindow /> },
                   { path: 'recurring', element: <RecurringWindow /> },
                   { path: 'other-accounts', element: <OtherAccountsWindow /> },
+                ],
+              },
+              {
+                path: '/assets',
+                element: <AssetsPage />,
+                children: [
+                  { path: 'new', element: <AddPropertyWindow /> },
+                  { path: ':propertyId', element: <PropertyWindow /> },
+                  { path: ':propertyId/edit', element: <EditPropertyWindow /> },
                 ],
               },
               { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },

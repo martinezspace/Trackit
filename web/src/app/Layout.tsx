@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, EyeOff, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, House, Landmark, LayoutDashboard, Moon, Settings, Sun, TrendingUp, User, Users } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
@@ -22,14 +22,16 @@ const DemoGuide = lazy(() => import('@/demo/DemoGuide').then(({ DemoGuide }) => 
 
 const settings = { to: '/settings', name: 'settings', Icon: Settings } as const
 
-// On a phone, settings is in the top bar instead, because five fit at the bottom
+// On a phone, settings is in the top bar and assets are opened from the Dashboard, because five fit at the bottom
 const pages = [
   { to: '/', name: 'dashboard', Icon: LayoutDashboard },
   { to: '/investments', name: 'investments', Icon: TrendingUp },
   { to: '/banking', name: 'banking', Icon: Landmark },
+  { to: '/assets', name: 'assets', Icon: House },
   { to: '/social', name: 'social', Icon: Users },
   { to: '/profile', name: 'profile', Icon: User },
 ] as const
+const phonePages = pages.filter(({ name }) => name !== 'assets')
 
 const sidebarItem =
   'flex min-h-11 w-full items-center gap-3.25 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
@@ -182,7 +184,7 @@ export const Layout = () => {
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-sidebar px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] desktop:hidden"
         aria-label={t('nav.label')}
       >
-        {pages.map(({ to, name, Icon }) => (
+        {phonePages.map(({ to, name, Icon }) => (
           <NavLink key={to} className={bottomItem} to={linkTo(to)} end={to === '/'}>
             <Icon size={21} aria-hidden />
             {t(`nav.${name}`)}
