@@ -48,6 +48,13 @@ bonds:
   # Soon after midnight for the new day's values and interest, then again for a new file
   update-cron: "0 5 0,8,16 * * *"
 
+property:
+  # The government's address lookup, and the national register of real sale prices (Rejestr Cen Nieruchomości)
+  address-url: https://services.gugik.gov.pl/uug/
+  register-url: https://mapy.geoportal.gov.pl/wss/service/rcn
+  # Each flat is valued again once a month, and this looks for those whose turn it is
+  update-cron: "0 20 3 * * *"
+
 internal:
   key: ${INTERNAL_KEY}
 

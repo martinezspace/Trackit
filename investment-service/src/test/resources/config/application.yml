@@ -28,6 +28,11 @@ bonds:
   data-url: http://localhost:1/never-call-the-real-one-in-tests
   update-cron: "-"
 
+property:
+  address-url: http://localhost:1/never-call-the-real-one-in-tests
+  register-url: http://localhost:1/never-call-the-real-one-in-tests
+  update-cron: "-"
+
 internal:
   key: internal-service-key
 
