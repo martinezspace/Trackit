@@ -6,6 +6,9 @@ import type { components } from './investments.schema'
 type PropertyResponse = components['schemas']['PropertyResponseDTO']
 /** An address with where it is. Both it and the estimate can be missing, which the generated types can't say about an object. */
 export type Place = components['schemas']['PlaceDTO']
+export type Town = components['schemas']['TownResponseDTO']
+export type Street = components['schemas']['StreetResponseDTO']
+export type HouseNumber = { number: string; place: Place }
 export type PropertyEstimate = components['schemas']['PropertyEstimateResponseDTO']
 export type Property = Omit<PropertyResponse, 'place' | 'estimate'> & { place: Place | null; estimate: PropertyEstimate | null }
 export type NewProperty = components['schemas']['PropertyCreateDTO']
@@ -41,13 +44,45 @@ export const useAssetDays = (from: string, to: string, enabled: boolean) => {
   })
 }
 
-/** Every address in Poland that fits. Several, when places share a name. */
-export const useAddressSearch = () =>
-  useMutation({
-    mutationFn: async (body: { town: string; street: string }) => {
-      const { data = [] } = await investmentsApi.POST('/api/properties/address-search', { body })
+// The government's registers, which don't change while someone fills in a form
+const addressKey = ['addresses']
+const lookup = { staleTime: Infinity, retry: 1 }
+
+/** Towns in Poland that begin like this, the likeliest first. */
+export const useTowns = (name: string) =>
+  useQuery({
+    queryKey: [...addressKey, 'towns', name],
+    queryFn: async () => {
+      const { data = [] } = await investmentsApi.GET('/api/properties/towns', { params: { query: { name } } })
       return data
     },
+    enabled: name !== '',
+    placeholderData: keepPreviousData,
+    ...lookup,
+  })
+
+/** Every street of a town. None in a village without street names. */
+export const useStreets = (townId?: string) =>
+  useQuery({
+    queryKey: [...addressKey, 'streets', townId],
+    queryFn: async () => {
+      const { data = [] } = await investmentsApi.GET('/api/properties/towns/{townId}/streets', { params: { path: { townId: townId! } } })
+      return data
+    },
+    enabled: townId !== undefined,
+    ...lookup,
+  })
+
+/** Every number on a street, or in a village without street names, with where each is. */
+export const useHouseNumbers = (at?: { townId: string; streetId?: string }) =>
+  useQuery({
+    queryKey: [...addressKey, 'numbers', at],
+    queryFn: async () => {
+      const { data = [] } = await investmentsApi.POST('/api/properties/house-numbers', { body: at! })
+      return data as HouseNumber[]
+    },
+    enabled: at !== undefined,
+    ...lookup,
   })
 
 const useAssetChange = <T, Result = unknown>(change: (request: T) => Promise<Result>) => {

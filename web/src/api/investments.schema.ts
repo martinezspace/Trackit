@@ -127,7 +127,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/properties/address-search": {
+    "/api/properties/house-numbers": {
         parameters: {
             query?: never;
             header?: never;
@@ -137,10 +137,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Find an address in Poland
-         * @description Every one that fits. 502 when the government's lookup doesn't answer.
+         * Every number on a street
+         * @description Or in a village without street names. 502 when the government's lookup doesn't answer.
          */
-        post: operations["findAddress"];
+        post: operations["findNumbers"];
         delete?: never;
         options?: never;
         head?: never;
@@ -483,6 +483,43 @@ export interface paths {
          * @description Returns transactions for a specific instrument in an account
          */
         get: operations["getTransactionsByInstrument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties/towns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Towns whose names begin like this, the likeliest first */
+        get: operations["findTowns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties/towns/{townId}/streets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every street of a town
+         * @description None in a village without street names. 502 when the government's lookup doesn't answer.
+         */
+        get: operations["findStreets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -989,9 +1026,13 @@ export interface components {
             date: string;
             value: number;
         };
-        AddressSearchDTO: {
-            town: string;
-            street: string;
+        HouseNumberSearchDTO: {
+            townId: string;
+            streetId?: string | null;
+        };
+        HouseNumberResponseDTO: {
+            number: string;
+            place: components["schemas"]["PlaceDTO"];
         };
         Price: {
             /** Format: date */
@@ -1174,6 +1215,15 @@ export interface components {
             value: string;
             /** @enum {string} */
             source: "PAID" | "OWN" | "ESTIMATE";
+        };
+        TownResponseDTO: {
+            id: string;
+            name: string;
+            where: string;
+        };
+        StreetResponseDTO: {
+            id: string;
+            name: string;
         };
         AssetDayResponseDTO: {
             date: string;
@@ -1720,7 +1770,7 @@ export interface operations {
             };
         };
     };
-    findAddress: {
+    findNumbers: {
         parameters: {
             query?: never;
             header?: never;
@@ -1729,7 +1779,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddressSearchDTO"];
+                "application/json": components["schemas"]["HouseNumberSearchDTO"];
             };
         };
         responses: {
@@ -1739,7 +1789,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PlaceDTO"][];
+                    "*/*": components["schemas"]["HouseNumberResponseDTO"][];
                 };
             };
         };
@@ -2340,6 +2390,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InvestmentTransactionResponseDTO"][];
+                };
+            };
+        };
+    };
+    findTowns: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TownResponseDTO"][];
+                };
+            };
+        };
+    };
+    findStreets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                townId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreetResponseDTO"][];
                 };
             };
         };
