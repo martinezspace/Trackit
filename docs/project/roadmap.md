@@ -100,7 +100,9 @@ Two tracks that run side by side.
 - [x] Investments page: value over time, return, accounts and what's in them, for any period
 - [x] Single instrument view, transactions, confirming new instruments
 - [x] All transactions with filters, shares moved in from another broker, and logos
-- [ ] Manual assets: cash, treasury bonds, property and debts
+- [x] Treasury bonds added by hand, with interest, tax, early redemption and their value every day (29 December 2026)
+- [ ] Treasury bonds from the order history of obligacjeskarbowe.pl, once someone has a real file
+- [ ] Other manual assets: cash, property and debts
 - [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
 - [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
 - [x] Choose PLN, EUR or USD for amounts in Settings. Returns differ by currency, so they are worked out in it too (19 December 2026, Dashboard, Investments and Banking; tax and IKE/IKZE limits stay in PLN)
@@ -120,7 +122,8 @@ Two tracks that run side by side.
 - [ ] More brokers: Interactive Brokers, Revolut and DEGIRO first. [Export-To-Ghostfolio](https://github.com/dickwolff/Export-To-Ghostfolio) (Apache 2.0) has a sample file of each
 - [x] OKI from January 2027: the act checked, its yearly tax estimated, and what's tax-free guessed or asked (29 December 2026)
 - [ ] Files of OKI accounts, once someone has a real one
-- [ ] The OKI's 25,000 zł limit for savings, together with treasury bonds
+- [x] The OKI's 25,000 zł limit for treasury bonds (29 December 2026)
+- [ ] The same limit for bank savings and the safest funds on an OKI
 - [ ] Every December: next year's OKI rate in `OkiTax` and the IKE, IKZE and PPE limits in `accountTypes.ts`
 - [ ] Trading 212 API sync, if its terms allow it
 

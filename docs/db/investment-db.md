@@ -129,12 +129,24 @@ stock_splits                the same for everyone who holds the share
   instrument_id, split_date, shares_before, shares_after
   unique (instrument_id, split_date)
 
-treasury_bond_terms
-  instrument_id, series, months, first_rate, margin, indexed_to, is_capitalised
+bond_series                 what a series of treasury bonds pays, from the Ministry of Finance's file
+  series           key, such as EDO1236
+  isin?, margin?, interest?, exchange_price?, source
+  interest         in zł for one bond, only for three-month bonds
+  source           the file's address, to know when there's a newer one
+
+bond_rates
+  series, period, rate                      0.0535 is 5.35% a year, only for periods whose rate is known
+  key (series, period)
+
+treasury_bonds              which instrument is which bond
+  instrument_id, series, bought_on
+  unique (series, bought_on)
 ```
 
 - A listing's currency is empty when the broker's file doesn't give it, such as London shares at XTB. The first price from the provider fills it in.
 - `user_instruments.type` is empty until the user confirmed it. The type and country in `instruments` are only a guess.
+- Bonds of one series bought on different days are worth different amounts, so each day is an instrument of its own, shared by everyone who bought that day. Its ISIN stays empty, because it's the whole series'. `treasury_bonds.series` can be missing from `bond_series` until the ministry publishes the month.
 - PPK funds get a listing without a ticker, with prices from files or typed in (N7).
 - **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history. EODHD's `close` is not adjusted, its `adjusted_close` is.
 

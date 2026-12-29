@@ -181,7 +181,7 @@ Checked with real files in December 2026: for all four accounts, the flows and t
   - It covers all of the user's OKIs, also when only one is chosen, because the 100,000 zł that's tax-free is shared by all of them.
   - Each account's value is averaged over the days it existed that year, known from its first transaction. Money paid in and taken out on the same day is added, as the act says. The tax is the rate (0.85% in 2027) of the averages together, less what's tax-free. It isn't smaller for an account opened late in the year.
   - Tax-free are shares of companies with share capital in PLN, bonds in PLN, funds with at least 70% of those, and cash in PLN. What the user says about an instrument counts. Until then a share is guessed by its ISIN, or its country without one, and anything else is in `undecided` and counts as taxed, so the estimate is rather too high than too low.
-  - Not done: the lower limit of 25,000 zł for bank savings, treasury savings bonds and the safest funds, which belongs with treasury bonds. Foreign values use the NBP rate of the day itself instead of the day before.
+  - Treasury bonds are tax-free only up to 25,000 zł of the 100,000 zł, and what's above is taxed (`OkiTax.Part.SAVINGS`). Not done: the same limit covers bank savings and the safest funds, which aren't told apart from cash and other funds. Foreign values use the NBP rate of the day itself instead of the day before.
 - `taxes` is what the broker withheld in the period: rows of their own, and what was taken off other rows before they arrived, such as tax withheld from dividends. It isn't Belka tax, which nobody withholds on a regular account.
 - `paidInThisYear` of an account is what was deposited in the calendar year of the period's end, in PLN, for yearly limits such as IKE's. Withdrawals don't give any of it back.
 - Only what's held at the end of the period is listed. Sold instruments are in the list of transactions.
@@ -198,12 +198,25 @@ Checked with real files in December 2026: for all four accounts, the flows and t
 
 This service keeps the NBP rates for everyone. Analytics copies them through `GET /api/fx-rates?since=`, which needs the internal key and loads older rates from NBP first when they are missing.
 
+## Treasury bonds
+
+Savings bonds (`bonds/`): OTS, ROR, DOR, TOS, COI, ROS, EDO and ROD. The user says the day, the series and how many (`POST /api/bonds`), and everything else follows.
+
+- **An account of their own.** Its broker is `Obligacje skarbowe` (`InvestmentAccount.BONDS`, `holdsBonds`), and it's always in PLN. Purchases count as paid in, and interest and repayments as paid out, because the money goes straight to and from the user's bank account. How much of a yearly IKE limit is used is unknown there, as at PKO.
+- **Rates** come from the Ministry of Finance's spreadsheet on [dane.gov.pl](https://dane.gov.pl/pl/dataset/805) (`MinistryClient`, `BondFile`), free and without a key. A new one appears around the 10th and has that month's series. `BondUpdateJob` looks for it at startup and three times a day, and loads it only when its address changed. A changed layout is logged and the earlier rates stay.
+- **Value** is worked out by `TreasuryBond` with the formulas from the letters of issue: interest grows by the day, is added to the value each year without rounding in between (TOS, ROS, EDO, ROD), or is paid out (COI every year, ROR and DOR every month). Checked on 29 December 2026 against the ministry's own interest for every finished period of these kinds: all agree, apart from the oldest COI, where the file gives one total instead of each year's.
+- **`BondLedger` writes it down as ordinary transactions and prices**, so the pages about investments need to know nothing about bonds: a price for each day, `INTEREST` after tax, and a `SELL` when they're due. Their external ID starts with `bond:`, and running it again changes nothing. If the ministry corrects a rate, they're corrected too.
+- **While a period's rate isn't published**, the value stays at what it was on the period's first day.
+- **Given back early** (`POST /api/bonds/{id}/redemptions`): the fee is 0.50 to 3.00 zł a bond, by kind and month of purchase (`BondKind`). It's never more than the interest, except for COI, ROR and DOR after their first interest was paid. OTS lose all interest. The day is the one the money came, because interest is counted until then.
+- **Tax** is 19%, taken before the money is paid, so bonds are left out of Belka tax to pay. It's rounded up to the grosz on the whole payment. How the bank rounds isn't confirmed on a real statement, so it can differ by a few grosze. None on IKE, IKZE and OKI.
+- Not done: reading the order history from obligacjeskarbowe.pl, and the letters' exception that an early payout from an IKE or IKZE has no fee.
+
 ## Manual assets
 
 | Asset | How it's valued |
 |---|---|
 | Cash at a broker | Calculated from deposits, withdrawals, trades, dividends and fees |
-| Treasury bonds (EDO, COI and others) | From the bond's own interest rules. Inflation-linked ones also need inflation figures from GUS, the statistics office. |
+| Treasury bonds (EDO, COI and others) | Built, see [treasury bonds](#treasury-bonds) |
 | Property | Values the user enters, each with a date |
 | Debts | Balance the user enters, counted as negative |
 

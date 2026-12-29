@@ -160,6 +160,7 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Banking now | Banking starts before the rest of milestone 2: statement files first from Erste, Marcin's bank, and Enable Banking in restricted mode for his own accounts side by side. | Decided by Marcin, 19 Dec 2026 |
 | Yearly limits | Shown when one account is chosen: IKE, IKZE and PPE, from the minister's yearly notices, kept in `web/src/lib/accountTypes.ts`. OKI has no limit on payments, see below. | Proposed |
 | OKI | Its yearly tax is estimated for all of a person's OKIs together, with how much of the 100,000 zł is used. That amount covers only assets in złoty, so shares are guessed by a Polish ISIN and the user can correct it. TrackIt asks about funds and bonds, and counts them as taxed until then. The act goes by the currency of the company's share capital, which no file gives. | Agreed with Marcin, 29 Dec 2026 |
+| Treasury bonds | Added by hand on an account of their own, and valued from the Ministry of Finance's file. Bonds of one series bought on different days are separate instruments. Interest and repayments leave the account, because they go to the bank. | Proposed |
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
 | Runtime | One server running Docker Compose | Decided |

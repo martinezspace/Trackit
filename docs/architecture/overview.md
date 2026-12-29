@@ -27,6 +27,7 @@ flowchart TB
     pw -->|prices via SQS| inv
     pw --> md[Price provider]
     inv --> nbp[NBP rates]
+    inv --> mf[Ministry of Finance: bond rates]
     inv & bank --> files[(S3: uploaded files)]
     bank --> en[Enable Banking]
 ```

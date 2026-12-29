@@ -39,7 +39,8 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Import: preview | Check before saving | |
 | Import: result | New, duplicate, skipped and failed, with reasons | |
 | Confirm instrument | "Is this the same share?" | |
-| Manual assets | Property, debts and bonds, and updating their value | |
+| Bonds | The treasury bonds on an account, adding some, giving them back early | Yes |
+| Manual assets | Property and debts, and updating their value | |
 
 ## Analysis (milestones 2 and 4)
 

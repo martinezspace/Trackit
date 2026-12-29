@@ -86,6 +86,7 @@ Not built yet. Records who looked at whose data when it isn't their own (partner
 | Enable Banking | Bank consent and transactions |
 | Price provider | Tickers only, never who holds them |
 | NBP | Nothing personal |
+| Ministry of Finance (dane.gov.pl) | Nothing personal: the same file of bond rates is loaded for everyone |
 | AI provider, later | Masked samples, with consent |
 | Elbstream | Which logos a browser loads, and its IP address |
 
