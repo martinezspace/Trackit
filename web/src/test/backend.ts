@@ -16,6 +16,7 @@ import type {
   StatementImport,
   StatementIssue,
 } from '@/api/banking'
+import type { BondOffer, BondPurchase, NewBonds } from '@/api/bonds'
 import type { HouseholdCosts, HouseholdMoney, HouseholdPayment } from '@/api/household'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
 import type { Import, ImportIssue } from '@/api/imports'
@@ -60,6 +61,11 @@ export const backend = {
   instruments: [] as Instrument[],
   positions: [] as InstrumentPosition[],
   transactions: [] as AccountTransaction[],
+  /** What was sold in the month of any day that's asked about */
+  bondOffer: [] as BondOffer[],
+  bonds: [] as BondPurchase[],
+  /** What was sent to buy, and to give back early */
+  bondRequests: [] as unknown[],
   merges: [] as { from: string; into: string }[],
   bankAccounts: [] as BankAccount[],
   /** Open fixed-term deposits, which count every day here */
@@ -157,6 +163,9 @@ export const resetBackend = () => {
   backend.instruments = []
   backend.positions = []
   backend.transactions = []
+  backend.bondOffer = []
+  backend.bonds = []
+  backend.bondRequests = []
   backend.merges = []
   backend.bankAccounts = []
   backend.deposits = []
@@ -707,9 +716,23 @@ export const instrumentPosition = ({ position, ...changes }: PositionChanges = {
       ...position,
     },
     transactions: [transaction()],
+    bond: null,
     ...changes,
   }
 }
+
+export const bondPurchase = (changes: Partial<BondPurchase> = {}): BondPurchase => ({
+  id: 'b1',
+  instrumentId: 'n1',
+  series: 'EDO1236',
+  boughtOn: '2026-12-02',
+  maturesOn: '2036-12-02',
+  quantity: 10,
+  held: 10,
+  ratePct: '5.35',
+  value: '1003.80',
+  ...changes,
+})
 
 const addUp = (accounts: PortfolioAccount[]) => {
   const values = accounts.map((each) => each.performance.value)
@@ -798,6 +821,22 @@ export const server = setupServer(
     return HttpResponse.json(
       backend.transactions.filter(({ accountId }) => accountIds.length === 0 || accountIds.includes(accountId)),
     )
+  }),
+  http.get(`${api}/bonds/offer`, () => HttpResponse.json(backend.bondOffer)),
+  http.get(`${api}/bonds`, () => HttpResponse.json(backend.bonds)),
+  http.post(`${api}/bonds`, async ({ request }) => {
+    const sent = (await request.json()) as NewBonds
+    backend.bondRequests.push(sent)
+    backend.bonds.unshift(bondPurchase({ id: 'new', series: sent.series, boughtOn: sent.boughtOn, quantity: sent.quantity, held: sent.quantity }))
+    return new HttpResponse(null, { status: 201 })
+  }),
+  http.post(`${api}/bonds/:id/redemptions`, async ({ request }) => {
+    backend.bondRequests.push(await request.json())
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.delete(`${api}/bonds/:id`, ({ params }) => {
+    backend.bonds = backend.bonds.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${api}/user-instruments`, () => HttpResponse.json(backend.instruments)),
   http.put(`${api}/user-instruments/:id`, async ({ params, request }) => {

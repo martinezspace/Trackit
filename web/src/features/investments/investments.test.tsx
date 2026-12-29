@@ -57,7 +57,15 @@ test('an IKE can be at every broker whose IKE files can be read', async () => {
   await userEvent.click(screen.getByRole('radio', { name: /^IKE/ }))
 
   const brokers = within(screen.getByRole('group', { name: 'Where is it?' })).getAllByRole('radio')
-  expect(brokers.map((each) => each.closest('label')?.textContent)).toEqual(['XTB', 'mBank', 'BOSSA', 'PKO', 'ING', 'Another broker'])
+  expect(brokers.map((each) => each.closest('label')?.textContent)).toEqual([
+    'XTB',
+    'mBank',
+    'BOSSA',
+    'PKO',
+    'ING',
+    expect.stringMatching(/Treasury bonds/),
+    'Another broker',
+  ])
   expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toBeInTheDocument()
 })
 

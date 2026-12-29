@@ -354,6 +354,8 @@ const oki = {
   averageValue: '140000.00',
   taxFreeValue: '80000.00',
   taxFreeLimit: '100000',
+  savingsValue: '0.00',
+  savingsLimit: '25000',
   undecided: [],
 }
 
