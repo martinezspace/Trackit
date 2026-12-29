@@ -42,6 +42,8 @@ test.each([
   ['/investments/transactions', 'heading', /transactions/i],
   ['/investments/instruments/world', 'heading', 'World Shares ETF'],
   ['/investments/accounts/ike', 'heading', 'IKE'],
+  ['/assets', 'link', /Plot by the forest/],
+  ['/assets/plot', 'dialog', 'Plot by the forest'],
   ['/banking', 'region', 'Subscriptions and bills'],
   ['/banking/sort', 'dialog', /./],
   ['/banking?view=household', 'heading', 'Banking'],
@@ -77,6 +79,11 @@ test('everything the demo has adds up', async () => {
     const held = account.holdings.reduce((sum: number, { performance }: { performance: { value: string } }) => sum + amounts(performance.value), 0)
     expect(held + amounts(account.cash)).toBeCloseTo(amounts(account.performance.value), 1)
   }
+
+  const { body: [plot] } = await ask('investments/api/properties')
+  const { body: plotDays } = await ask(`investments/api/properties/days?from=${all.days[0].date}&to=${today()}`)
+  expect(plotDays.days).toHaveLength(all.days.length)
+  expect(plotDays.days.at(-1)).toMatchObject({ date: today(), value: plot.value })
 
   const { body: accounts } = await ask('banking/api/bank-accounts')
   for (const { id, currentBalance } of accounts) {

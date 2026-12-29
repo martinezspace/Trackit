@@ -16,6 +16,7 @@ import type {
   StatementImport,
   StatementIssue,
 } from '@/api/banking'
+import type { AssetDays, NewProperty, Place, Property } from '@/api/assets'
 import type { BondOffer, BondPurchase, NewBonds } from '@/api/bonds'
 import type { HouseholdCosts, HouseholdMoney, HouseholdPayment } from '@/api/household'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
@@ -66,6 +67,15 @@ export const backend = {
   bonds: [] as BondPurchase[],
   /** What was sent to buy, and to give back early */
   bondRequests: [] as unknown[],
+  properties: [] as Property[],
+  /** What all property was worth, oldest first. Without any it's the same every day, and bought before. */
+  assetDays: [] as AssetDays['days'],
+  /** What the address lookup finds, whatever it's asked */
+  addresses: [] as Place[],
+  /** What each request about property sent, the newest last */
+  propertyRequests: [] as { path: string; body?: unknown }[],
+  /** What the register of prices leads to. Without it the register doesn't answer. */
+  estimate: undefined as Partial<Property> | undefined,
   merges: [] as { from: string; into: string }[],
   bankAccounts: [] as BankAccount[],
   /** Open fixed-term deposits, which count every day here */
@@ -166,6 +176,11 @@ export const resetBackend = () => {
   backend.bondOffer = []
   backend.bonds = []
   backend.bondRequests = []
+  backend.properties = []
+  backend.assetDays = []
+  backend.addresses = []
+  backend.propertyRequests = []
+  backend.estimate = undefined
   backend.merges = []
   backend.bankAccounts = []
   backend.deposits = []
@@ -734,6 +749,40 @@ export const bondPurchase = (changes: Partial<BondPurchase> = {}): BondPurchase 
   ...changes,
 })
 
+/** A house worth what the user typed in */
+export const property = (changes: Partial<Property> = {}): Property => ({
+  id: 'p1',
+  type: 'HOUSE',
+  name: 'Our house',
+  place: null,
+  area: null,
+  sharePct: '100',
+  soldOn: null,
+  estimated: false,
+  canBeEstimated: false,
+  checkedOn: null,
+  value: '700000.00',
+  estimate: null,
+  values: [{ date: '2026-12-01', value: '700000.00', source: 'OWN' }],
+  ...changes,
+})
+
+/** A flat TrackIt estimated from sales nearby */
+export const estimatedFlat = (changes: Partial<Property> = {}): Property =>
+  property({
+    type: 'FLAT',
+    name: 'My flat',
+    place: { address: 'Zmyślona 1, 00-001 Miasto', north: '486993.22', east: '637005.05' },
+    area: '48.5',
+    estimated: true,
+    canBeEstimated: true,
+    checkedOn: '2026-12-20',
+    value: '512000.00',
+    estimate: { date: '2026-12-20', value: '512000.00', low: '430000.00', high: '610000.00', sales: 40, distance: 450, newestSale: '2026-11-24' },
+    values: [{ date: '2026-12-20', value: '512000.00', source: 'ESTIMATE' }],
+    ...changes,
+  })
+
 const addUp = (accounts: PortfolioAccount[]) => {
   const values = accounts.map((each) => each.performance.value)
   return values.includes(null) ? null : values.reduce((sum, value) => sum + Number(value), 0).toFixed(2)
@@ -767,6 +816,11 @@ const changeAccount = (id: unknown, changes: Partial<Account>) => {
   if (!found) return HttpResponse.json({ error: 'Account not found' }, { status: 404 })
   Object.assign(found, changes)
   return HttpResponse.json(found)
+}
+
+const changeProperty = (id: unknown, changes: Partial<Property>) => {
+  backend.properties = backend.properties.map((each) => (each.id === id ? { ...each, ...changes } : each))
+  return new HttpResponse(null, { status: 204 })
 }
 
 const find = (id: unknown) => backend.imports.find((each) => each.id === id)
@@ -837,6 +891,56 @@ export const server = setupServer(
   http.delete(`${api}/bonds/:id`, ({ params }) => {
     backend.bonds = backend.bonds.filter(({ id }) => id !== params.id)
     return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${api}/properties`, () => HttpResponse.json(backend.properties)),
+  http.get(`${api}/properties/days`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const value = backend.properties.reduce((sum, each) => sum + Number(each.value), 0).toFixed(2)
+    const ends = [query.get('from')!, query.get('to')!].map((date) => ({ date, value, putIn: value }))
+    return HttpResponse.json({ currency: query.get('currency'), days: backend.assetDays.length ? backend.assetDays : ends })
+  }),
+  http.post(`${api}/properties/address-search`, async ({ request }) => {
+    backend.propertyRequests.push({ path: 'address-search', body: await request.json() })
+    return HttpResponse.json(backend.addresses)
+  }),
+  http.post(`${api}/properties`, async ({ request }) => {
+    const sent = (await request.json()) as NewProperty
+    backend.propertyRequests.push({ path: '', body: sent })
+    backend.properties.push(
+      property({
+        id: 'p9',
+        type: sent.type,
+        name: sent.name,
+        ...(sent.value === undefined && { estimated: true, canBeEstimated: true, place: sent.place as Place, value: null, values: [] }),
+      }),
+    )
+    return HttpResponse.json({ id: 'p9' }, { status: 201 })
+  }),
+  http.put(`${api}/properties/:id`, async ({ params, request }) => {
+    const sent = (await request.json()) as Partial<Property>
+    backend.propertyRequests.push({ path: String(params.id), body: sent })
+    return changeProperty(params.id, { name: sent.name, soldOn: sent.soldOn ?? null })
+  }),
+  http.delete(`${api}/properties/:id`, ({ params }) => {
+    backend.properties = backend.properties.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.post(`${api}/properties/:id/estimate`, ({ params }) => {
+    backend.propertyRequests.push({ path: `${String(params.id)}/estimate` })
+    return backend.estimate
+      ? changeProperty(params.id, backend.estimate)
+      : HttpResponse.json({ detail: "The register of prices isn't answering. Try again in a moment." }, { status: 502 })
+  }),
+  http.post(`${api}/properties/:id/values`, async ({ params, request }) => {
+    const body = (await request.json()) as { date: string; value: number }
+    backend.propertyRequests.push({ path: `${String(params.id)}/values`, body })
+    const value = body.value.toFixed(2)
+    const { values } = backend.properties.find(({ id }) => id === params.id)!
+    return changeProperty(params.id, { value, estimated: false, values: [{ date: body.date, value, source: 'OWN' }, ...values] })
+  }),
+  http.delete(`${api}/properties/:id/values/:date`, ({ params }) => {
+    const { values } = backend.properties.find(({ id }) => id === params.id)!
+    return changeProperty(params.id, { values: values.filter(({ date }) => date !== params.date) })
   }),
   http.get(`${api}/user-instruments`, () => HttpResponse.json(backend.instruments)),
   http.put(`${api}/user-instruments/:id`, async ({ params, request }) => {

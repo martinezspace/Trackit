@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, bankAccount, bankTransaction, holding, instrumentPosition, performance, portfolioAccount } from '@/test/backend'
+import { account, backend, bankAccount, bankTransaction, holding, instrumentPosition, performance, portfolioAccount, property } from '@/test/backend'
 
 const main = () => within(screen.getByRole('main'))
 const table = async (name: string) =>
@@ -144,6 +144,26 @@ test('says how long it would last with usual spending, but not for a period that
   expect(await main().findByText('Enough for 3 years of usual spending')).toBeInTheDocument()
   await userEvent.click(main().getByRole('button', { name: /How long it would last/ }))
   expect(await screen.findByText(/100.00, the average of the last 12 full months/)).toBeInTheDocument()
+  expect(screen.queryByText(/Property isn't counted/)).not.toBeInTheDocument()
+})
+
+test('property is left out of how long it would last', async () => {
+  const today = new Date()
+  backend.bankTransactions = Array.from({ length: 13 }, (_, index) =>
+    bankTransaction({
+      id: `month-${index}`,
+      amount: '100.00',
+      bookingDate: new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1 - index, 1)).toISOString().slice(0, 10),
+    }),
+  )
+  backend.bankAccounts = [bankAccount({ currentBalance: '2400.00' })]
+  backend.properties = [property({ value: '900000.00' })]
+  open('/')
+
+  expect(await main().findByText('903,600.00')).toBeInTheDocument()
+  expect(await main().findByText('Enough for 3 years of usual spending')).toBeInTheDocument()
+  await userEvent.click(main().getByRole('button', { name: /How long it would last/ }))
+  expect(await screen.findByText(/Property isn't counted here/)).toBeInTheDocument()
 })
 
 test("doesn't say how long it would last with a short history or for a period that ended before", async () => {
@@ -185,4 +205,43 @@ test('without accounts it offers to add the first one', async () => {
 
   expect(await screen.findByRole('link', { name: 'Add investments' })).toHaveAttribute('href', '/investments/accounts/new')
   expect(screen.getByRole('link', { name: 'Add a bank account' })).toHaveAttribute('href', '/banking')
+})
+
+test('property counts in the net worth, and how it changed is shown apart', async () => {
+  backend.properties = [property({ value: '500.00' })]
+  backend.assetDays = [
+    { date: '2025-12-31', value: '400.00', putIn: '300.00' },
+    { date: '2026-03-05', value: '500.00', putIn: '300.00' },
+  ]
+  open('/')
+
+  // 1,200 with 500 of property. It was 1,000 and 400 at the start.
+  expect(await main().findByText('1,700.00')).toBeInTheDocument()
+  expect(main().getByText((_, element) => element?.textContent === '+21.4% +300.00 This year', { selector: 'p' })).toBeInTheDocument()
+  expect((await table('This year')).getByText('Property').nextElementSibling).toHaveTextContent('+100.00')
+  expect((await table('What you own')).getByRole('link', { name: 'Property 29.4% 500.00' })).toHaveAttribute('href', '/assets')
+  expect((await table('Where it is')).getByRole('link', { name: 'Property 500.00' })).toBeInTheDocument()
+})
+
+test('a flat that was just added is new, so the change has no percentage', async () => {
+  backend.properties = [property({ value: '5000.00' })]
+  backend.assetDays = [
+    { date: '2025-12-31', value: '0.00', putIn: '0.00' },
+    { date: '2026-03-05', value: '5000.00', putIn: '5000.00' },
+  ]
+  open('/')
+
+  expect(await main().findByText('6,200.00')).toBeInTheDocument()
+  expect(main().getByText((_, element) => element?.textContent === '+5,200.00 This year', { selector: 'p' })).toBeInTheDocument()
+})
+
+test('property alone is enough for a net worth', async () => {
+  backend.accounts = []
+  backend.portfolio = []
+  backend.together = { performance: performance({ value: '0.00', putIn: '0.00', earned: '0.00', returnPct: null }) }
+  backend.properties = [property({ value: '500.00' })]
+  open('/')
+
+  expect((await table('What you own')).getByRole('link', { name: /^Property/ })).toBeInTheDocument()
+  expect(main().queryByText('Add your first account')).not.toBeInTheDocument()
 })
