@@ -16,4 +16,8 @@ public class InstrumentConfirmDTO {
     //Nullable - the user may not know it
     @Pattern(regexp = "^[A-Z]{2}$", message = "Country must be a 2-letter code e.g. PL, DE")
     private String country;
+
+    //Whether it counts towards the tax-free amount on an OKI. Nullable - an earlier answer
+    //then stays, unless the type changes.
+    private Boolean okiTaxFree;
 }

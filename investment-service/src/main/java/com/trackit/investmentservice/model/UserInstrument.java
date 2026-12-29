@@ -44,6 +44,10 @@ public class UserInstrument {
     @Column(name = "country", length = 2)
     private String country;
 
+    //Whether it counts towards the tax-free amount on an OKI. Null until the user said so, see InstrumentDetails.
+    @Column(name = "oki_tax_free")
+    private Boolean okiTaxFree;
+
     //The user said both are the same, so their transactions count for this one
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "merged_into_id")

@@ -50,7 +50,7 @@ public class MyDataService {
                                    order by created_at limit 1) l on true
                 where a.user_id = :user order by t.trade_date, t.trade_time, t.id"""));
         data.put("instrumentChanges", rows(userId, """
-                select i.name as "instrument", i.isin, u.type, u.country, m.name as "mergedInto",
+                select i.name as "instrument", i.isin, u.type, u.country, u.oki_tax_free as "okiTaxFree", m.name as "mergedInto",
                        u.updated_at as "changedAt"
                 from user_instruments u join instruments i on i.id = u.instrument_id
                 left join instruments m on m.id = u.merged_into_id

@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.repository;
 
+import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -49,4 +51,11 @@ public interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
             ORDER BY i.name, i.id
             """)
     List<Instrument> findTradedBy(UUID userId);
+
+    @Query("""
+            SELECT DISTINCT t.instrument.id FROM InvestmentTransaction t
+            WHERE t.account.userId = :userId AND t.account.accountType = :type
+              AND t.instrument IS NOT NULL AND t.cancelledAt IS NULL
+            """)
+    Set<UUID> findIdsTradedOn(UUID userId, AccountType type);
 }

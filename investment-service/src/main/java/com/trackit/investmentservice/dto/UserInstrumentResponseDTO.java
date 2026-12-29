@@ -22,6 +22,8 @@ public class UserInstrumentResponseDTO {
     @Nullable private String country;         //Null when unknown
     @Nullable private String logoUrl;         //For the browser. Can still be a 404 when there is no logo.
     private boolean confirmed;      //False while type and country are only a guess
+    private boolean onOki;          //Traded on an OKI, so the next one matters
+    @Nullable private Boolean okiTaxFree;     //Counts towards the tax-free amount there. A guess at first, null when the user has to say.
 
     //Same ticker at another broker. Only a question for the user, because different companies share tickers.
     private List<RelatedDTO> possibleDuplicates;

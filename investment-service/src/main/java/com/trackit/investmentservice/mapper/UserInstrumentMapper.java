@@ -10,7 +10,7 @@ import java.util.List;
 @Component
 public class UserInstrumentMapper {
 
-    public UserInstrumentResponseDTO toResponseDTO(Instrument instrument, InstrumentDetails details,
+    public UserInstrumentResponseDTO toResponseDTO(Instrument instrument, InstrumentDetails details, boolean onOki,
                                                    List<Instrument> possibleDuplicates, List<Instrument> keptSeparate,
                                                    List<Instrument> merged) {
         UserInstrumentResponseDTO response = new UserInstrumentResponseDTO();
@@ -21,6 +21,8 @@ public class UserInstrumentMapper {
         response.setType(details.type().name());
         response.setCountry(details.country());
         response.setConfirmed(details.confirmed());
+        response.setOnOki(onOki);
+        response.setOkiTaxFree(details.okiTaxFree());
         response.setPossibleDuplicates(possibleDuplicates.stream().map(this::toRelatedDTO).toList());
         response.setKeptSeparate(keptSeparate.stream().map(this::toRelatedDTO).toList());
         response.setMerged(merged.stream().map(this::toRelatedDTO).toList());

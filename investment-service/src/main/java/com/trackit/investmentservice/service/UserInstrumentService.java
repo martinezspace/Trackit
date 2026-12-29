@@ -4,6 +4,7 @@ import com.trackit.investmentservice.dto.InstrumentConfirmDTO;
 import com.trackit.investmentservice.dto.UserInstrumentResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.UserInstrumentMapper;
+import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentDetails;
 import com.trackit.investmentservice.model.InvestmentAccount;
@@ -52,10 +53,11 @@ public class UserInstrumentService {
     public List<UserInstrumentResponseDTO> getAll(UUID userId) {
         List<Instrument> instruments = instrumentRepository.findTradedBy(userId);
         Map<UUID, UserInstrument> choices = findChoices(userId);
+        Set<UUID> onOki = instrumentRepository.findIdsTradedOn(userId, AccountType.OKI);
         Map<UUID, String> symbols = priceUpdateRepository.findSymbols(instruments.stream().map(Instrument::getId).toList());
         return instruments.stream()
                 .map(instrument -> {
-                    UserInstrumentResponseDTO response = toResponseDTO(instrument, instruments, choices);
+                    UserInstrumentResponseDTO response = toResponseDTO(instrument, instruments, choices, onOki);
                     response.setLogoUrl(LogoAddress.of(instrument.getIsin(), symbols.get(instrument.getId())).orElse(null));
                     return response;
                 })
@@ -68,6 +70,10 @@ public class UserInstrumentService {
     public UserInstrumentResponseDTO confirm(UUID userId, UUID instrumentId, InstrumentConfirmDTO request) {
         Instrument instrument = findTraded(userId, instrumentId);
         UserInstrument choice = findOrCreateChoice(userId, instrument);
+        //An answer about another kind doesn't say anything about this one
+        if (request.getOkiTaxFree() != null || request.getType() != choice.getType()) {
+            choice.setOkiTaxFree(request.getOkiTaxFree());
+        }
         choice.setType(request.getType());
         choice.setCountry(request.getCountry());
         userInstrumentRepository.save(choice);
@@ -93,6 +99,7 @@ public class UserInstrumentService {
         if (choice.isConfirmed() && !intoChoice.isConfirmed()) {
             intoChoice.setType(choice.getType());
             intoChoice.setCountry(choice.getCountry());
+            intoChoice.setOkiTaxFree(choice.getOkiTaxFree());
             userInstrumentRepository.save(intoChoice);
         }
         //What was merged into this one before has to follow it
@@ -182,7 +189,7 @@ public class UserInstrumentService {
     }
 
     private UserInstrumentResponseDTO toResponseDTO(Instrument instrument, List<Instrument> all,
-                                                    Map<UUID, UserInstrument> choices) {
+                                                    Map<UUID, UserInstrument> choices, Set<UUID> onOki) {
         //Once the user confirmed both without merging them, the answer was no
         Map<Boolean, List<Instrument>> alike = all.stream()
                 .filter(other -> mayBeTheSame(instrument, other))
@@ -193,7 +200,8 @@ public class UserInstrumentService {
                         && choice.getMergedInto().getId().equals(instrument.getId()))
                 .map(UserInstrument::getInstrument)
                 .toList();
-        return mapper.toResponseDTO(instrument, details(instrument, choices), alike.get(false), alike.get(true), merged);
+        return mapper.toResponseDTO(instrument, details(instrument, choices), onOki.contains(instrument.getId()),
+                alike.get(false), alike.get(true), merged);
     }
 
     //Names can't be compared, because brokers write them too differently
