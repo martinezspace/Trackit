@@ -176,6 +176,29 @@ class UserInstrumentServiceTest {
     }
 
     @Test
+    void confirm_keepsTheAnswerAboutAnOki_untilTheTypeChanges() {
+        InstrumentConfirmDTO request = new InstrumentConfirmDTO();
+        request.setType(InstrumentType.ETF);
+        request.setOkiTaxFree(true);
+        assertThat(find(userId, atT212).getOkiTaxFree()).isFalse();
+
+        assertThat(service.confirm(userId, atT212.getId(), request).getOkiTaxFree()).isTrue();
+
+        assertThat(confirm(userId, atT212, InstrumentType.ETF, "IE").getOkiTaxFree()).isTrue();
+        assertThat(confirm(userId, atT212, InstrumentType.FUND, "IE").getOkiTaxFree()).isNull();
+    }
+
+    @Test
+    void getAll_saysWhatWasTradedOnAnOki() {
+        InvestmentAccount oki = account(userId);
+        oki.setAccountType(AccountType.OKI);
+        buy(oki, atT212, "1");
+
+        assertThat(find(userId, atT212).isOnOki()).isTrue();
+        assertThat(find(userId, atXtb).isOnOki()).isFalse();
+    }
+
+    @Test
     void confirm_throwsException_whenTheUserNeverTradedIt() {
         assertThatThrownBy(() -> confirm(otherUserId, atT212, InstrumentType.ETF, null))
                 .isInstanceOf(ResourceNotFoundException.class);

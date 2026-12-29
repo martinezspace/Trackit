@@ -62,7 +62,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest
-@Import({PortfolioService.class, AccountHistoryLoader.class, AccountHistoryService.class, HoldingService.class, HoldingMapper.class})
+@Import({PortfolioService.class, OkiTaxService.class, AccountHistoryLoader.class, AccountHistoryService.class,
+        HoldingService.class, HoldingMapper.class})
 class PortfolioServiceTest {
 
     @TestConfiguration
