@@ -49,7 +49,8 @@ public class TryOki {
                 "--spring.datasource.username=test", "--spring.datasource.password=test",
                 "--login.issuer=", "--login.client-id=", "--login.test-users=true",
                 //The tests' settings are here too, and those never call the real one
-                "--bonds.data-url=https://api.dane.gov.pl/1.4", "--server.port=8080");
+                "--bonds.data-url=https://api.dane.gov.pl/1.4", "--property.address-url=https://services.gugik.gov.pl/uug/",
+                "--property.register-url=https://mapy.geoportal.gov.pl/wss/service/rcn", "--server.port=8080");
     }
 
     @TestConfiguration(proxyBeanMethods = false)
