@@ -8,7 +8,7 @@ export const accountTypes: AccountType[] = ['BROKERAGE', 'IKE', 'IKZE', 'OKI', '
 const yearlyLimits: Partial<Record<AccountType, Record<number, number>>> = {
   IKE: { 2025: 26_019, 2026: 28_260, 2027: 30_099 },
   IKZE: { 2025: 10_407.6, 2026: 11_304, 2027: 12_039.6 },
-  PPE: { 2026: 42_390 },
+  PPE: { 2026: 42_390, 2027: 45_148.5 },
 }
 
 // IKZE allows more to people who run a business
