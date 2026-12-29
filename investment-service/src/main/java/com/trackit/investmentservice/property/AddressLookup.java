@@ -10,7 +10,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.text.Collator;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 //The government's address lookup (GUGiK), free and without a key. It's asked about an address, and never whose it is.
@@ -30,19 +35,49 @@ public class AddressLookup {
         this.restClient = builder.baseUrl(url).build();
     }
 
-    //Every address that fits, because villages share names. None when there's no such address.
-    public List<Place> find(String town, String streetAndNumber) {
-        String answer = restClient.get()
-                .uri(uri -> uri.queryParam("request", "GetAddress").queryParam("address", "{address}")
-                        .build(town.strip() + ", " + streetAndNumber.strip()))
-                .retrieve().body(String.class);
-        JsonNode found = read(answer);
-        //A street without a number is a line on the map, not a place
-        if (!found.path("type").asString("").equals("address")) return List.of();
-        return StreamSupport.stream(found.path("results").spliterator(), false).map(AddressLookup::toPlace).distinct().toList();
+    //By name. None in a village without street names.
+    public List<Street> findStreets(String townId) {
+        return ask(Map.of("request", "GetStreet", "simc", townId))
+                .map(each -> new Street(text(each, "ulic"), streetName(each)))
+                .distinct()
+                .sorted(Comparator.comparing(Street::name, Collator.getInstance(Locale.of("pl"))::compare))
+                .toList();
     }
 
-    //It answers with a sentence instead of JSON when it doesn't understand the address
+    //Every number on a street, or in a town without streets, from the lowest. The register can miss new buildings.
+    public List<HouseNumber> findNumbers(String townId, String streetId) {
+        Map<String, String> query = streetId == null
+                ? Map.of("request", "GetAddresses", "simc", townId)
+                : Map.of("request", "GetAddresses", "simc", townId, "ulic", streetId);
+        return ask(query)
+                .filter(each -> !text(each, "number").isEmpty())
+                .map(each -> new HouseNumber(text(each, "number"), toPlace(each)))
+                .distinct()
+                .sorted(Comparator.comparingInt((HouseNumber each) -> leadingNumber(each.number())).thenComparing(HouseNumber::number))
+                .toList();
+    }
+
+    private Stream<JsonNode> ask(Map<String, String> query) {
+        String answer = restClient.get()
+                .uri(uri -> {
+                    query.forEach(uri::queryParam);
+                    return uri.build();
+                })
+                .retrieve().body(String.class);
+        return StreamSupport.stream(read(answer).path("results").spliterator(), false);
+    }
+
+    //9 in "9A", so that it's before 10
+    private static int leadingNumber(String number) {
+        String digits = number.replaceFirst("\\D.*", "");
+        return digits.isEmpty() || digits.length() > 9 ? Integer.MAX_VALUE : Integer.parseInt(digits);
+    }
+
+    private static String streetName(JsonNode result) {
+        return text(result, "street").replaceFirst("^ulica ", "");
+    }
+
+    //It answers with a sentence instead of JSON when it doesn't understand the question
     private JsonNode read(String answer) {
         try {
             return json.readTree(answer == null ? "" : answer);
@@ -53,7 +88,7 @@ public class AddressLookup {
 
     private static Place toPlace(JsonNode result) {
         String city = text(result, "city");
-        String street = text(result, "street").replaceFirst("^ulica ", "");
+        String street = streetName(result);
         String code = text(result, "code");
         String address = (street.isEmpty() ? city : street) + " " + text(result, "number") + ", " + (code + " " + city).strip();
         //"{Polska,łódzkie,łaski,Buczek}": country, voivodeship, county and municipality

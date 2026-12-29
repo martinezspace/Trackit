@@ -1,12 +1,15 @@
 package com.trackit.investmentservice.property;
 
-import com.trackit.investmentservice.dto.AddressSearchDTO;
 import com.trackit.investmentservice.dto.AssetDaysResponseDTO;
+import com.trackit.investmentservice.dto.HouseNumberResponseDTO;
+import com.trackit.investmentservice.dto.HouseNumberSearchDTO;
 import com.trackit.investmentservice.dto.PlaceDTO;
 import com.trackit.investmentservice.dto.PropertyCreateDTO;
 import com.trackit.investmentservice.dto.PropertyResponseDTO;
 import com.trackit.investmentservice.dto.PropertyUpdateDTO;
 import com.trackit.investmentservice.dto.PropertyValueCreateDTO;
+import com.trackit.investmentservice.dto.StreetResponseDTO;
+import com.trackit.investmentservice.dto.TownResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.fx.FxRateService;
 import com.trackit.investmentservice.fx.FxRates;
@@ -30,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 //Flats, houses and land the user adds by hand. TrackIt values flats itself, from what similar ones nearby were sold for.
 @Service
@@ -45,6 +49,7 @@ public class PropertyService {
     private static final int[] DISTANCES = {500, 1_000, 3_000};
 
     private final PropertyRepository repository;
+    private final Towns towns;
     private final AddressLookup addressLookup;
     private final PriceRegister priceRegister;
     private final FxRateService fxRateService;
@@ -86,9 +91,25 @@ public class PropertyService {
         return new AssetDaysResponseDTO(currency, days);
     }
 
-    public List<PlaceDTO> findAddress(AddressSearchDTO search) {
+    //An address is chosen in three steps: a town, a street of it, and a number on that street
+
+    public List<TownResponseDTO> findTowns(String name) {
+        return towns.find(name).stream().map(town -> new TownResponseDTO(town.id(), town.name(), town.where())).toList();
+    }
+
+    public List<StreetResponseDTO> findStreets(String townId) {
+        return lookUp(() -> addressLookup.findStreets(townId)).stream()
+                .map(street -> new StreetResponseDTO(street.id(), street.name())).toList();
+    }
+
+    public List<HouseNumberResponseDTO> findNumbers(HouseNumberSearchDTO search) {
+        return lookUp(() -> addressLookup.findNumbers(search.getTownId(), search.getStreetId())).stream()
+                .map(each -> new HouseNumberResponseDTO(each.number(), toDTO(each.place()))).toList();
+    }
+
+    private static <T> T lookUp(Supplier<T> question) {
         try {
-            return addressLookup.find(search.getTown(), search.getStreet()).stream().map(PropertyService::toDTO).toList();
+            return question.get();
         } catch (RestClientException e) {
             //Without the message, which could name the address
             log.warn("The address lookup failed: {}", e.getClass().getSimpleName());

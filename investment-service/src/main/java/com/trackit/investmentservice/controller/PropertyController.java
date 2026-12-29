@@ -1,12 +1,14 @@
 package com.trackit.investmentservice.controller;
 
-import com.trackit.investmentservice.dto.AddressSearchDTO;
 import com.trackit.investmentservice.dto.AssetDaysResponseDTO;
-import com.trackit.investmentservice.dto.PlaceDTO;
+import com.trackit.investmentservice.dto.HouseNumberResponseDTO;
+import com.trackit.investmentservice.dto.HouseNumberSearchDTO;
 import com.trackit.investmentservice.dto.PropertyCreateDTO;
 import com.trackit.investmentservice.dto.PropertyResponseDTO;
 import com.trackit.investmentservice.dto.PropertyUpdateDTO;
 import com.trackit.investmentservice.dto.PropertyValueCreateDTO;
+import com.trackit.investmentservice.dto.StreetResponseDTO;
+import com.trackit.investmentservice.dto.TownResponseDTO;
 import com.trackit.investmentservice.fx.MainCurrency;
 import com.trackit.investmentservice.property.PropertyService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -59,11 +61,23 @@ public class PropertyController {
         return ResponseEntity.ok(propertyService.getDays(userId, from, to, MainCurrency.of(currency)));
     }
 
+    @GetMapping("/towns")
+    @Operation(summary = "Towns whose names begin like this, the likeliest first")
+    public ResponseEntity<List<TownResponseDTO>> findTowns(@RequestParam String name) {
+        return ResponseEntity.ok(propertyService.findTowns(name));
+    }
+
+    @GetMapping("/towns/{townId:\\d{7}}/streets")
+    @Operation(summary = "Every street of a town", description = "None in a village without street names. 502 when the government's lookup doesn't answer.")
+    public ResponseEntity<List<StreetResponseDTO>> findStreets(@PathVariable String townId) {
+        return ResponseEntity.ok(propertyService.findStreets(townId));
+    }
+
     //Sent in the body, because addresses of requests end up in logs
-    @PostMapping("/address-search")
-    @Operation(summary = "Find an address in Poland", description = "Every one that fits. 502 when the government's lookup doesn't answer.")
-    public ResponseEntity<List<PlaceDTO>> findAddress(@Valid @RequestBody AddressSearchDTO request) {
-        return ResponseEntity.ok(propertyService.findAddress(request));
+    @PostMapping("/house-numbers")
+    @Operation(summary = "Every number on a street", description = "Or in a village without street names. 502 when the government's lookup doesn't answer.")
+    public ResponseEntity<List<HouseNumberResponseDTO>> findNumbers(@Valid @RequestBody HouseNumberSearchDTO request) {
+        return ResponseEntity.ok(propertyService.findNumbers(request));
     }
 
     @PostMapping
