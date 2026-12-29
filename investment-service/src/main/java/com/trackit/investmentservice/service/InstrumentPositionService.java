@@ -1,5 +1,9 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.bonds.BondRepository;
+import com.trackit.investmentservice.bonds.BondService;
+import com.trackit.investmentservice.bonds.TreasuryBond;
+import com.trackit.investmentservice.dto.BondDetailsResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentDayResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentTransactionResponseDTO;
@@ -58,6 +62,7 @@ public class InstrumentPositionService {
     private final PriceHistoryRepository priceHistoryRepository;
     private final StockSplitRepository stockSplitRepository;
     private final AccountHistoryLoader accountHistoryLoader;
+    private final BondRepository bondRepository;
     private final Clock clock;
 
     //No accounts means all of them, closed ones too. from and to can be null: since the first known price, and until today.
@@ -124,6 +129,8 @@ public class InstrumentPositionService {
                 .sorted(Comparator.comparing(Entry::transaction, AccountHistory.NEWEST_FIRST))
                 .map(entry -> toDTO(entry, splits, prices.latest().orElse(null), saleProfits(accounts, sales)))
                 .toList());
+        TreasuryBond bond = bondRepository.find(Set.of(instrumentId)).get(instrumentId);
+        if (bond != null) response.setBond(bondDetails(bond, instrument, heldLots, accounts, today));
         return response;
     }
 
@@ -209,6 +216,7 @@ public class InstrumentPositionService {
 
         BigDecimal saleProfit = sum(sales.stream()
                         .filter(sale -> taxedIds.contains(sale.getAccount().getId()) && thisYear.test(sale.getSoldOn()))
+                        .filter(BelkaTax::isOwedOn)
                         .toList(),
                 sale -> sale.getLot() == null ? null : sale.getProfitPln());
         BigDecimal dividends = sum(taxed, account -> account.importing() ? null
@@ -226,6 +234,40 @@ public class InstrumentPositionService {
         AccountHistory any = accounts.getFirst();
         response.setTaxThisYear(money(any.fromPln(BelkaTax.of(saleProfit, dividends, taxTaken))));
         response.setTaxIfSold(money(any.fromPln(BelkaTax.ifSold(minus(any.toPln(value), costPln)))));
+    }
+
+    //Treasury bonds
+
+    private static BondDetailsResponseDTO bondDetails(TreasuryBond bond, Instrument instrument, List<Lot> lots,
+                                                      List<AccountHistory> accounts, LocalDate today) {
+        BondDetailsResponseDTO response = new BondDetailsResponseDTO();
+        response.setSeries(instrument.getTicker());
+        response.setKind(bond.kind().name());
+        response.setBoughtOn(bond.boughtOn().toString());
+        response.setMaturesOn(bond.maturesOn().toString());
+        response.setBasedOn(bond.kind().basedOn().name());
+        response.setPaysOut(bond.kind().paysOut());
+        response.setMarginPct(bond.terms() == null ? null : BondService.percent(bond.terms().margin()));
+        if (today.isBefore(bond.maturesOn())) {
+            int period = bond.periodOn(today);
+            response.setRatePct(BondService.percent(bond.rate(period)));
+            response.setRateUntil(bond.startOf(period + 1).toString());
+        }
+
+        BigDecimal worth = bond.worthOn(today).orElse(null);
+        BigDecimal feeOfOne = bond.feeOn(today).orElse(null);
+        List<Lot> held = lots.stream().filter(lot -> lot.getRemaining().signum() > 0).toList();
+        if (held.isEmpty() || worth == null || feeOfOne == null || !bond.canBeRedeemedOn(today)) return response;
+
+        BigDecimal fee = sum(held, lot -> feeOfOne.multiply(lot.getRemaining()));
+        BigDecimal tax = sum(held, lot -> !lot.getAccount().getAccountType().taxedEachYear() ? BigDecimal.ZERO
+                : TreasuryBond.taxOn(worth.subtract(feeOfOne).multiply(lot.getRemaining()).subtract(lot.getRemainingCost())));
+        BigDecimal amount = sum(held, lot -> worth.multiply(lot.getRemaining())).subtract(fee).subtract(tax);
+        AccountHistory any = accounts.getFirst();
+        response.setFeeIfRedeemed(money(any.fromPln(fee)));
+        response.setTaxIfRedeemed(money(any.fromPln(tax)));
+        response.setAmountIfRedeemed(money(any.fromPln(amount)));
+        return response;
     }
 
     //Transactions

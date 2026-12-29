@@ -43,4 +43,7 @@ public class InstrumentPositionResponseDTO {
     //Both cover everything until today, whatever the period is. The newest transaction comes first.
     private PositionResponseDTO position;
     private List<InstrumentTransactionResponseDTO> transactions;
+
+    //Only for treasury bonds
+    @Nullable private BondDetailsResponseDTO bond;
 }
