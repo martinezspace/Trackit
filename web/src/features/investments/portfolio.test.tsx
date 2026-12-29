@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { setAmountsHidden } from '@/lib/hiddenAmounts'
 import { open } from '@/test/app'
-import { account, backend, holding, performance, portfolioAccount } from '@/test/backend'
+import {
+  account,
+  backend,
+  holding,
+  instrument,
+  instrumentPosition,
+  performance,
+  portfolioAccount,
+} from '@/test/backend'
 
 // The app loads the calendar when it's first opened, which can take longer than one test is allowed
 beforeAll(() => import('@/components/DateRangeCalendar'))
@@ -338,6 +346,65 @@ test("an IKE shows how much of the year's limit was paid in", async () => {
   expect(main().getByText('Paid in during 2026')).toBeInTheDocument()
   expect(main().getByText('of PLN 28,260.00')).toBeInTheDocument()
   expect(main().getByText('18,260.00 left')).toBeInTheDocument()
+})
+
+const oki = {
+  tax: '340.00',
+  ratePct: '0.85',
+  averageValue: '140000.00',
+  taxFreeValue: '80000.00',
+  taxFreeLimit: '100000',
+  undecided: [],
+}
+
+test('an OKI shows its own yearly tax and how much of the tax-free amount is used', async () => {
+  backend.accounts = [account({ accountType: 'OKI' })]
+  backend.portfolio = [portfolioAccount()]
+  backend.together = { to: '2027-03-05', oki }
+  open('/investments')
+  await loaded()
+
+  expect(main().getByText('OKI tax for 2027').closest('div')).toHaveTextContent('340.00')
+  expect(main().getByText('Tax-free on OKI').closest('div')).toHaveTextContent('80,000.00 of PLN 100,000.00')
+  await userEvent.click(main().getByRole('button', { name: /OKI tax for 2027/ }))
+  expect(await screen.findByText(/140,000.00\. It's 0.85% of what isn't tax-free/)).toBeInTheDocument()
+})
+
+test('an OKI tax is unknown until the rate of the year is', async () => {
+  backend.accounts = [account({ accountType: 'OKI' })]
+  backend.portfolio = [portfolioAccount()]
+  backend.together = { to: '2028-03-05', oki: { ...oki, tax: null, ratePct: null } }
+  open('/investments')
+  await loaded()
+
+  expect(main().getByText('OKI tax for 2028').closest('div')).toHaveTextContent('–')
+})
+
+test('no OKI, no OKI tax', async () => {
+  backend.accounts = [account()]
+  backend.portfolio = [portfolioAccount()]
+  open('/investments')
+  await loaded()
+
+  expect(main().queryByText(/OKI tax/)).not.toBeInTheDocument()
+})
+
+test('a fund on an OKI asks whether it is tax-free, and saves the answer', async () => {
+  backend.accounts = [account({ accountType: 'OKI' })]
+  backend.portfolio = [portfolioAccount()]
+  backend.positions = [instrumentPosition()]
+  backend.instruments = [instrument({ type: 'ETF', onOki: true, okiTaxFree: null })]
+  backend.together = { to: '2027-03-05', oki: { ...oki, undecided: [{ instrumentId: 'n1', name: 'Some Company' }] } }
+  open('/investments')
+  expect(await screen.findByText(/Is Some Company tax-free on an OKI\?/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Answer' }))
+
+  expect(await screen.findByLabelText('Tax-free on an OKI')).toHaveDisplayValue("I don't know")
+  await userEvent.selectOptions(screen.getByLabelText('Tax-free on an OKI'), 'Yes, up to the limit')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
+  expect(backend.instruments).toMatchObject([{ type: 'ETF', okiTaxFree: true }])
 })
 
 test('returns leave dividends out unless the user counts them in settings', async () => {

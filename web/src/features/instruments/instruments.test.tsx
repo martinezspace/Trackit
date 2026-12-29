@@ -2,7 +2,17 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { open } from '@/test/app'
-import { account, backend, holding, instrument, instrumentPosition, performance, portfolioAccount, transaction } from '@/test/backend'
+import {
+  account,
+  backend,
+  holding,
+  instrument,
+  instrumentPosition,
+  performance,
+  portfolioAccount,
+  server,
+  transaction,
+} from '@/test/backend'
 
 const page = '/investments/instruments/n1'
 // The name can have an explanation next to it
@@ -277,6 +287,34 @@ test('two different shares are compared only once', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
   expect(await screen.findByText(/That's all of them/)).toBeInTheDocument()
   expect(backend.merges).toEqual([])
+})
+
+test('a guess about an OKI is shown but not saved, and asked again for another kind', async () => {
+  backend.accounts = [account({ accountType: 'OKI' })]
+  backend.positions = [instrumentPosition()]
+  backend.instruments = [instrument({ onOki: true, okiTaxFree: true })]
+  const saved: unknown[] = []
+  server.events.on('request:start', ({ request }) => {
+    if (request.method === 'PUT') void request.clone().json().then((body) => saved.push(body))
+  })
+  open(`${page}/edit`)
+  expect(await screen.findByLabelText('Tax-free on an OKI')).toHaveDisplayValue('Yes, up to the limit')
+  await userEvent.selectOptions(screen.getByLabelText('Kind'), 'ETF')
+  expect(screen.getByLabelText('Tax-free on an OKI')).toHaveDisplayValue("I don't know")
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await expect.poll(() => saved).toEqual([{ type: 'ETF', country: 'PL' }])
+  server.events.removeAllListeners()
+})
+
+test('nothing is asked about an OKI when the instrument was never on one', async () => {
+  backend.accounts = [account()]
+  backend.positions = [instrumentPosition()]
+  backend.instruments = [instrument()]
+  open(`${page}/edit`)
+
+  expect(await screen.findByLabelText('Kind')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Tax-free on an OKI')).not.toBeInTheDocument()
 })
 
 test('two shares kept separate can still be merged later, with a change made at the same time', async () => {
