@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { useChangeProperty, useProperties, useRemoveProperty, type Property } from '@/api/assets'
+import { DateInput } from '@/components/DateInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { QueryState } from '@/components/QueryState'
@@ -81,9 +82,7 @@ const Edit = ({ property, onDone }: { property: Property; onDone: () => void }) 
         {(ids) => <AmountInput {...ids} required max={100} value={share} onChange={setShare} />}
       </Field>
       <Field label={t('assets.sold')} hint={t('assets.soldHint')}>
-        {(ids) => (
-          <Input {...ids} type="date" min={earliestDay} max={today()} value={soldOn} onChange={(event) => setSoldOn(event.target.value)} />
-        )}
+        {(ids) => <DateInput {...ids} min={earliestDay} max={today()} value={soldOn} onChange={setSoldOn} />}
       </Field>
       <ErrorMessage error={change.error} />
       <Button type="submit" disabled={change.isPending}>

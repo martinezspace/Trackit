@@ -11,11 +11,11 @@ import {
   type PropertyEstimate,
 } from '@/api/assets'
 import { ButtonLink } from '@/components/ButtonLink'
+import { DateInput } from '@/components/DateInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Window } from '@/components/Window'
 import { useFormat } from '@/lib/format'
 import { useMainCurrency } from '@/lib/mainCurrency'
@@ -156,9 +156,7 @@ const OwnValue = ({ property }: { property: Property }) => {
       <form className="grid gap-4" onSubmit={save}>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('assets.day')}>
-            {(ids) => (
-              <Input {...ids} type="date" required min={earliestDay} max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
-            )}
+            {(ids) => <DateInput {...ids} required min={earliestDay} max={today()} value={date} onChange={setDate} />}
           </Field>
           <Field label={t('assets.value')}>{(ids) => <AmountInput {...ids} required value={value} onChange={setValue} />}</Field>
         </div>

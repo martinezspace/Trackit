@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { useBondOffer, useBuyBonds, type BondOffer } from '@/api/bonds'
 import { ChoiceTile } from '@/components/ChoiceTile'
+import { DateInput } from '@/components/DateInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
@@ -24,8 +25,7 @@ export const AddBondsWindow = () => {
   const [kind, setKind] = useState<BondOffer['kind']>()
   const [quantity, setQuantity] = useState('')
   const [exchanged, setExchanged] = useState(false)
-  // A day that's still being typed can be in the year 0002
-  const offer = useBondOffer(boughtOn >= '2000' && boughtOn <= today() ? boughtOn : '')
+  const offer = useBondOffer(boughtOn)
   // The kind stays when the day changes, and its series follows
   const chosen = offer.data?.find((each) => each.kind === kind)
   const back = () => navigate(`/investments/accounts/${accountId}`, { replace: true })
@@ -50,7 +50,7 @@ export const AddBondsWindow = () => {
       <form className="grid gap-5" onSubmit={save}>
         <Field label={t('bonds.boughtOn')} hint={t('bonds.boughtOnHint')}>
           {(ids) => (
-            <Input {...ids} type="date" required max={today()} value={boughtOn} onChange={(event) => setBoughtOn(event.target.value)} />
+            <DateInput {...ids} required max={today()} value={boughtOn} onChange={setBoughtOn} />
           )}
         </Field>
 

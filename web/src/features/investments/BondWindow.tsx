@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { useBonds, useRedeemBonds, useRemoveBonds, type BondPurchase } from '@/api/bonds'
 import { ButtonLink } from '@/components/ButtonLink'
+import { DateInput } from '@/components/DateInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Fact, Facts } from '@/components/Facts'
 import { Field } from '@/components/Field'
@@ -83,15 +84,7 @@ const Redeem = ({ purchase, onDone }: Props) => {
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('bonds.redeemedOn')}>
             {(ids) => (
-              <Input
-                {...ids}
-                type="date"
-                required
-                min={purchase.boughtOn}
-                max={today()}
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-              />
+              <DateInput {...ids} required min={purchase.boughtOn} max={today()} value={date} onChange={setDate} />
             )}
           </Field>
           <Field label={t('bonds.quantity')}>

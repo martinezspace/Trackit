@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useAddProperty, type Place, type Property } from '@/api/assets'
 import { ChoiceTile } from '@/components/ChoiceTile'
+import { DateInput } from '@/components/DateInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
@@ -122,15 +123,7 @@ export const AddPropertyWindow = () => {
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('assets.boughtOn')}>
               {(ids) => (
-                <Input
-                  {...ids}
-                  type="date"
-                  required={boughtFor !== ''}
-                  min={earliestDay}
-                  max={today()}
-                  value={boughtOn}
-                  onChange={(event) => setBoughtOn(event.target.value)}
-                />
+                <DateInput {...ids} required={boughtFor !== ''} min={earliestDay} max={today()} value={boughtOn} onChange={setBoughtOn} />
               )}
             </Field>
             <Field label={t('assets.boughtFor')}>
