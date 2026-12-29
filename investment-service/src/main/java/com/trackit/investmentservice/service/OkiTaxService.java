@@ -5,16 +5,18 @@ import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentDetails;
+import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.UserInstrument;
 import com.trackit.investmentservice.repository.UserInstrumentRepository;
 import com.trackit.investmentservice.service.OkiTax.Average;
+import com.trackit.investmentservice.service.OkiTax.Part;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -45,15 +47,16 @@ class OkiTaxService {
         Map<UUID, UserInstrument> choices = userInstrumentRepository.findByUserId(userId).stream()
                 .collect(Collectors.toMap(choice -> choice.getInstrument().getId(), Function.identity()));
         Map<UUID, Instrument> held = heldIn(year, accounts);
-        Set<UUID> taxFree = new HashSet<>();
+        Map<UUID, Part> parts = new HashMap<>();
         //Until the user says, these count as taxed, so the estimate is rather too high than too low
         List<Instrument> undecided = held.values().stream().filter(instrument -> {
             Boolean answer = InstrumentDetails.of(instrument, choices.get(instrument.getId())).okiTaxFree();
-            if (Boolean.TRUE.equals(answer)) taxFree.add(instrument.getId());
+            parts.put(instrument.getId(), instrument.getInstrumentType() == InstrumentType.TREASURY_BOND ? Part.SAVINGS
+                    : Boolean.TRUE.equals(answer) ? Part.TAX_FREE : Part.TAXED);
             return answer == null;
         }).sorted(Comparator.comparing(Instrument::getName)).toList();
 
-        Average average = accounts.stream().map(account -> OkiTax.average(account, year, taxFree::contains))
+        Average average = accounts.stream().map(account -> OkiTax.average(account, year, parts::get))
                 .reduce(Average.NOTHING, Average::plus);
         BigDecimal rate = OkiTax.rate(year);
 
@@ -61,8 +64,10 @@ class OkiTaxService {
         response.setTax(money(any.fromPln(OkiTax.of(average, rate))));
         response.setRatePct(rate == null ? null : plain(rate.movePointRight(2)));
         response.setAverageValue(money(average.total()));
-        response.setTaxFreeValue(money(average.taxFree()));
+        response.setTaxFreeValue(money(average.canBeTaxFree()));
         response.setTaxFreeLimit(plain(OkiTax.TAX_FREE));
+        response.setSavingsValue(money(average.savings()));
+        response.setSavingsLimit(plain(OkiTax.TAX_FREE_SAVINGS));
         response.setUndecided(undecided.stream().map(OkiTaxService::toUndecidedDTO).toList());
         return response;
     }

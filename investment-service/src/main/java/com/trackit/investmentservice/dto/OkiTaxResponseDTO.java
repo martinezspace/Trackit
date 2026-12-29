@@ -16,9 +16,12 @@ public class OkiTaxResponseDTO {
     //0.85 for 0.85%. Null when the year's rate isn't announced yet.
     @Nullable private String ratePct;
     @Nullable private String averageValue;
-    //The part of the average that can be tax-free, before the limit
+    //The part of the average that can be tax-free, before the limit. Savings are in it only up to a limit of their own.
     @Nullable private String taxFreeValue;
     private String taxFreeLimit;
+    //Treasury bonds, all of them, and how much of them can be tax-free
+    @Nullable private String savingsValue;
+    private String savingsLimit;
     //Counted as taxed until the user says whether they are
     private List<UndecidedResponseDTO> undecided;
 
