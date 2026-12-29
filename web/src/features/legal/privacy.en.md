@@ -9,6 +9,7 @@ TrackIt is run by a private person in Poland, who decides what happens with your
 - **Your login:** your email address. Your password is kept by Amazon's login service. TrackIt never sees it.
 - **Investments:** your accounts and transactions, from the files you upload.
 - **Banking:** your account names, numbers and balances, and your payments with the names, account numbers and titles your bank gives. Also the categories, rules and notes you add.
+- **Property:** what you add yourself: a name, its type, what it's worth and cost, your share, and for a flat its address and area. Nobody else sees it.
 - **Profile and social:** your name, handle and description, your posts and comments, whom you follow and who follows you, your partner, and what you chose to share.
 - **Technical logs:** what the server did and what failed, with internal numbers instead of names, and without amounts or account numbers.
 
@@ -30,6 +31,7 @@ You give access at your own bank, for a limited time, through Enable Banking. It
 - **Amazon Web Services** runs the server, the database, the backups and the login. Everything is stored in Stockholm, Sweden. Pages reach you through Amazon's network, so it sees your IP address. Amazon is an American company. If data ever leaves the European Economic Area, the EU's standard contractual clauses in Amazon's contract apply.
 - **Enable Banking** in Finland passes on what your bank sends, if you connect one.
 - **Elbstream** provides the logos of companies, banks and brokers. Your browser loads them from there, so it sees your IP address and which logos were shown. It isn't told who you are.
+- **Poland's public registers** (run by the Head Office of Geodesy and Cartography) are asked where an address is when you add a flat, and what flats sold for in that neighbourhood. TrackIt's server asks, and never says whose address it is.
 - **Other users** see only what you choose to share. Followers never see single amounts of what you hold. A partner sees the accounts you pick.
 
 The company that provides share prices is asked about shares, never about people.

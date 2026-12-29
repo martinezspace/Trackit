@@ -9,6 +9,7 @@ TrackIt prowadzi osoba prywatna z Polski, która decyduje, co dzieje się z Twoi
 - **Logowanie:** Twój adres e-mail. Hasło przechowuje usługa logowania Amazona. TrackIt nigdy go nie widzi.
 - **Inwestycje:** Twoje konta i transakcje z plików, które wgrywasz.
 - **Bankowość:** nazwy, numery i salda kont oraz płatności z nazwami, numerami kont i tytułami, które podaje bank. Także kategorie, reguły i notatki, które dodajesz.
+- **Nieruchomości:** to, co dodajesz: nazwa, rodzaj, wartość i cena zakupu, Twój udział, a przy mieszkaniu także adres i powierzchnia. Nikt inny tego nie widzi.
 - **Profil i społeczność:** imię, nazwa użytkownika i opis, posty i komentarze, kogo obserwujesz i kto obserwuje Ciebie, osoba, z którą prowadzisz wspólne finanse, oraz to, co udostępniasz.
 - **Dzienniki techniczne:** co robił serwer i co się nie udało, z wewnętrznymi numerami zamiast imion, bez kwot i numerów kont.
 
@@ -30,6 +31,7 @@ Dostęp dajesz we własnym banku, na określony czas, przez Enable Banking. Trac
 - **Amazon Web Services** prowadzi serwer, bazę danych, kopie zapasowe i logowanie. Wszystko jest przechowywane w Sztokholmie w Szwecji. Strony docierają do Ciebie przez sieć Amazona, więc widzi on Twój adres IP. Amazon to firma amerykańska. Jeśli dane kiedykolwiek opuszczą Europejski Obszar Gospodarczy, obowiązują standardowe klauzule umowne UE z umowy z Amazonem.
 - **Enable Banking** z Finlandii przekazuje to, co wysyła Twój bank, jeśli go połączysz.
 - **Elbstream** dostarcza logo firm, banków i brokerów. Pobiera je stamtąd Twoja przeglądarka, więc Elbstream widzi Twój adres IP i to, które logo pokazano. Nie dowiaduje się, kim jesteś.
+- **Polskie rejestry publiczne** (prowadzone przez Główny Urząd Geodezji i Kartografii) są pytane, gdzie jest dany adres, gdy dodajesz mieszkanie, i za ile sprzedawano mieszkania w tej okolicy. Pyta serwer TrackIt i nigdy nie podaje, czyj to adres.
 - **Inni użytkownicy** widzą tylko to, co im udostępnisz. Obserwujący nigdy nie widzą kwot poszczególnych pozycji. Osoba, z którą prowadzisz wspólne finanse, widzi konta, które wybierzesz.
 
 Firma, która podaje ceny akcji, jest pytana o akcje, nigdy o osoby.
