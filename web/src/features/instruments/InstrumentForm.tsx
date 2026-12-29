@@ -33,6 +33,9 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
   const undoMerge = useUndoMerge()
   const [type, setType] = useState(instrument.type)
   const [country, setCountry] = useState(instrument.country ?? '')
+  // Only what the user chose is saved, not our guess. It goes by the kind, so another kind is a new question.
+  const [okiAnswer, setOkiAnswer] = useState<boolean>()
+  const okiTaxFree = okiAnswer ?? (type === instrument.type ? instrument.okiTaxFree : null)
   const { name, confirmed, possibleDuplicates, keptSeparate, merged } = instrument
   // Confirming it answered this question with a no, which can still be changed
   const [same, setSame] = useState(confirmed ? different : undefined)
@@ -41,7 +44,10 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
   const save = (event: FormEvent) => {
     event.preventDefault()
     const sameAs = all.find(({ id }) => id === same)
-    confirm.mutate({ instrument, type, country: country || null, sameAs }, { onSuccess: onSaved })
+    confirm.mutate(
+      { instrument, type, country: country || null, okiTaxFree: okiAnswer ?? null, sameAs },
+      { onSuccess: onSaved },
+    )
   }
 
   return (
@@ -84,6 +90,23 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
           )}
         </Field>
       </div>
+
+      {instrument.onOki && (
+        <Field label={t('instruments.okiTaxFree')} hint={t('instruments.okiTaxFreeHint')}>
+          {(ids) => (
+            <NativeSelect
+              {...ids}
+              className="w-full"
+              value={okiTaxFree === null ? '' : String(okiTaxFree)}
+              onChange={(event) => setOkiAnswer(event.target.value === 'true')}
+            >
+              {okiTaxFree === null && <NativeSelectOption value="">{t('instruments.okiUnknown')}</NativeSelectOption>}
+              <NativeSelectOption value="true">{t('instruments.okiYes')}</NativeSelectOption>
+              <NativeSelectOption value="false">{t('instruments.okiNo')}</NativeSelectOption>
+            </NativeSelect>
+          )}
+        </Field>
+      )}
 
       {duplicates.length > 0 && (
         <fieldset>

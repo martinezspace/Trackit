@@ -52,6 +52,8 @@ export const instruments: Instrument[] = listed.map(({ id, name, ticker, type, c
   country,
   logoUrl: null,
   confirmed: true,
+  onOki: false,
+  okiTaxFree: null,
   possibleDuplicates: [],
   keptSeparate: [],
   merged: [],

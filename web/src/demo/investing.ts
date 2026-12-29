@@ -302,6 +302,7 @@ export const investmentsOf = (plans: Plan[]) => {
       to: days[end]!,
       performance: performanceOf(all, start, end, currency),
       taxToPay: money(Math.max(0, sum(profits)) * taxRate),
+      oki: null,
       days: days.slice(start, end + 1).map((date, index) => {
         if (index > 0) withoutEarnings += sum(all.flows.get(start + index) ?? [])
         return { date, value: money(all.values[start + index]!), withoutEarnings: money(withoutEarnings) }

@@ -5,7 +5,9 @@ import { investmentsApi } from './client'
 import type { InstrumentType } from './instruments'
 import type { components } from './investments.schema'
 
-export type Portfolio = components['schemas']['PortfolioResponseDTO']
+type PortfolioResponse = components['schemas']['PortfolioResponseDTO']
+/** Without an OKI among the accounts, oki is null, which the generated types can't say about an object */
+export type Portfolio = Omit<PortfolioResponse, 'oki'> & { oki: PortfolioResponse['oki'] | null }
 export type PortfolioAccount = components['schemas']['PortfolioAccountResponseDTO']
 export type Holding = components['schemas']['PortfolioHoldingResponseDTO']
 export type Performance = components['schemas']['PerformanceResponseDTO']

@@ -207,7 +207,11 @@ const Numbers = ({ header, portfolio, accounts }: NumbersProps) => {
       </section>
 
       <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
-        <Notices accounts={rows} linkWithout={only ? undefined : linkToToggled} />
+        <Notices
+          accounts={rows}
+          linkWithout={only ? undefined : linkToToggled}
+          undecided={portfolio.oki?.undecided}
+        />
         <section className="rounded-xl bg-card px-3 py-4 desktop:px-6 desktop:py-5">
           <KindFilter portfolio={portfolio} />
           {isEmpty || rows.length === 0 ? (
@@ -282,7 +286,7 @@ const Summary = ({ portfolio, account }: SummaryProps) => {
   const returnText = useReturnText()
   const withDividends = useDividendsInReturns()
   const timeWeightedAtTop = useTimeWeightedReturns()
-  const { performance, taxToPay, to } = portfolio
+  const { performance, taxToPay, oki, to } = portfolio
   const { putIn, dividends, taxes } = performance
   const year = Number(to.slice(0, 4))
   // Tax and yearly limits are about whole accounts, not one kind of what they hold
@@ -294,7 +298,7 @@ const Summary = ({ portfolio, account }: SummaryProps) => {
     ? putInReturnOf(performance, withDividends)
     : { pct: cagr ?? timeWeightedOf(performance, withDividends), perYear: cagr !== null }
   return (
-    <dl className="flex flex-wrap gap-x-11 gap-y-2 px-4 pt-3.5 desktop:px-9 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
+    <dl className="flex flex-wrap gap-x-11 gap-y-2 px-4 pt-3.5 pb-4 desktop:px-9 desktop:pb-0 [&_dd]:text-xl [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-foreground/75">
       <div>
         {/* Minus when more was taken out than put in, but no plus: adding your own money isn't a gain */}
         <dt>{t('investments.putIn')}</dt>
@@ -312,6 +316,7 @@ const Summary = ({ portfolio, account }: SummaryProps) => {
           {format.money(taxToPay)}
         </SummaryFact>
       )}
+      {!kind && oki && <OkiTax oki={oki} year={year} />}
       {timeWeightedAtTop ? (
         <SummaryFact name={t('investments.onPutIn')} hint={t('investments.onPutInHint')}>
           <span className={toneOf(other.pct)}>{returnText(other)}</span>
@@ -352,11 +357,7 @@ const YearlyLimit = ({ paidIn, limit, year }: YearlyLimitProps) => {
         <span className="text-sm font-normal text-foreground/75">
           {t('accounts.ofLimit', { limit: format.price(limit, 'PLN') })}
         </span>
-        {used !== null && (
-          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/15" aria-hidden>
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${used * 100}%` }} />
-          </span>
-        )}
+        {used !== null && <UsedBar used={used} />}
         {left !== null && (
           <span className="mt-1 block text-sm font-normal text-foreground/75">
             {left === 0 ? t('accounts.limitReached') : t('accounts.limitLeft', { left: format.money(left) })}
@@ -364,6 +365,41 @@ const YearlyLimit = ({ paidIn, limit, year }: YearlyLimitProps) => {
         )}
       </dd>
     </div>
+  )
+}
+
+/** How much of a limit is used, from 0 to 1 */
+const UsedBar = ({ used }: { used: number }) => (
+  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/15" aria-hidden>
+    <span className="block h-full rounded-full bg-primary" style={{ width: `${used * 100}%` }} />
+  </span>
+)
+
+/** The yearly tax an OKI has instead of Belka tax, and how much of the tax-free amount is used. For all OKIs together. */
+const OkiTax = ({ oki, year }: { oki: NonNullable<Portfolio['oki']>; year: number }) => {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const { tax, ratePct, averageValue, taxFreeValue, taxFreeLimit } = oki
+  return (
+    <>
+      <SummaryFact
+        name={t('investments.okiTax', { year })}
+        hint={
+          ratePct === null
+            ? t('investments.okiTaxUnknownRate', { year })
+            : t('investments.okiTaxHint', { average: format.money(averageValue), rate: format.rate(ratePct) })
+        }
+      >
+        {format.money(tax)}
+      </SummaryFact>
+      <SummaryFact name={t('investments.okiTaxFree')} hint={t('investments.okiTaxFreeHint')}>
+        {format.money(taxFreeValue)}{' '}
+        <span className="text-sm font-normal text-foreground/75">
+          {t('accounts.ofLimit', { limit: format.price(taxFreeLimit, 'PLN') })}
+        </span>
+        {taxFreeValue !== null && <UsedBar used={Math.min(Number(taxFreeValue) / Number(taxFreeLimit), 1)} />}
+      </SummaryFact>
+    </>
   )
 }
 

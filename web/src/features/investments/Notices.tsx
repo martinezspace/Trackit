@@ -3,18 +3,23 @@ import { useLocation } from 'react-router'
 import { useInstruments } from '@/api/instruments'
 import { useAccountNotices } from '@/components/accountNotices'
 import { NoticeList, type Notice } from '@/components/NoticeList'
+import type { Portfolio } from '@/api/portfolio'
+import { instrumentPage } from '@/lib/choices'
 import type { AccountRow } from './rows'
 
 type Props = {
   accounts: AccountRow[]
   /** The page without an account. Missing when only one is shown. */
   linkWithout?: (id: string) => string
+  /** What's on an OKI and the user has to say whether it's tax-free there */
+  undecided?: NonNullable<Portfolio['oki']>['undecided']
 }
 
-export const Notices = ({ accounts, linkWithout }: Props) => {
+export const Notices = ({ accounts, linkWithout, undecided = [] }: Props) => {
   const { t } = useTranslation()
   const { search } = useLocation()
-  const unconfirmed = (useInstruments().data ?? []).filter(({ confirmed }) => !confirmed).length
+  const toConfirm = (useInstruments().data ?? []).filter(({ confirmed }) => !confirmed)
+  const unconfirmed = toConfirm.length
 
   const holdings = accounts.flatMap((account) => account.holdings)
   const withoutPrice = [...new Set(holdings.filter(({ price }) => price === null).map(({ name }) => name))]
@@ -37,6 +42,15 @@ export const Notices = ({ accounts, linkWithout }: Props) => {
       key: 'instruments',
       text: t('instruments.unconfirmed', { count: unconfirmed }),
       links: [{ to: `/investments/check${search}`, text: t('instruments.check') }],
+    })
+  }
+  // The ones that aren't confirmed yet are asked about there
+  for (const { instrumentId, name } of undecided) {
+    if (toConfirm.some(({ id }) => id === instrumentId)) continue
+    notices.push({
+      key: `oki-${instrumentId}`,
+      text: t('investments.okiUndecided', { name }),
+      links: [{ to: `${instrumentPage(instrumentId)}/edit${search}`, text: t('investments.okiAnswer') }],
     })
   }
   return <NoticeList notices={notices} />

@@ -51,6 +51,8 @@ type Answer = {
   instrument: Instrument
   type: InstrumentType
   country: string | null
+  /** Whether it's tax-free on an OKI. Null leaves what was answered before. */
+  okiTaxFree: boolean | null
   /** The same share under another name */
   sameAs?: Instrument
 }
@@ -59,7 +61,7 @@ type Answer = {
 export const useConfirmInstrument = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ instrument, type, country, sameAs }: Answer) => {
+    mutationFn: async ({ instrument, type, country, okiTaxFree, sameAs }: Answer) => {
       let stays = instrument
       if (sameAs) {
         // The one with an ISIN has to stay
@@ -74,7 +76,7 @@ export const useConfirmInstrument = () => {
       }
       await investmentsApi.PUT('/api/user-instruments/{instrumentId}', {
         params: { path: { instrumentId: stays.id } },
-        body: { type, country: country ?? undefined },
+        body: { type, country: country ?? undefined, okiTaxFree: okiTaxFree ?? undefined },
       })
       return stays.id
     },

@@ -711,6 +711,7 @@ export interface components {
             /** @enum {string} */
             type: "STOCK" | "ETF" | "BOND" | "FUND" | "OTHER";
             country?: string;
+            okiTaxFree?: boolean;
         };
         RelatedDTO: {
             id: string;
@@ -728,6 +729,8 @@ export interface components {
             country: string | null;
             logoUrl: string | null;
             confirmed: boolean;
+            onOki: boolean;
+            okiTaxFree: boolean | null;
             possibleDuplicates: components["schemas"]["RelatedDTO"][];
             keptSeparate: components["schemas"]["RelatedDTO"][];
             merged: components["schemas"]["RelatedDTO"][];
@@ -889,6 +892,14 @@ export interface components {
             source: string | null;
             createdAt: string;
         };
+        OkiTaxResponseDTO: {
+            tax: string | null;
+            ratePct: string | null;
+            averageValue: string | null;
+            taxFreeValue: string | null;
+            taxFreeLimit: string;
+            undecided: components["schemas"]["UndecidedResponseDTO"][];
+        };
         PerformanceResponseDTO: {
             value: string | null;
             putIn: string | null;
@@ -944,10 +955,15 @@ export interface components {
             to: string;
             performance: components["schemas"]["PerformanceResponseDTO"];
             taxToPay: string | null;
+            oki: components["schemas"]["OkiTaxResponseDTO"];
             days: components["schemas"]["PortfolioDayResponseDTO"][];
             accounts: components["schemas"]["PortfolioAccountResponseDTO"][];
             kinds: components["schemas"]["PortfolioKindResponseDTO"][];
             cash: string | null;
+        };
+        UndecidedResponseDTO: {
+            instrumentId: string;
+            name: string;
         };
         PortfolioTransactionResponseDTO: {
             id: string;
