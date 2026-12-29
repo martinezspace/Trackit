@@ -20,6 +20,8 @@ import java.util.UUID;
 @Table(name = "accounts")
 public class InvestmentAccount {
 
+    public static final String BONDS = "Obligacje skarbowe";
+
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(updatable = false, nullable = false)
@@ -75,6 +77,11 @@ public class InvestmentAccount {
     //the broker (lib/brokers.ts).
     public boolean hasOnlyTrades() {
         return "PKO".equals(brokerName);
+    }
+
+    //Savings bonds, added by hand. What they pay goes to the user's bank account, never to this one. The web app names it too.
+    public boolean holdsBonds() {
+        return BONDS.equals(brokerName);
     }
 
     public boolean isActive() {

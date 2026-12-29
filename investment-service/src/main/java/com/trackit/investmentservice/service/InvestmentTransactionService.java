@@ -65,6 +65,10 @@ public class InvestmentTransactionService {
         if (transaction.isCancelled()) {
             throw new IllegalStateException("Transaction is already cancelled");
         }
+        //Its interest and repayment follow from the purchase, so they'd come back or be left behind
+        if (transaction.getAccount().holdsBonds()) {
+            throw new IllegalStateException("Remove the bonds instead of one of their transactions");
+        }
 
         transaction.setCancelledAt(Instant.now());
         InvestmentTransaction saved = transactionRepository.save(transaction);

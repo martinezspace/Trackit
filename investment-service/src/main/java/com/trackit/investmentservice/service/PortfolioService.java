@@ -136,7 +136,7 @@ public class PortfolioService {
         List<AccountHistory> taxed = accounts.stream()
                 .filter(account -> account.account().getAccountType().taxedEachYear()).toList();
         BigDecimal saleProfit = sum(taxed, account -> sum(
-                account.sales().stream().filter(sale -> inYear.test(sale.getSoldOn())).toList(),
+                account.sales().stream().filter(sale -> inYear.test(sale.getSoldOn()) && BelkaTax.isOwedOn(sale)).toList(),
                 sale -> sale.getLot() == null ? null : sale.getProfitPln()));
         BigDecimal onDividends = sum(taxed, account -> {
             if (account.importing()) return null;

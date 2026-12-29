@@ -1,5 +1,8 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.model.InstrumentType;
+import com.trackit.investmentservice.model.LotSale;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -13,6 +16,12 @@ final class BelkaTax {
     static final BigDecimal RATE = new BigDecimal("0.19");
 
     private BelkaTax() {
+    }
+
+    //The tax on treasury bonds is taken before the money is paid out, so it's never owed at the end of the year. A loss
+    //on them doesn't lower the tax on anything else either.
+    static boolean isOwedOn(LotSale sale) {
+        return sale.getInstrument().getInstrumentType() != InstrumentType.TREASURY_BOND;
     }
 
     //saleProfit: of one year's sales. dividends: of one instrument, after the tax taken, which is taxTaken.

@@ -37,7 +37,7 @@ public class PriceUpdateRepository {
                             FROM instruments i
                             JOIN listings l ON l.instrument_id = i.id AND l.is_primary
                             LEFT JOIN provider_symbols s ON s.listing_id = l.id AND s.provider = :provider
-                            WHERE l.ticker IS NOT NULL OR i.isin IS NOT NULL
+                            WHERE (l.ticker IS NOT NULL OR i.isin IS NOT NULL) AND i.type <> 'TREASURY_BOND'
                         ) due
                         WHERE first_trade IS NOT NULL
                           AND (checked_at IS NULL OR checked_at < CASE WHEN often THEN CAST(:held AS timestamptz) ELSE CAST(:others AS timestamptz) END)

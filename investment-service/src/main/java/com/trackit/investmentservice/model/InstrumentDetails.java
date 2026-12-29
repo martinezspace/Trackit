@@ -8,6 +8,10 @@ public record InstrumentDetails(InstrumentType type, String country, boolean con
 
     //choice is null when the user never said anything about it
     public static InstrumentDetails of(Instrument instrument, UserInstrument choice) {
+        //Nothing to ask about: we made it ourselves. On an OKI only a part of the tax-free amount is for these (OkiTax).
+        if (instrument.getInstrumentType() == InstrumentType.TREASURY_BOND) {
+            return new InstrumentDetails(InstrumentType.TREASURY_BOND, POLAND, true, true);
+        }
         boolean confirmed = choice != null && choice.isConfirmed();
         InstrumentType type = confirmed ? choice.getType() : instrument.getInstrumentType();
         String country = confirmed ? choice.getCountry() : instrument.getCountry();

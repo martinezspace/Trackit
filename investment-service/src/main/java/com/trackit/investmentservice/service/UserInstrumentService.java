@@ -7,6 +7,7 @@ import com.trackit.investmentservice.mapper.UserInstrumentMapper;
 import com.trackit.investmentservice.model.AccountType;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentDetails;
+import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.Listing;
@@ -69,6 +70,7 @@ public class UserInstrumentService {
     @Transactional
     public UserInstrumentResponseDTO confirm(UUID userId, UUID instrumentId, InstrumentConfirmDTO request) {
         Instrument instrument = findTraded(userId, instrumentId);
+        requireNoTreasuryBond(isTreasuryBond(instrument) || request.getType() == InstrumentType.TREASURY_BOND);
         UserInstrument choice = findOrCreateChoice(userId, instrument);
         //An answer about another kind doesn't say anything about this one
         if (request.getOkiTaxFree() != null || request.getType() != choice.getType()) {
@@ -129,6 +131,7 @@ public class UserInstrumentService {
         if (instrument.getId().equals(into.getId())) {
             throw new IllegalArgumentException("An instrument can't be merged into itself");
         }
+        requireNoTreasuryBond(isTreasuryBond(instrument) || isTreasuryBond(into));
         if (instrument.getIsin() != null && into.getIsin() != null) {
             throw new IllegalArgumentException("These have different ISINs, so they aren't the same instrument");
         }
@@ -142,6 +145,11 @@ public class UserInstrumentService {
         if (!splitsAreKnown) {
             throw new IllegalStateException("The instrument that stays is missing a share split of the other one");
         }
+    }
+
+    //They're made when the user adds them, and everything about them is known
+    private static void requireNoTreasuryBond(boolean isOne) {
+        if (isOne) throw new IllegalArgumentException("Treasury bonds are added with their series, and can't be changed");
     }
 
     private static boolean isSameSplit(StockSplit a, StockSplit b) {
@@ -207,8 +215,14 @@ public class UserInstrumentService {
     //Names can't be compared, because brokers write them too differently
     private static boolean mayBeTheSame(Instrument a, Instrument b) {
         if (a.getId().equals(b.getId()) || a.getIsin() != null && b.getIsin() != null) return false;
+        //Bonds of one series bought on different days share a name on purpose
+        if (isTreasuryBond(a) || isTreasuryBond(b)) return false;
         Set<String> tickers = plainTickers(a);
         return plainTickers(b).stream().anyMatch(tickers::contains);
+    }
+
+    private static boolean isTreasuryBond(Instrument instrument) {
+        return instrument.getInstrumentType() == InstrumentType.TREASURY_BOND;
     }
 
     private static InstrumentDetails details(Instrument instrument, Map<UUID, UserInstrument> choices) {
