@@ -21,6 +21,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/properties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a property
+         * @description Another address or area removes its estimates
+         */
+        put: operations["change"];
+        post?: never;
+        /**
+         * Remove a property with its past
+         * @description One that was sold is better marked as sold, so that its past still counts
+         */
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user-instruments/{instrumentId}/merge": {
         parameters: {
             query?: never;
@@ -37,6 +61,87 @@ export interface paths {
         post: operations["merge"];
         /** Undo a merge */
         delete: operations["undoMerge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The user's property, in the order it was added */
+        get: operations["getAll"];
+        put?: never;
+        /**
+         * Add a property
+         * @description A flat with an address and area needs no value: ask for its estimate next
+         */
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties/{id}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Type in what the whole of it was worth on a day
+         * @description The newest one stops the estimates
+         */
+        post: operations["addValue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties/{id}/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Value a flat from sales nearby, and keep doing it
+         * @description Takes some seconds, at most once a day. With too few sales, only checkedOn changes. 502 when the register doesn't answer.
+         */
+        post: operations["estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties/address-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find an address in Poland
+         * @description Every one that fits. 502 when the government's lookup doesn't answer.
+         */
+        post: operations["findAddress"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -320,7 +425,7 @@ export interface paths {
          * Get every instrument the user traded
          * @description Type and country are a guess until confirmed
          */
-        get: operations["getAll"];
+        get: operations["getAll_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -378,6 +483,23 @@ export interface paths {
          * @description Returns transactions for a specific instrument in an account
          */
         get: operations["getTransactionsByInstrument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/properties/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All of it together, on every day of a period */
+        get: operations["getDays"];
         put?: never;
         post?: never;
         delete?: never;
@@ -744,6 +866,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/properties/{id}/values/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the value of a day */
+        delete: operations["removeValue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments/{instrumentId}/splits/{splitId}": {
         parameters: {
             query?: never;
@@ -778,7 +917,7 @@ export interface paths {
          * Remove bonds added by mistake
          * @description With their interest and everything given back early
          */
-        delete: operations["remove"];
+        delete: operations["remove_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -816,9 +955,43 @@ export interface components {
             keptSeparate: components["schemas"]["RelatedDTO"][];
             merged: components["schemas"]["RelatedDTO"][];
         };
+        PlaceDTO: {
+            address: string;
+            north: string;
+            east: string;
+        };
+        PropertyUpdateDTO: {
+            name: string;
+            place?: components["schemas"]["PlaceDTO"];
+            area?: number;
+            sharePct: number;
+            /** Format: date */
+            soldOn?: string;
+        };
         InstrumentMergeDTO: {
             /** Format: uuid */
             intoInstrumentId: string;
+        };
+        PropertyCreateDTO: {
+            /** @enum {string} */
+            type: "FLAT" | "HOUSE" | "LAND" | "OTHER";
+            name: string;
+            place?: components["schemas"]["PlaceDTO"];
+            area?: number;
+            sharePct?: number;
+            /** Format: date */
+            boughtOn?: string;
+            boughtFor?: number;
+            value?: number;
+        };
+        PropertyValueCreateDTO: {
+            /** Format: date */
+            date: string;
+            value: number;
+        };
+        AddressSearchDTO: {
+            town: string;
+            street: string;
         };
         Price: {
             /** Format: date */
@@ -968,6 +1141,48 @@ export interface components {
             displayName?: string;
             accountNumber?: string;
             notes?: string;
+        };
+        PropertyEstimateResponseDTO: {
+            date: string;
+            value: string | null;
+            low: string | null;
+            high: string | null;
+            /** Format: int32 */
+            sales: number;
+            /** Format: int32 */
+            distance: number;
+            newestSale: string;
+        };
+        PropertyResponseDTO: {
+            id: string;
+            /** @enum {string} */
+            type: "FLAT" | "HOUSE" | "LAND" | "OTHER";
+            name: string;
+            place: components["schemas"]["PlaceDTO"];
+            area: string | null;
+            sharePct: string;
+            soldOn: string | null;
+            estimated: boolean;
+            canBeEstimated: boolean;
+            checkedOn: string | null;
+            value: string | null;
+            estimate: components["schemas"]["PropertyEstimateResponseDTO"];
+            values: components["schemas"]["PropertyValueResponseDTO"][];
+        };
+        PropertyValueResponseDTO: {
+            date: string;
+            value: string;
+            /** @enum {string} */
+            source: "PAID" | "OWN" | "ESTIMATE";
+        };
+        AssetDayResponseDTO: {
+            date: string;
+            value: string | null;
+            putIn: string | null;
+        };
+        AssetDaysResponseDTO: {
+            currency: string;
+            days: components["schemas"]["AssetDayResponseDTO"][];
         };
         PriceRequestDTO: {
             instrumentId?: string;
@@ -1307,6 +1522,54 @@ export interface operations {
             };
         };
     };
+    change: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropertyUpdateDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     merge: {
         parameters: {
             query?: never;
@@ -1354,6 +1617,130 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getAll: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PropertyResponseDTO"][];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropertyCreateDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    addValue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropertyValueCreateDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    estimate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    findAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressSearchDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlaceDTO"][];
+                };
             };
         };
     };
@@ -1859,7 +2246,7 @@ export interface operations {
             };
         };
     };
-    getAll: {
+    getAll_1: {
         parameters: {
             query?: never;
             header?: {
@@ -1953,6 +2340,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InvestmentTransactionResponseDTO"][];
+                };
+            };
+        };
+    };
+    getDays: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetDaysResponseDTO"];
                 };
             };
         };
@@ -2424,6 +2837,29 @@ export interface operations {
             };
         };
     };
+    removeValue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     deleteSplit: {
         parameters: {
             query?: never;
@@ -2447,7 +2883,7 @@ export interface operations {
             };
         };
     };
-    remove: {
+    remove_1: {
         parameters: {
             query?: never;
             header?: {
