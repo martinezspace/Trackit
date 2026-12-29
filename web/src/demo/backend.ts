@@ -1,5 +1,6 @@
 import type { Account } from '@/api/accounts'
 import { idsIn, missing, notInDemo, Refused, type Answers } from './answers'
+import { assetAnswers } from './assets'
 import { bankingOf } from './banking'
 import { days, lastDay } from './days'
 import { investmentsOf } from './investing'
@@ -33,6 +34,7 @@ const services: Record<string, Answers> = {
     },
     'GET /user-instruments': () => instruments,
     'GET /import-batches': () => [],
+    ...assetAnswers,
   },
   banking: banking.answers,
   social: peopleAround({ investments, banking }, { investments: investmentsOf(kasiaPlans), banking: bankingOf(kasiaLife) }),
