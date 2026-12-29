@@ -65,6 +65,15 @@ public class MyDataService {
                 select s.batch_id as "importId", s.row_number as "row", s.kind, s.reason, i.name as "instrument"
                 from import_issues s left join instruments i on i.id = s.instrument_id
                 where s.batch_id in %s order by s.batch_id, s.row_number, s.id""".formatted(BATCHES)));
+        data.put("properties", rows(userId, """
+                select id, type, name, address, north, east, area, share_pct as "sharePct", sold_on as "soldOn", estimated,
+                       checked_on as "checkedOn", created_at as "createdAt"
+                from properties where user_id = :user order by created_at, id"""));
+        data.put("propertyValues", rows(userId, """
+                select v.property_id as "propertyId", p.name as "property", v.value_date as "date", v.value, v.source, v.low,
+                       v.high, v.sales, v.distance, v.newest_sale as "newestSale"
+                from property_values v join properties p on p.id = v.property_id
+                where p.user_id = :user order by p.created_at, p.id, v.value_date"""));
         return data;
     }
 
@@ -89,6 +98,8 @@ public class MyDataService {
         delete(userId, "import_batches where account_id in " + ACCOUNTS);
         delete(userId, "accounts where user_id = :user");
         delete(userId, "user_instruments where user_id = :user");
+        delete(userId, "property_values where property_id in (select id from properties where user_id = :user)");
+        delete(userId, "properties where user_id = :user");
         log.info("Everything of a user was deleted - user: {}", userId);
     }
 
