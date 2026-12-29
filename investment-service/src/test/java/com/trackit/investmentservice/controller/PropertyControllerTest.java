@@ -1,7 +1,10 @@
 package com.trackit.investmentservice.controller;
 
+import com.trackit.investmentservice.dto.HouseNumberResponseDTO;
 import com.trackit.investmentservice.dto.PlaceDTO;
 import com.trackit.investmentservice.dto.PropertyResponseDTO;
+import com.trackit.investmentservice.dto.StreetResponseDTO;
+import com.trackit.investmentservice.dto.TownResponseDTO;
 import com.trackit.investmentservice.property.PropertyService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,14 +64,33 @@ class PropertyControllerTest {
     }
 
     @Test
-    void findAddress_returnsPlaces_andTheReasonWhenTheLookupIsDown() throws Exception {
-        when(service.findAddress(any())).thenReturn(List.of(new PlaceDTO("Zmyślona 1", "486993.22", "637005.05")))
-                .thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The address lookup isn't answering."));
-        String body = "{\"town\": \"Miasto\", \"street\": \"Zmyślona 1\"}";
+    void addresses_areFoundStepByStep() throws Exception {
+        when(service.findTowns("Gdy")).thenReturn(List.of(new TownResponseDTO("0934100", "Gdynia", "pomorskie")));
+        when(service.findStreets("0934100")).thenReturn(List.of(new StreetResponseDTO("06285", "Gryfa Pomorskiego")));
+        when(service.findNumbers(any())).thenReturn(List.of(new HouseNumberResponseDTO("81", new PlaceDTO("Zmyślona 81", "486993.22", "637005.05"))));
 
-        send(post("/api/properties/address-search"), body).andExpect(status().isOk()).andExpect(jsonPath("$[0].north").value("486993.22"));
-        send(post("/api/properties/address-search"), body).andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.detail").value("The address lookup isn't answering."));
+        mockMvc.perform(get("/api/properties/towns").param("name", "Gdy").header("X-User-Id", userId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].where").value("pomorskie"));
+        mockMvc.perform(get("/api/properties/towns/0934100/streets").header("X-User-Id", userId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value("Gryfa Pomorskiego"));
+        send(post("/api/properties/house-numbers"), "{\"townId\": \"0934100\", \"streetId\": \"06285\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].place.north").value("486993.22"));
+    }
+
+    @Test
+    void addresses_areRefused_whenTheIdsCantBeReal() throws Exception {
+        mockMvc.perform(get("/api/properties/towns/Gdynia/streets").header("X-User-Id", userId)).andExpect(status().isNotFound());
+        send(post("/api/properties/house-numbers"), "{\"townId\": \"1&ulic=2\"}").andExpect(status().isBadRequest());
+        send(post("/api/properties/house-numbers"), "{}").andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void addresses_giveTheReason_whenTheLookupIsDown() throws Exception {
+        when(service.findStreets("0934100")).thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The address lookup isn't answering."));
+
+        mockMvc.perform(get("/api/properties/towns/0934100/streets").header("X-User-Id", userId))
+                .andExpect(status().isBadGateway()).andExpect(jsonPath("$.detail").value("The address lookup isn't answering."));
     }
 
     @Test

@@ -1,12 +1,13 @@
 package com.trackit.investmentservice.property;
 
-import com.trackit.investmentservice.dto.AddressSearchDTO;
 import com.trackit.investmentservice.dto.AssetDaysResponseDTO;
+import com.trackit.investmentservice.dto.HouseNumberSearchDTO;
 import com.trackit.investmentservice.dto.PlaceDTO;
 import com.trackit.investmentservice.dto.PropertyCreateDTO;
 import com.trackit.investmentservice.dto.PropertyResponseDTO;
 import com.trackit.investmentservice.dto.PropertyUpdateDTO;
 import com.trackit.investmentservice.dto.PropertyValueCreateDTO;
+import com.trackit.investmentservice.dto.TownResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.fx.FxRate;
 import com.trackit.investmentservice.fx.FxRateService;
@@ -43,7 +44,7 @@ import static org.mockito.Mockito.when;
 
 //Against a real database, with made-up registers. Today is 29 December 2026.
 @DataJpaTest
-@Import({PropertyService.class, PropertyRepository.class, PropertyEstimateJob.class})
+@Import({PropertyService.class, PropertyRepository.class, PropertyEstimateJob.class, Towns.class})
 class PropertyServiceTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 29);
@@ -361,15 +362,23 @@ class PropertyServiceTest {
         assertThatThrownBy(() -> service.getDays(userId, TODAY, TODAY.minusDays(1), "PLN")).isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test
-    void findAddress_answers502_withoutSayingWhichAddress() {
-        AddressSearchDTO search = new AddressSearchDTO();
-        search.setTown("Miasto");
-        search.setStreet("Zmyślona 1");
-        when(addressLookup.find("Miasto", "Zmyślona 1")).thenThrow(new ResourceAccessException("Zmyślona 1"));
+    //Addresses
 
-        assertThatThrownBy(() -> service.findAddress(search)).isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("502").hasMessageNotContaining("Zmyślona");
+    @Test
+    void findTowns_saysWhereEachIs() {
+        assertThat(service.findTowns("Gdynia")).extracting(TownResponseDTO::getName, TownResponseDTO::getWhere)
+                .contains(tuple("Gdynia", "pomorskie"), tuple("Gdynia", "Brodnica, kujawsko-pomorskie"));
+    }
+
+    @Test
+    void findNumbers_answers502_withoutSayingWhichStreet() {
+        HouseNumberSearchDTO search = new HouseNumberSearchDTO();
+        search.setTownId("0934100");
+        search.setStreetId("06285");
+        when(addressLookup.findNumbers("0934100", "06285")).thenThrow(new ResourceAccessException("ulic=06285"));
+
+        assertThatThrownBy(() -> service.findNumbers(search)).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("502").hasMessageNotContaining("06285");
     }
 
     //Helpers
