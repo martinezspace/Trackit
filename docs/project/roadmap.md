@@ -102,7 +102,12 @@ Two tracks that run side by side.
 - [x] All transactions with filters, shares moved in from another broker, and logos
 - [x] Treasury bonds added by hand, with interest, tax, early redemption and their value every day (29 December 2026)
 - [ ] Treasury bonds from the order history of obligacjeskarbowe.pl, once someone has a real file
-- [ ] Other manual assets: cash, property and debts
+- [x] Property: flats estimated from real sales nearby, houses and land with the user's own value, counted in net worth (29 December 2026)
+- [ ] Loans: what's left to pay every day, and whether refinancing would pay off, against the average rate of new mortgages
+- [ ] Cars: a value typed in that falls month by month, with a yearly reminder to check it
+- [ ] After those three, a look at the design of the whole app, because the features have grown
+- [ ] Property and loans for a partner, and in analytics
+- [ ] Cash kept outside of accounts
 - [x] Time-weighted returns with or without dividends, tax taken, realised and unrealised profit, the profit of each sale
 - [x] The kind of account first when adding one, with IKE, IKZE and PPE limits
 - [x] Choose PLN, EUR or USD for amounts in Settings. Returns differ by currency, so they are worked out in it too (19 December 2026, Dashboard, Investments and Banking; tax and IKE/IKZE limits stay in PLN)

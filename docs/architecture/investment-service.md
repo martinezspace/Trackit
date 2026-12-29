@@ -1,6 +1,6 @@
 # investment-service
 
-Everything about what the user owns outside their bank: broker and pension accounts, trades, instruments, prices and manual assets. Schema: [investment-db](../db/investment-db.md).
+Everything about what the user owns outside their bank: broker and pension accounts, trades, instruments, prices and property. Schema: [investment-db](../db/investment-db.md).
 
 ## Getting trades in
 
@@ -211,14 +211,29 @@ Savings bonds (`bonds/`): OTS, ROR, DOR, TOS, COI, ROS, EDO and ROD. The user sa
 - **Tax** is 19%, taken before the money is paid, so bonds are left out of Belka tax to pay. It's rounded up to the grosz on the whole payment. How the bank rounds isn't confirmed on a real statement, so it can differ by a few grosze. None on IKE, IKZE and OKI.
 - Not done: reading the order history from obligacjeskarbowe.pl, and the letters' exception that an early payout from an IKE or IKZE has no fee.
 
-## Manual assets
+## Property
+
+Flats, houses, land and anything else (`property/`, `/api/properties`), added by hand, always in zł. Not accounts: they have no transactions, and nothing about investments reads them.
+
+- **Values with dates.** `property_values` keeps what the whole of it was worth on a day: the price paid, a value typed in, or an estimate. `PropertyWorth` says what it's worth on any other day: a straight line between two values, the last one afterwards, nothing before the first or from the day it was sold, and only the user's share. Between the price paid and today that's a guess, but better than years of growth landing on one day.
+- **Net worth** takes `GET /api/properties/days`: `value`, and `putIn`, what it was worth when it first counted. The web app adds it to the investments and banks (`withAssets`). It's left out of "how long it would last", because nobody pays for groceries with a part of a flat.
+- **Flats are estimated**, with an address and an area, when they're added and then every month (`PropertyEstimateJob`). A value the user types in for today stops that, until they ask for an estimate again.
+  - `AddressLookup` finds the place in the government's address register. It wants "Town, Street Number" and answers with up to 15 places, because villages share names.
+  - `PriceRegister` reads flats sold nearby in the last three years from the national register of property prices (Rejestr Cen Nieruchomości), free and without a key since February 2026. It sometimes answers with an error page and status 200, so it's asked again up to four times. A page of results can be shorter than asked for, so only an empty one is the end. It can't compress with deflate, so only gzip is asked for. Notaries' names are in it and are never kept.
+  - `FlatEstimator` weighs those sales by distance, age and size, raises old prices by 4% a year, and takes the weighted average without the cheapest and dearest fifth. It looks within 500 m, then 1 km, then 3 km, until there are 8 like it. Tried on 29 December 2026 on about 1,600 real sales in nine places, each with only the sales before it: half were within 12% of the real price, and 7 in 10 inside the range shown. Other distances, weights and a local price trend did no better.
+  - With too few sales it says so, and the user types a value in.
+- **Houses and land aren't estimated.** The register rarely says how big a house is (155 of 8,838 in Kraków), and plots differ too much.
+- **What the estimate can't know:** condition, floor, view, year of building. They aren't asked for, because the register doesn't have them to compare with. Some counties are years late with the register (Poznań had nothing after 2024), so the newest sale is shown.
+- Only the owner sees it. Followers, a partner and analytics-service don't get it yet.
+
+## Other things added by hand
 
 | Asset | How it's valued |
 |---|---|
 | Cash at a broker | Calculated from deposits, withdrawals, trades, dividends and fees |
 | Treasury bonds (EDO, COI and others) | Built, see [treasury bonds](#treasury-bonds) |
-| Property | Values the user enters, each with a date |
-| Debts | Balance the user enters, counted as negative |
+| Property | Built, see [property](#property) |
+| Loans and cars | Not built yet, see the [roadmap](../project/roadmap.md) |
 
 ## Everything about a user
 

@@ -87,6 +87,7 @@ Not built yet. Records who looked at whose data when it isn't their own (partner
 | Price provider | Tickers only, never who holds them |
 | NBP | Nothing personal |
 | Ministry of Finance (dane.gov.pl) | Nothing personal: the same file of bond rates is loaded for everyone |
+| GUGiK (Poland's address and property price registers) | The address of a flat someone adds, from TrackIt's server, never whose it is. For prices, only a square around it, rounded to 100 m. Neither the address nor an error that could contain it is logged, and the search is a POST so that it isn't in access logs |
 | AI provider, later | Masked samples, with consent |
 | Elbstream | Which logos a browser loads, and its IP address |
 

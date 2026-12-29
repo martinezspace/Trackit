@@ -45,7 +45,7 @@ The first four are built, the last is proposed.
 2. **When a bank stops updating:** the day of the last update and a reminder before consent ends. It's the biggest complaint about the biggest app.
 3. **Recurring payments:** subscriptions and bills found in the transactions, what they cost a year, and when a price goes up.
 4. **How long it would last:** net worth divided by a usual year's spending. One number, once spending is right.
-5. **Treasury bonds** (built on 29 December 2026), then the other things added by hand.
+5. **Treasury bonds** and **property** (built on 29 December 2026), then loans and cars.
 
 ## Their websites
 

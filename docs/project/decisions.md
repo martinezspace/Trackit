@@ -161,6 +161,8 @@ LocalStack is being replaced because its free plan no longer allows commercial u
 | Yearly limits | Shown when one account is chosen: IKE, IKZE and PPE, from the minister's yearly notices, kept in `web/src/lib/accountTypes.ts`. OKI has no limit on payments, see below. | Proposed |
 | OKI | Its yearly tax is estimated for all of a person's OKIs together, with how much of the 100,000 zł is used. That amount covers only assets in złoty, so shares are guessed by a Polish ISIN and the user can correct it. TrackIt asks about funds and bonds, and counts them as taxed until then. The act goes by the currency of the company's share capital, which no file gives. | Agreed with Marcin, 29 Dec 2026 |
 | Treasury bonds | Added by hand on an account of their own, and valued from the Ministry of Finance's file. Bonds of one series bought on different days are separate instruments. Interest and repayments leave the account, because they go to the bank. | Proposed |
+| Property | Flats are estimated from the national register of property prices, and the government's address lookup gets the address without whose it is. Houses and land have the user's own value, because the register can't say enough about them. An estimate always comes with its range, how many sales it's from and how old they are. | Address lookup agreed with Marcin, 29 Dec 2026. The rest proposed |
+| Property, loans and cars | Built in this order, only for Poland, under one menu item, Assets. On a phone it opens from the Dashboard, because five items fill the bar. Then the design of the whole app is looked at again. | Agreed with Marcin, 29 Dec 2026 |
 | Web app styles | Tailwind, and shadcn components (the Base UI version) in our own colours. shadcn because windows, menus and calendars are hard to make work with a keyboard and screen reader. | Decided |
 | Infrastructure as code | Terraform | Decided |
 | Runtime | One server running Docker Compose | Decided |
@@ -213,7 +215,6 @@ None of this blocks 1.0, which is invite-only. All of it blocks opening to every
 ## Still open
 
 - **Product name.** TrackIt for now. It's easy to change until the domain is bought and people can log in, so check that the name is free before milestone 3.
-- **Cash and property values:** should a manually valued asset keep a history of values, or only the latest? (Proposed: keep the history.)
 - **Blocking and reporting** in social: needed before inviting people you don't know.
 - **Notifications by email:** in-app ones are built. Should any also be sent by email? (Proposed: only for login and expiring bank consent.)
 

@@ -28,6 +28,7 @@ flowchart TB
     pw --> md[Price provider]
     inv --> nbp[NBP rates]
     inv --> mf[Ministry of Finance: bond rates]
+    inv --> gugik[GUGiK: addresses and property prices]
     inv & bank --> files[(S3: uploaded files)]
     bank --> en[Enable Banking]
 ```
@@ -36,7 +37,7 @@ flowchart TB
 
 | Service | Owns | Page |
 |---|---|---|
-| `investment-service` | Broker accounts, imports, trades, instruments, prices, exchange rates, manual assets | [investment-service](investment-service.md) |
+| `investment-service` | Broker accounts, imports, trades, instruments, prices, exchange rates, property | [investment-service](investment-service.md) |
 | `bank-account-service` | Bank connections, accounts, transactions, categories | [bank-account-service](bank-account-service.md) |
 | `analytics-service` | Net worth history, trends and summaries across all sources | [analytics-service](analytics-service.md) |
 | `social-service` | Profiles, settings, follows, partners, posts, notifications | [social-service](social-service.md) |

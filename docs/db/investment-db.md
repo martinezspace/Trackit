@@ -2,7 +2,7 @@
 
 Target schema for [investment-service](../architecture/investment-service.md).
 
-**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits and user instruments. Other tables and columns arrive in their own migration, with the feature that uses them.
+**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits, user instruments, treasury bonds and property. Other tables and columns arrive in their own migration, with the feature that uses them.
 
 Change the schema by adding a file with the next number, such as `V8__...sql`. Never edit a migration that has already run anywhere.
 
@@ -30,7 +30,7 @@ erDiagram
     listings ||--o{ prices : has
     transactions ||--o{ lots : opens
     lots ||--o{ lot_sales : "used by"
-    manual_assets ||--o{ manual_asset_values : has
+    properties ||--o{ property_values : has
 ```
 
 ## Original records
@@ -150,17 +150,25 @@ treasury_bonds              which instrument is which bond
 - PPK funds get a listing without a ticker, with prices from files or typed in (N7).
 - **Check each provider for splits.** Some adjust old prices for later splits, and combining those with unadjusted trades gives wrong history. EODHD's `close` is not adjusted, its `adjusted_close` is.
 
-## Manual assets
+## Property
 
 ```
-manual_assets
-  user_id, name, currency, is_debt, is_household
-  kind             PROPERTY | VEHICLE | LOAN | MORTGAGE | OTHER
+properties
+  user_id, name, address?, area?, sold_on?
+  type             FLAT | HOUSE | LAND | OTHER
+  north?, east?    in metres of EPSG:2180, the grid of Polish registers
+  share_pct        how much of it is the user's
+  estimated        whether TrackIt keeps valuing it
+  checked_on?      when nearby sales were last looked up, also when there were too few
 
-manual_asset_values
-  asset_id, date, value
-  key (asset_id, date)
+property_values             what the whole of it was worth on a day, in zł
+  property_id, value_date, value
+  source           PAID | OWN | ESTIMATE
+  low?, high?, sales?, distance?, newest_sale?      only for an estimate, and what it's based on
+  key (property_id, value_date)
 ```
+
+Loans and cars are planned as tables of their own.
 
 ## Calculated
 
