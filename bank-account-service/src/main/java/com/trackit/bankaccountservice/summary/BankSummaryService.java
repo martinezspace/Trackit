@@ -7,10 +7,7 @@ import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO.SummaryFlowResp
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.fx.MainCurrency;
 import com.trackit.bankaccountservice.fx.Rates;
-import com.trackit.bankaccountservice.fx.RatesClient;
 import com.trackit.bankaccountservice.model.BankAccount;
-import com.trackit.bankaccountservice.model.Category;
-import com.trackit.bankaccountservice.model.Transaction;
 import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.repository.BankAccountRepository;
 import com.trackit.bankaccountservice.repository.TransactionRepository;
@@ -37,10 +34,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BankSummaryService {
 
-
     private final BankAccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
-    private final RatesClient ratesClient;
+    private final FlowReader flowReader;
 
     //No accounts means all of them, closed ones too, because their past still counts. withoutPersonal leaves out what
     //the user keeps from their partner.
@@ -51,26 +47,8 @@ public class BankSummaryService {
         if (from.isAfter(to)) throw new IllegalArgumentException("The period ends before it starts");
         List<BankAccount> accounts = chosen(userId, accountIds);
 
-        List<UUID> ids = accounts.stream().map(BankAccount::getId).toList();
-        List<Transaction> transactions = accounts.isEmpty() ? List.of()
-                : transactionRepository.findByAccount_IdInAndBookingDateBetween(ids, from, to).stream()
-                        //What pays back an expense counts with it, below
-                        .filter(transaction -> transaction.getRepaidExpense() == null)
-                        .filter(transaction -> !withoutPersonal || !transaction.isPersonal()).toList();
-        //Money back lowers the expense whichever account it came to and whenever, but a partner is only shown what
-        //came to an account shared with them
-        List<Transaction> repayments = accounts.isEmpty() ? List.of()
-                : transactionRepository.findRepaymentsOf(ids, from, to).stream()
-                        .filter(repayment -> repayment.getRepaidExpense() != null)
-                        .filter(repayment -> !withoutPersonal || !repayment.isPersonal() && !repayment.getRepays().isPersonal()
-                                && ids.contains(repayment.getAccount().getId())).toList();
-
-        boolean converting = accounts.stream().anyMatch(account -> !account.getCurrency().equals(main))
-                || repayments.stream().anyMatch(repayment -> !repayment.getCurrency().equals(main));
-        LocalDate first = repayments.stream().map(Transaction::getBookingDate).filter(day -> day.isBefore(from))
-                .min(Comparator.naturalOrder()).orElse(from);
-        //A few days earlier, because a weekend's rate is the one before it
-        Rates rates = converting ? ratesClient.since(first.minusDays(7)) : Rates.none();
+        FlowReader.Flows flows = flowReader.read(accounts, from, to, main, withoutPersonal);
+        Rates rates = flows.rates();
 
         BankSummaryResponseDTO response = new BankSummaryResponseDTO();
         response.setCurrency(main);
@@ -89,8 +67,9 @@ public class BankSummaryService {
         }
         response.setBalance(money(total));
 
-        response.setFlows(flows(transactions, repayments, rates, main));
-        response.setFirstDate(accounts.isEmpty() ? null : transactionRepository.findFirstBookingDate(ids)
+        response.setFlows(flows(flows.all()));
+        response.setFirstDate(accounts.isEmpty() ? null : transactionRepository
+                .findFirstBookingDate(accounts.stream().map(BankAccount::getId).toList())
                 .map(LocalDate::toString).orElse(null));
         return response;
     }
@@ -106,11 +85,8 @@ public class BankSummaryService {
 
     private record Key(YearMonth month, UUID categoryId, CategoryKind kind, TransactionDirection direction) {
 
-        //The month and category of one transaction, which can differ from the money's own direction
-        static Key of(Transaction transaction, TransactionDirection direction) {
-            Category category = transaction.getCategory();
-            return new Key(YearMonth.from(transaction.getBookingDate()), category == null ? null : category.getId(),
-                    CategoryKind.of(category, transaction.getDirection() == TransactionDirection.INBOUND), direction);
+        static Key of(FlowReader.Flow flow) {
+            return new Key(YearMonth.from(flow.day()), flow.categoryId(), flow.kind(), flow.direction());
         }
     }
 
@@ -124,19 +100,13 @@ public class BankSummaryService {
         }
     }
 
-    private static List<SummaryFlowResponseDTO> flows(List<Transaction> transactions, List<Transaction> repayments,
-                                                      Rates rates, String main) {
+    private static List<SummaryFlowResponseDTO> flows(List<FlowReader.Flow> flows) {
         Map<Key, Sum> sums = new LinkedHashMap<>();
-        transactions.stream().sorted(Comparator.comparing(Transaction::getBookingDate)).forEach(transaction -> {
-            Key key = Key.of(transaction, transaction.getDirection());
-            Sum sum = sums.computeIfAbsent(key, ignored -> new Sum());
-            boolean moneyBack = key.kind() == CategoryKind.SPENDING && key.direction() == TransactionDirection.INBOUND;
-            sum.add(worth(transaction, moneyBack, rates, main));
-            sum.count++;
+        flows.forEach(flow -> {
+            Sum sum = sums.computeIfAbsent(Key.of(flow), ignored -> new Sum());
+            sum.add(flow.amount());
+            if (!flow.repayment()) sum.count++;
         });
-        repayments.forEach(repayment -> sums
-                .computeIfAbsent(Key.of(repayment.getRepays(), TransactionDirection.INBOUND), ignored -> new Sum())
-                .add(worth(repayment, true, rates, main)));
         countTheRestAsIncome(sums);
 
         return sums.entrySet().stream().map(entry -> {
@@ -173,12 +143,6 @@ public class BankSummaryService {
                 received.amount = spent.amount.negate();
             }
         }
-    }
-
-    //At the rate of its day, and below zero when it lowers spending
-    private static BigDecimal worth(Transaction transaction, boolean moneyBack, Rates rates, String main) {
-        return rates.convertOn(transaction.getAmount(), transaction.getCurrency(), main, transaction.getBookingDate())
-                .map(amount -> moneyBack ? amount.negate() : amount).orElse(null);
     }
 
     private static String money(BigDecimal amount) {
