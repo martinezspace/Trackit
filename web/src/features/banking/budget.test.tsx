@@ -28,33 +28,36 @@ const budget = (changes: Partial<Budget> = {}): Budget => ({
   ...changes,
 })
 
-const panel = async () => within(await screen.findByRole('region', { name: 'Budget' }))
+const panel = async () => within(await screen.findByRole('region', { name: 'Where it went' }))
 
-test('Banking shows how much of each limit is spent, what is over first', async () => {
-  backend.budget = budget()
+const spent = (id: string, categoryId: string, amount: string, bookingDate = '2026-12-12') =>
+  bankTransaction({ id, categoryId, amount, bookingDate })
+
+test("each category shows what's left of its limit, and nothing is listed that wasn't spent on", async () => {
+  backend.budget = budget({ startDay: 1, from: '2026-12-01', to: '2026-12-31' })
+  backend.bankTransactions = [spent('1', 'cat-GROCERIES', '300.00'), spent('2', 'cat-EATING_OUT', '230.50'), spent('3', 'cat-FEES', '5.00')]
   open('/banking')
   const shown = await panel()
 
-  expect(shown.getByText(/10 Dec – 9 Jan · 21 days left · 3,030.50 of 3,700.00 PLN spent/)).toBeInTheDocument()
-  expect(shown.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Eating out 30.50 over 230.50 of 200.00',
-    'Housing 0.00 left 2,500.00 of 2,500.00',
-    'Groceries 700.00 left 300.00 of 1,000.00',
+  expect(await shown.findByText(/Budget 1 Dec – 31 Dec · .* · 3,030.50 of 3,700.00 PLN spent/)).toBeInTheDocument()
+  expect(shown.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+    expect.stringMatching(/^Groceries.*700.00 left of 1,000.00$/),
+    expect.stringMatching(/^Eating out.*30.50 over of 200.00$/),
+    // Without a limit
+    expect.stringMatching(/^Bank fees.*5.00$/),
   ])
+  expect(shown.queryByText('Housing')).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Budget' })).not.toBeInTheDocument()
 })
 
-test('a limit opens to its payments in the budget\'s own period', async () => {
+test("a budget that doesn't follow the calendar says its own days and amount", async () => {
   backend.budget = budget()
-  backend.bankTransactions = [
-    bankTransaction({ id: 'in', payee: 'Lidl', bookingDate: '2026-12-10', categoryId: 'cat-GROCERIES' }),
-    bankTransaction({ id: 'before', payee: 'Aldi', bookingDate: '2026-12-09', categoryId: 'cat-GROCERIES' }),
-  ]
+  backend.bankTransactions = [spent('1', 'cat-GROCERIES', '450.00')]
   open('/banking')
-  const shown = await panel()
-  await userEvent.click(shown.getByRole('button', { name: /Groceries/ }))
 
-  expect(await shown.findByText('Lidl')).toBeInTheDocument()
-  expect(shown.queryByText('Aldi')).not.toBeInTheDocument()
+  const row = await (await panel()).findByRole('listitem')
+  expect(row).toHaveTextContent('450.00')
+  expect(row).toHaveTextContent('700.00 left 300.00 of 1,000.00 PLN, 10 Dec – 9 Jan')
 })
 
 const pressing = () =>
@@ -99,13 +102,15 @@ test.each([
 ])('%s isn\'t shown for %s', async (_, _when, address, period) => {
   backend.budget = budget({ period })
   open(address)
-  await screen.findByRole('region', { name: 'Where it went' })
-  expect(screen.queryByRole('region', { name: 'Budget' })).not.toBeInTheDocument()
+  const shown = await panel()
+  await waitFor(() => expect(backend.budgetDays.length).toBeGreaterThan(0))
+  expect(shown.queryByRole('link', { name: /budget/ })).not.toBeInTheDocument()
+  expect(shown.queryByText(/^Budget/)).not.toBeInTheDocument()
 })
 
 test('a first budget is offered, set for a week and saved', async () => {
   open('/banking')
-  await userEvent.click((await panel()).getByRole('link', { name: 'Set a budget' }))
+  await userEvent.click(await (await panel()).findByRole('link', { name: 'Set a budget' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Budget' }))
   await userEvent.click(await dialog.findByRole('button', { name: 'Week' }))
   await userEvent.selectOptions(dialog.getByRole('combobox', { name: 'Starts on' }), 'Friday')
@@ -157,7 +162,7 @@ test('the household has its own budget, in its own currency, that both can chang
   open('/banking?view=household')
 
   expect(await screen.findByText('Groceries is over its limit by 20.00 EUR.')).toBeInTheDocument()
-  await userEvent.click((await panel()).getByRole('link', { name: 'Change' }))
+  await userEvent.click(await (await panel()).findByRole('link', { name: 'Change the budget' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Household budget' }))
   // A category only the partner has
   await userEvent.type(await dialog.findByRole('spinbutton', { name: 'Dog' }), '80')

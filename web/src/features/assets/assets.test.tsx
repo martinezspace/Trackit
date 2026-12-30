@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeAll, expect, test } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { setAmountsHidden } from '@/lib/hiddenAmounts'
 import { today } from '@/lib/netWorth'
 import { open } from '@/test/app'
@@ -10,6 +10,10 @@ import { chooseDay } from '@/test/day'
 
 // The app loads the calendar when it's first opened, which can take longer than one test is allowed
 beforeAll(() => import('@/components/DateCalendar'))
+
+// They're hidden for now, but have to keep working
+beforeEach(() => vi.stubEnv('VITE_SHOWS_ASSETS', 'true'))
+afterEach(() => vi.unstubAllEnvs())
 
 const place = (address: string) => ({ address, north: '486993.22', east: '637005.05' })
 const dialog = async (name: string) => within(await screen.findByRole('dialog', { name }))

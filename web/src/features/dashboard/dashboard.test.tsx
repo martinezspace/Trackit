@@ -1,12 +1,14 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { open } from '@/test/app'
 import { account, backend, bankAccount, bankTransaction, holding, instrumentPosition, performance, portfolioAccount, property } from '@/test/backend'
 
 const main = () => within(screen.getByRole('main'))
 const table = async (name: string) =>
   within((await main().findByRole('heading', { name })).closest('section')!)
+
+afterEach(() => vi.unstubAllEnvs())
 
 beforeEach(() => {
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Trading', brokerName: 'Trading 212' })]
@@ -148,6 +150,7 @@ test('says how long it would last with usual spending, but not for a period that
 })
 
 test('property is left out of how long it would last', async () => {
+  vi.stubEnv('VITE_SHOWS_ASSETS', 'true')
   const today = new Date()
   backend.bankTransactions = Array.from({ length: 13 }, (_, index) =>
     bankTransaction({
@@ -207,7 +210,24 @@ test('without accounts it offers to add the first one', async () => {
   expect(screen.getByRole('link', { name: 'Add a bank account' })).toHaveAttribute('href', '/banking')
 })
 
+test('property is nowhere while it is hidden, and does not count', async () => {
+  backend.properties = [property({ value: '500.00' })]
+  open('/')
+
+  expect(await main().findByText('1,200.00')).toBeInTheDocument()
+  expect(screen.queryByText('Property')).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Assets' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Add a flat or house' })).not.toBeInTheDocument()
+})
+
+test('the address of hidden assets leads to the Dashboard', async () => {
+  open('/assets')
+
+  expect(await main().findByText('1,200.00')).toBeInTheDocument()
+})
+
 test('property counts in the net worth, and how it changed is shown apart', async () => {
+  vi.stubEnv('VITE_SHOWS_ASSETS', 'true')
   backend.properties = [property({ value: '500.00' })]
   backend.assetDays = [
     { date: '2025-12-31', value: '400.00', putIn: '300.00' },
@@ -224,6 +244,7 @@ test('property counts in the net worth, and how it changed is shown apart', asyn
 })
 
 test('a flat that was just added is new, so the change has no percentage', async () => {
+  vi.stubEnv('VITE_SHOWS_ASSETS', 'true')
   backend.properties = [property({ value: '5000.00' })]
   backend.assetDays = [
     { date: '2025-12-31', value: '0.00', putIn: '0.00' },
@@ -236,6 +257,7 @@ test('a flat that was just added is new, so the change has no percentage', async
 })
 
 test('property alone is enough for a net worth', async () => {
+  vi.stubEnv('VITE_SHOWS_ASSETS', 'true')
   backend.accounts = []
   backend.portfolio = []
   backend.together = { performance: performance({ value: '0.00', putIn: '0.00', earned: '0.00', returnPct: null }) }
