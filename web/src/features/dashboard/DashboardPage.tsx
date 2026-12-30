@@ -6,6 +6,7 @@ import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { useAssetDays, useProperties, type Property } from '@/api/assets'
 import { useBankAccounts, useBankBalances, type BankAccount } from '@/api/banking'
 import { usePortfolio, type Holding, type Portfolio } from '@/api/portfolio'
+import { showsAssets } from '@/lib/assets'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useAccountNotices } from '@/components/accountNotices'
 import { BudgetNotices } from '@/components/BudgetNotices'
@@ -73,7 +74,7 @@ const OwnDashboard = () => {
   ) : (
     <Page title={t('nav.dashboard')}>
       <ViewSwitch />
-      <QueryState query={accounts}>{() => (bankAccounts.isPending || properties.isPending ? null : <NoAccounts />)}</QueryState>
+      <QueryState query={accounts}>{() => (bankAccounts.isPending || properties.isLoading ? null : <NoAccounts />)}</QueryState>
     </Page>
   )
 }
@@ -215,7 +216,7 @@ const Tables = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
       {only && only.holdings.length > 0 && <LogoCredit />}
       <Goals />
       {/* Five pages fill the bar at the bottom of a phone, so this is the way there. Once it's added, its rows are. */}
-      {!portfolio.assets && (
+      {showsAssets() && !portfolio.assets && (
         <ButtonLink className="justify-self-start desktop:hidden" variant="outline" to="/assets">
           <House aria-hidden />
           {t('dashboard.addProperty')}
@@ -567,9 +568,11 @@ const NoAccounts = () => {
         <ButtonLink variant="outline" to="/banking">
           {t('dashboard.addBank')}
         </ButtonLink>
-        <ButtonLink variant="outline" to="/assets/new">
-          {t('dashboard.addProperty')}
-        </ButtonLink>
+        {showsAssets() && (
+          <ButtonLink variant="outline" to="/assets/new">
+            {t('dashboard.addProperty')}
+          </ButtonLink>
+        )}
       </div>
     </section>
   )

@@ -6,6 +6,7 @@ import { useAccounts } from '@/api/accounts'
 import { useBankAccounts } from '@/api/banking'
 import { Logo } from '@/components/Logo'
 import { NewCount } from '@/components/NewCount'
+import { showsAssets } from '@/lib/assets'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { pageWithAccounts } from '@/lib/choices'
 import { isDemo } from '@/lib/demo'
@@ -32,6 +33,7 @@ const pages = [
   { to: '/profile', name: 'profile', Icon: User },
 ] as const
 const phonePages = pages.filter(({ name }) => name !== 'assets')
+const sidebarPages = () => (showsAssets() ? pages : phonePages)
 
 const sidebarItem =
   'flex min-h-11 w-full items-center gap-3.25 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary'
@@ -127,7 +129,7 @@ export const Layout = () => {
       <aside className="sticky top-0 hidden h-dvh flex-col gap-4.5 overflow-y-auto border-r bg-sidebar px-4 pt-6 pb-4 desktop:flex">
         <Logo />
         <nav className="grid gap-0.75" aria-label={t('nav.label')}>
-          {[...pages, settings].map(({ to, name, Icon }) =>
+          {[...sidebarPages(), settings].map(({ to, name, Icon }) =>
             name === 'investments' || name === 'banking' ? (
               <SidebarSection key={to} section={name} to={to} Icon={Icon} />
             ) : (

@@ -1,19 +1,22 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet } from 'react-router'
+import { Link, Navigate, Outlet } from 'react-router'
 import { useProperties, type Property } from '@/api/assets'
 import { ButtonLink } from '@/components/ButtonLink'
 import { NoticeList } from '@/components/NoticeList'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
+import { showsAssets } from '@/lib/assets'
 import { useFormat } from '@/lib/format'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { isOverAYearAgo, useValueSource } from './property'
 import { PropertyIcon } from './PropertyIcon'
 
-/** What the user owns outside of accounts. So far that's property. */
-export const AssetsPage = () => {
+/** What the user owns outside of accounts. So far that's property. While it's hidden, its address leads to the Dashboard. */
+export const AssetsPage = () => (showsAssets() ? <Assets /> : <Navigate to="/" replace />)
+
+const Assets = () => {
   const { t } = useTranslation()
   const properties = useProperties()
 

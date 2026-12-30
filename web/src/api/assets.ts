@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { showsAssets } from '@/lib/assets'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { investmentsApi } from './client'
 import type { components } from './investments.schema'
@@ -17,7 +18,7 @@ export type AssetDays = components['schemas']['AssetDaysResponseDTO']
 
 const assetsKey = ['assets']
 
-/** The user's property, in the order it was added, with values in the main currency. */
+/** The user's property, in the order it was added, with values in the main currency. Not asked for while it's hidden. */
 export const useProperties = () => {
   const currency = useMainCurrency()
   return useQuery({
@@ -26,6 +27,7 @@ export const useProperties = () => {
       const { data = [] } = await investmentsApi.GET('/api/properties', { params: { query: { currency } } })
       return data as Property[]
     },
+    enabled: showsAssets(),
     placeholderData: keepPreviousData,
   })
 }
