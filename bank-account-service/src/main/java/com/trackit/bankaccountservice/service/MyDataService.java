@@ -67,6 +67,16 @@ public class MyDataService {
         data.put("notRecurring", rows(userId, """
                 select payee, currency, answered_at as "answeredAt"
                 from not_recurring where user_id = :user order by answered_at, id"""));
+        data.put("budgetPeriod", rows(userId, """
+                select kind as "period", start_day as "startDay" from budget_periods where user_id = :user"""));
+        data.put("budgetLimits", rows(userId, """
+                select c.name as "category", l.amount, l.currency
+                from budget_limits l join categories c on c.id = l.category_id
+                where l.user_id = :user order by c.name, l.id"""));
+        data.put("goals", rows(userId, """
+                select id, kind, name, target, months, currency, due_on as "until", account_id as "accountId",
+                       account_source as "accountIs", saved, created_at as "createdAt"
+                from goals where user_id = :user order by created_at, id"""));
         data.put("connections", rows(userId, """
                 select id, institution_name as "bank", country, status, expires_at as "consentUntil",
                        last_synced_at as "lastSyncedAt", created_at as "createdAt"
@@ -82,6 +92,9 @@ public class MyDataService {
                        pending_count as "notSettled",
                        failure_reason as "failureReason", created_at as "createdAt"
                 from import_batches where user_id = :user order by created_at, id"""));
+        data.put("importMappings", rows(userId, """
+                select fingerprint, mapping, updated_at as "changedAt" from import_mappings where user_id = :user
+                order by updated_at, fingerprint"""));
         data.put("importIssues", rows(userId, """
                 select batch_id as "importId", row_number as "row", kind, reason
                 from import_issues where batch_id in %s order by batch_id, row_number, id""".formatted(BATCHES)));
@@ -104,7 +117,11 @@ public class MyDataService {
         delete(userId, "transactions where user_id = :user");
         delete(userId, "import_issues where batch_id in " + BATCHES);
         delete(userId, "import_batches where user_id = :user");
+        delete(userId, "import_mappings where user_id = :user");
         delete(userId, "transaction_rules where user_id = :user");
+        delete(userId, "budget_limits where user_id = :user");
+        delete(userId, "budget_periods where user_id = :user");
+        delete(userId, "goals where user_id = :user");
         delete(userId, "categories where user_id = :user");
         delete(userId, "other_accounts where user_id = :user");
         delete(userId, "not_recurring where user_id = :user");

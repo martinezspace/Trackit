@@ -2,6 +2,9 @@ package com.trackit.bankaccountservice.statement;
 
 import com.trackit.bankaccountservice.dto.StatementImportResponseDTO;
 import com.trackit.bankaccountservice.dto.StatementIssueResponseDTO;
+import com.trackit.bankaccountservice.dto.StatementPreviewResponseDTO;
+import com.trackit.bankaccountservice.dto.StatementPreviewResponseDTO.PaymentIssueResponseDTO;
+import com.trackit.bankaccountservice.dto.StatementPreviewResponseDTO.PaymentRowResponseDTO;
 import com.trackit.bankaccountservice.dto.StatementUploadResponseDTO;
 import com.trackit.bankaccountservice.dto.StatementUploadResponseDTO.AccountChoiceResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
@@ -21,6 +24,9 @@ import com.trackit.bankaccountservice.repository.ImportBatchRepository;
 import com.trackit.bankaccountservice.repository.ImportIssueRepository;
 import com.trackit.bankaccountservice.repository.TransactionRepository;
 import com.trackit.bankaccountservice.service.TransactionService;
+import com.trackit.tables.MatchedFile;
+import com.trackit.tables.SavedMatches;
+import com.trackit.tables.TableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -52,9 +58,9 @@ import java.util.stream.Collectors;
 public class StatementImportService {
 
     private static final Logger log = LoggerFactory.getLogger(StatementImportService.class);
-    private static final String UNKNOWN_FILE = "TrackIt doesn't recognise this file. "
-            + "It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.";
     private static final Pattern SAVINGS = Pattern.compile("saving|oszcz", Pattern.CASE_INSENSITIVE);
+
+    private static final int SHOWN = 8;
 
     private final List<StatementParser> parsers;
     private final BankAccountRepository accountRepository;
@@ -63,11 +69,12 @@ public class StatementImportService {
     private final ImportIssueRepository issueRepository;
     private final TransactionService transactionService;
     private final TransactionTemplate inTransaction;
+    private final SavedMatches savedMatches;
 
     public StatementImportService(List<StatementParser> parsers, BankAccountRepository accountRepository,
                                   TransactionRepository transactionRepository, ImportBatchRepository batchRepository,
                                   ImportIssueRepository issueRepository, TransactionService transactionService,
-                                  TransactionTemplate inTransaction) {
+                                  TransactionTemplate inTransaction, SavedMatches savedMatches) {
         this.parsers = parsers;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
@@ -75,6 +82,7 @@ public class StatementImportService {
         this.issueRepository = issueRepository;
         this.transactionService = transactionService;
         this.inTransaction = inTransaction;
+        this.savedMatches = savedMatches;
     }
 
     /**
@@ -85,25 +93,95 @@ public class StatementImportService {
                                                       boolean newAccount) {
         String text = StatementText.decode(file);
         StatementParser parser = parsers.stream().filter(each -> each.recognises(text)).findFirst().orElse(null);
-        if (parser == null) return failed(userId, null, filename, UNKNOWN_FILE);
+        if (parser == null) return new StatementUploadResponseDTO(List.of(), List.of(), true);
 
         StatementFormat format = parser.format();
         try {
             List<ParsedStatement> statements = parser.parse(text);
             List<AccountChoiceResponseDTO> choices = accountId != null || newAccount ? List.of() : choices(userId, format, statements);
-            if (!choices.isEmpty()) return new StatementUploadResponseDTO(List.of(), choices);
+            if (!choices.isEmpty()) return new StatementUploadResponseDTO(List.of(), choices, false);
 
             List<ImportBatch> batches = inTransaction.execute(status -> statements.stream()
                     .map(statement -> save(userId, format, filename, statement, accountId, newAccount)).toList());
             //Rules only fill in what has no category, so the user's own choices stay
             transactionService.reapplyRules(userId);
-            return new StatementUploadResponseDTO(batches.stream().map(StatementImportService::toDTO).toList(), List.of());
+            return new StatementUploadResponseDTO(batches.stream().map(StatementImportService::toDTO).toList(), List.of(), false);
         } catch (StatementFormatException | IllegalArgumentException e) {
             return failed(userId, format, filename, e.getMessage());
         } catch (RuntimeException e) {
             log.error("Statement import failed - format: {}", format, e);
             return failed(userId, format, filename, "Something went wrong on our side");
         }
+    }
+
+    /**
+     * What a file of any bank would bring, with its columns guessed, or as the user matched one like it before.
+     *
+     * @param match what the user chose so far as JSON, null for a file that was just sent
+     */
+    public StatementPreviewResponseDTO preview(UUID userId, byte[] file, UUID accountId, String match) {
+        MatchedFile matched = match(userId, file, match);
+        List<String> missing = StatementFields.missing(matched);
+        String currency = accountId == null ? null : ownAccount(userId, accountId).getCurrency();
+        ParsedStatement parsed = missing.isEmpty() ? MatchedStatementParser.parse(matched, currency)
+                : new ParsedStatement(null, null, null, currency, List.of(), List.of(), 0);
+        //The newest are what the user remembers
+        List<PaymentRowResponseDTO> shown = parsed.rows().reversed().stream().limit(SHOWN)
+                .map(row -> new PaymentRowResponseDTO(row.rowNumber(), row.bookedOn().toString(), row.amount().toPlainString(),
+                        row.description(), row.counterparty(), row.balanceAfter() == null ? null : row.balanceAfter().toPlainString())).toList();
+        return new StatementPreviewResponseDTO(matched.toDTO(missing), parsed.rows().size(), shown, parsed.pending(),
+                parsed.failed().size(), parsed.failed().stream().limit(SHOWN)
+                        .map(issue -> new PaymentIssueResponseDTO(issue.rowNumber(), issue.reason())).toList(),
+                parsed.currency() == null ? "PLN" : parsed.currency());
+    }
+
+    /**
+     * Imports a file of a bank TrackIt doesn't know, by the columns the user matched.
+     *
+     * @param accountId whose file it is, or null for a new account with the name and currency
+     */
+    public StatementImportResponseDTO importMatched(UUID userId, String filename, byte[] file, String match, UUID accountId,
+                                                    String accountName, String currency) {
+        MatchedFile matched = match(userId, file, match);
+        if (!StatementFields.missing(matched).isEmpty()) throw new TableException("Not every column that's needed is matched");
+        if (accountId == null && (accountName == null || accountName.isBlank() || accountName.length() > 100)) {
+            throw new IllegalArgumentException("A new account needs a name of at most 100 characters");
+        }
+        if (accountId == null && (currency == null || !currency.matches("[A-Z]{3}"))) {
+            throw new IllegalArgumentException("The currency must be a code of three letters");
+        }
+        BankAccount existing = accountId == null ? null : ownAccount(userId, accountId);
+        ParsedStatement statement = MatchedStatementParser.parse(matched, existing == null ? currency : existing.getCurrency());
+        if (statement.rows().isEmpty()) {
+            throw new TableException(statement.failed().isEmpty() ? "The file has no transactions" : "None of the file's rows could be read");
+        }
+        ImportBatch batch = inTransaction.execute(status -> {
+            BankAccount account = existing != null ? accountRepository.getReferenceById(existing.getId())
+                    : newAccount(userId, accountName.strip(), currency);
+            return store(StatementFormat.OTHER, filename, statement, account);
+        });
+        savedMatches.save(userId, matched);
+        transactionService.reapplyRules(userId);
+        return toDTO(batch);
+    }
+
+    private MatchedFile match(UUID userId, byte[] file, String match) {
+        return MatchedFile.of(file, savedMatches.read(match), StatementFields.RULES, fingerprint -> savedMatches.find(userId, fingerprint));
+    }
+
+    private BankAccount ownAccount(UUID userId, UUID accountId) {
+        return accountRepository.findByIdAndUserId(accountId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
+    }
+
+    private BankAccount newAccount(UUID userId, String name, String currency) {
+        BankAccount account = new BankAccount();
+        account.setUserId(userId);
+        account.setName(name);
+        account.setCurrency(currency);
+        account.setAccountType(SAVINGS.matcher(name).find() ? AccountType.SAVINGS : AccountType.CURRENT);
+        account.setActive(true);
+        return accountRepository.save(account);
     }
 
     public List<StatementImportResponseDTO> getImports(UUID userId, UUID accountId) {
@@ -152,12 +230,15 @@ public class StatementImportService {
 
     private ImportBatch save(UUID userId, StatementFormat format, String filename, ParsedStatement statement,
                              UUID chosen, boolean newAccount) {
+        return store(format, filename, statement, accountFor(userId, format, statement, chosen, newAccount));
+    }
+
+    private ImportBatch store(StatementFormat format, String filename, ParsedStatement statement, BankAccount account) {
         //A balance column that isn't a running balance isn't kept, because it would look like one
         Optional<Set<Integer>> mismatched = BalanceCheck.mismatched(statement.rows());
         boolean balances = mismatched.isPresent();
-        BankAccount account = accountFor(userId, format, statement, chosen, newAccount);
         ImportBatch batch = new ImportBatch();
-        batch.setUserId(userId);
+        batch.setUserId(account.getUserId());
         batch.setAccount(account);
         batch.setFormat(format);
         batch.setFilename(filename);
@@ -165,7 +246,10 @@ public class StatementImportService {
         batchRepository.save(batch);
 
         Set<String> existing = transactionRepository.findExternalIds(account.getId());
-        Map<String, Integer> fromBank = fromBank(account, statement.rows());
+        //Rows of a file the user matched are told apart only by the day, the amount and the direction, so that matching
+        //the columns in another way doesn't import all of them again
+        boolean matched = format == StatementFormat.OTHER;
+        Map<String, Integer> known = knownPayments(account, statement.rows(), matched);
         Map<String, Integer> seen = new HashMap<>();
         List<Transaction> added = new ArrayList<>();
         int duplicates = 0;
@@ -174,14 +258,14 @@ public class StatementImportService {
             String key = key(format, row);
             int occurrence = seen.merge(key, 1, Integer::sum);
             String externalId = occurrence == 1 ? key : key + "-" + occurrence;
-            if (existing.contains(externalId)) {
+            if (existing.contains(externalId) && !matched) {
                 duplicates++;
                 continue;
             }
             Transaction transaction = toTransaction(row, account, batch, externalId, balances);
             String payment = SamePayment.key(transaction);
-            if (fromBank.getOrDefault(payment, 0) > 0) {
-                fromBank.merge(payment, -1, Integer::sum);
+            if (known.getOrDefault(payment, 0) > 0) {
+                known.merge(payment, -1, Integer::sum);
                 duplicates++;
                 continue;
             }
@@ -204,13 +288,14 @@ public class StatementImportService {
         return batch;
     }
 
-    //How many payments of each kind a connected bank already gave for the days in the file
-    private Map<String, Integer> fromBank(BankAccount account, List<StatementRow> rows) {
+    //How many payments of each kind the account already has for the days in the file: from a connected bank, or from anywhere
+    private Map<String, Integer> knownPayments(BankAccount account, List<StatementRow> rows, boolean anywhere) {
         Map<String, Integer> payments = new HashMap<>();
         if (rows.isEmpty()) return payments;
         LocalDate first = rows.stream().map(StatementRow::bookedOn).min(Comparator.naturalOrder()).orElseThrow();
         LocalDate last = rows.stream().map(StatementRow::bookedOn).max(Comparator.naturalOrder()).orElseThrow();
-        transactionRepository.findByAccount_IdAndBatchIsNullAndManualFalseAndBookingDateBetween(account.getId(), first, last)
+        (anywhere ? transactionRepository.findByAccount_IdAndManualFalseAndBookingDateBetween(account.getId(), first, last)
+                : transactionRepository.findByAccount_IdAndBatchIsNullAndManualFalseAndBookingDateBetween(account.getId(), first, last))
                 .forEach(each -> payments.merge(SamePayment.key(each), 1, Integer::sum));
         return payments;
     }
@@ -322,7 +407,7 @@ public class StatementImportService {
         batch.setFilename(filename);
         batch.setStatus(ImportStatus.FAILED);
         batch.setFailureReason(reason);
-        return new StatementUploadResponseDTO(List.of(toDTO(batchRepository.save(batch))), List.of());
+        return new StatementUploadResponseDTO(List.of(toDTO(batchRepository.save(batch))), List.of(), false);
     }
 
     private static ImportIssue issue(ImportBatch batch, int rowNumber, IssueKind kind, String reason) {
