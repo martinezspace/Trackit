@@ -4,6 +4,7 @@ import com.trackit.investmentservice.csv.ParsedTransaction;
 import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentType;
+import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.Listing;
 import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.repository.InstrumentRepository;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -100,6 +103,28 @@ class InstrumentMatcherTest {
         Instrument other = matcher.findOrCreate(row(TransactionType.BUY, "US0000000002", "ABC.US", "Other", "USD"), T212);
 
         assertThat(other).isNotSameAs(one);
+    }
+
+    @Test
+    void findOrCreateFor_keepsNamesOfAnUnknownBroker_toTheUserAndTheBroker() {
+        InvestmentAccount mine = accountAt("My broker", UUID.randomUUID());
+        Instrument bought = matcher.findOrCreateFor(mine, row(TransactionType.BUY, null, "ABC", "Alphabet Soup", "PLN"));
+        Instrument dividend = matcher.findOrCreateFor(mine, row(TransactionType.DIVIDEND, null, null, "Alphabet Soup", null));
+        Instrument sameBroker = matcher.findOrCreateFor(accountAt(" my BROKER", mine.getUserId()), row(TransactionType.SELL, null, "ABC", "ABC", "PLN"));
+
+        assertThat(dividend).isEqualTo(bought);
+        assertThat(sameBroker).isEqualTo(bought);
+        assertThat(matcher.findOrCreateFor(accountAt("Another", mine.getUserId()), row(TransactionType.BUY, null, "ABC", "ABC", "PLN"))).isNotEqualTo(bought);
+        assertThat(matcher.findOrCreateFor(accountAt("My broker", UUID.randomUUID()), row(TransactionType.BUY, null, "ABC", "ABC", "PLN"))).isNotEqualTo(bought);
+        //Nor does it teach anyone else's files
+        assertThat(matcher.findKnown(null, "ABC", XTB)).isEmpty();
+    }
+
+    private static InvestmentAccount accountAt(String broker, UUID userId) {
+        InvestmentAccount account = new InvestmentAccount();
+        account.setUserId(userId);
+        account.setBrokerName(broker);
+        return account;
     }
 
     @Test

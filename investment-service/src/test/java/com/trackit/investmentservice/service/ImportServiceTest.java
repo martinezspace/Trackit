@@ -29,6 +29,7 @@ class ImportServiceTest {
     @Mock private InvestmentAccountRepository investmentAccountRepository;
     @Mock private ImportBatchMapper importBatchMapper;
     @Mock private ImportProcessingService importProcessingService;
+    @Mock private ImportMatchService importMatchService;
     @Mock private MultipartFile multipartFile;
 
     @InjectMocks
@@ -79,14 +80,14 @@ class ImportServiceTest {
         when(importBatchMapper.toResponseDTO(testBatch)).thenReturn(testResponseDTO);
 
         ImportBatchResponseDTO result = importService.initiateImport(
-                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile);
+                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile, null);
 
         assertThat(result.getStatus()).isEqualTo("PENDING");
         verify(fileStorageService, times(1)).uploadFile(any(), any(), any());
         verify(importBatchRepository, times(1)).save(any());
         // Verify async processing was triggered
         verify(importProcessingService, times(1))
-                .processImportAsync(any(), any(), any(), any());
+                .processImportAsync(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -95,7 +96,7 @@ class ImportServiceTest {
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> importService.initiateImport(
-                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile))
+                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile, null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Account not found");
 
@@ -109,7 +110,7 @@ class ImportServiceTest {
         when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
 
         assertThatThrownBy(() -> importService.initiateImport(
-                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile))
+                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This account is closed. Reopen it to import into it.");
 
@@ -125,7 +126,7 @@ class ImportServiceTest {
                 .thenReturn(true);
 
         assertThatThrownBy(() -> importService.initiateImport(
-                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile))
+                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("import is already in progress");
 
@@ -145,12 +146,25 @@ class ImportServiceTest {
 
         // Should return immediately — not wait for async processing
         doNothing().when(importProcessingService)
-                .processImportAsync(any(), any(), any(), any());
+                .processImportAsync(any(), any(), any(), any(), any());
 
         ImportBatchResponseDTO result = importService.initiateImport(
-                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile);
+                userId, accountId, BrokerFormat.TRADING212_STANDARD, multipartFile, null);
 
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void initiateImport_savesNothing_whenTheColumnsArentMatched() throws java.io.IOException {
+        when(investmentAccountRepository.findByIdAndUserId(accountId, userId)).thenReturn(Optional.of(testAccount));
+        when(multipartFile.getBytes()).thenReturn(new byte[]{1});
+        when(importMatchService.complete(any(), any(), any())).thenThrow(new com.trackit.tables.TableException("Not every column"));
+
+        assertThatThrownBy(() -> importService.initiateImport(userId, accountId, BrokerFormat.OTHER, multipartFile, "{}"))
+                .hasMessage("Not every column");
+
+        verifyNoInteractions(fileStorageService, importProcessingService);
+        verify(importMatchService, never()).remember(any(), any());
     }
 }

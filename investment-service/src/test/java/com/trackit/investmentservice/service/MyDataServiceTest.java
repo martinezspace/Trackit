@@ -26,7 +26,7 @@ class MyDataServiceTest {
 
     //Every table is one or the other. A new one makes a test fail until someone decides.
     private static final List<String> OF_A_USER = List.of("accounts", "import_batches", "import_issues", "transactions",
-            "lots", "lot_sales", "user_instruments", "properties", "property_values");
+            "lots", "lot_sales", "user_instruments", "user_instrument_names", "import_mappings", "properties", "property_values");
     private static final List<String> OF_NOBODY = List.of("instruments", "listings", "instrument_aliases", "prices",
             "provider_symbols", "fx_rates", "stock_splits", "bond_series", "bond_rates", "treasury_bonds", "flyway_schema_history");
 
@@ -126,6 +126,9 @@ class MyDataServiceTest {
         run("insert into properties (id, user_id, type, name, address, north, east, area, share_pct, estimated) values ('%s', '%s', 'FLAT', 'My flat', 'Zmyślona 1, 00-001 Miasto', 486993.22, 637005.05, 50, 100, true)"
                 .formatted(property, user));
         run("insert into property_values (property_id, value_date, value, source) values ('%s', '2026-03-02', 500000, 'OWN')".formatted(property));
+        run("insert into import_mappings (user_id, fingerprint, mapping, updated_at) values ('%s', 'abc', '{}', now())".formatted(user));
+        run("insert into user_instrument_names (id, user_id, broker, name, instrument_id) values (gen_random_uuid(), '%s', 'my broker', 'UBER', '%s')"
+                .formatted(user, instrument));
         run("insert into user_instruments (id, user_id, instrument_id, type, created_at, updated_at) values (gen_random_uuid(), '%s', '%s', 'ETF', now(), now())"
                 .formatted(user, instrument));
     }

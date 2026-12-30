@@ -2,6 +2,7 @@ package com.trackit.investmentservice.controller;
 
 import com.trackit.investmentservice.dto.ImportBatchResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
+import com.trackit.investmentservice.service.ImportMatchService;
 import com.trackit.investmentservice.service.ImportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,8 @@ class ImportControllerTest {
 
     @MockitoBean
     private ImportService importService;
+    @MockitoBean
+    private ImportMatchService importMatchService;
 
     private UUID userId;
     private UUID accountId;
@@ -44,10 +47,22 @@ class ImportControllerTest {
         testResponseDTO.setStatus("PENDING");
     }
 
+    @Test
+    void preview_passesOnWhatWasChosen_andSaysWhatsWrong() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "any.csv", "text/csv", "a,b".getBytes());
+        when(importMatchService.preview(any(), any(), any(), org.mockito.ArgumentMatchers.eq("{\"sheet\":0}")))
+                .thenThrow(new com.trackit.tables.TableException("Two columns can't mean the same"));
+
+        mockMvc.perform(multipart("/api/import/preview").file(file).param("accountId", accountId.toString())
+                        .param("match", "{\"sheet\":0}").header("X-User-Id", userId.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Two columns can't mean the same"));
+    }
+
     // POST /api/import
     @Test
     void importCsv_returns202_whenValidCsvUploaded() throws Exception {
-        when(importService.initiateImport(any(), any(), any(), any()))
+        when(importService.initiateImport(any(), any(), any(), any(), any()))
                 .thenReturn(testResponseDTO);
 
         MockMultipartFile file = new MockMultipartFile(
@@ -65,7 +80,7 @@ class ImportControllerTest {
 
     @Test
     void importCsv_returns202_whenValidXlsUploaded() throws Exception {
-        when(importService.initiateImport(any(), any(), any(), any()))
+        when(importService.initiateImport(any(), any(), any(), any(), any()))
                 .thenReturn(testResponseDTO);
 
         MockMultipartFile file = new MockMultipartFile(
@@ -110,7 +125,7 @@ class ImportControllerTest {
 
     @Test
     void importCsv_returns400_whenAccountNotFound() throws Exception {
-        when(importService.initiateImport(any(), any(), any(), any()))
+        when(importService.initiateImport(any(), any(), any(), any(), any()))
                 .thenThrow(new ResourceNotFoundException("Account not found"));
 
         MockMultipartFile file = new MockMultipartFile(
@@ -127,7 +142,7 @@ class ImportControllerTest {
 
     @Test
     void importCsv_returns400_whenImportAlreadyInProgress() throws Exception {
-        when(importService.initiateImport(any(), any(), any(), any()))
+        when(importService.initiateImport(any(), any(), any(), any(), any()))
                 .thenThrow(new IllegalStateException(
                         "An import is already in progress for this account"));
 

@@ -57,6 +57,8 @@ class ImportFlowTest {
     @Autowired
     private ImportService importService;
     @Autowired
+    private ImportMatchService importMatchService;
+    @Autowired
     private ImportBatchService importBatchService;
     @Autowired
     private InvestmentAccountRepository accountRepository;
@@ -227,7 +229,7 @@ class ImportFlowTest {
         });
 
         batchId[0] = UUID.fromString(importService.initiateImport(userId, accountId, BrokerFormat.TRADING212_STANDARD,
-                new MockMultipartFile("file", "t212.csv", "text/csv", content.getBytes(StandardCharsets.UTF_8))).getId());
+                new MockMultipartFile("file", "t212.csv", "text/csv", content.getBytes(StandardCharsets.UTF_8)), null).getId());
 
         await().during(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(10)).until(() ->
                 importBatchService.getBatchById(batchId[0], accountId, userId).getStatus().equals("CANCELLED"));
@@ -444,12 +446,50 @@ class ImportFlowTest {
         return importFile(BrokerFormat.TRADING212_STANDARD, "t212.csv", content.getBytes(StandardCharsets.UTF_8));
     }
 
+    @Test
+    void import_readsAnyBrokersFile_byItsMatchedColumns() {
+        String share = "Zmyślona " + UUID.randomUUID();
+        String trades = """
+                Dzień;Co;Papier;Sztuk;Cena;Uwagi
+                05.01.2024;Zakup;%s;10;5,00;x
+                06.01.2024;Zbyto;%s;4;6,00;y
+                """.formatted(share, share);
+        String match = """
+                {"sheet":0,"headerRow":1,"columns":{"0":"DATE","1":"KIND","2":"NAME","3":"QUANTITY","4":"PRICE"},"words":{"Zbyto":"SELL"}}""";
+        assertThat(counts(importMatched(trades, match))).containsExactly(2, 0, 0, 0);
+        assertThat(accountRepository.findById(accountId).orElseThrow().hasOnlyTrades()).isTrue();
+        assertThat(holdingService.getAllHoldingsForAccount(accountId, userId)).extracting(HoldingResponseDTO::getQuantity)
+                .allSatisfy(quantity -> assertThat(new BigDecimal(quantity)).isEqualByComparingTo("6"));
+
+        //The next file is matched the same way by itself, and brings only what's new
+        var preview = importMatchService.preview(userId, accountId, trades.getBytes(StandardCharsets.UTF_8), null);
+        assertThat(preview.file().remembered()).isTrue();
+        assertThat(preview.count()).isEqualTo(2);
+        assertThat(preview.onlyTrades()).isTrue();
+        ImportBatchResponseDTO again = importMatched(trades + "07.01.2024;Zakup;" + share + ";1;7,00;\n", null);
+        assertThat(counts(again)).containsExactly(1, 2, 0, 0);
+
+        //With a deposit in a later file, the money is known too
+        ImportBatchResponseDTO deposit = importMatched("Date,Type,Amount\n2024-01-01,Deposit,500.00\n", null);
+        assertThat(accountRepository.findById(accountId).orElseThrow().hasOnlyTrades()).isFalse();
+        importBatchService.cancelBatch(UUID.fromString(deposit.getId()), accountId, userId);
+        assertThat(accountRepository.findById(accountId).orElseThrow().hasOnlyTrades()).isTrue();
+    }
+
+    private ImportBatchResponseDTO importMatched(String content, String match) {
+        return importFile(BrokerFormat.OTHER, "other.csv", content.getBytes(StandardCharsets.UTF_8), match);
+    }
+
     private ImportBatchResponseDTO importFile(BrokerFormat format, String name, byte[] bytes) {
+        return importFile(format, name, bytes, null);
+    }
+
+    private ImportBatchResponseDTO importFile(BrokerFormat format, String name, byte[] bytes, String match) {
         when(fileStorageService.uploadFile(any(), any(), any())).thenReturn("key");
         when(fileStorageService.downloadFile("key")).thenReturn(new ByteArrayInputStream(bytes));
 
         UUID batchId = UUID.fromString(importService.initiateImport(userId, accountId,
-                format, new MockMultipartFile("file", name, "application/octet-stream", bytes)).getId());
+                format, new MockMultipartFile("file", name, "application/octet-stream", bytes), match).getId());
 
         return await().atMost(Duration.ofSeconds(20)).until(
                 () -> importBatchService.getBatchById(batchId, accountId, userId),
