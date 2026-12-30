@@ -14,15 +14,21 @@ import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
 import { backendText } from '@/i18n/backend'
 import { banks } from '@/lib/banks'
+import { MatchStatement } from './MatchStatement'
 
 /** Choosing a statement file, and what came of it. A file is read while the window waits, because they're small. */
 export const StatementWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const upload = useImportStatement()
-  const imports = upload.data?.imports ?? []
+  const [matched, setMatched] = useState<StatementImport>()
+  const imports = matched ? [matched] : (upload.data?.imports ?? [])
   const choices = upload.data?.whichAccount ?? []
   const accountIds = imports.flatMap(({ accountId }) => accountId ?? [])
+  const startAgain = () => {
+    setMatched(undefined)
+    upload.reset()
+  }
   const close = () => navigate(accountIds.length > 0 ? `/banking?accounts=${accountIds.join(',')}` : '/banking')
 
   return (
@@ -34,12 +40,14 @@ export const StatementWindow = () => {
               <Result key={result.id} result={result} />
             ))}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={() => upload.reset()}>
+              <Button variant="outline" onClick={startAgain}>
                 {t('import.another')}
               </Button>
               <Button onClick={close}>{t('import.finish')}</Button>
             </div>
           </>
+        ) : upload.data?.unknownBank && upload.variables ? (
+          <MatchStatement file={upload.variables.file} onImported={setMatched} onOtherFile={startAgain} />
         ) : choices.length > 0 && upload.variables ? (
           <WhichAccount
             file={upload.variables.file.name}
@@ -52,7 +60,7 @@ export const StatementWindow = () => {
           <>
             <FileDrop
               hint={t('banking.importHint')}
-              files=".csv"
+              files=".csv,.xlsx,.xls"
               sending={upload.isPending}
               onFile={(file) => upload.mutate({ file })}
             />
@@ -64,6 +72,7 @@ export const StatementWindow = () => {
                 </li>
               ))}
             </ul>
+            <p className="-mt-2 text-sm text-muted-foreground">{t('banking.importOthers')}</p>
             <ElbstreamCredit />
           </>
         )}
@@ -126,7 +135,11 @@ const Result = ({ result }: { result: StatementImport }) => {
           {result.duplicateCount}
         </Fact>
         {Boolean(result.pendingCount) && (
-          <Fact name={t('banking.pending')} hint={t('banking.pendingHint')}>
+          // In a file the user matched, they chose what to leave out
+          <Fact
+            name={t(result.format === 'OTHER' ? 'import.skipped' : 'banking.pending')}
+            hint={result.format === 'OTHER' ? undefined : t('banking.pendingHint')}
+          >
             {result.pendingCount}
           </Fact>
         )}

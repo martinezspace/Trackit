@@ -16,9 +16,9 @@ import { Window } from '@/components/Window'
 import { accountTypes, yearlyLimit } from '@/lib/accountTypes'
 import { bondAccountTypes, bondsBroker } from '@/lib/bonds'
 import { brokersFor, findBroker } from '@/lib/brokers'
+import { currencies } from '@/lib/currencies'
 import { useFormat } from '@/lib/format'
 
-const currencies = ['PLN', 'EUR', 'USD', 'GBP', 'CHF', 'CZK']
 const other = 'other'
 
 /** The kind of account first, because it decides which brokers' files TrackIt can read and what the limits are. */
@@ -49,7 +49,7 @@ export const NewAccountWindow = () => {
 
   const nextStep = (id: string) => {
     if (isForBonds) return `/investments/accounts/${id}/bonds/new`
-    return broker ? `/investments/import?account=${id}` : '/investments'
+    return `/investments/import?account=${id}`
   }
 
   const save = (event: FormEvent) => {

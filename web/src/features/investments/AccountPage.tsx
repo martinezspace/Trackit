@@ -11,7 +11,6 @@ import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { holdsBonds } from '@/lib/bonds'
-import { findBroker } from '@/lib/brokers'
 import { useFormat } from '@/lib/format'
 import { Bonds } from './Bonds'
 
@@ -33,7 +32,7 @@ export const AccountPage = () => {
               <Pencil aria-hidden />
               {t('accounts.edit')}
             </ButtonLink>
-            {account.active && findBroker(account.brokerName) && (
+            {account.active && !holdsBonds(account) && (
               <ButtonLink to={`/investments/import?account=${account.id}`}>
                 <Upload aria-hidden />
                 {t('import.action')}

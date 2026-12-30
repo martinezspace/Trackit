@@ -48,6 +48,7 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
   const accountPage = `/investments/accounts/${each.accountId}`
   const importPage = `/investments/import?account=${each.accountId}`
   const broker = brokers.find(({ format }) => format === each.brokerFormat)?.name ?? ''
+  const matched = each.brokerFormat === 'OTHER'
 
   const title = () => {
     if (isRunning(each)) return t('import.reading')
@@ -101,7 +102,7 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
       {each.status === 'CANCELLED' && <p className="rounded-xl bg-card p-5 desktop:p-6">{t('import.undone')}</p>}
       {each.status === 'COMPLETED' && (
         <>
-          <Warnings each={each} broker={broker} />
+          <Warnings each={each} broker={broker} matched={matched} />
           <CloseEmpty accountId={each.accountId} />
           <Counts each={each} />
           {each.newCount ? (
@@ -138,10 +139,10 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
 }
 
 /** What may have gone wrong without the import failing: the broker changed its file, or something was misread. */
-const Warnings = ({ each, broker }: { each: Import; broker: string }) => {
+const Warnings = ({ each, broker, matched }: { each: Import; broker: string; matched: boolean }) => {
   const { t } = useTranslation()
   const warnings = [
-    ...(each.unknownCount ? [t('import.unknownWarning', { count: each.unknownCount, broker })] : []),
+    ...(each.unknownCount ? [matched ? t('import.unknownMatched', { count: each.unknownCount }) : t('import.unknownWarning', { count: each.unknownCount, broker })] : []),
     ...(each.mismatchCount ? [t('import.mismatchWarning', { count: each.mismatchCount, broker })] : []),
   ]
   if (warnings.length === 0) return null

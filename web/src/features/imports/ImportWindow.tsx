@@ -10,7 +10,10 @@ import { ErrorMessage } from '@/components/ErrorMessage'
 import { FileDrop } from '@/components/FileDrop'
 import { QueryState } from '@/components/QueryState'
 import { Window } from '@/components/Window'
+import { holdsBonds } from '@/lib/bonds'
 import { findBroker } from '@/lib/brokers'
+import type { ColumnMatch } from '@/lib/matching'
+import { MatchFile } from './MatchFile'
 
 /** Choosing an account and its file. `?account=` in the address chooses the account in advance. */
 export const ImportWindow = () => {
@@ -31,14 +34,42 @@ const ImportForm = ({ accounts }: { accounts: Account[] }) => {
   const [search] = useSearchParams()
   const upload = useUploadFile()
 
-  const importable = accounts.filter((account) => findBroker(account.brokerName))
+  const importable = accounts.filter((account) => !holdsBonds(account))
   const [chosenId, setChosenId] = useState(
     () => search.get('account') ?? (importable.length === 1 ? importable[0]?.id : undefined),
   )
   const account = importable.find(({ id }) => id === chosenId)
-  const broker = account && findBroker(account.brokerName)
+  // Any other broker's file is read by the columns the user matches
+  const broker = account && (findBroker(account.brokerName) ?? { format: 'OTHER' as const, files: '.csv,.xlsx,.xls' })
+  const [unknown, setUnknown] = useState<File>()
 
   if (importable.length === 0) return <Navigate to="/investments/accounts/new" replace />
+
+  const send = (file: File, match?: ColumnMatch) => {
+    if (!account || !broker) return
+    upload.mutate(
+      { accountId: account.id, format: broker.format, file, match },
+      { onSuccess: ({ id }) => navigate(`/investments/accounts/${account.id}/imports/${id}`, { replace: true }) },
+    )
+  }
+
+  if (account && unknown) {
+    return (
+      <div className="grid gap-5">
+        <MatchFile
+          account={account}
+          file={unknown}
+          sending={upload.isPending}
+          onImport={(match) => send(unknown, match)}
+          onOtherFile={() => {
+            setUnknown(undefined)
+            upload.reset()
+          }}
+        />
+        <ErrorMessage error={upload.error} />
+      </div>
+    )
+  }
 
   return (
     <div className="grid gap-5">
@@ -73,12 +104,7 @@ const ImportForm = ({ accounts }: { accounts: Account[] }) => {
           hint={t(`import.hint.${broker.format}` as 'import.hint.XTB_STANDARD')}
           files={broker.files}
           sending={upload.isPending}
-          onFile={(file) =>
-            upload.mutate(
-              { accountId: account.id, format: broker.format, file },
-              { onSuccess: ({ id }) => navigate(`/investments/accounts/${account.id}/imports/${id}`, { replace: true }) },
-            )
-          }
+          onFile={(file) => (broker.format === 'OTHER' ? setUnknown(file) : send(file))}
         />
       ) : (
         <p className="text-muted-foreground">{t('import.chooseAccountFirst')}</p>
