@@ -1,11 +1,14 @@
+import type { HouseholdBudget } from '@/api/budget'
 import type { HouseholdAccount, HouseholdCosts, HouseholdMoney, HouseholdPart, HouseholdPayment } from '@/api/household'
 import type { Comment, HouseholdSharing, Notification, OfferedTrade, Person, PersonNumbers, Post, Profile, Sharing } from '@/api/social'
 import { missing, type Answers } from './answers'
 import type { Banking } from './banking'
+import { spendingIn, type Period } from './budget'
 import { days, lastDay, placeOf } from './days'
 import type { Investments } from './investing'
+import { sharedLimits } from './lives'
 import { instrument } from './market'
-import { converter, sum } from './money'
+import { converter, plnFrom, sum } from './money'
 import { say } from './say'
 
 type Someone = { investments: Investments; banking: Banking }
@@ -235,6 +238,30 @@ export const peopleAround = (own: Someone, partners: Someone): Answers => {
     }
   }
 
+  type SharedLimit = { code: string | null; name: string | null; amount: number }
+  let limits: { period: Period; startDay: number; limits: SharedLimit[] } = { period: 'MONTH', startDay: 1, limits: sharedLimits }
+  const keyOf = ({ code, name }: SharedLimit) => code ?? `own:${name?.trim().toLowerCase()}`
+
+  const householdBudget = (query: URLSearchParams): HouseholdBudget => {
+    const mine = sharedBy('PAYMENTS')
+    const money = converter(query.get('currency'))
+    const both = [
+      ...own.banking.transactions.filter(({ accountId, personal }) => mine.includes(accountId) && !personal),
+      ...partners.banking.transactions,
+    ]
+    const { from, to, of } = spendingIn(both, limits.period, limits.startDay, query.get('on') ?? days[lastDay]!)
+    return {
+      period: limits.period, startDay: limits.startDay, from, to, currency: query.get('currency') ?? 'PLN',
+      limits: limits.limits.map((limit) => {
+        const { spent, usuallyLeft } = of(({ categoryCode }) => categoryCode === limit.code)
+        return {
+          key: keyOf(limit), code: limit.code, name: limit.name, limit: money(limit.amount), spent: money(spent),
+          usuallyLeft: usuallyLeft === null ? null : money(usuallyLeft),
+        }
+      }),
+    }
+  }
+
   const change = (id: string | undefined, changes: Partial<Person>) => void Object.assign(byId(id), changes)
 
   return {
@@ -346,6 +373,14 @@ export const peopleAround = (own: Someone, partners: Someone): Answers => {
     'DELETE /household': () => change('kasia', { partner: 'NONE' }),
     'GET /household/money': ({ query }) => money(query),
     'GET /household/costs': ({ query }) => costs(query),
+    'GET /household/budget': ({ query }) => householdBudget(query),
+    'PUT /household/budget': ({ body }) => {
+      const { period, startDay, limits: chosen, currency } = body as unknown as typeof limits & { currency: string }
+      limits = {
+        period, startDay,
+        limits: chosen.map(({ code = null, name = null, amount }) => ({ code, name, amount: plnFrom(amount, currency) })),
+      }
+    },
     'GET /household/payments': ({ query }) => {
       const page = Number(query.get('page') ?? 0)
       const category = query.get('category')

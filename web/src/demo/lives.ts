@@ -66,6 +66,21 @@ export const yourLife: Life = {
   ],
 }
 
+export const yourLimits = [
+  { categoryId: 'cat-GROCERIES', amount: 1500 },
+  { categoryId: 'cat-EATING_OUT', amount: 400 },
+  { categoryId: 'cat-SHOPPING', amount: 700 },
+  { categoryId: 'cat-HOUSING', amount: 2500 },
+  { categoryId: 'cat-ENTERTAINMENT', amount: 200 },
+]
+
+/** What the household wants to spend at most, by the category's code */
+export const sharedLimits = [
+  { code: 'GROCERIES', name: null, amount: 2400 },
+  { code: 'EATING_OUT', name: null, amount: 800 },
+  { code: 'SHOPPING', name: null, amount: 900 },
+]
+
 export const kasiaLife: Life = {
   seed: 8,
   accounts: [{ id: 'kasia-everyday', name: say('Shared costs', 'Wspólne koszty'), number: 'PL00000000000000000000004096', type: 'CURRENT', start: 9000 }],

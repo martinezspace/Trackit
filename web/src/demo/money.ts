@@ -6,6 +6,9 @@ export const converter = (currency: string | null) => {
   return (pln: number) => (pln / rate).toFixed(2)
 }
 
+/** What someone typed in their main currency, in PLN */
+export const plnFrom = (amount: number, currency: string) => round(amount * (plnRates[currency] ?? 1))
+
 export const pln = (amount: number) => amount.toFixed(2)
 
 export const round = (amount: number) => Math.round(amount * 100) / 100

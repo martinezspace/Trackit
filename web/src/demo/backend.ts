@@ -2,9 +2,11 @@ import type { Account } from '@/api/accounts'
 import { idsIn, missing, notInDemo, Refused, type Answers } from './answers'
 import { assetAnswers } from './assets'
 import { bankingOf } from './banking'
+import { budgetOf } from './budget'
 import { days, lastDay } from './days'
+import { goalAnswers } from './goals'
 import { investmentsOf } from './investing'
-import { kasiaLife, kasiaPlans, yourLife, yourPlans } from './lives'
+import { kasiaLife, kasiaPlans, yourLife, yourLimits, yourPlans } from './lives'
 import { instruments } from './market'
 import { peopleAround } from './people'
 
@@ -36,7 +38,11 @@ const services: Record<string, Answers> = {
     'GET /import-batches': () => [],
     ...assetAnswers,
   },
-  banking: banking.answers,
+  banking: {
+    ...banking.answers,
+    ...budgetOf(banking.transactions, { period: 'MONTH', startDay: 1, limits: yourLimits }),
+    ...goalAnswers(),
+  },
   social: peopleAround({ investments, banking }, { investments: investmentsOf(kasiaPlans), banking: bankingOf(kasiaLife) }),
 }
 
