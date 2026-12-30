@@ -10,5 +10,7 @@ public enum BrokerFormat {
     REVOLUT_STANDARD,
     DEGIRO_STANDARD,
     PKO_STANDARD,
-    ING_STANDARD
+    ING_STANDARD,
+    //Any other broker's file, read by the columns the user matched
+    OTHER
 }

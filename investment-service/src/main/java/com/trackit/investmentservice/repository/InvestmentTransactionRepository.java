@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.repository;
 
+import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.InvestmentTransaction;
 import com.trackit.investmentservice.model.TransactionType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -62,6 +64,13 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
             WHERE t.account.id = :accountId AND t.cancelledAt IS NULL
             """)
     Optional<LocalDate> findLastDate(UUID accountId);
+
+    //The kinds of transactions that files in one format brought into an account
+    @Query("""
+            SELECT DISTINCT t.transactionType FROM InvestmentTransaction t
+            WHERE t.account.id = :accountId AND t.batch.brokerFormat = :format AND t.cancelledAt IS NULL
+            """)
+    Set<TransactionType> findTypes(UUID accountId, BrokerFormat format);
 
     //Accounts to recalculate when something about the instrument changes
     @Query("""

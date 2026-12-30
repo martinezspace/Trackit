@@ -73,10 +73,14 @@ public class InvestmentAccount {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    //Whether the files the user matched the columns of have no deposits. Worked out with the holdings.
+    @Column(name = "only_trades", nullable = false)
+    private boolean onlyTrades;
+
     //PKO gives no file with the money, so what's paid in and what waits on the account can't be known. The web app names
-    //the broker (lib/brokers.ts).
+    //the broker (lib/brokers.ts). The same goes for any other broker whose files turn out to have only trades.
     public boolean hasOnlyTrades() {
-        return "PKO".equals(brokerName);
+        return onlyTrades || "PKO".equals(brokerName);
     }
 
     //Savings bonds, added by hand. What they pay goes to the user's bank account, never to this one. The web app names it too.
