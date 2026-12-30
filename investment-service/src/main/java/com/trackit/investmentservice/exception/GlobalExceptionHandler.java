@@ -1,5 +1,6 @@
 package com.trackit.investmentservice.exception;
 
+import com.trackit.tables.TableException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -33,8 +34,9 @@ public class GlobalExceptionHandler {
     }
 
     // 400 — invalid argument e.g. empty file, unsupported file type
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException ex) {
+    //A file whose columns were matched in a way that can't work is refused like any other wrong request
+    @ExceptionHandler({IllegalArgumentException.class, TableException.class})
+    public ResponseEntity<Map<String, String>> handleIllegalArgument(RuntimeException ex) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", ex.getMessage()));

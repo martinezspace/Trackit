@@ -1,11 +1,13 @@
 package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.csv.BossaParser;
+import com.trackit.investmentservice.csv.BrokerFields;
 import com.trackit.investmentservice.csv.CsvParser;
 import com.trackit.investmentservice.csv.DegiroParser;
 import com.trackit.investmentservice.csv.FileFormatException;
 import com.trackit.investmentservice.csv.IngBrokerParser;
 import com.trackit.investmentservice.csv.InteractiveBrokersParser;
+import com.trackit.investmentservice.csv.MatchedFileParser;
 import com.trackit.investmentservice.csv.MbankEmaklerParser;
 import com.trackit.investmentservice.csv.NationaleNederlandenPpkParser;
 import com.trackit.investmentservice.csv.ParsedFile;
@@ -26,6 +28,9 @@ import com.trackit.investmentservice.repository.ImportBatchRepository;
 import com.trackit.investmentservice.repository.ImportIssueRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.service.ListedHoldingsCheck.Mismatch;
+import com.trackit.tables.ColumnMatch;
+import com.trackit.tables.MatchedFile;
+import com.trackit.tables.TableException;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,11 +72,12 @@ public class ImportProcessingService {
     private final BossaParser bossaParser;
     private final PkoBrokerParser pkoBrokerParser;
     private final IngBrokerParser ingBrokerParser;
+    private final MatchedFileParser matchedFileParser;
 
     //Runs in background thread - called from ImportService
     //@Async works correctly because it's called outside the class
     @Async
-    public void processImportAsync(UUID batchId, UUID accountId, BrokerFormat brokerFormat, String s3Key) {
+    public void processImportAsync(UUID batchId, UUID accountId, BrokerFormat brokerFormat, String s3Key, ColumnMatch match) {
         if (!importRun.start(batchId)) return;
 
         try {
@@ -80,7 +86,7 @@ public class ImportProcessingService {
             InvestmentAccount account = accountRepository.findById(accountId)
                     .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
 
-            ParsedFile file = readFile(s3Key, brokerFormat);
+            ParsedFile file = brokerFormat == BrokerFormat.OTHER ? readMatched(s3Key, match, account) : readFile(s3Key, brokerFormat);
             Optional<Counts> saved = saveRows(file, batch, account);
             if (saved.isEmpty()) {
                 log.info("Import stopped - batchId: {}", batchId);
@@ -96,7 +102,7 @@ public class ImportProcessingService {
             Counts counts = saved.get().checked(saveMismatches(account, file, brokerFormat, batch));
             importRun.finish(batchId, ImportStatus.COMPLETED, counts::applyTo);
             log.info("Import completed - batchId: {}, {}", batchId, counts);
-        } catch (FileFormatException e) {
+        } catch (FileFormatException | TableException e) {
             log.warn("Import failed - batchId: {}, reason: {}", batchId, e.getMessage());
             importRun.finish(batchId, ImportStatus.FAILED, batch -> batch.setFailureReason(e.getMessage()));
         } catch (Exception e) {
@@ -147,6 +153,13 @@ public class ImportProcessingService {
     private ParsedFile readFile(String s3Key, BrokerFormat brokerFormat) throws IOException {
         try (InputStream fileStream = fileStorageService.downloadFile(s3Key)) {
             return selectParser(brokerFormat).parse(fileStream);
+        }
+    }
+
+    private ParsedFile readMatched(String s3Key, ColumnMatch match, InvestmentAccount account) throws IOException {
+        try (InputStream fileStream = fileStorageService.downloadFile(s3Key)) {
+            return matchedFileParser.parse(MatchedFile.of(fileStream.readAllBytes(), match, BrokerFields.RULES,
+                    fingerprint -> Optional.empty()), account);
         }
     }
 
@@ -205,6 +218,7 @@ public class ImportProcessingService {
             case BOSSA_STANDARD -> bossaParser;
             case PKO_STANDARD -> pkoBrokerParser;
             case ING_STANDARD -> ingBrokerParser;
+            case OTHER -> throw new IllegalArgumentException("The columns of this file have to be matched");
         };
     }
 }

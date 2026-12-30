@@ -1,6 +1,7 @@
 package com.trackit.investmentservice.service;
 
 import com.trackit.investmentservice.csv.ParsedTransaction;
+import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.ImportBatch;
 import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.InvestmentTransaction;
@@ -33,7 +34,9 @@ public class TransactionImporter {
         InvestmentTransaction transaction = new InvestmentTransaction();
         transaction.setAccount(account);
         transaction.setBatch(batch);
-        transaction.setInstrument(instrumentMatcher.findOrCreate(parsed, batch.getBrokerFormat()));
+        transaction.setInstrument(batch.getBrokerFormat() == BrokerFormat.OTHER
+                ? instrumentMatcher.findOrCreateFor(account, parsed)
+                : instrumentMatcher.findOrCreate(parsed, batch.getBrokerFormat()));
         transaction.setExternalId(parsed.getExternalId());
         transaction.setTransactionType(parsed.getTransactionType());
         transaction.setTransactionDate(parsed.getTransactionDate());

@@ -5,6 +5,7 @@ import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.fx.FxRateService;
 import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.mapper.HoldingMapper;
+import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.Holding;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentDetails;
@@ -15,6 +16,7 @@ import com.trackit.investmentservice.model.Lot;
 import com.trackit.investmentservice.model.LotSale;
 import com.trackit.investmentservice.model.PriceHistory;
 import com.trackit.investmentservice.model.StockSplit;
+import com.trackit.investmentservice.model.TransactionType;
 import com.trackit.investmentservice.model.UserInstrument;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
@@ -84,6 +86,9 @@ public class HoldingService {
         //Locked, so that two recalculations of one account wait for each other
         InvestmentAccount account = investmentAccountRepository.findAndLockById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account Not Found: " + accountId));
+
+        Set<TransactionType> matched = transactionRepository.findTypes(accountId, BrokerFormat.OTHER);
+        account.setOnlyTrades(!matched.isEmpty() && matched.stream().noneMatch(ImportMatchService.MONEY::contains));
 
         applyMerges(account);
         List<InvestmentTransaction> trades = findTrades(accountId);

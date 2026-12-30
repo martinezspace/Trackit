@@ -21,6 +21,10 @@
             <artifactId>login</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.trackit</groupId>
+            <artifactId>tables</artifactId>
+        </dependency>
+        <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
         </dependency>

@@ -65,6 +65,13 @@ public class MyDataService {
                 select s.batch_id as "importId", s.row_number as "row", s.kind, s.reason, i.name as "instrument"
                 from import_issues s left join instruments i on i.id = s.instrument_id
                 where s.batch_id in %s order by s.batch_id, s.row_number, s.id""".formatted(BATCHES)));
+        data.put("importMappings", rows(userId, """
+                select fingerprint, mapping, updated_at as "changedAt" from import_mappings where user_id = :user
+                order by updated_at, fingerprint"""));
+        data.put("instrumentNames", rows(userId, """
+                select n.broker, n.name, i.name as "instrument", i.isin
+                from user_instrument_names n join instruments i on i.id = n.instrument_id
+                where n.user_id = :user order by n.broker, n.name"""));
         data.put("properties", rows(userId, """
                 select id, type, name, address, north, east, area, share_pct as "sharePct", sold_on as "soldOn", estimated,
                        checked_on as "checkedOn", created_at as "createdAt"
@@ -97,6 +104,8 @@ public class MyDataService {
         delete(userId, "import_issues where batch_id in " + BATCHES);
         delete(userId, "import_batches where account_id in " + ACCOUNTS);
         delete(userId, "accounts where user_id = :user");
+        delete(userId, "import_mappings where user_id = :user");
+        delete(userId, "user_instrument_names where user_id = :user");
         delete(userId, "user_instruments where user_id = :user");
         delete(userId, "property_values where property_id in (select id from properties where user_id = :user)");
         delete(userId, "properties where user_id = :user");

@@ -1,26 +1,31 @@
 package com.trackit.investmentservice.service;
 
-import java.util.EnumSet;
 import com.trackit.investmentservice.csv.ParsedTransaction;
 import com.trackit.investmentservice.model.BrokerFormat;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentAlias;
 import com.trackit.investmentservice.model.InstrumentType;
+import com.trackit.investmentservice.model.InvestmentAccount;
 import com.trackit.investmentservice.model.Listing;
 import com.trackit.investmentservice.model.TransactionType;
+import com.trackit.investmentservice.model.UserInstrumentName;
 import com.trackit.investmentservice.repository.InstrumentAliasRepository;
 import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.InvestmentTransactionRepository;
+import com.trackit.investmentservice.repository.UserInstrumentNameRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 //Finds the instrument a file row is about: by ISIN, then by the name this broker uses for it, then by a ticker
 //that names its market, such as UBER.US, so that two brokers' files lead to the same share.
@@ -37,6 +42,7 @@ public class InstrumentMatcher {
 
     private final InstrumentRepository instrumentRepository;
     private final InstrumentAliasRepository aliasRepository;
+    private final UserInstrumentNameRepository userNameRepository;
     private final InvestmentTransactionRepository transactionRepository;
 
     //Null for deposits, interest and other rows without an instrument
@@ -50,6 +56,32 @@ public class InstrumentMatcher {
             addListing(instrument, parsed.getTicker(), parsed.getPriceCurrency());
             if (source == BrokerFormat.BOSSA_STANDARD) rememberName(instrument, parsed, source);
         }
+        return instrument;
+    }
+
+    //For a broker TrackIt doesn't know. Its names of shares count only for this user, and both the ticker and the name
+    //lead to the share, because a dividend's row can have only one of them.
+    public Instrument findOrCreateFor(InvestmentAccount account, ParsedTransaction parsed) {
+        if (parsed.getIsin() == null && parsed.getInstrumentName() == null) return null;
+
+        UUID userId = account.getUserId();
+        String broker = account.getBrokerName().strip().toLowerCase(Locale.ROOT);
+        List<String> names = Stream.of(parsed.getTicker(), parsed.getInstrumentName()).filter(Objects::nonNull).distinct().toList();
+        Optional<Instrument> found = parsed.getIsin() != null ? instrumentRepository.findByIsin(parsed.getIsin())
+                : names.stream().map(name -> userNameRepository.findByUserIdAndBrokerAndName(userId, broker, name))
+                        .flatMap(Optional::stream).findFirst().map(UserInstrumentName::getInstrument);
+        Instrument instrument = found.or(() -> byTickerWithMarket(parsed)).orElseGet(() -> create(parsed));
+
+        for (String name : names) {
+            if (userNameRepository.findByUserIdAndBrokerAndName(userId, broker, name).isPresent()) continue;
+            UserInstrumentName known = new UserInstrumentName();
+            known.setUserId(userId);
+            known.setBroker(broker);
+            known.setName(name);
+            known.setInstrument(instrument);
+            userNameRepository.save(known);
+        }
+        if (TRADES.contains(parsed.getTransactionType())) addListing(instrument, parsed.getTicker(), parsed.getPriceCurrency());
         return instrument;
     }
 
@@ -109,6 +141,14 @@ public class InstrumentMatcher {
     }
 
     private Instrument create(ParsedTransaction parsed, BrokerFormat source) {
+        Instrument instrument = create(parsed);
+        if (parsed.getIsin() == null) {
+            saveAlias(instrument, source, parsed.getTicker(), parsed.getInstrumentName());
+        }
+        return instrument;
+    }
+
+    private Instrument create(ParsedTransaction parsed) {
         Instrument instrument = new Instrument();
         instrument.setIsin(parsed.getIsin());
         instrument.setName(parsed.getInstrumentName() != null ? parsed.getInstrumentName() : parsed.getIsin());
@@ -116,12 +156,7 @@ public class InstrumentMatcher {
         instrument.setCountry(countryOf(parsed, instrument.getInstrumentType()));
         instrument.setConfirmed(parsed.getIsin() != null);
         instrument.addListing(parsed.getTicker(), null, null);
-        instrumentRepository.save(instrument);
-
-        if (parsed.getIsin() == null) {
-            saveAlias(instrument, source, parsed.getTicker(), parsed.getInstrumentName());
-        }
-        return instrument;
+        return instrumentRepository.save(instrument);
     }
 
     private void saveAlias(Instrument instrument, BrokerFormat source, String ticker, String name) {

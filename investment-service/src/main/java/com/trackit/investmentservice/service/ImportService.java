@@ -6,12 +6,15 @@ import com.trackit.investmentservice.mapper.ImportBatchMapper;
 import com.trackit.investmentservice.model.*;
 import com.trackit.investmentservice.repository.ImportBatchRepository;
 import com.trackit.investmentservice.repository.InvestmentAccountRepository;
+import com.trackit.tables.MatchedFile;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,11 +29,13 @@ public class ImportService {
     private final InvestmentAccountRepository investmentAccountRepository;
     private final ImportBatchMapper importBatchMapper;
     private final ImportProcessingService importProcessingService;
+    private final ImportMatchService importMatchService;
 
     //step 1 - upload file, create batch return immediately
     //Called directly by controller, returns before processing starts
+    //The match says what the columns are, as JSON, and is only for a broker TrackIt doesn't know
     public ImportBatchResponseDTO initiateImport(
-            UUID userId, UUID accountId, BrokerFormat brokerFormat, MultipartFile file) {
+            UUID userId, UUID accountId, BrokerFormat brokerFormat, MultipartFile file, String match) {
         //Verify account belongs to user
         InvestmentAccount account = investmentAccountRepository
                 .findByIdAndUserId(accountId, userId)
@@ -43,6 +48,9 @@ public class ImportService {
         if (hasActiveImport) {
             throw new IllegalStateException("An import is already in progress for this account");
         }
+
+        //Read before anything is saved, so that a column matched wrong is said right away
+        MatchedFile matched = brokerFormat == BrokerFormat.OTHER ? importMatchService.complete(userId, bytesOf(file), match) : null;
 
         //Generate batchId upfront so we can use it in the S3 key
         UUID batchId = UUID.randomUUID();
@@ -59,10 +67,21 @@ public class ImportService {
         batch.setStatus(ImportStatus.PENDING);
         ImportBatch savedBatch = importBatchRepository.save(batch);
 
+        if (matched != null) importMatchService.remember(userId, matched);
+
         //Trigger async processing, returns immediately
-        importProcessingService.processImportAsync(savedBatch.getId(), accountId, brokerFormat, s3Key);
+        importProcessingService.processImportAsync(savedBatch.getId(), accountId, brokerFormat, s3Key,
+                matched == null ? null : matched.match());
 
         log.info("Import initiated - batchId: {}, account: {}", savedBatch.getId(), accountId);
         return importBatchMapper.toResponseDTO(savedBatch);
+    }
+
+    private static byte[] bytesOf(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }
