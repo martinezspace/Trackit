@@ -26,6 +26,9 @@ import {
 } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import type { BankTransaction, Category } from '@/api/banking'
+import { categoryName } from '@/lib/categories'
+
+export { categoryName }
 
 const icons: Record<string, LucideIcon> = {
   GROCERIES: ShoppingCart,
@@ -82,12 +85,6 @@ export const transactionTitle = ({
   description,
 }: Pick<BankTransaction, 'payee' | 'merchantName' | 'description'>) => payee ?? merchantName ?? description ?? ''
 
-/** The categories every user has are named in the user's language, the user's own as they wrote them. */
-export const categoryName = (category: Pick<Category, 'code' | 'name'> | undefined, t: TFunction) => {
-  if (!category) return t('categories.none')
-  return category.code ? t(`categories.${category.code}` as 'categories.none') : category.name
-}
-
 type Remembered = Pick<BankTransaction, 'counterpartyAccount' | 'payee'>
 
 const accountEnd = ({ counterpartyAccount }: Remembered) => {
@@ -109,3 +106,9 @@ export const rememberAllText = (t: TFunction, transaction: Remembered, count: nu
   if (end) return t('banking.sortAllAccount', { count, end })
   return t('banking.sortAllFor', { count, payee: transaction.payee ?? '' })
 }
+
+type Named = { code: string | null; name: string | null }
+
+/** What a household category is called: in the user's language, or as its owner wrote it */
+export const householdCategoryName = (t: TFunction, { code, name }: Named) =>
+  categoryName(code || name ? { code, name: name ?? '' } : undefined, t)

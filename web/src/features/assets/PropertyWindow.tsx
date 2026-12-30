@@ -10,6 +10,7 @@ import {
   type Property,
   type PropertyEstimate,
 } from '@/api/assets'
+import { AmountInput } from '@/components/AmountInput'
 import { ButtonLink } from '@/components/ButtonLink'
 import { DateInput } from '@/components/DateInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -20,7 +21,6 @@ import { Window } from '@/components/Window'
 import { useFormat } from '@/lib/format'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { today } from '@/lib/netWorth'
-import { AmountInput } from './AmountInput'
 import { earliestDay, isOverAYearAgo, useValueSource } from './property'
 
 const registerPage = 'https://www.geoportal.gov.pl/pl/dane/rejestr-cen-nieruchomosci-rcn/'

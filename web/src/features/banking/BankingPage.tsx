@@ -12,6 +12,7 @@ import {
   type BankConnection,
   type SummaryFlow,
 } from '@/api/banking'
+import { BudgetNotices } from '@/components/BudgetNotices'
 import { BankNotices, FixConnection } from '@/components/BankNotices'
 import { ButtonLink } from '@/components/ButtonLink'
 import { Page } from '@/components/Page'
@@ -24,6 +25,7 @@ import { problemOf } from '@/lib/bankConnections'
 import { useChosenAccounts } from '@/lib/choices'
 import { toNumber, useFormat } from '@/lib/format'
 import { useHouseholdView } from '@/lib/household'
+import { BudgetPanel } from './Budget'
 import { CategoryList } from './CategoryList'
 import { HouseholdBanking } from './HouseholdBanking'
 import { useBankPeriod } from './month'
@@ -118,6 +120,7 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
       <BankNotices except={only?.connectionId} />
       {only && <AccountPanel key={only.id} account={only} />}
       {!open.length && <p className="text-muted-foreground">{t('banking.allClosed')}</p>}
+      <BudgetNotices />
       <SharedExpenseNotice />
       <OtherAccountsNotice />
       <ToSort accountIds={accountIds} />
@@ -129,6 +132,8 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
           return (
             <div className={`grid gap-3.5 transition-opacity desktop:gap-5 ${summary.isPlaceholderData ? 'opacity-60' : ''}`}>
               <Totals flows={flows} before={before} period={period} />
+              {/* Limits count every account */}
+              {all && <BudgetPanel period={period} />}
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desktop:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desktop:items-start desktop:gap-5">
                 <section className="grid justify-items-center rounded-xl bg-card px-4 py-4" aria-label={t('banking.spendingSplit')}>
                   <SpendingCircle totals={spending} highlighted={highlighted} onHighlight={setHighlighted} />

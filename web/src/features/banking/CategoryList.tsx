@@ -158,12 +158,12 @@ type TransactionsProps = {
   categoryId: string
   kind: FlowKind
   direction?: 'INBOUND'
-  period: BankPeriod
+  period: Pick<BankPeriod, 'from' | 'to'>
   accountIds: string[]
 }
 
 /** In a box of its own under the category, as on the board. */
-const CategoryTransactions = ({ categoryId, kind, direction, period, accountIds }: TransactionsProps) => {
+export const CategoryTransactions = ({ categoryId, kind, direction, period, accountIds }: TransactionsProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { search } = useLocation()
