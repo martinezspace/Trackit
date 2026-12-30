@@ -2,7 +2,7 @@
 
 Schema for the new [social-service](../architecture/social-service.md). Logins and passwords are in Cognito, not here. The [shared conventions](investment-db.md) apply.
 
-**No money in this database**, apart from the trip groups planned for later.
+**No money in this database**, apart from the limits of a household's budget, and the trip groups planned for later.
 
 ```mermaid
 erDiagram
@@ -15,7 +15,7 @@ erDiagram
 
 ## Version 1.0
 
-Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`); `partnerships` and `partners` (`V7__partnerships.sql`); `household_sharing` and `household_accounts` (`V8__household_sharing.sql`). Currency, language and theme stay in the browser.
+Built so far: `profiles` without `avatar_key` and `deletion_requested_at`, and `settings` (`V1__profiles.sql`); `follows`, with `requested_at` and `accepted_at`, and `blocks`, with `blocked_at` (`V2__follows.sql`); `posts`, `post_split` and `dismissed_trades` (`V3__posts.sql`); `comments`, deleted for real rather than hidden (`V4__comments.sql`); `shared_accounts`, and the account on `posts`, without `settings.share_portfolio_split`, since each shared account shows its own split (`V5__shared_accounts.sql`); `profiles.notifications_seen_at` (`V6__notifications.sql`); `partnerships` and `partners` (`V7__partnerships.sql`); `household_sharing` and `household_accounts` (`V8__household_sharing.sql`); `household_budgets` and `household_budget_limits` (`V9__household_budgets.sql`). Currency, language and theme stay in the browser.
 
 ```
 profiles
@@ -65,6 +65,14 @@ household_accounts          accounts shared with the partner, none at the start 
   account_id                investment-service's or bank-account-service's, no foreign key
   level                     HOLDINGS for an investment account, BALANCE or PAYMENTS for a bank one
   key (partnership_id, user_id, account_id)
+
+household_budgets           the budget two partners keep together (V9)
+  partnership_id            the key, deleted with it
+  kind (MONTH | WEEK), start_day, currency
+
+household_budget_limits
+  partnership_id, category  the key. A system category's code, or "own:" and the name of one that people made
+  name?, amount
 
 posts
   author_id, trade_id, side (BUY | SELL), traded_on

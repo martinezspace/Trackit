@@ -2,7 +2,7 @@
 
 Target schema for [investment-service](../architecture/investment-service.md).
 
-**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits, user instruments, treasury bonds and property. Other tables and columns arrive in their own migration, with the feature that uses them.
+**Built so far:** accounts, transactions, import batches and issues, instruments, listings, aliases, prices, exchange rates, lots, lot sales, share splits, user instruments, treasury bonds, property and matched columns. Other tables and columns arrive in their own migration, with the feature that uses them.
 
 Change the schema by adding a file with the next number, such as `V8__...sql`. Never edit a migration that has already run anywhere.
 
@@ -41,6 +41,7 @@ Never changed to correct a total.
 accounts
   user_id, name?, broker, type, currency, account_number?, notes?
   type             BROKERAGE | IKE | IKZE | OKI | PPK | PPE | EMPLOYEE_PLAN | OTHER
+  only_trades      its files have no deposits, so a purchase counts as money paid in (V16)
   is_household     visible to the partner
   closed_at
 
@@ -71,7 +72,7 @@ transactions
 
 ```
 import_batches
-  account_id, format, mapping_id?, filename, s3_key, file_hash
+  account_id, format, filename, s3_key, file_hash
   status           PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
   new_count, duplicate_count, skipped_count, failed_count
   unknown_count             rows of a kind the parser doesn't know
@@ -83,9 +84,14 @@ import_issues
   batch_id, row_number, kind (SKIPPED | UNKNOWN | FAILED | MISMATCH), reason
   instrument_id?            the share that doesn't match the broker's list
 
-import_mappings
-  user_id, name, header_fingerprint
-  mapping          jsonb: columns, trade type words, date and number format
+import_mappings             how a user matched the columns of a file (V16)
+  user_id, fingerprint      the key. The fingerprint is a hash of the names of the columns
+  mapping                   jsonb: columns, what the words mean, how dates and numbers are written
+  updated_at
+
+user_instrument_names       what a broker TrackIt doesn't know calls an instrument, for one user (V16)
+  user_id, broker, name, instrument_id
+  unique (user_id, broker, name)
 
 broker_connections
   account_id, broker, encrypted_key, last_synced_at, status

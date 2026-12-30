@@ -14,7 +14,9 @@ Prices and provider terms were checked in December 2026. Check them again before
 | First launch | Invite-only first, public later | Decided |
 | What 1.0 contains | Everything up to and including social. Earlier milestones are checked locally and on a private deployment. | Decided |
 | Languages | Polish and English from the start | Decided |
-| Budget period | A month starting on any day, or a week. Unspent money doesn't carry over. | Decided |
+| Budget period | A month starting on any day, or a week starting on any weekday. Unspent money doesn't carry over. | Decided |
+| Budgets | A limit per category, with a warning when it's close, and one budget shared with the partner. No single limit for everything, and no suggested limits. | Decided (30 December 2026) |
+| Goals | Something named, savings every month, an emergency fund in months of spending, and net worth. A named goal's progress is a linked account's balance, or a typed amount without one. | Decided (30 December 2026) |
 | Themes | Light and dark from the start | Decided |
 | Look | The Dusk direction, with the left sidebar from Map (named menu items, all accounts listed) because it's clearer than Dusk's icon rail. The light theme is cream, never pure white, because white is hard on the eyes | Decided |
 | Read-only | TrackIt never moves money or places orders | Decided |
@@ -49,6 +51,7 @@ Prices and provider terms were checked in December 2026. Check them again before
 | Confirming and merging instruments | Counts only for the user who did it, and can be undone | Decided |
 | Shares moved between brokers | Moved in: counted at what was paid at the other broker, from XTB's lists of positions. Moved out: at what they are worth on the day they arrive at the new broker. | Done |
 | Extra assets | Cash at brokers, Polish treasury bonds, property and debts. No crypto for now. | Decided |
+| "Other" import | For brokers and banks alike: the user says what each column is, sees what would be added, and TrackIt remembers it for the next file | Decided (30 December 2026) |
 | Broker support | As many as possible, in this order: API, preset file import, "Other" mapping, AI mapping with confirmation | Decided |
 | mBank, BOSSA, PKO and ING | Presets. BOSSA, PKO and ING are built without a sample of our own, from how the open-source ike-terminal describes real files, because they're where many IKE accounts are. mBank's eMakler is built from Marcin's IKE files, with a list of eMakler's share names, because its files have no tickers. | mBank asked for by Marcin, 18 Dec 2026. The others too, 28 Dec 2026 |
 | Exchange rates | NBP table A. Free, with history from 2002 and at most 93 days per request. | Done |

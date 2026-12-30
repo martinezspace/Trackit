@@ -89,20 +89,23 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 **Choosing a period**
 - Choose a year, then a month or several. Arrows step to the previous and next one. (arrows proposed)
-- The budget period is a month that can start on any day, or a week that can start on any weekday. Unspent money doesn't carry over. It's named after the month that holds most of its days: starting on the 25th, "December" means 25 November to 24 December. (naming proposed)
+- The budget period is a month that can start on any day, or a week that can start on any weekday. Unspent money doesn't carry over. It's named after the month that holds most of its days: starting on the 25th, "December" means 25 November to 24 December.
 - With several months, limits are added together and averages per month appear. (proposed)
 - Looking at an earlier period is clearly marked, with a button back to the current one. (proposed)
 
 **Budget**
-- The user sets a monthly limit per category.
-- Clicking a category expands it to its transactions.
+- One panel lists the categories with a limit: spent, limit and what's left, those that need attention first. Clicking one opens its payments in the period. Arrows step to earlier periods.
+- The limits, and the month or week they are for, are set in one window. An empty field is no limit.
+- A notice on Banking and the Dashboard names the limits that are used up, that will be when the rest of the period goes as usual (from half of the limit), or that are 80% used while more usually comes. Rent paid on the first that takes all of its limit isn't warned about. All of them are in one box.
+- In the household view it's the household's budget, which both partners see and change.
 
 **Income**
 - Shown next to spending, split by where it came from: salary, bonus, refunds and so on. Money from family and friends lowers what was spent on them instead. Clicking a source shows its transactions.
 - Transfers between own accounts are neither income nor spending.
 
 **Goals**
-- A savings goal per period, and named goals such as a holiday, with the amount still needed each month. (named goals proposed)
+- They're on the Dashboard: something named (a trip, with an optional day and what to put aside each month until then), savings every month, an emergency fund in months of usual spending, and net worth (around when it's reached at the pace so far).
+- A named goal follows a linked account's balance, or an amount typed in.
 
 **New transactions**
 - From an account shared with its payments, each one is shared by itself. From any other account none is.
@@ -128,7 +131,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - An expense has "Others paid part of this": tick who paid from the money received around that time, with the cost, what was paid back and your part adding up below. It then says how much was paid back, in lists too. Money that pays back an expense has a link to it instead of a category. When more came back in a category than was spent there, the rest is listed in Income with "More came back than you spent".
 - With a partner, a Personal switch keeps it from them, and can be changed at any time.
 
-**Import** takes a file from any bank TrackIt knows and says what each account in it got. It asks which account a file is for only when the file doesn't say and nothing in it matches. **Connect a bank** says it isn't supported yet to those it isn't open to, and leads to importing.
+**Import** takes a file from any bank TrackIt knows and says what each account in it got. It asks which account a file is for only when the file doesn't say and nothing in it matches. For any other file, and any other broker, the user **matches the columns**: each with examples from the file and a guess of what it is, then the words for kinds of transactions, how dates and amounts are written, and below it what would be added and which rows wouldn't, before anything is saved. A file like one matched before shows only that result, with the columns folded. **Connect a bank** says it isn't supported yet to those it isn't open to, and leads to importing.
 
 **Subscriptions and bills**
 - A panel shows what's paid again and again, the most expensive first, with what it all costs a year and a month, when the next payment is due, and what a price was before it changed. It appears once some are found, and only with all accounts chosen. A window lists all of them, also ones no longer paid, and "Not recurring" hides one, which can be shown again.
@@ -187,8 +190,7 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 
 ## Needs building in the backend
 
-- Budgets: limits, months or weeks with a chosen start day, and reports for them. Reports are by calendar month today.
-- Goals, and income by source.
+- Reports for a budget's own months and weeks. Reports are by calendar month today.
 - Marking a transaction as household, and combining two people's finances.
 - Transfers between own accounts must be recognised first (N9 in the [review](../project/review.md)), or savings rate and amount saved are wrong.
 - Everything in social, including a portfolio split saved with each post.

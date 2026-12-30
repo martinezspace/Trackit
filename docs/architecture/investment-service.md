@@ -47,13 +47,18 @@ flowchart LR
 
 ### "Other" import
 
-1. The user uploads a CSV or Excel file. TrackIt shows the first rows.
-2. They match columns to fields: date, type, instrument, quantity, price, amount, currency and, optionally, fee and ID.
-3. They match the file's words to trade types, such as `Kupno` to buy, and confirm the date and number formats.
-4. TrackIt shows a preview of the result. Nothing is saved until they confirm.
-5. The mapping is saved and suggested next time a file has the same headers.
+Built (30 December 2026), for an account at any broker TrackIt doesn't know. The reading and matching is in `libs/tables`, which banking uses too. What a column can be and what's read from it is this service's own (`BrokerFields`, `MatchedFileParser`).
 
-Banking uses the same mapping code for statements. Later, AI only fills in steps 2 and 3, and the preview still has to be confirmed.
+1. `POST /api/import/preview?accountId=` takes a CSV or Excel file (`TableFile`: any delimiter and encoding, at most 50,000 rows). It answers with the columns, examples from each, what each seems to be by its name and content, the words in the column with the kind of transaction and what they seem to mean, how dates and amounts are written, and what would be added. Nothing is saved.
+2. The user corrects what's wrong. Each change sends the file again with `match` (`ColumnMatch` as JSON), and whatever is left out of it is guessed. `missing` says what still has to be chosen: a date, the kind or the number of shares, and an amount or a quantity with a price.
+3. `POST /api/import` with the format `OTHER` and that `match` imports it like any other file. The match is kept in `import_mappings` under a fingerprint of the names of the columns, so the next such file is read by itself. When it no longer fits, everything is guessed again.
+
+- **A word the user gave no meaning makes its rows `UNKNOWN`**, so they're listed and warned about. "Leave out" makes them skipped.
+- **Names of instruments are only for that user** (`user_instrument_names`), because nobody checks who the broker is. An ISIN, or a ticker with its market, is matched as for any broker.
+- **A file without deposits** makes the account count purchases as money paid in, as at PKO (`accounts.only_trades`, worked out again whenever holdings are).
+- An amount that doesn't fit the quantity, price and fee is a failed row.
+
+Later, AI could fill in what wasn't guessed, and the preview would still have to be confirmed.
 
 ## Recognising instruments
 

@@ -96,7 +96,7 @@ Two tracks that run side by side.
 - [x] Rename and close accounts, and reopen them from Settings. A closed account's past still counts
 - [x] Delete an account for good, open or closed
 - [x] Undo an import that stopped halfway, or stop a running one, from the web app
-- [ ] "Other" import with column mapping, preview and saved mappings
+- [x] "Other" import: columns matched by the user, with a preview, and remembered for the next file (30 December 2026, for brokers and banks)
 - [x] Investments page: value over time, return, accounts and what's in them, for any period
 - [x] Single instrument view, transactions, confirming new instruments
 - [x] All transactions with filters, shares moved in from another broker, and logos
@@ -165,7 +165,9 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 - [x] Statement files from Millennium, Pekao and Alior, and what other open source parsers know about ING's and PKO's files (28 December 2026, tried only on made-up files)
 - [ ] Try mBank, PKO, ING, Millennium, Pekao, Alior and Revolut on a real file each
 - [ ] Credit Agricole, whose files vary, and VeloBank, which only has PDFs
-- [ ] Statement import for any other bank, reusing the "Other" mapping
+- [x] Statement import for any other bank, with the same matching of columns (30 December 2026)
+- [x] Budgets: a limit per category, by a month or week starting on a chosen day, warnings when one is close, and one shared with a partner (30 December 2026)
+- [x] Goals: something named, savings every month, an emergency fund and net worth, on the Dashboard (30 December 2026)
 - [ ] Transactions, categories and rules screens (transactions by month, year or range with search, sorting uncategorised ones a group at a time by payee or other account, choosing a category and remembering it for the payee or the other account, own categories: done. Managing rules: not yet)
 - [ ] Recognise transfers between your own accounts (N9) (done in bank-account-service, by the other account's number, the bank's own wording, a remembered account number or a matching amount within 3 days, and deleted accounts stay yours; analytics still counts them)
 - [x] Cashflow, category spending and savings rate on the Banking page, for any choice of bank accounts (19 December 2026)

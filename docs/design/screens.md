@@ -23,7 +23,8 @@ Banking and Social are in the menu from the start, and say that they aren't read
 
 | Screen | Purpose | Phone |
 |---|---|---|
-| Dashboard | Net worth, its change, chart over time, allocation, accounts | Yes |
+| Dashboard | Net worth, its change, chart over time, allocation, accounts, goals | Yes |
+| Goal | Adding, changing and removing one | Yes |
 
 ## Investments (milestone 2)
 
@@ -35,8 +36,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Instrument | Price chart with your trades marked, lots, profit, dividends | Yes |
 | Transactions | Everything that happened, also with sold shares. Search and filter are built, cancelling and adding by hand aren't | Yes |
 | Import: choose | Broker or "Other", then upload | |
-| Import: match columns | Connect file columns to fields | |
-| Import: preview | Check before saving | |
+| Import: match columns | Say what each column of an unknown file is, and check what would be added before saving. The same for banks | Yes |
 | Import: result | New, duplicate, skipped and failed, with reasons | |
 | Confirm instrument | "Is this the same share?" | |
 | Bonds | The treasury bonds on an account, adding some, giving them back early | Yes |
@@ -57,6 +57,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Screen | Purpose | Phone |
 |---|---|---|
 | Connect a bank | Choose the bank, explain what's read, hand over to the bank | Yes |
+| Budget | Limits per category and the month or week they're for, own and household | Yes |
 | Connection status | Last sync, consent end date, renew or remove | |
 | Transactions | Search, filter, categorise, mark Personal or Household | Yes |
 | Categories and rules | Manage them, and test a rule before saving | |

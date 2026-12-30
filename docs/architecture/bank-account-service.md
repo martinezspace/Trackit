@@ -10,7 +10,7 @@ Bank accounts, their transactions and how they are categorised. Schema: [banking
 | Statement file import | Everyone |
 | Typed in by hand | Everyone |
 
-Statement import uses the same column mapping as the [investments "Other" import](investment-service.md#other-import). The mapping code lives in `libs/`.
+A statement from any other bank is read by the columns the user matches, as in the [investments "Other" import](investment-service.md#other-import), with the same code (`libs/tables`). See [below](#a-bank-trackit-doesnt-know).
 
 **Built so far (December 2026):** the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut, through `POST /api/bank-imports`, read while the request waits. Which bank it's from is told by the file's header (`StatementParser.recognises`), so nobody has to say. Only Erste's is tried on real files. The others follow what open-source tools that read them expect, so check the first real file of each.
 
@@ -26,7 +26,15 @@ Statement import uses the same column mapping as the [investments "Other" import
 | Alior | by number: the sender's when money left, the recipient's when it arrived. A credit line is an account of its own | yes | no |
 | Revolut | by product and currency | yes | yes |
 
-An account without a number is found by `statement_key`: the kind of file, the currency and the name in it. PKO's says nothing, so its file goes to the account that already has one of its transactions. When none has, nothing is saved, the answer lists the accounts it could be (`whichAccount`), and the web app asks and sends it again with `accountId` or `newAccount`. Payments the bank hasn't settled yet are left out and counted (`pending_count`), because their day and amount can still change. `GET /api/bank-imports` lists past imports and `GET /api/bank-imports/{id}/issues` the rows that couldn't be read or whose balance doesn't follow from the others. The account is found by its number or created. A transaction's key is a hash of its day, amount, balance and description, so overlapping files add only what's new. A card's file doesn't say how much is owed, so its balance stays unknown. The "Other" mapping isn't built yet.
+An account without a number is found by `statement_key`: the kind of file, the currency and the name in it. PKO's says nothing, so its file goes to the account that already has one of its transactions. When none has, nothing is saved, the answer lists the accounts it could be (`whichAccount`), and the web app asks and sends it again with `accountId` or `newAccount`. Payments the bank hasn't settled yet are left out and counted (`pending_count`), because their day and amount can still change. `GET /api/bank-imports` lists past imports and `GET /api/bank-imports/{id}/issues` the rows that couldn't be read or whose balance doesn't follow from the others. The account is found by its number or created. A transaction's key is a hash of its day, amount, balance and description, so overlapping files add only what's new. A card's file doesn't say how much is owed, so its balance stays unknown.
+
+### A bank TrackIt doesn't know
+
+`POST /api/bank-imports` saves nothing for a file it doesn't recognise and answers with `unknownBank`. The web app then sends it to `POST /api/bank-imports/preview`, which guesses the columns (`StatementFields`) and shows the payments (`MatchedStatementParser`), and once they're right to `POST /api/bank-imports/matched`, for one of the user's accounts or a new one with a name and a currency. The match is remembered as for brokers (`import_mappings`).
+
+- The amount is one column with a sign, one with a word for the direction next to it, or two columns for money in and out.
+- A row in another currency than the account's is listed as unread.
+- **What the account already has is matched one to one on day, amount and direction**, whatever brought it in, and not by the hash of the row. Matching the columns in another way next time would otherwise change every hash and add everything again.
 
 An account can start with file imports and be connected later. Both sources may contain the same transaction, so matching also compares date, amount and description, and possible duplicates are shown to the user rather than removed.
 
@@ -145,6 +153,18 @@ Banks don't list a deposit (*lokata*) as an account, so its money would seem spe
 `/api/bank-balances` counts open ones in every day's total and lists those open on the last day (`deposits`), which the Dashboard shows under "Where it is". With `accountIds` they are left out, because social-service asks that way for what a partner sees, and nobody chose to share a deposit. Opening one and getting it back is an own transfer. Interest that comes back together with the money isn't counted as income yet.
 
 A transaction can be marked **Personal** (`PATCH /api/transactions/{id}` with `personal`), to keep it from a partner its account is shared with. It changes nothing for the user. `withoutPersonal=true` on `/api/bank-summary` and `/api/transactions` leaves such ones out, which is how social-service asks for a household.
+
+## Budgets
+
+`/api/budget` keeps a limit per category (`BudgetService`) and the period they're for: a month from a chosen day (one that a month doesn't have is its last) or a week from a chosen weekday (`BudgetPeriod`). Every bank account counts, and spending is worked out as in the summary, so money back lowers it. Limits keep the currency they were set in and are converted for showing.
+
+`SpendingPace` gives what's usually still spent by the end of the period (`usuallyLeft`): the average of the periods before it, from the same day on. The web app decides from it which limits to warn about (`statusOf` in `lib/budget.ts`).
+
+The household's budget is kept by social-service, which asks `GET /api/budget/spending` for what each of the two spent.
+
+## Goals
+
+`/api/goals` keeps what the user saves for (`GoalService`): `NAMED`, `MONTHLY_SAVINGS`, `EMERGENCY_FUND` or `NET_WORTH`, with one of each of the middle two. It keeps only what the user chose. How far along each is gets worked out in the web app (`lib/goals.ts`), because that needs investments and property too. Deleting a linked account leaves its goal without one.
 
 ## Closing and deleting accounts
 

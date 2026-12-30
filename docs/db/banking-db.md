@@ -82,8 +82,24 @@ sync_logs
   connection_id, trigger, status, fetched, new_count
   error_code?, started_at, completed_at?
 
+budget_periods              how long the budget lasts, a calendar month without a row (built in V15)
+  user_id                   the key
+  kind (MONTH | WEEK), start_day       1 to 31, or 1 (Monday) to 7
+
+budget_limits               (built in V15)
+  user_id, category_id, amount, currency
+  unique (user_id, category_id), deleted with the category
+
+goals                       (built in V15)
+  user_id, kind             NAMED | MONTHLY_SAVINGS | EMERGENCY_FUND | NET_WORTH
+  name?, target?, months?, currency, due_on?
+  account_id?, account_source?         also an investment account, no foreign key
+  saved?                    typed in, without an account
+  one MONTHLY_SAVINGS and one EMERGENCY_FUND per user
+
 import_batches, import_issues, import_mappings
   same as in investment-db
+  (V16: import_mappings, and the format OTHER for files whose columns the user matched)
   (V14: formats for Millennium, Pekao and Alior)
   (V13: import_batches.format is empty for a file nobody recognises, and pending_count counts unsettled payments)
   (built in V1: import_batches and import_issues, read while the request waits, so without a running state;

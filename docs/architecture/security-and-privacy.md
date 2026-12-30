@@ -51,7 +51,7 @@ Anything not allowed returns 404, so it doesn't reveal that the item exists. Eac
 
 Broker keys should only have permission to read history. If a broker can't limit its keys, TrackIt shouldn't accept them *(proposed)*.
 
-**Uploaded files are untrusted.** Limit size and row count, check the real file type, and protect against oversized spreadsheets that unpack to huge amounts of data.
+**Uploaded files are untrusted.** Limit size and row count, check the real file type, and protect against oversized spreadsheets that unpack to huge amounts of data. `TableFile` in `libs/tables` reads at most 50,000 rows. A match of columns keeps only their names and the words for kinds of transactions, never rows.
 
 ## Privacy rights
 
