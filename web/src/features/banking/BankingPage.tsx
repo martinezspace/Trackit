@@ -25,7 +25,7 @@ import { problemOf } from '@/lib/bankConnections'
 import { useChosenAccounts } from '@/lib/choices'
 import { toNumber, useFormat } from '@/lib/format'
 import { useHouseholdView } from '@/lib/household'
-import { BudgetPanel } from './Budget'
+import { BudgetLink, BudgetTotal, useLimits } from './Budget'
 import { CategoryList } from './CategoryList'
 import { HouseholdBanking } from './HouseholdBanking'
 import { useBankPeriod } from './month'
@@ -113,6 +113,9 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
   const comparable = !firstDate || firstDate <= period.before.to
   const earlier = useBankSummary(accountIds, period.before.from, period.before.to, comparable).data?.flows
   const before = comparable ? earlier : undefined
+  const everyLimit = useLimits(period)
+  // Limits count every account
+  const limits = all ? everyLimit : undefined
 
   return (
     <>
@@ -132,19 +135,19 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
           return (
             <div className={`grid gap-3.5 transition-opacity desktop:gap-5 ${summary.isPlaceholderData ? 'opacity-60' : ''}`}>
               <Totals flows={flows} before={before} period={period} />
-              {/* Limits count every account */}
-              {all && <BudgetPanel period={period} />}
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desktop:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desktop:items-start desktop:gap-5">
                 <section className="grid justify-items-center rounded-xl bg-card px-4 py-4" aria-label={t('banking.spendingSplit')}>
                   <SpendingCircle totals={spending} highlighted={highlighted} onHighlight={setHighlighted} />
                 </section>
-                <Panel title={t('banking.whereItWent')} tour="spending">
+                <Panel title={t('banking.whereItWent')} tour="spending" action={limits && <BudgetLink limits={limits} />}>
+                  {limits && <BudgetTotal limits={limits} />}
                   <CategoryList
                     totals={spending}
                     before={before && byCategory(before, 'SPENDING')}
                     kind="SPENDING"
                     period={period}
                     accountIds={accountIds}
+                    limits={limits}
                     highlighted={highlighted === 'rest' ? undefined : highlighted}
                     onHighlight={setHighlighted}
                   />

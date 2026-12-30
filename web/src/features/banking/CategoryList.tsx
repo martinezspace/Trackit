@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router'
 import { useBankTransactions, useCategories, type Category, type FlowKind } from '@/api/banking'
 import { QueryState } from '@/components/QueryState'
 import { useFormat } from '@/lib/format'
+import { CategoryLimit, type Limits } from './Budget'
 import { categoryName, colourOf, isForSpending, transactionTitle } from './categories'
 import { CategoryIcon } from './CategoryIcon'
 import type { BankPeriod } from './month'
@@ -20,6 +21,8 @@ type Props = {
   kind: FlowKind
   period: BankPeriod
   accountIds: string[]
+  /** The limits of a budget, for spending. Then a bar shows how much of a limit is used, and not the category's share. */
+  limits?: Limits
   highlighted?: string
   onHighlight?: (categoryId?: string) => void
 }
@@ -30,7 +33,7 @@ const columns = 'grid grid-cols-[minmax(0,1fr)_auto_4.5rem_2.75rem] items-center
  * Categories with their amount and the change from the period before, or for income its share. Each opens to its
  * transactions in the period.
  */
-export const CategoryList = ({ totals, before, kind, period, accountIds, highlighted, onHighlight }: Props) => {
+export const CategoryList = ({ totals, before, kind, period, accountIds, limits, highlighted, onHighlight }: Props) => {
   const { t } = useTranslation()
   const categories = useCategories().data ?? []
   const previous = usePeriodBeforeName(period)
@@ -59,6 +62,7 @@ export const CategoryList = ({ totals, before, kind, period, accountIds, highlig
             kind={kind}
             period={period}
             accountIds={accountIds}
+            limits={limits?.rows.length ? limits : undefined}
             highlighted={highlighted === undefined ? undefined : highlighted === total.categoryId}
             onHighlight={onHighlight}
           />
@@ -76,17 +80,19 @@ type RowProps = {
   kind: FlowKind
   period: BankPeriod
   accountIds: string[]
+  limits?: Limits
   highlighted?: boolean
   onHighlight?: (categoryId?: string) => void
 }
 
-const CategoryRow = ({ total, category, share, before, kind, period, accountIds, highlighted, onHighlight }: RowProps) => {
+const CategoryRow = ({ total, category, share, before, kind, period, accountIds, limits, highlighted, onHighlight }: RowProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const [open, setOpen] = useState(false)
   const listId = useId()
   const name = categoryName(category, t)
   const income = kind === 'INCOME'
+  const limit = limits?.rows.find(({ key }) => key === total.categoryId)
   // More came back in it than was spent there that month
   const moneyBack = income && isForSpending(category)
   const change = before === null || total.amount === null || before <= 0 ? null : (total.amount - before) / before
@@ -131,14 +137,14 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
           <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
         </span>
       </button>
+      {limits && limit && <CategoryLimit row={limit} limits={limits} />}
       {/* More money back than spent leaves nothing to draw */}
-      {share !== null && share > 0 && (
+      {!limits && share !== null && share > 0 && (
         <span className="block h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
           <span className="block h-full rounded-full" style={{ width: `${Math.min(share, 1) * 100}%`, background: colourOf(category?.code) }} />
         </span>
       )}
       <div id={listId} hidden={!open}>
-        
         {open && (
           <CategoryTransactions
             categoryId={total.categoryId}
@@ -148,7 +154,6 @@ const CategoryRow = ({ total, category, share, before, kind, period, accountIds,
             accountIds={accountIds}
           />
         )}
-      
       </div>
     </li>
   )
@@ -163,7 +168,7 @@ type TransactionsProps = {
 }
 
 /** In a box of its own under the category, as on the board. */
-export const CategoryTransactions = ({ categoryId, kind, direction, period, accountIds }: TransactionsProps) => {
+const CategoryTransactions = ({ categoryId, kind, direction, period, accountIds }: TransactionsProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { search } = useLocation()

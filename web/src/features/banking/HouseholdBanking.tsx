@@ -15,7 +15,7 @@ import { useFormat } from '@/lib/format'
 import { ownerName, useHouseholdView } from '@/lib/household'
 import { colourOf, householdCategoryName } from './categories'
 import { CategoryIcon } from './CategoryIcon'
-import { HouseholdBudgetPanel } from './Budget'
+import { BudgetLink, BudgetTotal, CategoryLimit, useHouseholdLimits, type Limits } from './Budget'
 import { PaymentList } from './HouseholdPayments'
 import { thisMonth, useBankPeriod, type BankPeriod } from './month'
 import { PeriodChoice } from './PeriodChoice'
@@ -89,6 +89,7 @@ const Costs = ({ costs, before, period, partner }: CostsProps) => {
   const format = useFormat()
   const [highlighted, setHighlighted] = useState<string>()
   const previous = usePeriodBeforeName(period)
+  const limits = useHouseholdLimits(period, partner !== null)
   const total = totalOf(costs.payers)
   const earlier = before ? totalOf(before.payers) : null
   const change = changeOf(earlier, total)
@@ -145,14 +146,14 @@ const Costs = ({ costs, before, period, partner }: CostsProps) => {
           )}
         </Panel>
       </div>
-      <HouseholdBudgetPanel period={period} partner={partner} />
       <div className="grid grid-cols-1 gap-3.5 desktop:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desktop:items-start desktop:gap-5">
         {items.length > 0 && (
           <section className="grid justify-items-center rounded-xl bg-card px-4 py-4" aria-label={t('banking.spendingSplit')}>
             <CategoryCircle items={items} highlighted={highlighted} onHighlight={setHighlighted} />
           </section>
         )}
-        <Panel title={t('banking.whereItWent')}>
+        <Panel title={t('banking.whereItWent')} action={limits && <BudgetLink limits={limits} />}>
+          {limits && <BudgetTotal limits={limits} />}
           {costs.categories.length ? (
             <ul className="grid divide-y">
               {costs.categories.map((category) => (
@@ -162,6 +163,7 @@ const Costs = ({ costs, before, period, partner }: CostsProps) => {
                   total={total}
                   period={period}
                   partner={partner}
+                  limits={limits?.rows.length ? limits : undefined}
                   faded={highlighted !== undefined && highlighted !== 'rest' && highlighted !== category.key}
                   onHighlight={setHighlighted}
                 />
@@ -181,17 +183,19 @@ type CategoryRowProps = {
   total: number | null
   period: BankPeriod
   partner: Person | null
+  limits: Limits | undefined
   faded: boolean
   onHighlight: (key?: string) => void
 }
 
 /** Opens to both people's payments in it */
-const CategoryRow = ({ category, total, period, partner, faded, onHighlight }: CategoryRowProps) => {
+const CategoryRow = ({ category, total, period, partner, limits, faded, onHighlight }: CategoryRowProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const [open, setOpen] = useState(false)
   const listId = useId()
   const share = total && total > 0 && category.amount !== null ? Number(category.amount) / total : null
+  const limit = limits?.rows.find(({ key }) => key === category.key)
 
   return (
     <li
@@ -219,7 +223,8 @@ const CategoryRow = ({ category, total, period, partner, faded, onHighlight }: C
         </span>
         <ChevronDown size={18} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
-      {share !== null && share > 0 && (
+      {limits && limit && <CategoryLimit row={limit} limits={limits} />}
+      {!limits && share !== null && share > 0 && (
         <span className="block h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
           <span className="block h-full rounded-full" style={{ width: `${Math.min(share, 1) * 100}%`, background: colourOf(category.code) }} />
         </span>
