@@ -306,6 +306,37 @@ test('rows whose balance doesn\'t fit are listed', async () => {
   expect(within(issues).getAllByRole('listitem')[0]).toHaveTextContent("Row 12: Its balance doesn't follow")
 })
 
+test("a file from a bank TrackIt doesn't know is imported into a new account by its columns", async () => {
+  backend.unknownBank = true
+  backend.statementResult = statementImport({ format: 'OTHER', accountName: 'Sparkasse', newCount: 1 })
+  open('/banking/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)
+
+  const result = await screen.findByRole('region', { name: 'What will be added' })
+  expect(result).toHaveTextContent('Shop')
+  expect(result).toHaveTextContent('−50.00 EUR')
+  expect(screen.getByRole('button', { name: 'Import 1 transaction' })).toBeDisabled()
+  await userEvent.type(screen.getByLabelText('Name of the new account'), 'Sparkasse')
+  await userEvent.click(screen.getByRole('button', { name: 'Import 1 transaction' }))
+
+  expect(await screen.findByText(/added to Sparkasse/)).toBeInTheDocument()
+  expect(backend.matches.at(-1)).toMatchObject({ path: 'bank import', query: '?currency=EUR', accountName: 'Sparkasse' })
+})
+
+test('a matched file can go into an account the user already has', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.unknownBank = true
+  backend.statementResult = statementImport({ format: 'OTHER' })
+  open('/banking/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Which account is it from?' })).getAllByRole('radio')[0]!)
+
+  // What fits the account's currency can differ, so it's tried again for that account
+  await waitFor(() => expect(backend.matches.at(-1)?.query).toBe('?accountId=bank-1'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Import 1 transaction' }))
+  await waitFor(() => expect(backend.matches.at(-1)).toMatchObject({ path: 'bank import', query: '?accountId=bank-1', accountName: null }))
+})
+
 test("a file that isn't a statement says why, and another can be chosen", async () => {
   backend.statementResult = statementImport({
     status: 'FAILED',
@@ -315,13 +346,13 @@ test("a file that isn't a statement says why, and another can be chosen", async 
     duplicateCount: null,
     failedCount: null,
     mismatchCount: null,
-    failureReason: "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.",
+    failureReason: "None of the file's rows could be read",
   })
   open('/banking/import')
   await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), csv)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    "historia.csv wasn't imported. TrackIt doesn't recognise this file.",
+    "historia.csv wasn't imported. None of the file's rows could be read",
   )
   await userEvent.click(screen.getByRole('button', { name: 'Import another file' }))
   expect(screen.getByLabelText('Choose a file', { selector: 'input' })).toBeInTheDocument()

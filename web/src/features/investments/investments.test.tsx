@@ -69,16 +69,15 @@ test('an IKE can be at every broker whose IKE files can be read', async () => {
   expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toBeInTheDocument()
 })
 
-test('an account at another broker can be added but not imported into', async () => {
+test('an account at another broker goes on to an import, where its columns are matched', async () => {
   open('/investments/accounts/new')
   await userEvent.click(screen.getByRole('radio', { name: /^Regular account/ }))
   await userEvent.click(screen.getByRole('radio', { name: 'Another broker' }))
   await userEvent.type(screen.getByLabelText("Broker's name"), 'Small Broker')
   await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
-  await userEvent.click(await screen.findByRole('link', { name: 'Past imports' }))
 
-  expect(await screen.findByText('Nothing imported yet.')).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Import' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('dialog', { name: 'Import investments' })).toBeInTheDocument()
+  expect(await screen.findByText(/Any history of transactions from this broker/)).toBeInTheDocument()
 })
 
 test("an account's page lists its imports and how they ended", async () => {

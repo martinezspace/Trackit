@@ -14,13 +14,16 @@ import type {
   Category,
   StatementAccountChoice,
   StatementImport,
+  StatementPreview,
   StatementIssue,
 } from '@/api/banking'
+import type { Budget, HouseholdBudget } from '@/api/budget'
+import type { Goal } from '@/api/goals'
 import type { AssetDays, HouseNumber, NewProperty, Place, Property, Street, Town } from '@/api/assets'
 import type { BondOffer, BondPurchase, NewBonds } from '@/api/bonds'
 import type { HouseholdCosts, HouseholdMoney, HouseholdPayment } from '@/api/household'
 import type { Instrument, InstrumentPosition, Transaction } from '@/api/instruments'
-import type { Import, ImportIssue } from '@/api/imports'
+import type { Import, ImportIssue, ImportPreview } from '@/api/imports'
 import type { AccountTransaction } from '@/api/transactions'
 import type { Holding, Performance, Portfolio, PortfolioAccount } from '@/api/portfolio'
 import type {
@@ -36,10 +39,75 @@ import type {
   Sharing,
   Suggestion,
 } from '@/api/social'
+import type { ColumnMatch, FileMatch } from '@/lib/matching'
 
 const api = `${window.location.origin}/api/investments/api`
 const bankingApi = `${window.location.origin}/api/banking/api`
 const socialApi = `${window.location.origin}/api/social/api`
+
+export const fileMatch = (changes: Partial<FileMatch> = {}): FileMatch => {
+  return {
+    sheets: ['trades.csv'],
+    sheet: 0,
+    topRows: [
+      { number: 1, cells: ['Day', 'Operation', 'Total'] },
+      { number: 2, cells: ['05.02.2026', 'Buy', '-301,00'] },
+    ],
+    headerRow: 1,
+    columns: [
+      { index: 0, name: 'Day', examples: ['05.02.2026'], field: 'DATE' },
+      { index: 1, name: 'Operation', examples: ['Buy', 'Rebate'], field: 'KIND' },
+      { index: 2, name: 'Total', examples: ['-301,00', '5,00'], field: null },
+    ],
+    words: [
+      { word: 'Buy', count: 2, meaning: 'BUY' },
+      { word: 'Rebate', count: 1, meaning: null },
+    ],
+    dateOrder: 'DAY_FIRST',
+    decimalMark: 'COMMA',
+    missing: [],
+    remembered: false,
+    ...changes,
+  }
+}
+
+export const importPreview = (changes: Partial<ImportPreview> = {}): ImportPreview => {
+  return {
+    file: fileMatch(),
+    count: 2,
+    rows: [
+      {
+        rowNumber: 2,
+        type: 'BUY',
+        date: '2026-02-05',
+        instrument: 'AAPL',
+        quantity: '2',
+        price: '150.50',
+        priceCurrency: 'USD',
+        amount: '-301.00',
+        currency: 'USD',
+        fee: '1.20',
+      },
+    ],
+    issueCount: 1,
+    issues: [{ rowNumber: 4, kind: 'UNKNOWN', reason: "This is a kind of row TrackIt doesn't know" }],
+    onlyTrades: true,
+    ...changes,
+  }
+}
+
+export const statementPreview = (changes: Partial<StatementPreview> = {}): StatementPreview => {
+  return {
+    file: fileMatch({ words: [] }),
+    count: 1,
+    rows: [{ rowNumber: 2, date: '2026-02-05', amount: '-50.00', description: 'Card payment', otherParty: 'Shop', balance: '950.00' }],
+    leftOut: 0,
+    issueCount: 0,
+    issues: [],
+    currency: 'EUR',
+    ...changes,
+  }
+}
 
 /** Stands in for the backend. Tests put their data here, and it's emptied after each one. */
 export const backend = {
@@ -89,12 +157,28 @@ export const backend = {
   statementResult: undefined as StatementImport | StatementImport[] | undefined,
   /** The accounts the file could be from, until one is chosen */
   whichAccount: [] as StatementAccountChoice[],
+  /** Whether a statement is from a bank TrackIt doesn't know, so its columns have to be matched */
+  unknownBank: false,
+  importPreview: importPreview(),
+  statementPreview: statementPreview(),
+  /** What was chosen each time a file with matched columns was sent, with the address's part after the ? */
+  matches: [] as { path: string; query: string; match: ColumnMatch | null; accountName: string | null }[],
   statementIssues: [] as StatementIssue[],
   /** The format of each statement sent. jsdom loses the file's name on the way, so it isn't kept. */
   statementUploads: [] as (string | null)[],
   /** Accounts the user's money moves through that aren't theirs here */
   otherAccounts: [] as OtherAccount[],
   otherAccountAnswers: [] as unknown[],
+  /** The user's limits and what's spent of each. The dates are those of the month. */
+  budget: undefined as Budget | undefined,
+  householdBudget: undefined as HouseholdBudget | undefined,
+  /** The day each request for a budget asked about, null for today, the newest last */
+  budgetDays: [] as (string | null)[],
+  /** What each change of a budget sent, the newest last */
+  budgetChanges: [] as unknown[],
+  goals: [] as Goal[],
+  /** What each change of goals sent, as "POST" or "PUT japan", the newest last */
+  goalChanges: [] as { action: string; body?: unknown }[],
   recurring: [] as RecurringPayment[],
   notRecurring: [] as RecurringPayments['hidden'],
   banks: [] as Bank[],
@@ -163,6 +247,12 @@ export const resetBackend = () => {
   backend.deletedEverything = 0
   backend.otherAccounts = []
   backend.otherAccountAnswers = []
+  backend.budget = undefined
+  backend.householdBudget = undefined
+  backend.budgetDays = []
+  backend.budgetChanges = []
+  backend.goals = []
+  backend.goalChanges = []
   backend.recurring = []
   backend.notRecurring = []
   backend.accounts = []
@@ -192,6 +282,10 @@ export const resetBackend = () => {
   backend.dailyBalances = {}
   backend.statementResult = undefined
   backend.whichAccount = []
+  backend.unknownBank = false
+  backend.importPreview = importPreview()
+  backend.statementPreview = statementPreview()
+  backend.matches = []
   backend.statementIssues = []
   backend.statementUploads = []
   backend.banks = []
@@ -385,6 +479,22 @@ export const bankAccount = (changes: Partial<BankAccount> = {}): BankAccount => 
   }
 }
 
+const emptyBudget: Budget = { period: 'MONTH', startDay: 1, from: '2026-12-01', to: '2026-12-31', currency: 'PLN', limits: [] }
+
+export const goal = (changes: Partial<Goal> = {}): Goal => ({
+  id: 'japan',
+  kind: 'NAMED',
+  name: 'Japan',
+  target: '12000.00',
+  months: null,
+  currency: 'PLN',
+  dueOn: null,
+  accountId: null,
+  accountSource: null,
+  saved: '3000.00',
+  ...changes,
+})
+
 export const recurringPayment = (changes: Partial<RecurringPayment> = {}): RecurringPayment => {
   return {
     transactionId: 'r1',
@@ -525,6 +635,19 @@ const sortedWith = ({ id, direction, counterpartyAccount, payee }: BankTransacti
   const account = counterpartyAccount?.replace(/\D/g, '')
   if (account) return `${direction} account ${account}`
   return payee ? `${direction} payee ${payee.toLowerCase()}` : id
+}
+
+const keepMatch = async (path: string, request: Request) => {
+  // Read as text, because a file sent by the test browser can't be read back as a form
+  const text = await request.text()
+  const part = (name: string) => new RegExp(`name="${name}"\\r\\n(?:[^\\r]+\\r\\n)*\\r\\n([^\\r]*)`).exec(text)?.[1] ?? null
+  const match = part('match')
+  backend.matches.push({
+    path,
+    query: new URL(request.url).search,
+    match: match ? (JSON.parse(match) as ColumnMatch) : null,
+    accountName: part('accountName'),
+  })
 }
 
 export const statementImport = (changes: Partial<StatementImport> = {}): StatementImport => {
@@ -977,8 +1100,13 @@ export const server = setupServer(
     for (const each of backend.instruments) each.merged = each.merged.filter(({ id }) => id !== params.id)
     return new HttpResponse(null, { status: 204 })
   }),
-  http.post(`${api}/import`, ({ request }) => {
+  http.post(`${api}/import/preview`, async ({ request }) => {
+    await keepMatch('preview', request)
+    return HttpResponse.json(backend.importPreview)
+  }),
+  http.post(`${api}/import`, async ({ request }) => {
     const query = new URL(request.url).searchParams
+    if (query.get('brokerFormat') === 'OTHER') await keepMatch('import', request)
     backend.uploads.push({ accountId: query.get('accountId'), format: query.get('brokerFormat') })
     const started = finishedImport({ accountId: query.get('accountId') ?? '' })
     backend.imports.push(started)
@@ -1094,6 +1222,33 @@ export const server = setupServer(
     const answer = (await request.json()) as { number: string }
     backend.otherAccountAnswers.push(answer)
     backend.otherAccounts = backend.otherAccounts.filter(({ number }) => number !== answer.number)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${bankingApi}/budget`, ({ request }) => {
+    backend.budgetDays.push(new URL(request.url).searchParams.get('on'))
+    return HttpResponse.json(backend.budget ?? emptyBudget)
+  }),
+  http.put(`${bankingApi}/budget`, async ({ request }) => {
+    backend.budgetChanges.push(await request.json())
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${socialApi}/household/budget`, () => HttpResponse.json(backend.householdBudget ?? { ...emptyBudget, from: null, to: null })),
+  http.put(`${socialApi}/household/budget`, async ({ request }) => {
+    backend.budgetChanges.push(await request.json())
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(`${bankingApi}/goals`, () => HttpResponse.json(backend.goals)),
+  http.post(`${bankingApi}/goals`, async ({ request }) => {
+    backend.goalChanges.push({ action: 'POST', body: await request.json() })
+    return new HttpResponse(null, { status: 201 })
+  }),
+  http.put(`${bankingApi}/goals/:id`, async ({ request, params }) => {
+    backend.goalChanges.push({ action: `PUT ${String(params.id)}`, body: await request.json() })
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.delete(`${bankingApi}/goals/:id`, ({ params }) => {
+    backend.goals = backend.goals.filter(({ id }) => id !== params.id)
+    backend.goalChanges.push({ action: `DELETE ${String(params.id)}` })
     return new HttpResponse(null, { status: 204 })
   }),
   http.get(`${bankingApi}/recurring-payments`, ({ request }) => {
@@ -1234,10 +1389,21 @@ export const server = setupServer(
   http.post(`${bankingApi}/bank-imports`, ({ request }) => {
     const choice = new URL(request.url).search
     backend.statementUploads.push(choice)
-    if (backend.whichAccount.length > 0 && !choice) return HttpResponse.json({ imports: [], whichAccount: backend.whichAccount })
+    if (backend.whichAccount.length > 0 && !choice) {
+      return HttpResponse.json({ imports: [], whichAccount: backend.whichAccount, unknownBank: false })
+    }
+    if (backend.unknownBank) return HttpResponse.json({ imports: [], whichAccount: [], unknownBank: true })
     return backend.statementResult
-      ? HttpResponse.json({ imports: [backend.statementResult].flat(), whichAccount: [] })
+      ? HttpResponse.json({ imports: [backend.statementResult].flat(), whichAccount: [], unknownBank: false })
       : HttpResponse.json({ status: 400, title: 'Bad Request', detail: 'The file is empty' }, { status: 400 })
+  }),
+  http.post(`${bankingApi}/bank-imports/preview`, async ({ request }) => {
+    await keepMatch('bank preview', request)
+    return HttpResponse.json(backend.statementPreview)
+  }),
+  http.post(`${bankingApi}/bank-imports/matched`, async ({ request }) => {
+    await keepMatch('bank import', request)
+    return HttpResponse.json(backend.statementResult)
   }),
   http.get(`${bankingApi}/bank-imports/:id/issues`, () => HttpResponse.json(backend.statementIssues)),
   http.get(`${bankingApi}/bank-connections/banks`, () => HttpResponse.json(backend.banks)),

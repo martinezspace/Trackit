@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { open } from '@/test/app'
-import { account, api, backend, finishedImport, importIssue, offeredTrade, performance, portfolioAccount, profile, server } from '@/test/backend'
+import { account, api, backend, fileMatch, finishedImport, importIssue, importPreview, offeredTrade, performance, portfolioAccount, profile, server } from '@/test/backend'
 
 const result = '/investments/accounts/a1/imports/i1'
 const excel = new File(['made up'], 'history.xlsx')
@@ -51,6 +51,67 @@ test.each([
   expect(await screen.findByText(hint)).toBeInTheDocument()
   await userEvent.upload(screen.getByLabelText('Choose a file', { selector: 'input' }), new File(['x'], 'file.csv'))
   await waitFor(() => expect(backend.uploads).toEqual([{ accountId: 'a1', format }]))
+})
+
+test("another broker's file is imported by the columns the user matches", async () => {
+  backend.accounts = [account({ brokerName: 'Small Broker' })]
+  open('/investments/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), new File(['x'], 'trades.csv'))
+
+  const result = await screen.findByRole('region', { name: 'What will be added' })
+  expect(result).toHaveTextContent('Bought: AAPL')
+  expect(result).toHaveTextContent("Row 4: This is a kind of row TrackIt doesn't know")
+  expect(result).toHaveTextContent('The file has no deposits')
+  expect(screen.getByLabelText('Operation')).toHaveValue('KIND')
+
+  await userEvent.selectOptions(screen.getByLabelText('Total'), 'Amount')
+  await waitFor(() => expect(backend.matches).toHaveLength(2))
+  await userEvent.selectOptions(screen.getByLabelText('Rebate'), 'Interest')
+  await waitFor(() => expect(backend.matches).toHaveLength(3))
+  // Amounts are guessed again from the new column, and days stay as they were
+  expect(backend.matches.map(({ match }) => match)).toEqual([
+    null,
+    { sheet: 0, headerRow: 1, columns: { 0: 'DATE', 1: 'KIND', 2: 'AMOUNT' }, words: { Buy: 'BUY' }, dateOrder: 'DAY_FIRST' },
+    {
+      sheet: 0,
+      headerRow: 1,
+      columns: { 0: 'DATE', 1: 'KIND' },
+      words: { Buy: 'BUY', Rebate: 'INTEREST' },
+      dateOrder: 'DAY_FIRST',
+      decimalMark: 'COMMA',
+    },
+  ])
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }))
+  expect(await screen.findByRole('heading', { name: '12 new transactions' })).toBeInTheDocument()
+  expect(backend.uploads).toEqual([{ accountId: 'a1', format: 'OTHER' }])
+  expect(backend.matches.at(-1)).toMatchObject({ path: 'import', match: { columns: { 0: 'DATE', 1: 'KIND' } } })
+})
+
+test("a matched file can't be imported until every needed column is chosen", async () => {
+  backend.accounts = [account({ brokerName: 'Small Broker' })]
+  backend.importPreview = importPreview({ file: fileMatch({ missing: ['DATE', 'AMOUNT'] }), count: 0, rows: [], issueCount: 0, issues: [] })
+  open('/investments/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), new File(['x'], 'trades.csv'))
+
+  expect(
+    await screen.findByText('Still to choose: the date and the amount, or the number of shares and the price.'),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Import 0 transactions' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'Choose another file' }))
+  expect(screen.getByLabelText('Choose a file', { selector: 'input' })).toBeInTheDocument()
+})
+
+test('a file like one matched before shows only what it would add', async () => {
+  backend.accounts = [account({ brokerName: 'Small Broker' })]
+  backend.importPreview = importPreview({ file: fileMatch({ remembered: true }) })
+  open('/investments/import')
+  await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), new File(['x'], 'trades.csv'))
+
+  expect(await screen.findByRole('button', { name: 'Import 2 transactions' })).toBeEnabled()
+  expect(screen.getByLabelText('Operation')).not.toBeVisible()
+  await userEvent.click(screen.getByText('Change how the file is read'))
+  expect(screen.getByLabelText('Operation')).toBeVisible()
 })
 
 test("a file of the wrong kind isn't sent", async () => {
