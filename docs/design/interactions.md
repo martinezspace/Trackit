@@ -94,7 +94,8 @@ Built for the investment accounts. Bank accounts and things entered by hand join
 - Looking at an earlier period is clearly marked, with a button back to the current one. (proposed)
 
 **Budget**
-- One panel lists the categories with a limit: spent, limit and what's left, those that need attention first. Clicking one opens its payments in the period. Arrows step to earlier periods.
+- It's part of "Where it went", not a section of its own: each category there with a limit shows a bar of how much of it is used, and what's left. So a limit nothing was spent on isn't shown. With a budget, categories without a limit have no bar. All the limits together, and the days left, are at the top, with the button that changes them.
+- When the budget's days aren't the calendar month's, the limit says its own days and amount.
 - The limits, and the month or week they are for, are set in one window. An empty field is no limit.
 - A notice on Banking and the Dashboard names the limits that are used up, that will be when the rest of the period goes as usual (from half of the limit), or that are 80% used while more usually comes. Rent paid on the first that takes all of its limit isn't warned about. All of them are in one box.
 - In the household view it's the household's budget, which both partners see and change.

@@ -15,7 +15,8 @@ Prices and provider terms were checked in December 2026. Check them again before
 | What 1.0 contains | Everything up to and including social. Earlier milestones are checked locally and on a private deployment. | Decided |
 | Languages | Polish and English from the start | Decided |
 | Budget period | A month starting on any day, or a week starting on any weekday. Unspent money doesn't carry over. | Decided |
-| Budgets | A limit per category, with a warning when it's close, and one budget shared with the partner. No single limit for everything, and no suggested limits. | Decided (30 December 2026) |
+| Assets | Hidden for now: property is nowhere in the app and doesn't count in the net worth. What was added stays saved. | Decided (30 December 2026) |
+| Budgets | A limit per category, with a warning when it's close, shown with the category in "Where it went", so only once something was spent on it, and one budget shared with the partner. No single limit for everything, and no suggested limits. | Decided (30 December 2026) |
 | Goals | Something named, savings every month, an emergency fund in months of spending, and net worth. A named goal's progress is a linked account's balance, or a typed amount without one. | Decided (30 December 2026) |
 | Themes | Light and dark from the start | Decided |
 | Look | The Dusk direction, with the left sidebar from Map (named menu items, all accounts listed) because it's clearer than Dusk's icon rail. The light theme is cream, never pure white, because white is hard on the eyes | Decided |

@@ -40,7 +40,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Import: result | New, duplicate, skipped and failed, with reasons | |
 | Confirm instrument | "Is this the same share?" | |
 | Bonds | The treasury bonds on an account, adding some, giving them back early | Yes |
-| Assets | Property and what it's worth, adding and changing it, estimating a flat. On a phone it opens from the Dashboard | Yes |
+| Assets (hidden for now) | Property and what it's worth, adding and changing it, estimating a flat. On a phone it opens from the Dashboard | Yes |
 | Loans and cars | What's left to pay, refinancing, and a car's falling value | |
 
 ## Analysis (milestones 2 and 4)
