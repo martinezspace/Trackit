@@ -43,6 +43,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
     //What came from the bank itself, to compare with a statement file
     List<Transaction> findByAccount_IdAndBatchIsNullAndManualFalseAndBookingDateBetween(UUID accountId, LocalDate from, LocalDate to);
 
+    //The same with other files too, for a file whose rows can't be told apart in another way
+    List<Transaction> findByAccount_IdAndManualFalseAndBookingDateBetween(UUID accountId, LocalDate from, LocalDate to);
+
     //What an account already has, so an import can skip it
     @Query("SELECT t.externalId FROM Transaction t WHERE t.account.id = :accountId AND t.externalId IS NOT NULL")
     Set<String> findExternalIds(UUID accountId);

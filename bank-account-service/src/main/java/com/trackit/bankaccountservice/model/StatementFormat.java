@@ -9,7 +9,9 @@ public enum StatementFormat {
     REVOLUT_CSV("Revolut"),
     MILLENNIUM_CSV("Millennium"),
     PEKAO_CSV("Pekao"),
-    ALIOR_CSV("Alior");
+    ALIOR_CSV("Alior"),
+    //Any other bank's file, read by the columns the user matched
+    OTHER("Other");
 
     private final String bank;
 
