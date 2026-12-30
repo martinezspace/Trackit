@@ -29,13 +29,11 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -54,11 +52,9 @@ public class HouseholdService {
     private static final int PAGE = 20;
     //As many as bank-account-service gives at once
     private static final int MOST = 2000;
-    static final String NO_CATEGORY = "none";
-    //Before a category people named themselves, so that it can't be taken for a code
-    private static final String OWN = "own:";
 
     private final HouseholdAccounts accounts;
+    private final HouseholdCategories categories;
     private final OwnerDataClient owners;
     private final Clock clock;
 
@@ -109,13 +105,13 @@ public class HouseholdService {
         for (HouseholdAccounts.Banks each : accounts.payments(viewerId)) {
             BankSummaryDTO summary = HouseholdAccounts.ask("Bank summary",
                     () -> owners.sharedSummary(each.userId(), each.ids(), from, to, main));
-            Map<UUID, CategoryDTO> categories = categoriesOf(each.userId());
+            Map<UUID, CategoryDTO> own = categories.of(each.userId());
             spent.putIfAbsent(each.owner(), BigDecimal.ZERO);
             for (BankSummaryDTO.Flow flow : summary.flows()) {
                 if (!"SPENDING".equals(flow.kind())) continue;
                 spent.put(each.owner(), plus(spent.get(each.owner()), flow.amount()));
-                CategoryDTO category = flow.categoryId() == null ? null : categories.get(flow.categoryId());
-                totals.computeIfAbsent(keyOf(category), key -> new Total(category)).add(flow);
+                CategoryDTO category = flow.categoryId() == null ? null : own.get(flow.categoryId());
+                totals.computeIfAbsent(HouseholdCategories.keyOf(category), key -> new Total(category)).add(flow);
             }
         }
         List<HouseholdPayerResponseDTO> payers = Stream.of(HouseholdOwner.values())
@@ -154,24 +150,9 @@ public class HouseholdService {
     //What a category is for one person. Nothing when they don't have it.
     private List<Paid> asked(UUID ownerId, String category) {
         if (category == null || category.isBlank()) return List.of(Paid.ALL);
-        if (category.equals(NO_CATEGORY)) return List.of(new Paid(null, true));
-        return categoriesOf(ownerId).values().stream().filter(each -> keyOf(each).equals(category))
+        if (category.equals(HouseholdCategories.NONE)) return List.of(new Paid(null, true));
+        return categories.of(ownerId).values().stream().filter(each -> HouseholdCategories.keyOf(each).equals(category))
                 .map(each -> new Paid(each.id(), false)).toList();
-    }
-
-    private Map<UUID, CategoryDTO> categoriesOf(UUID ownerId) {
-        return withChildren(HouseholdAccounts.ask("Categories", () -> owners.categories(ownerId)))
-                .collect(Collectors.toMap(CategoryDTO::id, Function.identity(), (one, same) -> one));
-    }
-
-    private static Stream<CategoryDTO> withChildren(Collection<CategoryDTO> categories) {
-        return categories == null ? Stream.empty() : categories.stream()
-                .flatMap(each -> Stream.concat(Stream.of(each), withChildren(each.children())));
-    }
-
-    private static String keyOf(CategoryDTO category) {
-        if (category == null) return NO_CATEGORY;
-        return category.code() != null ? category.code() : OWN + category.name().strip().toLowerCase(Locale.ROOT);
     }
 
     private static final class Total {

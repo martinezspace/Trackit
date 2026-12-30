@@ -1,17 +1,24 @@
 package com.trackit.socialservice.controller;
 
+import com.trackit.socialservice.dto.HouseholdBudgetResponseDTO;
+import com.trackit.socialservice.dto.HouseholdBudgetUpdateDTO;
 import com.trackit.socialservice.dto.HouseholdCostsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdMoneyResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
+import com.trackit.socialservice.service.HouseholdBudgetService;
 import com.trackit.socialservice.service.HouseholdService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
@@ -25,6 +32,7 @@ import java.util.UUID;
 public class HouseholdController {
 
     private final HouseholdService service;
+    private final HouseholdBudgetService budgetService;
 
     @GetMapping("/money")
     @Operation(summary = "The accounts both people share, what's in them and their worth every day of a period",
@@ -58,5 +66,22 @@ public class HouseholdController {
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "0") int page) {
         return service.payments(userId, from, to, category, page);
+    }
+
+    @GetMapping("/budget")
+    @Operation(summary = "The limits both set together, and how much of each is spent in one period",
+            description = "The period that day is in, or today's. Amounts are in the budget's own currency.")
+    public HouseholdBudgetResponseDTO budget(
+            @RequestHeader("X-User-Id") UUID userId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate on,
+            @RequestParam(required = false) String currency) {
+        return budgetService.budget(userId, on, currency);
+    }
+
+    @PutMapping("/budget")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Replace the period and every limit, for both people")
+    public void saveBudget(@RequestHeader("X-User-Id") UUID userId, @RequestBody HouseholdBudgetUpdateDTO request) {
+        budgetService.save(userId, request);
     }
 }

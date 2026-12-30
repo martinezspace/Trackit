@@ -4,6 +4,7 @@ import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.BankAccountDTO;
 import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
+import com.trackit.socialservice.dto.client.BudgetSpendingDTO;
 import com.trackit.socialservice.dto.client.CategoryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
 import com.trackit.socialservice.dto.client.TradeDTO;
@@ -101,6 +102,19 @@ public class OwnerDataClient {
                 .header("X-User-Id", ownerId.toString())
                 .retrieve()
                 .body(BankSummaryDTO.class);
+    }
+
+    //What was spent in each category in the period of a household's budget that day is in
+    public BudgetSpendingDTO sharedSpending(UUID ownerId, List<UUID> accountIds, String period, int startDay, LocalDate on,
+                                            String currency) {
+        return bankAccountRestClient.get()
+                .uri(uri -> uri.path("/api/budget/spending")
+                        .queryParam("accountIds", some(accountIds))
+                        .queryParam("period", period).queryParam("startDay", startDay).queryParam("on", on)
+                        .queryParam("currency", currency).queryParam("withoutPersonal", true).build())
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(BudgetSpendingDTO.class);
     }
 
     public BankBalancesDTO sharedBalances(UUID ownerId, List<UUID> accountIds, LocalDate from, LocalDate to,

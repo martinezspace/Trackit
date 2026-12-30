@@ -60,6 +60,15 @@ public class ProfileData {
         data.put("householdAccounts", rows(userId, """
                 select account_id as "accountId", level from household_accounts
                 where user_id = :user order by account_id"""));
+        //Both people's, as the household is
+        data.put("householdBudget", rows(userId, """
+                select b.kind as "period", b.start_day as "startDay", b.currency
+                from household_budgets b join partners p on p.partnership_id = b.partnership_id
+                where p.user_id = :user"""));
+        data.put("householdLimits", rows(userId, """
+                select coalesce(l.name, l.category) as "category", l.amount
+                from household_budget_limits l join partners p on p.partnership_id = l.partnership_id
+                where p.user_id = :user order by l.category"""));
         data.put("posts", rows(userId, """
                 select id, side, traded_on as "tradedOn", instrument_name as "instrument", ticker,
                        percent_before as "percentBefore", percent_after as "percentAfter", body,
