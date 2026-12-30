@@ -8,8 +8,9 @@ TrackIt is run by a private person in Poland, who decides what happens with your
 
 - **Your login:** your email address. Your password is kept by Amazon's login service. TrackIt never sees it.
 - **Investments:** your accounts and transactions, from the files you upload.
-- **Banking:** your account names, numbers and balances, and your payments with the names, account numbers and titles your bank gives. Also the categories, rules and notes you add.
+- **Banking:** your account names, numbers and balances, and your payments with the names, account numbers and titles your bank gives. Also the categories, rules, notes, budget and goals you add. A budget you keep with your partner is seen and changed by both of you.
 - **Property:** what you add yourself: a name, its type, what it's worth and cost, your share, and for a flat its address and area. Nobody else sees it.
+- **How to read your files:** the names of columns and the words you matched in a file TrackIt doesn't know, to read the next one by itself.
 - **Profile and social:** your name, handle and description, your posts and comments, whom you follow and who follows you, your partner, and what you chose to share.
 - **Technical logs:** what the server did and what failed, with internal numbers instead of names, and without amounts or account numbers.
 

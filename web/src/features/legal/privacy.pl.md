@@ -8,8 +8,9 @@ TrackIt prowadzi osoba prywatna z Polski, która decyduje, co dzieje się z Twoi
 
 - **Logowanie:** Twój adres e-mail. Hasło przechowuje usługa logowania Amazona. TrackIt nigdy go nie widzi.
 - **Inwestycje:** Twoje konta i transakcje z plików, które wgrywasz.
-- **Bankowość:** nazwy, numery i salda kont oraz płatności z nazwami, numerami kont i tytułami, które podaje bank. Także kategorie, reguły i notatki, które dodajesz.
+- **Bankowość:** nazwy, numery i salda kont oraz płatności z nazwami, numerami kont i tytułami, które podaje bank. Także kategorie, reguły, notatki, budżet i cele, które dodajesz. Wspólny budżet widzi i zmienia też osoba, z którą prowadzisz wspólne finanse.
 - **Nieruchomości:** to, co dodajesz: nazwa, rodzaj, wartość i cena zakupu, Twój udział, a przy mieszkaniu także adres i powierzchnia. Nikt inny tego nie widzi.
+- **Jak czytać Twoje pliki:** nazwy kolumn i słowa dopasowane w pliku, którego TrackIt nie zna, żeby następny odczytać samodzielnie.
 - **Profil i społeczność:** imię, nazwa użytkownika i opis, posty i komentarze, kogo obserwujesz i kto obserwuje Ciebie, osoba, z którą prowadzisz wspólne finanse, oraz to, co udostępniasz.
 - **Dzienniki techniczne:** co robił serwer i co się nie udało, z wewnętrznymi numerami zamiast imion, bez kwot i numerów kont.
 
