@@ -43,7 +43,7 @@ class StatementImportControllerTest {
         result.setStatus("COMPLETED");
         result.setNewCount(3);
         when(importService.importStatement(eq(USER), eq("historia.csv"), any(), eq(null), eq(false)))
-                .thenReturn(new StatementUploadResponseDTO(List.of(result), List.of()));
+                .thenReturn(new StatementUploadResponseDTO(List.of(result), List.of(), false));
 
         mockMvc.perform(multipart("/api/bank-imports")
                         .file(new MockMultipartFile("file", "historia.csv", "text/csv", "x".getBytes()))

@@ -12,12 +12,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
 import static com.trackit.bankaccountservice.statement.ErsteStatements.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 //Imports really commit, so this class has its own database
 @SpringBootTest(properties = {
@@ -129,16 +131,71 @@ class StatementImportFlowTest {
     }
 
     @Test
-    void importStatement_failsWithAReason_whenTheFileIsntAStatement() {
+    void importStatement_savesNothing_whenTheBankIsUnknown() {
         UUID userId = UUID.randomUUID();
 
-        StatementImportResponseDTO result = importFile(userId, "hello,world\n");
+        var result = importService.importStatement(userId, "other.csv", "hello,world\n".getBytes(StandardCharsets.UTF_8), null, false);
 
-        assertThat(result.getStatus()).isEqualTo("FAILED");
-        assertThat(result.getAccountId()).isNull();
-        assertThat(result.getFailureReason()).isEqualTo("TrackIt doesn't recognise this file. "
-                + "It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.");
-        assertThat(importService.getImports(userId, null)).hasSize(1);
+        assertThat(result.unknownBank()).isTrue();
+        assertThat(result.imports()).isEmpty();
+        assertThat(importService.getImports(userId, null)).isEmpty();
+    }
+
+    private static final String OTHER_BANK = """
+            Datum;Betrag;Zweck;Stand
+            05.02.2026;-50,00;Laden;950,00
+            04.02.2026;-50,00;Kiosk;1000,00
+            03.02.2026;1050,00;Lohn;1050,00
+            """;
+    private static final String MATCH = """
+            {"sheet":0,"headerRow":1,"columns":{"0":"DATE","1":"AMOUNT","2":"DESCRIPTION","3":"BALANCE"}}""";
+
+    @Test
+    void importMatched_readsAnyBanksFile_andRemembersItsColumns() {
+        UUID userId = UUID.randomUUID();
+        assertThat(importService.preview(userId, bytes(OTHER_BANK), null, null).file().missing()).containsExactly("DATE", "AMOUNT");
+
+        StatementImportResponseDTO first = importService.importMatched(userId, "a.csv", bytes(OTHER_BANK), MATCH, null, " Sparkasse ", "EUR");
+
+        assertThat(first.getNewCount()).isEqualTo(3);
+        assertThat(first.getMismatchCount()).isZero();
+        assertThat(first.getAccountName()).isEqualTo("Sparkasse");
+        BankAccount account = accountRepository.findByIdAndUserId(UUID.fromString(first.getAccountId()), userId).orElseThrow();
+        assertThat(account.getCurrency()).isEqualTo("EUR");
+        assertThat(account.getCurrentBalance()).isEqualByComparingTo("950");
+
+        String later = OTHER_BANK.replace("Stand\n", "Stand\n05.02.2026;-50,00;Laden;900,00\n");
+        var preview = importService.preview(userId, bytes(later), account.getId(), null);
+        assertThat(preview.file().remembered()).isTrue();
+        assertThat(preview.count()).isEqualTo(4);
+        assertThat(preview.currency()).isEqualTo("EUR");
+        assertThat(preview.rows().getFirst().date()).isEqualTo("2026-02-05");
+
+        //Matched in another way, it's still the same payments. The third 50 is one more.
+        String withoutText = MATCH.replace(",\"2\":\"DESCRIPTION\"", "");
+        StatementImportResponseDTO second = importService.importMatched(userId, "b.csv", bytes(later), withoutText, account.getId(), null, null);
+        assertThat(second.getNewCount()).isEqualTo(1);
+        assertThat(second.getDuplicateCount()).isEqualTo(3);
+        assertThat(importService.importMatched(userId, "b.csv", bytes(later), MATCH, account.getId(), null, null).getNewCount()).isZero();
+        assertThat(transactions(account)).hasSize(4);
+    }
+
+    @Test
+    void importMatched_refusesWhatItCantUse() {
+        UUID userId = UUID.randomUUID();
+        assertThatThrownBy(() -> importService.importMatched(userId, "a.csv", bytes(OTHER_BANK), "{}", null, "Bank", "EUR"))
+                .hasMessage("Not every column that's needed is matched");
+        assertThatThrownBy(() -> importService.importMatched(userId, "a.csv", bytes(OTHER_BANK), MATCH, null, " ", "EUR"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> importService.importMatched(userId, "a.csv", bytes(OTHER_BANK), MATCH, null, "Bank", "euro"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> importService.importMatched(userId, "a.csv", bytes(OTHER_BANK), MATCH, UUID.randomUUID(), null, null))
+                .isInstanceOf(com.trackit.bankaccountservice.exception.ResourceNotFoundException.class);
+        assertThat(importService.getImports(userId, null)).isEmpty();
+    }
+
+    private static byte[] bytes(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     @Test
