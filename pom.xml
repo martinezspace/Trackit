@@ -18,6 +18,7 @@
 
     <modules>
         <module>libs/login</module>
+        <module>libs/tables</module>
         <module>investment-service</module>
         <module>bank-account-service</module>
         <module>analytics-service</module>
@@ -43,6 +44,11 @@
             <dependency>
                 <groupId>com.trackit</groupId>
                 <artifactId>login</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.trackit</groupId>
+                <artifactId>tables</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
