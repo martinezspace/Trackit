@@ -24,8 +24,8 @@ class MyDataServiceTest {
 
     //Every table except Flyway's own holds something of a user. A new one makes a test fail until it's dealt with.
     private static final List<String> OF_A_USER = List.of("bank_connections", "bank_accounts", "categories",
-            "transaction_rules", "import_batches", "import_issues", "transactions", "sync_logs", "auth_states",
-            "other_accounts", "not_recurring");
+            "transaction_rules", "import_batches", "import_issues", "import_mappings", "transactions", "sync_logs", "auth_states",
+            "other_accounts", "not_recurring", "budget_periods", "budget_limits", "goals");
 
     @Autowired private MyDataService service;
     @Autowired private JdbcClient jdbc;
@@ -107,8 +107,13 @@ class MyDataServiceTest {
                 .formatted(category, user));
         run("insert into transaction_rules (id, user_id, name, match_field, match_pattern, category_id, priority, is_active, created_at, updated_at) values (gen_random_uuid(), '%s', 'Mum', 'PAYEE', 'Mum', '%s', 1, true, now(), now())"
                 .formatted(user, category));
+        run("insert into budget_periods values ('%s', 'MONTH', 10)".formatted(user));
+        run("insert into budget_limits values (gen_random_uuid(), '%s', '%s', 500, 'PLN')".formatted(user, category));
+        run("insert into goals (id, user_id, kind, name, target, currency, saved, created_at) values (gen_random_uuid(), '%s', 'NAMED', 'Japan', 9000, 'PLN', 10, now())"
+                .formatted(user));
         run("insert into not_recurring values (gen_random_uuid(), '%s', 'kiosk', 'PLN', now())".formatted(user));
         run("insert into other_accounts values (gen_random_uuid(), '%s', '61109010140000071219812874', 'MINE', now())".formatted(user));
+        run("insert into import_mappings (user_id, fingerprint, mapping, updated_at) values ('%s', 'abc', '{}', now())".formatted(user));
         run("insert into import_batches (id, user_id, account_id, format, filename, status, created_at) values ('%s', '%s', '%s', 'ERSTE_CSV', 'file.csv', 'COMPLETED', now())"
                 .formatted(batch, user, account));
         run("insert into import_issues (id, batch_id, row_number, kind, reason) values (gen_random_uuid(), '%s', 3, 'FAILED', 'A reason')"

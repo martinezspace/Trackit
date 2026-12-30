@@ -36,7 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest
-@Import(BankSummaryService.class)
+@Import({BankSummaryService.class, FlowReader.class})
 class BankSummaryServiceTest {
 
     private static final LocalDate FROM = LocalDate.of(2026, 11, 1);

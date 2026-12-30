@@ -5,6 +5,7 @@ import com.trackit.bankaccountservice.category.RuleBook;
 import com.trackit.bankaccountservice.category.RuleLearner;
 import com.trackit.bankaccountservice.model.Category;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
+import com.trackit.bankaccountservice.repository.GoalRepository;
 import com.trackit.bankaccountservice.repository.ImportBatchRepository;
 import com.trackit.bankaccountservice.repository.ImportIssueRepository;
 import com.trackit.bankaccountservice.repository.SyncLogRepository;
@@ -54,6 +55,7 @@ public class BankAccountServiceTest {
     @Mock private ImportBatchRepository importBatchRepository;
     @Mock private ImportIssueRepository importIssueRepository;
     @Mock private SyncLogRepository syncLogRepository;
+    @Mock private GoalRepository goalRepository;
     @Mock private Categoriser categoriser;
     @Mock private CategoryRepository categoryRepository;
     @Mock private RuleBook ruleBook;
