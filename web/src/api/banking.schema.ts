@@ -25,6 +25,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a goal, or what's saved for it */
+        put: operations["changeGoal"];
+        post?: never;
+        /** Remove a goal */
+        delete: operations["removeGoal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The limits, and how much of each is spent in one period
+         * @description The period that day is in, or today's. Without any limits it's a calendar month.
+         */
+        get: operations["getBudget"];
+        /** Replace the period and every limit */
+        put: operations["saveBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -129,6 +168,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every goal, in the order they were added */
+        get: operations["getGoals"];
+        put?: never;
+        /**
+         * Add a goal
+         * @description There can be only one for monthly savings and one emergency fund.
+         */
+        post: operations["addGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -159,9 +219,49 @@ export interface paths {
         put?: never;
         /**
          * Import a statement file
-         * @description Read while the request waits. Which bank it's from is read from the file. Its accounts are found by number, or created. Transactions an account already has are skipped. When the file doesn't say which account it is and several fit, nothing is saved and the answer lists them: send it again with accountId, or with newAccount.
+         * @description Read while the request waits. Which bank it's from is read from the file. Its accounts are found by number, or created. Transactions an account already has are skipped. When the file doesn't say which account it is and several fit, nothing is saved and the answer lists them: send it again with accountId, or with newAccount. When it's from a bank TrackIt doesn't know, nothing is saved either and unknownBank is true: its columns have to be matched.
          */
         post: operations["importStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what an import of any bank's file would do
+         * @description For a file TrackIt doesn't know. What each column is gets guessed from its name, or is as the user matched a file like it before. Send the file again with match, which has the choices made so far, and the rest is guessed. Nothing is saved.
+         */
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-imports/matched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a file whose columns the user matched
+         * @description Into one of the user's accounts, or into a new one with a name and a currency. The match is remembered for files with the same names of columns.
+         */
+        post: operations["importMatched"];
         delete?: never;
         options?: never;
         head?: never;
@@ -481,6 +581,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/spending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was spent per category in a period of a budget that isn't kept here
+         * @description For a household's budget, asked by social-service.
+         */
+        get: operations["getSpending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-summary": {
         parameters: {
             query?: never;
@@ -619,6 +739,35 @@ export interface components {
         RepaymentsUpdateDTO: {
             transactionIds: string[];
         };
+        GoalRequestDTO: {
+            /** @enum {string} */
+            kind: "NAMED" | "MONTHLY_SAVINGS" | "EMERGENCY_FUND" | "NET_WORTH";
+            name?: string | null;
+            target?: number | null;
+            /** Format: int32 */
+            months?: number | null;
+            currency: string;
+            /** Format: date */
+            dueOn?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** @enum {string|null} */
+            accountSource?: "BANK" | "INVESTMENT" | null;
+            saved?: number | null;
+        };
+        BudgetUpdateDTO: {
+            /** @enum {string} */
+            period: "MONTH" | "WEEK";
+            /** Format: int32 */
+            startDay: number;
+            currency: string;
+            limits: components["schemas"]["Limit"][];
+        };
+        Limit: {
+            /** Format: uuid */
+            categoryId: string;
+            amount: number;
+        };
         TransactionCreateDTO: {
             /** Format: uuid */
             accountId: string;
@@ -748,7 +897,7 @@ export interface components {
             accountId: string | null;
             accountName: string | null;
             /** @enum {string|null} */
-            format: "ERSTE_CSV" | "MBANK_CSV" | "PKO_CSV" | "ING_CSV" | "REVOLUT_CSV" | "MILLENNIUM_CSV" | "PEKAO_CSV" | "ALIOR_CSV" | null;
+            format: "ERSTE_CSV" | "MBANK_CSV" | "PKO_CSV" | "ING_CSV" | "REVOLUT_CSV" | "MILLENNIUM_CSV" | "PEKAO_CSV" | "ALIOR_CSV" | "OTHER" | null;
             filename: string;
             /** @enum {string} */
             status: "COMPLETED" | "FAILED" | "CANCELLED";
@@ -768,6 +917,67 @@ export interface components {
         StatementUploadResponseDTO: {
             imports: components["schemas"]["StatementImportResponseDTO"][];
             whichAccount: components["schemas"]["AccountChoiceResponseDTO"][];
+            unknownBank: boolean;
+        };
+        FileColumnResponseDTO: {
+            /** Format: int32 */
+            index: number;
+            name: string | null;
+            examples: string[];
+            field: string | null;
+        };
+        FileMatchResponseDTO: {
+            sheets: string[];
+            /** Format: int32 */
+            sheet: number;
+            topRows: components["schemas"]["FileRowResponseDTO"][];
+            /** Format: int32 */
+            headerRow: number;
+            columns: components["schemas"]["FileColumnResponseDTO"][];
+            words: components["schemas"]["FileWordResponseDTO"][];
+            /** @enum {string} */
+            dateOrder: "DAY_FIRST" | "MONTH_FIRST" | "YEAR_FIRST";
+            /** @enum {string} */
+            decimalMark: "COMMA" | "POINT";
+            missing: string[];
+            remembered: boolean;
+        };
+        FileRowResponseDTO: {
+            /** Format: int32 */
+            number: number;
+            cells: string[];
+        };
+        FileWordResponseDTO: {
+            word: string;
+            /** Format: int32 */
+            count: number;
+            meaning: string | null;
+        };
+        PaymentIssueResponseDTO: {
+            /** Format: int32 */
+            rowNumber: number;
+            reason: string;
+        };
+        PaymentRowResponseDTO: {
+            /** Format: int32 */
+            rowNumber: number;
+            date: string;
+            amount: string;
+            description: string | null;
+            otherParty: string | null;
+            balance: string | null;
+        };
+        StatementPreviewResponseDTO: {
+            file: components["schemas"]["FileMatchResponseDTO"];
+            /** Format: int32 */
+            count: number;
+            rows: components["schemas"]["PaymentRowResponseDTO"][];
+            /** Format: int32 */
+            leftOut: number;
+            /** Format: int32 */
+            issueCount: number;
+            issues: components["schemas"]["PaymentIssueResponseDTO"][];
+            currency: string;
         };
         ConnectRequestDTO: {
             bankName: string;
@@ -967,6 +1177,59 @@ export interface components {
             lastDate: string;
             moved: components["schemas"]["MovedResponseDTO"][];
         };
+        GoalResponseDTO: {
+            id: string;
+            /** @enum {string} */
+            kind: "NAMED" | "MONTHLY_SAVINGS" | "EMERGENCY_FUND" | "NET_WORTH";
+            name: string | null;
+            /** @description What to reach, or to save each month */
+            target: string | null;
+            /**
+             * Format: int32
+             * @description How many months of usual spending an emergency fund is for
+             */
+            months: number | null;
+            currency: string;
+            dueOn: string | null;
+            /** @description The account whose balance is what's saved */
+            accountId: string | null;
+            /** @enum {string|null} */
+            accountSource: "BANK" | "INVESTMENT" | null;
+            /** @description What the user typed in, without an account */
+            saved: string | null;
+        };
+        BudgetLimitResponseDTO: {
+            categoryId: string;
+            limit: string | null;
+            spent: string | null;
+            /** @description What is usually still spent by the end of the period. Null without earlier periods to go by. */
+            usuallyLeft: string | null;
+        };
+        BudgetResponseDTO: {
+            /** @enum {string} */
+            period: "MONTH" | "WEEK";
+            /**
+             * Format: int32
+             * @description The day of the month it starts on, or the weekday, where 1 is Monday
+             */
+            startDay: number;
+            from: string;
+            to: string;
+            currency: string;
+            limits: components["schemas"]["BudgetLimitResponseDTO"][];
+        };
+        BudgetSpendingResponseDTO: {
+            from: string;
+            to: string;
+            currency: string;
+            categories: components["schemas"]["CategorySpendingResponseDTO"][];
+            nothingSpent: components["schemas"]["CategorySpendingResponseDTO"];
+        };
+        CategorySpendingResponseDTO: {
+            categoryId: string | null;
+            spent: string | null;
+            usuallyLeft: string | null;
+        };
         BankSummaryResponseDTO: {
             currency: string;
             from: string;
@@ -1105,6 +1368,104 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RepaymentsUpdateDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeGoal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeGoal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBudget: {
+        parameters: {
+            query?: {
+                on?: string;
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BudgetResponseDTO"];
+                };
+            };
+        };
+    };
+    saveBudget: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetUpdateDTO"];
             };
         };
         responses: {
@@ -1324,6 +1685,55 @@ export interface operations {
             };
         };
     };
+    getGoals: {
+        parameters: {
+            query?: {
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalResponseDTO"][];
+                };
+            };
+        };
+    };
+    addGoal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getAllCategories: {
         parameters: {
             query?: never;
@@ -1424,6 +1834,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StatementUploadResponseDTO"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: {
+                accountId?: string;
+                match?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementPreviewResponseDTO"];
+                };
+            };
+        };
+    };
+    importMatched: {
+        parameters: {
+            query: {
+                match: string;
+                accountId?: string;
+                accountName?: string;
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementImportResponseDTO"];
                 };
             };
         };
@@ -2085,6 +2561,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getSpending: {
+        parameters: {
+            query: {
+                accountIds?: string[];
+                period: "MONTH" | "WEEK";
+                startDay: number;
+                on: string;
+                currency?: string;
+                withoutPersonal?: boolean;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BudgetSpendingResponseDTO"];
+                };
             };
         };
     };

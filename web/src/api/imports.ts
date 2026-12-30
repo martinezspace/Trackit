@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ColumnMatch } from '@/lib/matching'
 import { investmentsApi } from './client'
 import type { components } from './investments.schema'
 import { portfolioKey } from './portfolio'
 
 export type Import = components['schemas']['ImportBatchResponseDTO']
 export type ImportIssue = components['schemas']['ImportIssueResponseDTO']
+export type ImportPreview = components['schemas']['ImportPreviewResponseDTO']
 export type ImportFormat = Import['brokerFormat']
 
 const importsKey = (accountId: string) => ['imports', accountId]
@@ -53,12 +55,38 @@ export const useImportIssues = (accountId: string, id: string) => {
   })
 }
 
+/** What a file of a broker TrackIt doesn't know would bring, with its columns matched like this. Nothing is saved. */
+export const useImportPreview = (accountId: string, file: File, match: ColumnMatch | undefined) => {
+  return useQuery({
+    queryKey: ['import-preview', accountId, file.name, file.size, file.lastModified, match],
+    queryFn: async () => {
+      const form = new FormData()
+      form.append('file', file)
+      if (match) form.append('match', JSON.stringify(match))
+      const { data } = await investmentsApi.POST('/api/import/preview', {
+        params: { query: { accountId } },
+        body: form as unknown as { file: string },
+        bodySerializer: (body) => body as unknown as FormData,
+      })
+      return data!
+    },
+    // The last answer stays while a change is tried
+    placeholderData: keepPreviousData,
+    retry: false,
+    // Someone's file isn't kept around, and another one can have the same name
+    gcTime: 0,
+  })
+}
+
+type Upload = { accountId: string; format: ImportFormat; file: File; match?: ColumnMatch }
+
 export const useUploadFile = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ accountId, format, file }: { accountId: string; format: ImportFormat; file: File }) => {
+    mutationFn: async ({ accountId, format, file, match }: Upload) => {
       const form = new FormData()
       form.append('file', file)
+      if (match) form.append('match', JSON.stringify(match))
       const { data } = await investmentsApi.POST('/api/import', {
         params: { query: { accountId, brokerFormat: format } },
         // The generated type can't describe a file, so the form is passed through as it is

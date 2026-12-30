@@ -83,6 +83,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The limits both set together, and how much of each is spent in one period
+         * @description The period that day is in, or today's. Amounts are in the budget's own currency.
+         */
+        get: operations["budget"];
+        /** Replace the period and every limit, for both people */
+        put: operations["saveBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blocks/{otherId}": {
         parameters: {
             query?: never;
@@ -692,6 +713,19 @@ export interface components {
             followerView?: boolean;
             accounts?: components["schemas"]["HouseholdAccountDTO"][];
         };
+        HouseholdBudgetUpdateDTO: {
+            /** @enum {string} */
+            period?: "MONTH" | "WEEK";
+            /** Format: int32 */
+            startDay?: number;
+            currency?: string;
+            limits?: components["schemas"]["Limit"][];
+        };
+        Limit: {
+            code?: string | null;
+            name?: string | null;
+            amount?: number;
+        };
         PostRequestDTO: {
             tradeId?: string;
             body?: string;
@@ -945,6 +979,29 @@ export interface components {
             sharing: boolean;
             spent: string | null;
         };
+        HouseholdBudgetResponseDTO: {
+            /** @enum {string} */
+            period: "MONTH" | "WEEK";
+            /**
+             * Format: int32
+             * @description The day of the month it starts on, or the weekday, where 1 is Monday
+             */
+            startDay: number;
+            /** @description Null without limits, or when neither shares payments */
+            from: string | null;
+            to: string | null;
+            currency: string;
+            limits: components["schemas"]["HouseholdLimitResponseDTO"][];
+        };
+        HouseholdLimitResponseDTO: {
+            key: string;
+            code: string | null;
+            name: string | null;
+            limit: string;
+            spent: string | null;
+            /** @description What is usually still spent by the end of the period. Null without earlier periods to go by. */
+            usuallyLeft: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1092,6 +1149,55 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HouseholdSharingDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    budget: {
+        parameters: {
+            query?: {
+                on?: string;
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HouseholdBudgetResponseDTO"];
+                };
+            };
+        };
+    };
+    saveBudget: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseholdBudgetUpdateDTO"];
             };
         };
         responses: {

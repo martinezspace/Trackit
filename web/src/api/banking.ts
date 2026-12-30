@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { components } from './banking.schema'
 import { leaveFor } from '@/lib/leave'
+import type { ColumnMatch } from '@/lib/matching'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { bankingApi } from './client'
 import { householdKey } from './social'
@@ -9,6 +10,7 @@ export type BankAccount = components['schemas']['BankAccountResponseDTO']
 type Transaction = components['schemas']['TransactionResponseDTO']
 /** Most pay back nothing, so repays is null, which the generated types can't say about an object */
 export type BankTransaction = Omit<Transaction, 'repays'> & { repays: Transaction['repays'] | null }
+export type StatementPreview = components['schemas']['StatementPreviewResponseDTO']
 export type StatementImport = components['schemas']['StatementImportResponseDTO']
 export type StatementAccountChoice = components['schemas']['AccountChoiceResponseDTO']
 export type StatementIssue = components['schemas']['StatementIssueResponseDTO']
@@ -344,7 +346,7 @@ export type StatementUpload = { file: File; accountId?: string; newAccount?: boo
 
 /**
  * Reads a statement while the request waits. A file that can't be read comes back as a failed import, and one that could
- * belong to several accounts comes back with those, and nothing saved.
+ * belong to several accounts comes back with those, and nothing saved. Nor is it for a bank TrackIt doesn't know.
  */
 export const useImportStatement = () => {
   const queryClient = useQueryClient()
@@ -355,6 +357,52 @@ export const useImportStatement = () => {
       const { data } = await bankingApi.POST('/api/bank-imports', {
         params: { query: choice },
         // The generated type can't describe a file, so the form is passed through as it is
+        body: form as unknown as { file: string },
+        bodySerializer: (body) => body as unknown as FormData,
+      })
+      return data!
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bankingKey }),
+  })
+}
+
+/** What a file of a bank TrackIt doesn't know would bring, with its columns matched like this. Nothing is saved. */
+export const useStatementPreview = (file: File, accountId: string | undefined, match: ColumnMatch | undefined) => {
+  return useQuery({
+    // Not under bankingKey, because it doesn't change with the user's data
+    queryKey: ['statement-preview', accountId, file.name, file.size, file.lastModified, match],
+    queryFn: async () => {
+      const form = new FormData()
+      form.append('file', file)
+      if (match) form.append('match', JSON.stringify(match))
+      const { data } = await bankingApi.POST('/api/bank-imports/preview', {
+        params: { query: { accountId } },
+        body: form as unknown as { file: string },
+        bodySerializer: (body) => body as unknown as FormData,
+      })
+      return data!
+    },
+    placeholderData: keepPreviousData,
+    retry: false,
+    // Someone's file isn't kept around, and another one can have the same name
+    gcTime: 0,
+  })
+}
+
+export type MatchedStatement = { file: File; match: ColumnMatch; accountId?: string; accountName?: string; currency?: string }
+
+/** Imports a file by the columns the user matched, into one of their accounts or a new one. */
+export const useImportMatched = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ file, match, accountName, ...rest }: MatchedStatement) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('match', JSON.stringify(match))
+      // In the form, because an address can end up in logs
+      if (accountName) form.append('accountName', accountName)
+      const { data } = await bankingApi.POST('/api/bank-imports/matched', {
+        params: { query: rest as { match: string; accountId?: string; currency?: string } },
         body: form as unknown as { file: string },
         bodySerializer: (body) => body as unknown as FormData,
       })

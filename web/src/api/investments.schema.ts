@@ -287,6 +287,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what an import of any broker's file would do
+         * @description What each column is gets guessed from its name, or is as the user matched a file like it before. Send the file again with match, which has the choices made so far, and the rest is guessed. Nothing is saved.
+         */
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/import-batches": {
         parameters: {
             query?: never;
@@ -1110,7 +1130,7 @@ export interface components {
             id: string;
             accountId: string;
             /** @enum {string} */
-            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD";
+            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD" | "OTHER";
             filename: string;
             /** @enum {string} */
             status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -1132,11 +1152,76 @@ export interface components {
             finishedAt: string | null;
             createdAt: string;
         };
+        FileColumnResponseDTO: {
+            /** Format: int32 */
+            index: number;
+            name: string | null;
+            examples: string[];
+            field: string | null;
+        };
+        FileMatchResponseDTO: {
+            sheets: string[];
+            /** Format: int32 */
+            sheet: number;
+            topRows: components["schemas"]["FileRowResponseDTO"][];
+            /** Format: int32 */
+            headerRow: number;
+            columns: components["schemas"]["FileColumnResponseDTO"][];
+            words: components["schemas"]["FileWordResponseDTO"][];
+            /** @enum {string} */
+            dateOrder: "DAY_FIRST" | "MONTH_FIRST" | "YEAR_FIRST";
+            /** @enum {string} */
+            decimalMark: "COMMA" | "POINT";
+            missing: string[];
+            remembered: boolean;
+        };
+        FileRowResponseDTO: {
+            /** Format: int32 */
+            number: number;
+            cells: string[];
+        };
+        FileWordResponseDTO: {
+            word: string;
+            /** Format: int32 */
+            count: number;
+            meaning: string | null;
+        };
+        ImportPreviewResponseDTO: {
+            file: components["schemas"]["FileMatchResponseDTO"];
+            /** Format: int32 */
+            count: number;
+            rows: components["schemas"]["PreviewRowResponseDTO"][];
+            /** Format: int32 */
+            issueCount: number;
+            issues: components["schemas"]["PreviewIssueResponseDTO"][];
+            onlyTrades: boolean;
+        };
+        PreviewIssueResponseDTO: {
+            /** Format: int32 */
+            rowNumber: number;
+            /** @enum {string} */
+            kind: "SKIPPED" | "UNKNOWN" | "FAILED" | "MISMATCH";
+            reason: string;
+        };
+        PreviewRowResponseDTO: {
+            /** Format: int32 */
+            rowNumber: number;
+            /** @enum {string} */
+            type: "BUY" | "SELL" | "TRANSFER_IN" | "TRANSFER_OUT" | "CONVERSION_OUT" | "CONVERSION_IN" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL" | "FEE" | "TAX";
+            date: string;
+            instrument: string | null;
+            quantity: string | null;
+            price: string | null;
+            priceCurrency: string | null;
+            amount: string;
+            currency: string;
+            fee: string | null;
+        };
         ImportBatchCreateDTO: {
             /** Format: uuid */
             accountId: string;
             /** @enum {string} */
-            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD";
+            brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD" | "OTHER";
             filename: string;
         };
         BondPurchaseCreateDTO: {
@@ -2018,7 +2103,9 @@ export interface operations {
         parameters: {
             query: {
                 accountId: string;
-                brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD";
+                brokerFormat: "XTB_STANDARD" | "MBANK_STANDARD" | "BOSSA_STANDARD" | "TRADING212_STANDARD" | "NATIONALE_NEDERLANDEN_PPK" | "INTERACTIVE_BROKERS_STANDARD" | "REVOLUT_STANDARD" | "DEGIRO_STANDARD" | "PKO_STANDARD" | "ING_STANDARD" | "OTHER";
+                /** @description What the columns of the file are, as the preview answered. Only for OTHER. */
+                match?: string;
             };
             header?: {
                 "X-User-Id"?: string;
@@ -2042,6 +2129,38 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ImportBatchResponseDTO"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query: {
+                accountId: string;
+                match?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportPreviewResponseDTO"];
                 };
             };
         };
