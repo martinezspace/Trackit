@@ -11,6 +11,7 @@ import { datesOf } from '@/lib/period'
 import { useReturnOf, useReturnText } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { BrokerLogo } from './BrokerLogo'
+import { BudgetNotices } from '@/components/BudgetNotices'
 import { ButtonLink } from './ButtonLink'
 import { CashTile, InstrumentTile } from './InstrumentTile'
 import { LogoCredit } from './LogoCredit'
@@ -107,6 +108,7 @@ export const HouseholdMoney = ({ show }: { show: 'netWorth' | 'investments' }) =
         <div
           className={`grid max-w-[1560px] grid-cols-1 gap-3.5 p-4 transition-opacity desktop:gap-5 desktop:px-9 desktop:py-6.5 ${money.isPlaceholderData ? 'opacity-60' : ''}`}
         >
+          {show === 'netWorth' && <BudgetNotices linked />}
           {chosen.length ? (
             <Tables parts={chosen} days={days} partner={partner} />
           ) : (

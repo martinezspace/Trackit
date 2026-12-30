@@ -5,6 +5,7 @@ import { EditPropertyWindow } from '@/features/assets/EditPropertyWindow'
 import { PropertyWindow } from '@/features/assets/PropertyWindow'
 import { BankAccountWindow } from '@/features/banking/BankAccountWindow'
 import { BankingPage } from '@/features/banking/BankingPage'
+import { BudgetWindow } from '@/features/banking/BudgetWindow'
 import { ConnectedWindow } from '@/features/banking/ConnectedWindow'
 import { ConnectWindow } from '@/features/banking/ConnectWindow'
 import { StatementWindow } from '@/features/banking/StatementWindow'
@@ -49,6 +50,7 @@ import { finishedAddress } from '@/lib/login'
 import { Layout } from './Layout'
 import { LoginGate } from './LoginGate'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { GoalWindow, NewGoalWindow } from '@/features/dashboard/GoalWindow'
 import { ErrorPage, NotFoundPage } from './pages'
 
 export const routes: RouteObject[] = [
@@ -68,7 +70,14 @@ export const routes: RouteObject[] = [
             // The menu stays when only the page crashes
             errorElement: <ErrorPage />,
             children: [
-              { path: '/', element: <DashboardPage /> },
+              {
+                element: <DashboardPage />,
+                children: [
+                  { path: '/', element: null },
+                  { path: '/goals/new', element: <NewGoalWindow /> },
+                  { path: '/goals/:goalId', element: <GoalWindow /> },
+                ],
+              },
               {
                 path: '/investments',
                 element: <InvestmentsPage />,
@@ -110,6 +119,7 @@ export const routes: RouteObject[] = [
                   { path: 'transactions/:transactionId/paid-back', element: <PaidBackWindow /> },
                   { path: 'sort', element: <SortWindow /> },
                   { path: 'recurring', element: <RecurringWindow /> },
+                  { path: 'budget', element: <BudgetWindow /> },
                   { path: 'other-accounts', element: <OtherAccountsWindow /> },
                 ],
               },

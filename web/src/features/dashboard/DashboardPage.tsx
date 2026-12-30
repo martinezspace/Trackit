@@ -1,13 +1,14 @@
 import { House, Landmark, LockKeyhole } from 'lucide-react'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { useAssetDays, useProperties, type Property } from '@/api/assets'
 import { useBankAccounts, useBankBalances, type BankAccount } from '@/api/banking'
 import { usePortfolio, type Holding, type Portfolio } from '@/api/portfolio'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useAccountNotices } from '@/components/accountNotices'
+import { BudgetNotices } from '@/components/BudgetNotices'
 import { BankNotices } from '@/components/BankNotices'
 import { BrokerLogo } from '@/components/BrokerLogo'
 import { ButtonLink } from '@/components/ButtonLink'
@@ -29,6 +30,7 @@ import { usePeriodName } from '@/lib/usePeriodName'
 import { useHouseholdView } from '@/lib/household'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { bankChange, changeOf, today, withAssets, withBanks, type WithAssets } from '@/lib/netWorth'
+import { Goals } from './Goals'
 import { HowLong } from './HowLong'
 
 // The chart library is bigger than the rest of the page, so the numbers don't wait for it
@@ -49,7 +51,13 @@ const kindColours: Record<Kind, string> = {
 /** Everything together: the investment accounts and the bank accounts. Or what the user and their partner share. */
 export const DashboardPage = () => {
   const { isHousehold } = useHouseholdView()
-  return isHousehold ? <HouseholdMoney show="netWorth" /> : <OwnDashboard />
+  return (
+    <>
+      {isHousehold ? <HouseholdMoney show="netWorth" /> : <OwnDashboard />}
+      {/* The windows for a goal */}
+      <Outlet />
+    </>
+  )
 }
 
 /** It always counts all of the user's accounts. */
@@ -181,6 +189,7 @@ const Tables = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
   return (
     <div className="grid max-w-[1560px] gap-3.5 p-4 desktop:gap-5 desktop:px-9 desktop:py-6.5">
       <BankNotices />
+      <BudgetNotices linked />
       <NoticeList notices={notices} />
       {uncounted.length > 0 && (
         <p className="text-sm text-muted-foreground">
@@ -204,6 +213,7 @@ const Tables = ({ portfolio, accounts, bankAccounts }: TablesProps) => {
         {!only && <AccountsTable portfolio={portfolio} accounts={every} bankAccounts={bankAccounts} />}
       </div>
       {only && only.holdings.length > 0 && <LogoCredit />}
+      <Goals />
       {/* Five pages fill the bar at the bottom of a phone, so this is the way there. Once it's added, its rows are. */}
       {!portfolio.assets && (
         <ButtonLink className="justify-self-start desktop:hidden" variant="outline" to="/assets">
