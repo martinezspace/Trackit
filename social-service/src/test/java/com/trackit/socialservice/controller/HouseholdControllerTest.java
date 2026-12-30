@@ -1,24 +1,31 @@
 package com.trackit.socialservice.controller;
 
+import com.trackit.socialservice.dto.HouseholdBudgetUpdateDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.HouseholdPaymentResponseDTO;
 import com.trackit.socialservice.exception.GlobalExceptionHandler;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.exception.UnavailableException;
+import com.trackit.socialservice.model.HouseholdBudget;
+import com.trackit.socialservice.service.HouseholdBudgetService;
 import com.trackit.socialservice.service.HouseholdService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +38,7 @@ class HouseholdControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private HouseholdService service;
+    @MockitoBean private HouseholdBudgetService budgetService;
 
     private final UUID me = UUID.randomUUID();
 
@@ -57,5 +65,16 @@ class HouseholdControllerTest {
                 .andExpect(status().isBadGateway()).andExpect(jsonPath("$.detail").value("Not now"));
         mockMvc.perform(get("/api/household/money").header("X-User-Id", me.toString()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void saveBudget_passesTheLimitsOn() throws Exception {
+        mockMvc.perform(put("/api/household/budget").header("X-User-Id", me.toString()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"period":"WEEK","startDay":1,"currency":"PLN","limits":[{"code":"GROCERIES","amount":"200.50"}]}"""))
+                .andExpect(status().isNoContent());
+
+        verify(budgetService).save(me, new HouseholdBudgetUpdateDTO(HouseholdBudget.Period.WEEK, 1, "PLN",
+                List.of(new HouseholdBudgetUpdateDTO.Limit("GROCERIES", null, new BigDecimal("200.50")))));
     }
 }

@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
 
 //Who may see what is decided by the real database. The other services are stood in for.
 @DataJpaTest
-@Import({HouseholdService.class, HouseholdAccounts.class, HouseholdChoices.class, PartnerService.class,
+@Import({HouseholdService.class, HouseholdAccounts.class, HouseholdCategories.class, HouseholdChoices.class, PartnerService.class,
         PeopleService.class, Audience.class, HouseholdServiceTest.Now.class})
 class HouseholdServiceTest {
 

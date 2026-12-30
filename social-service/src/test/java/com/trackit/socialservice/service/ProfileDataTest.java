@@ -19,7 +19,7 @@ class ProfileDataTest {
 
     //Every table except Flyway's own. A new one makes a test fail until it's in the export and goes with the profile.
     private static final List<String> TABLES = List.of("profiles", "settings", "shared_accounts", "follows", "blocks",
-            "partnerships", "partners", "household_sharing", "household_accounts", "posts", "post_split", "comments",
+            "partnerships", "partners", "household_sharing", "household_accounts", "household_budgets", "household_budget_limits", "posts", "post_split", "comments",
             "dismissed_trades");
 
     @Autowired private ProfileData data;
@@ -42,6 +42,8 @@ class ProfileDataTest {
             run("insert into household_sharing (partnership_id, user_id, follower_view) values ('%s', '%s', true)".formatted(partnership, each));
             run("insert into household_accounts (partnership_id, user_id, account_id, level) values ('%s', '%s', gen_random_uuid(), 'BALANCE')".formatted(partnership, each));
         }
+        run("insert into household_budgets values ('%s', 'MONTH', 1, 'PLN')".formatted(partnership));
+        run("insert into household_budget_limits values ('%s', 'GROCERIES', null, 500)".formatted(partnership));
         UUID mine = post(me), hers = post(ola);
         run("insert into comments (id, post_id, author_id, body, written_at) values (gen_random_uuid(), '%s', '%s', 'From Ola', now()), (gen_random_uuid(), '%s', '%s', 'From me', now()), (gen_random_uuid(), '%s', '%s', 'Her own', now())"
                 .formatted(mine, ola, hers, me, hers, ola));
@@ -67,6 +69,7 @@ class ProfileDataTest {
         assertThat(hers.get("posts")).hasSize(1);
         assertThat(hers.get("comments")).extracting(row -> row.get("body")).containsExactly("Her own");
         assertThat(hers.get("household")).isEmpty();
+        assertThat(hers.get("householdBudget")).isEmpty();
         assertThat(jdbc.sql("select count(*) from partners where user_id = :user").param("user", ola).query(Long.class).single()).isZero();
 
         //Again, as after a failure to delete the login

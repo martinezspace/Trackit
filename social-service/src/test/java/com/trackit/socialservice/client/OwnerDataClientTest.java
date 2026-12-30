@@ -57,12 +57,25 @@ class OwnerDataClientTest {
         server.verify();
     }
 
+    @Test
+    void sharedSpending_leavesOutPersonalOnes_andAsksForTheBudgetsPeriod() {
+        server.expect(queryParam("accountIds", account.toString())).andExpect(queryParam("withoutPersonal", "true"))
+                .andExpect(queryParam("period", "WEEK")).andExpect(queryParam("startDay", "3"))
+                .andRespond(withSuccess("{\"from\": \"2026-12-30\", \"to\": \"2027-01-05\", \"categories\": []}", MediaType.APPLICATION_JSON));
+
+        client.sharedSpending(owner, List.of(account), "WEEK", 3, FROM, "PLN");
+
+        server.verify();
+    }
+
     //No accounts means every account in the other services
     @Test
     void nothingShared_isNeverAskedFor() {
         assertThatThrownBy(() -> client.sharedPayments(owner, List.of(), FROM, TO, Paid.ALL, 20))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> client.sharedSummary(owner, List.of(), FROM, TO, "PLN"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.sharedSpending(owner, List.of(), "MONTH", 1, FROM, "PLN"))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> client.sharedBalances(owner, List.of(), FROM, TO, "PLN"))
                 .isInstanceOf(IllegalArgumentException.class);
