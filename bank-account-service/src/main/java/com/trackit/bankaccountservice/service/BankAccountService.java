@@ -9,6 +9,7 @@ import com.trackit.bankaccountservice.model.BankAccount;
 import com.trackit.bankaccountservice.model.BankConnection;
 import com.trackit.bankaccountservice.repository.BankAccountRepository;
 import com.trackit.bankaccountservice.repository.BankConnectionRepository;
+import com.trackit.bankaccountservice.repository.GoalRepository;
 import com.trackit.bankaccountservice.repository.ImportBatchRepository;
 import com.trackit.bankaccountservice.repository.ImportIssueRepository;
 import com.trackit.bankaccountservice.repository.SyncLogRepository;
@@ -39,6 +40,7 @@ public class BankAccountService {
     private final ImportBatchRepository importBatchRepository;
     private final ImportIssueRepository importIssueRepository;
     private final SyncLogRepository syncLogRepository;
+    private final GoalRepository goalRepository;
     private final Categoriser categoriser;
     private final CategoryRepository categoryRepository;
     private final RuleBook ruleBook;
@@ -119,6 +121,7 @@ public class BankAccountService {
         importIssueRepository.deleteByAccountId(account.getId());
         importBatchRepository.deleteByAccountId(account.getId());
         syncLogRepository.forgetAccount(account.getId());
+        goalRepository.forgetAccount(account.getId());
         accountRepository.delete(account);
         categoriser.categorise(userId);
     }
