@@ -204,7 +204,7 @@ So far it has the menu, both themes, both languages, Settings, the Dashboard (ev
 - The chosen period and accounts are in the page's address. Read and change them with `usePeriod` and `useChosenAccounts` (`src/lib/choices.ts`).
 - `linkTo` from `useChosenAccounts` keeps the period, accounts and kind (`useKind`, `withKind`), so use it for every link between investment pages. A new page that follows the chosen accounts goes into `pageWithAccounts`.
 - A link from a long list to another page carries `openedFrom` in its state and calls `rememberPlace`, so that the page can link back to the same place (`src/lib/listPlace.ts`). All transactions does this, and the Dashboard carries `openedFrom` too, so that a share opened there leads back to it.
-- The budget is shown inside "Where it went" (`features/banking/Budget.tsx`: `useLimits`, `CategoryLimit`), own and household, never as a panel of its own.
+- The budget is shown inside "Where it went" (`features/banking/Budget.tsx`: `CategoryLimit`, and `limits.ts`: `useLimits`), own and household, never as a panel of its own.
 - `BudgetNotices` is the one box about limits, on the Dashboard and Banking, for the user's or the household's budget (`useBudgetRows`, `useHouseholdRows`).
 - A file whose columns the user matches goes through `MatchColumns` and `MatchResult` (`src/components/`), used by `MatchFile` for brokers and `MatchStatement` for banks. Every change sends the file again to `/preview` and shows the answer, so nothing about reading files is worked out in the browser.
 - Anything that changes transactions or instruments must also invalidate `portfolioKey` (`src/api/portfolio.ts`), and anything that changes what's shared or a bank transaction, `householdKey` (`src/api/social.ts`).
