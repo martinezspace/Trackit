@@ -1,6 +1,7 @@
 package com.trackit.bankaccountservice.controller;
 
 import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO;
+import com.trackit.bankaccountservice.dto.SpendingDaysResponseDTO;
 import com.trackit.bankaccountservice.summary.BankSummaryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,5 +42,19 @@ public class BankSummaryController {
             @RequestParam(defaultValue = "false") boolean withoutPersonal,
             @RequestHeader("X-User-Id") UUID userId) {
         return ResponseEntity.ok(service.summary(userId, accountIds, from, to, currency, withoutPersonal));
+    }
+
+    //GET /api/bank-summary/days?from=2026-12-01&to=2026-12-31&currency=PLN
+    @Operation(summary = "Get what was spent up to each day of a period",
+            description = "Counted from the period's first day. The last day is the same as the spending in the summary.")
+    @GetMapping("/days")
+    public SpendingDaysResponseDTO getDays(
+            @RequestParam(required = false) List<UUID> accountIds,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String currency,
+            @RequestParam(defaultValue = "false") boolean withoutPersonal,
+            @RequestHeader("X-User-Id") UUID userId) {
+        return service.days(userId, accountIds, from, to, currency, withoutPersonal);
     }
 }

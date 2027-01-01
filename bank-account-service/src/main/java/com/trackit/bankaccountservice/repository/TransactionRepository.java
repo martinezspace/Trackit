@@ -71,14 +71,21 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
             if (filter.withoutPersonal()) {
                 conditions.add(cb.or(cb.isNull(transaction.get("household")), cb.isTrue(transaction.get("household"))));
             }
-            if (filter.kind() != null) conditions.add(kind(transaction, cb, filter.kind()));
+            if (filter.kinds() != null && !filter.kinds().isEmpty()) {
+                conditions.add(cb.or(filter.kinds().stream().map(kind -> kind(transaction, cb, kind)).toArray(Predicate[]::new)));
+            }
             if (filter.direction() != null) conditions.add(cb.equal(transaction.get("direction"), filter.direction()));
             if (filter.search() != null && !filter.search().isBlank()) {
                 String words = "%" + filter.search().strip().toLowerCase(java.util.Locale.ROOT)
                         .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-                conditions.add(cb.or(cb.like(cb.lower(transaction.get("merchantName")), words, '\\'),
+                List<Predicate> found = new ArrayList<>(List.of(
+                        cb.like(cb.lower(transaction.get("merchantName")), words, '\\'),
                         cb.like(cb.lower(transaction.get("payee")), words, '\\'),
                         cb.like(cb.lower(transaction.get("description")), words, '\\')));
+                AmountSearch.of(filter.search()).ifPresent(amounts -> found.add(cb.and(
+                        cb.greaterThanOrEqualTo(transaction.get("amount"), amounts.from()),
+                        cb.lessThanOrEqualTo(transaction.get("amount"), amounts.to()))));
+                conditions.add(cb.or(found.toArray(Predicate[]::new)));
             }
             LocalDate from = filter.from();
             LocalDate to = filter.to();

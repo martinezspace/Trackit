@@ -4,6 +4,8 @@ import com.trackit.bankaccountservice.category.CategoryKind;
 import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO;
 import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO.SummaryAccountResponseDTO;
 import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO.SummaryFlowResponseDTO;
+import com.trackit.bankaccountservice.dto.SpendingDaysResponseDTO;
+import com.trackit.bankaccountservice.dto.SpendingDaysResponseDTO.SpendingDayResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.fx.MainCurrency;
 import com.trackit.bankaccountservice.fx.Rates;
@@ -19,20 +21,25 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 //Income and spending of the chosen accounts per month and category, in the user's main currency.
 //Worked out on request. Each amount is converted at the NBP rate of its day.
 @Service
 @RequiredArgsConstructor
 public class BankSummaryService {
+
+    private static final int MOST_YEARS = 10;
 
     private final BankAccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
@@ -72,6 +79,40 @@ public class BankSummaryService {
                 .findFirstBookingDate(accounts.stream().map(BankAccount::getId).toList())
                 .map(LocalDate::toString).orElse(null));
         return response;
+    }
+
+    //How spending added up day by day. It ends at what the summary of the same period gives, so money back lowers a
+    //category here only to nothing spent in it that month too.
+    @Transactional(readOnly = true)
+    public SpendingDaysResponseDTO days(UUID userId, Collection<UUID> accountIds, LocalDate from, LocalDate to,
+                                        String currency, boolean withoutPersonal) {
+        String main = MainCurrency.of(currency);
+        if (from.isAfter(to)) throw new IllegalArgumentException("The period ends before it starts");
+        if (from.plusYears(MOST_YEARS).isBefore(to)) throw new IllegalArgumentException("The period is too long");
+
+        Map<LocalDate, List<FlowReader.Flow>> byDay = flowReader
+                .read(chosen(userId, accountIds), from, to, main, withoutPersonal).all().stream()
+                .filter(flow -> flow.kind() == CategoryKind.SPENDING)
+                .collect(Collectors.groupingBy(FlowReader.Flow::day));
+        Map<UUID, BigDecimal> ofMonth = new HashMap<>();
+        BigDecimal earlierMonths = BigDecimal.ZERO;
+        BigDecimal spent = BigDecimal.ZERO;
+        List<SpendingDayResponseDTO> days = new ArrayList<>();
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            if (day.getDayOfMonth() == 1) {
+                earlierMonths = spent;
+                ofMonth.clear();
+            }
+            for (FlowReader.Flow flow : byDay.getOrDefault(day, List.of())) {
+                //One unknown amount makes everything after it unknown
+                if (flow.amount() == null) earlierMonths = null;
+                else ofMonth.merge(flow.categoryId(), flow.amount(), BigDecimal::add);
+            }
+            spent = earlierMonths == null ? null : ofMonth.values().stream().map(BigDecimal.ZERO::max)
+                    .reduce(earlierMonths, BigDecimal::add);
+            days.add(new SpendingDayResponseDTO(day.toString(), money(spent)));
+        }
+        return new SpendingDaysResponseDTO(main, days);
     }
 
     private List<BankAccount> chosen(UUID userId, Collection<UUID> accountIds) {

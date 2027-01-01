@@ -48,10 +48,10 @@ public class TransactionController {
             @RequestParam(required = false) UUID categoryId,
             @Parameter(description = "Only those without a category")
             @RequestParam(defaultValue = "false") boolean uncategorised,
-            @Parameter(description = "SPENDING, INCOME, INVESTING or TRANSFER")
-            @RequestParam(required = false) CategoryKind kind,
+            @Parameter(description = "SPENDING, INCOME, INVESTING or TRANSFER, one or more")
+            @RequestParam(required = false) List<CategoryKind> kind,
             @RequestParam(required = false) TransactionDirection direction,
-            @Parameter(description = "Words in the shop's or person's name, or in the title")
+            @Parameter(description = "Words in the shop's or person's name or in the title, or an amount")
             @RequestParam(required = false) String search,
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,

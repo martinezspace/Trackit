@@ -16,7 +16,7 @@ public class TransactionRuleMapper {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     // Entity => ResponseDTO
-    public TransactionRuleResponseDTO toResponseDTO(TransactionRule rule) {
+    public TransactionRuleResponseDTO toResponseDTO(TransactionRule rule, int payments) {
         TransactionRuleResponseDTO response = new TransactionRuleResponseDTO();
         response.setId(rule.getId().toString());
         response.setUserId(rule.getUserId().toString());
@@ -29,6 +29,7 @@ public class TransactionRuleMapper {
         response.setCategoryId(rule.getCategory().getId().toString());
         response.setCategoryName(rule.getCategory().getName());
         response.setPriority(rule.getPriority());
+        response.setPayments(payments);
         response.setActive(rule.isActive());
         response.setCreatedAt(rule.getCreatedAt() != null
                 ? rule.getCreatedAt().format(DATE_FORMAT) : null);
@@ -46,10 +47,11 @@ public class TransactionRuleMapper {
         rule.setName(request.getName());
         rule.setMatchField(request.getMatchField());
         rule.setMatchPattern(request.getMatchPattern());
+        rule.setDirection(request.getDirection());
         rule.setAmountMin(request.getAmountMin());
         rule.setAmountMax(request.getAmountMax());
         rule.setCategory(category);
-        rule.setPriority(request.getPriority());
+        rule.setPriority(request.getPriority() != null ? request.getPriority() : 0);
         rule.setActive(true);
         return rule;
     }
@@ -60,6 +62,8 @@ public class TransactionRuleMapper {
         if (request.getName() != null) existing.setName(request.getName());
         if (request.getMatchField() != null) existing.setMatchField(request.getMatchField());
         if (request.getMatchPattern() != null) existing.setMatchPattern(request.getMatchPattern());
+        if (request.isEitherDirection()) existing.setDirection(null);
+        else if (request.getDirection() != null) existing.setDirection(request.getDirection());
         if (request.getAmountMin() != null) existing.setAmountMin(request.getAmountMin());
         if (request.getAmountMax() != null) existing.setAmountMax(request.getAmountMax());
         if (category != null) existing.setCategory(category);

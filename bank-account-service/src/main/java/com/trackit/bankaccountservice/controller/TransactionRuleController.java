@@ -1,5 +1,7 @@
 package com.trackit.bankaccountservice.controller;
 
+import com.trackit.bankaccountservice.dto.RulePreviewRequestDTO;
+import com.trackit.bankaccountservice.dto.RulePreviewResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleUpdateDTO;
@@ -42,7 +44,7 @@ public class TransactionRuleController {
 
     //POST /api/transaction-rules
     @PostMapping
-    @Operation(summary = "Create new auto-categorization rule")
+    @Operation(summary = "Create new auto-categorization rule and categorise again. Without a priority it goes before the others.")
     public ResponseEntity<TransactionRuleResponseDTO> createRule(
             @RequestHeader("X-User-Id") UUID userId,
             @Valid @RequestBody TransactionRuleCreateDTO request) {
@@ -52,12 +54,21 @@ public class TransactionRuleController {
 
     //PATCH /api/transaction-rules/{id}
     @PatchMapping("/{id}")
-    @Operation(summary = "Update existing rule, only provided fields are applied")
+    @Operation(summary = "Update existing rule, only provided fields are applied, and categorise again")
     public ResponseEntity<TransactionRuleResponseDTO> updateRule(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId,
             @Valid @RequestBody TransactionRuleUpdateDTO request) {
         return ResponseEntity.ok(service.updateRule(id, userId, request));
+    }
+
+    //POST /api/transaction-rules/preview
+    @PostMapping("/preview")
+    @Operation(summary = "What a new or changed rule would do to the user's transactions, without saving it")
+    public ResponseEntity<RulePreviewResponseDTO> previewRule(
+            @RequestHeader("X-User-Id") UUID userId,
+            @Valid @RequestBody RulePreviewRequestDTO request) {
+        return ResponseEntity.ok(service.previewRule(userId, request));
     }
 
     //POST /api/transaction-rules/learn
@@ -70,7 +81,7 @@ public class TransactionRuleController {
 
     //DELETE /api/transaction-rules/{id}
     @DeleteMapping("/{id}")
-    @Operation(summary = "Soft delete rule, sets is_active=false so history is preserved but rule no longer runs")
+    @Operation(summary = "Soft delete rule, sets is_active=false so history is preserved but rule no longer runs, and categorise again")
     public ResponseEntity<Void> deleteRule(
             @PathVariable UUID id,
             @RequestHeader("X-User-Id") UUID userId) {
