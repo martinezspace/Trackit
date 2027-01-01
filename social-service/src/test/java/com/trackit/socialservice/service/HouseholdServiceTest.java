@@ -15,12 +15,14 @@ import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.HouseholdPaymentResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.PaidBackResponseDTO;
 import com.trackit.socialservice.dto.HouseholdSharingDTO;
+import com.trackit.socialservice.dto.HouseholdSpendingDaysResponseDTO.HouseholdSpendingDayResponseDTO;
 import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.BankAccountDTO;
 import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
 import com.trackit.socialservice.dto.client.CategoryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
+import com.trackit.socialservice.dto.client.SpendingDaysDTO;
 import com.trackit.socialservice.dto.client.TransactionsDTO;
 import com.trackit.socialservice.exception.ResourceNotFoundException;
 import com.trackit.socialservice.exception.UnavailableException;
@@ -287,10 +289,33 @@ class HouseholdServiceTest {
         assertThat(household.costs(me, FROM, TO, "PLN").categories().getFirst().amount()).isNull();
     }
 
+    @Test
+    void costsByDay_addUpBothPeople_onlyFromAccountsSharedWithPayments() {
+        together(bankSharing(myBank, HouseholdLevel.PAYMENTS), bankSharing(theirBank, HouseholdLevel.PAYMENTS));
+        when(owners.sharedDays(me, List.of(myBank), FROM, TO, "PLN")).thenReturn(new SpendingDaysDTO(List.of(
+                new SpendingDaysDTO.Day(FROM, new BigDecimal("10")), new SpendingDaysDTO.Day(TO, new BigDecimal("30")))));
+        when(owners.sharedDays(ola, List.of(theirBank), FROM, TO, "PLN")).thenReturn(new SpendingDaysDTO(List.of(
+                new SpendingDaysDTO.Day(FROM, new BigDecimal("5.50")), new SpendingDaysDTO.Day(TO, null))));
+
+        assertThat(household.costsByDay(me, FROM, TO, null).days())
+                .extracting(HouseholdSpendingDayResponseDTO::date, HouseholdSpendingDayResponseDTO::spent)
+                .containsExactly(tuple("2026-12-01", "15.50"), tuple("2026-12-03", null));
+    }
+
+    @Test
+    void costsByDay_areEmpty_whenNobodySharesPayments() {
+        together(bankSharing(myBank, HouseholdLevel.BALANCE), null);
+
+        assertThat(household.costsByDay(me, FROM, TO, "PLN").days()).isEmpty();
+        verify(owners, never()).sharedDays(any(), any(), any(), any(), any());
+    }
+
     private void assertNothingToSee(UUID userId) {
         assertThatThrownBy(() -> household.money(userId, FROM, TO, "PLN"))
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> household.costs(userId, FROM, TO, "PLN"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> household.costsByDay(userId, FROM, TO, "PLN"))
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> household.payments(userId, FROM, TO, null, 0))
                 .isInstanceOf(ResourceNotFoundException.class);
