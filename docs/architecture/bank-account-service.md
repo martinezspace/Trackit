@@ -81,7 +81,7 @@ Banks only give the balance of today. `GET /api/bank-accounts/{id}/daily-balance
 ## Categories
 
 1. **The user's own choice** always wins and is never overwritten.
-2. **Rules** run in priority order and the first match wins. A rule matches the description, the shop, both, the other side's account number (`ACCOUNT`), written any way: spaces and the country code don't matter, or the payee (`PAYEE`, below), whatever its letter case. A rule can be for money going one way only (`direction`), or either way.
+2. **Rules** run in priority order and the first match wins. A rule matches the description, the shop, both, the other side's account number (`ACCOUNT`), written any way: spaces and the country code don't matter, or the payee (`PAYEE`, below), whatever its letter case. A rule can be for money going one way only (`direction`), or either way. Saved without a priority, it goes before the others, so the newest one counts.
 3. **Transfers** between the user's own accounts (below).
 4. **Starter guesses** (`StarterRules`): first the bank's own words for moving money between your accounts or changing currency ("między twoimi kontami", "transakcja efx" and the like) as a transfer, then whole words of well-known Polish shops, brokers and fees in the shop's name and the description.
 5. **Payments between people:** a transfer to a phone number ("przelew na telefon", "BLIK P2P") is `FAMILY_FRIENDS`, unless its title says more, such as "za pizzę". It counts as spending when sent, and lowers it when received. Ordinary transfers to a person aren't guessed, because rent looks the same.
@@ -89,9 +89,17 @@ Banks only give the balance of today. `GET /api/bank-accounts/{id}/daily-balance
 
 `Categoriser` runs all of this after every import and sync, after a change of rules, and once for every user when the service starts. Choosing a category for one transaction can add a rule (`rememberForMerchant`, saved by `RuleBook`) for money going the same way: for the other account's number when the transaction names one, else for its payee. Groups to sort are made the same way (`RuleBook.coverOf`), so that one choice sorts a whole group. `RuleLearner` turns choices made without remembering into rules, after the user's own: where at least 80% of the choices for the same other account or payee and direction agree, unless a rule already decides there, the user deleted such a rule before, or the starter guesses give the same category. It runs before an account is deleted, so that its choices aren't lost with its transactions, and on request (`POST /api/transaction-rules/learn`). A user's own category can be deleted: its rules go, and its transactions are categorised again. Statement files have no categories of their own (Erste's has no such column). System categories are created by a database migration (V3), with a `code` that the web app translates, and a `CategoryKind`: spending, income, investing or transfer.
 
+### Managing rules
+
+Saving, changing or deleting a rule categorises again straight away, so older transactions always follow the rules as they are.
+
+- `GET /api/transaction-rules` says for each rule how many `payments` it decides: those that fit it and no rule before it (`RuleUse`), also where the user then chose for themselves.
+- `POST /api/transaction-rules/preview` says what a new or changed rule would do, without saving it: how many transactions fit, how many have the category already, how many would get it, how many stay as they are (the user's own choice, or a rule before it), and the newest five. With `ruleId` it's that rule changed, and it keeps its place.
+- `eitherDirection` in an update is for making a rule count both ways, because leaving `direction` out means it doesn't change.
+
 ### Payees
 
-Each transaction stores who it's with (`payee`), worked out by `Payees` from the other party, or from the description when there is none, and kept up to date by the entity and by `Categoriser`. It leaves out what changes from one payment to the next: card numbers, amounts, exchange rates, a shop's number, its town, a street address, a reference. Erste's card payments have no other party, so the shop is read from the description: `DOP. VISA 4111******1111 PŁATNOŚĆ KARTĄ 12.34 PLN ZABKA Z1234 K.1 GDANSK` is `ZABKA`, as is `ZABKA Z1234 K.1 GDYNIA PL` from a credit card file. A cash machine's payments are named by what was done, not by its address. Search finds payees too. In December 2026 this turned 2,151 of Marcin's transactions into about 300 groups, of which 140 hold 1,990 transactions.
+Each transaction stores who it's with (`payee`), worked out by `Payees` from the other party, or from the description when there is none, and kept up to date by the entity and by `Categoriser`. It leaves out what changes from one payment to the next: card numbers, amounts, exchange rates, a shop's number, its town, a street address, a reference. Erste's card payments have no other party, so the shop is read from the description: `DOP. VISA 4111******1111 PŁATNOŚĆ KARTĄ 12.34 PLN ZABKA Z1234 K.1 GDANSK` is `ZABKA`, as is `ZABKA Z1234 K.1 GDYNIA PL` from a credit card file. A cash machine's payments are named by what was done, not by its address. Search finds payees too, and amounts (`AmountSearch`): "114,80" is exactly that, and "250" anything from 250.00 to 250.99, because people remember whole ones. In December 2026 this turned 2,151 of Marcin's transactions into about 300 groups, of which 140 hold 1,990 transactions.
 
 ## Transfers
 
@@ -138,7 +146,11 @@ An account filled only from files has no owner's name, so accounts are then reco
 
 `GET /api/bank-summary` gives the chosen accounts' balances and their income and spending per month, category and kind, in the main currency (PLN, EUR or USD). Money back in `SPENDING` is a negative `INBOUND` amount, so adding up gives what was spent. Amounts in another currency are converted at the NBP rate of their day, fetched from investment-service (`GET /api/fx-rates`, with `X-Internal-Key`). Without that service the converted amounts are null, never 0. No accounts chosen means all of them, closed ones too. It also gives the day of their first transaction (`firstDate`), where the web app's "All" starts.
 
-`GET /api/bank-balances` gives the total of all bank accounts, or of the chosen `accountIds`, for every day of a period, for the Dashboard's net worth. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
+`GET /api/bank-summary/days?from=&to=` gives how much was spent up to each day of a period, for the line on Banking. It ends at exactly what the summary of the same period says, so money back lowers a category only to nothing in a month here too. One unknown amount makes every day after it unknown. A period can have 10 years at most.
+
+`GET /api/transactions` takes `kind` more than once, for "Moved", which is own transfers and investing together.
+
+`GET /api/bank-balances` gives the total of all bank accounts, or of the chosen `accountIds`, for every day of a period, for the net worth on Home. An account counts from its first known day, keeps its last balance until today and stops after it was closed. One whose balance is unknown (a card file) isn't counted, and is listed with `counted: false`.
 
 ## Fixed-term deposits
 
@@ -150,7 +162,7 @@ Banks don't list a deposit (*lokata*) as an account, so its money would seem spe
 - Money sent to an account TrackIt already counts isn't a deposit, even when titled as one.
 - **A wrong guess is corrected by its category:** a payment filed as spending isn't a deposit.
 
-`/api/bank-balances` counts open ones in every day's total and lists those open on the last day (`deposits`), which the Dashboard shows under "Where it is". With `accountIds` they are left out, because social-service asks that way for what a partner sees, and nobody chose to share a deposit. Opening one and getting it back is an own transfer. Interest that comes back together with the money isn't counted as income yet.
+`/api/bank-balances` counts open ones in every day's total and lists those open on the last day (`deposits`), which Home shows under "Where it is". With `accountIds` they are left out, because social-service asks that way for what a partner sees, and nobody chose to share a deposit. Opening one and getting it back is an own transfer. Interest that comes back together with the money isn't counted as income yet.
 
 A transaction can be marked **Personal** (`PATCH /api/transactions/{id}` with `personal`), to keep it from a partner its account is shared with. It changes nothing for the user. `withoutPersonal=true` on `/api/bank-summary` and `/api/transactions` leaves such ones out, which is how social-service asks for a household.
 

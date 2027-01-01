@@ -2,7 +2,7 @@
 
 People and how they relate: profiles, settings, follows, partners, posts and notifications. New service, built in milestone 5. Schema: [social-db](../db/social-db.md).
 
-Currency, language, theme, hidden amounts and how returns are shown stay in the browser. Only what other people's view depends on is kept here.
+Currency, language, colours, hidden amounts and how returns are shown stay in the browser. Only what other people's view depends on is kept here.
 
 ## Built so far
 
@@ -26,6 +26,7 @@ Port 8083, database `socialdb` on 5435. Like the others, it takes the user from 
 | `PUT /api/household/{id}/sharing` | Changes what the user shares with the partner or the one they invited, all of it at once |
 | `GET /api/household/money?from=&to=&currency=` | The shared accounts of both: worth per day, holdings, and whose they are |
 | `GET /api/household/costs?from=&to=&currency=`, `GET /api/household/payments?from=&to=&category=&page=` | What both spent from accounts shared with their payments: who paid and on what, and the payments, 20 at a time |
+| `GET /api/household/costs/days?from=&to=&currency=` | How much both had spent up to each day of a period |
 | `GET /api/household/budget?on=&currency=`, `PUT /api/household/budget` | The limits both partners keep for shared costs, how much of each is spent, and replacing them |
 | `GET /api/people/suggestions` | People followed by those the user follows, at most 5 |
 | `GET /api/offered-trades`, `POST /api/offered-trades/dismiss` | Trades of the last 14 days without a post, and stop offering them |
@@ -105,7 +106,7 @@ Built, except for marking single payments (below).
 - Nothing is seen until the invitation is accepted. Either can end it at any moment, effective on the next request. Blocking ends it too.
 - Only open accounts can be shared, and one closed later stops being shown. New accounts are never shared by themselves.
 - An account shared with its payments shares earlier ones too, and new ones by themselves. One payment can be marked Personal (`transactions.is_household` false in bank-account-service), which leaves it out everywhere for the partner. Nothing tells the partner that something was left out. A balance still includes it.
-- The Household view adds up what both share, on the Dashboard, Investments and Banking. Banking shows spending only: the total, who paid, and categories. Money sent to the partner counts as spending, unless it's marked Personal.
+- The Household view adds up what both share, on Home, Investments and Banking. Banking shows spending only: the total, how it added up day by day (`GET /api/household/costs/days`), who paid, and categories. Money sent to the partner counts as spending, unless it's marked Personal.
 - Accounts are shown under the name their owner gave them.
 - Inviting someone who has a partner isn't refused, because that would tell the user they have one. The invitation waits, and they can't accept it until they end theirs.
 - Nothing is kept of a partnership that ended or an invitation that was declined. What was shared belongs to that partnership (`partnership_id`), so another one with the same person starts from nothing.
