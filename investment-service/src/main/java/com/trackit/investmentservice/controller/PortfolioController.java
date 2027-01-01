@@ -2,9 +2,11 @@ package com.trackit.investmentservice.controller;
 
 import com.trackit.investmentservice.service.PortfolioTransactionService;
 import com.trackit.investmentservice.service.TradeSplitService;
+import com.trackit.investmentservice.service.IncomeService;
 import com.trackit.investmentservice.fx.MainCurrency;
 import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
 import com.trackit.investmentservice.dto.TradeResponseDTO;
+import com.trackit.investmentservice.dto.IncomeResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.service.InstrumentPositionService;
@@ -37,6 +39,7 @@ public class PortfolioController {
     private final InstrumentPositionService instrumentPositionService;
     private final PortfolioTransactionService portfolioTransactionService;
     private final TradeSplitService tradeSplitService;
+    private final IncomeService incomeService;
 
     @Operation(summary = "Get value and earnings over a period",
             description = "Without accounts it covers all of them, closed ones up to the day they were closed. "
@@ -85,6 +88,20 @@ public class PortfolioController {
     ) {
         return ResponseEntity.ok(portfolioTransactionService.getTransactions(userId, accountIds, from, to,
                 MainCurrency.of(currency)));
+    }
+
+    @Operation(summary = "Get what a year brought in, and the tax on it",
+            description = "Dividends by month and by who paid them, profit from sales, costs, and an estimate of Belka tax. "
+                    + "Without accounts it covers all of them, without a year this one.")
+    @GetMapping("/income")
+    public ResponseEntity<IncomeResponseDTO> getIncome(
+            @RequestParam(required = false) List<UUID> accountIds,
+            @RequestParam(required = false) Integer year,
+            @Parameter(description = "PLN, EUR or USD, the main currency chosen in Settings. PLN without it.")
+            @RequestParam(required = false) String currency,
+            @RequestHeader("X-User-Id") UUID userId
+    ) {
+        return ResponseEntity.ok(incomeService.getIncome(userId, accountIds, year, MainCurrency.of(currency)));
     }
 
     @Operation(summary = "Get recent buys and sales with what they did to the portfolio, in percent",

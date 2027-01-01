@@ -5,7 +5,6 @@ import com.trackit.investmentservice.dto.PortfolioDayResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioHoldingResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioKindResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
-import com.trackit.investmentservice.fx.FxRates;
 import com.trackit.investmentservice.model.Instrument;
 import com.trackit.investmentservice.model.InstrumentDetails;
 import com.trackit.investmentservice.model.InstrumentType;
@@ -37,7 +36,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static com.trackit.investmentservice.service.AccountHistoryService.addUnlessUnknown;
@@ -125,29 +123,9 @@ public class PortfolioService {
                 sum(accounts, account -> account.taxes(null, period::covers)));
     }
 
-    //Sales are added up over the year, dividends per instrument (BelkaTax). Worked out in PLN, as the law says.
     private static BigDecimal taxToPay(List<AccountHistory> accounts, int year) {
         if (accounts.isEmpty()) return BigDecimal.ZERO;
-        return accounts.getFirst().fromPln(taxToPayInPln(accounts, year));
-    }
-
-    private static BigDecimal taxToPayInPln(List<AccountHistory> accounts, int year) {
-        Predicate<LocalDate> inYear = date -> date.getYear() == year;
-        List<AccountHistory> taxed = accounts.stream()
-                .filter(account -> account.account().getAccountType().taxedEachYear()).toList();
-        BigDecimal saleProfit = sum(taxed, account -> sum(
-                account.sales().stream().filter(sale -> inYear.test(sale.getSoldOn()) && BelkaTax.isOwedOn(sale)).toList(),
-                sale -> sale.getLot() == null ? null : sale.getProfitPln()));
-        BigDecimal onDividends = sum(taxed, account -> {
-            if (account.importing()) return null;
-            List<UUID> paying = account.transactions(null, inYear)
-                    .filter(transaction -> transaction.getInstrument() != null && !transaction.isTrade())
-                    .map(transaction -> transaction.getInstrument().getId()).distinct().toList();
-            return sum(paying, instrumentId -> BelkaTax.onDividends(
-                    sum(account.income(instrumentId, inYear, FxRates.PLN), Flow::amount),
-                    account.taxes(instrumentId, inYear, FxRates.PLN)));
-        });
-        return BelkaTax.of(saleProfit, onDividends);
+        return accounts.getFirst().fromPln(YearlyTax.of(accounts, year).toPay());
     }
 
     //Per day, so that money moved from one account to another isn't counted as new

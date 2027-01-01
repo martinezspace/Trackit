@@ -150,6 +150,28 @@ record AccountHistory(InvestmentAccount account, History history, List<LotSale> 
         });
     }
 
+    //Fees written in the broker's file, as rows of their own or beside a trade
+    BigDecimal fees(Predicate<LocalDate> dates) {
+        if (importing) return null;
+        return sum(transactions(null, dates).toList(), transaction -> {
+            BigDecimal beside = transaction.getFee() == null || transaction.getFee().signum() == 0
+                    ? BigDecimal.ZERO
+                    : history.rates().convertTrade(transaction.getFee(), transaction.getCurrency(), currency,
+                            transaction.getTransactionDate()).orElse(null);
+            if (transaction.getTransactionType() != TransactionType.FEE) return beside;
+            BigDecimal row = amount(transaction, currency);
+            return row == null ? null : addUnlessUnknown(beside, row.negate());
+        });
+    }
+
+    //What the broker paid for money that waited on the account
+    BigDecimal interestOnCash(Predicate<LocalDate> dates) {
+        if (importing) return null;
+        return sum(transactions(null, dates).filter(transaction -> transaction.getInstrument() == null
+                        && transaction.getTransactionType() == TransactionType.INTEREST).toList(),
+                transaction -> amount(transaction, currency));
+    }
+
     //Of one instrument, or all of them when it's null
     Stream<InvestmentTransaction> transactions(UUID instrumentId, Predicate<LocalDate> dates) {
         return history.transactions().stream()
