@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { Tour, type TourStep } from '@/components/Tour'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { rememberDemoTour } from '@/lib/introduced'
+import { useHasRoomBeside } from '@/lib/useIsDesktop'
 
 const seen = 'demo-tour-seen'
 
@@ -12,11 +13,11 @@ const household = '[data-tour="household"] button:last-child'
 
 /** What's shown, in order. Its texts are demo.tour.<name>. */
 const places = [
-  { name: 'netWorth', page: 'dashboard', path: '/', press: own },
+  { name: 'netWorth', page: 'home', path: '/', press: own },
+  { name: 'needs', page: 'home', path: '/', press: own },
   { name: 'returns', page: 'investments', path: '/investments', press: own },
-  { name: 'sorting', page: 'banking', path: '/banking', press: own },
   { name: 'spending', page: 'banking', path: '/banking', press: own },
-  { name: 'recurring', page: 'banking', path: '/banking', press: own },
+  { name: 'recurring', page: 'banking', path: '/banking/recurring' },
   { name: 'whoPaid', page: 'banking', path: '/banking', press: household },
   { name: 'social', page: 'social', path: '/social' },
 ] as const
@@ -25,6 +26,7 @@ const places = [
 export const DemoGuide = () => {
   const { t } = useTranslation()
   const { pathname } = useLocation()
+  const hasRoom = useHasRoomBeside()
   const [touring, setTouring] = useState(() => pathname === '/' && sessionStorage.getItem(seen) === null)
   const steps = useMemo(
     () =>
@@ -42,19 +44,20 @@ export const DemoGuide = () => {
   return (
     <>
       <section
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b bg-accent px-4 py-2 text-sm desktop:px-9"
+        className="flex min-h-14 items-center gap-x-2.5 border-b bg-secondary px-4 py-1.5 desktop:pr-5 desktop:pl-7"
         aria-label={t('demo.barLabel')}
       >
-        <p>{t('demo.bar')}</p>
-        <div className="-mr-3 flex gap-1">
-          <Button className="px-4 text-sm" onClick={() => setTouring(true)}>
-            {t('demo.showAround')}
-          </Button>
-          {/* Not a link inside the app, because leaving the demo starts the real one */}
-          <a className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold hover:bg-muted" href="/">
-            {t('demo.leave')}
-          </a>
-        </div>
+        <p className="mr-auto leading-snug">
+          <span className="mr-2.5 font-semibold">{t('demo.barLabel')}</span>
+          <span className="text-soft">{t(hasRoom ? 'demo.bar' : 'demo.barShort')}</span>
+        </p>
+        <Button className="border-edge" variant="outline" onClick={() => setTouring(true)}>
+          {t('demo.showAround')}
+        </Button>
+        {/* Not a link inside the app, because leaving the demo starts the real one */}
+        <a className={buttonVariants({ variant: 'outline', className: 'border-edge' })} href="/">
+          {t('demo.leave')}
+        </a>
       </section>
       {touring && (
         <Tour

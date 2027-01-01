@@ -24,6 +24,12 @@ export const kasiaPlans: Plan[] = [
 
 export const yourLife: Life = {
   seed: 5,
+  own: [{ id: 'own-sport', name: 'Sport' }],
+  rules: [
+    { field: 'PAYEE', pattern: 'Fit Point', direction: 'OUTBOUND', code: 'own-sport' },
+    { field: 'PAYEE', pattern: 'Maria Zielińska', direction: 'OUTBOUND', code: 'HOUSING' },
+    { field: 'BOTH', pattern: 'kawiarnia', code: 'EATING_OUT' },
+  ],
   accounts: [
     { id: 'everyday', name: say('Everyday', 'Codzienne'), number: 'PL00000000000000000000001024', type: 'CURRENT', start: 6200 },
     { id: 'savings', name: say('Savings', 'Oszczędności'), number: 'PL00000000000000000000002048', type: 'SAVINGS', start: 14000 },
@@ -35,7 +41,7 @@ export const yourLife: Life = {
     { payee: 'Bright Power', code: 'BILLS', dayOfMonth: 18, amount: 165, varies: 0.3 },
     { payee: 'FiberNet', code: 'BILLS', dayOfMonth: 5, amount: 69 },
     { payee: 'Mobilo', code: 'BILLS', dayOfMonth: 22, amount: 35 },
-    { payee: 'Fit Point', code: 'HEALTH', dayOfMonth: 3, amount: 129 },
+    { payee: 'Fit Point', code: 'own-sport', dayOfMonth: 3, amount: 129 },
     { payee: 'Filmio', code: 'SUBSCRIPTIONS', dayOfMonth: 14, amount: 55, before: { amount: 43, ago: 80 } },
     { payee: 'Songbird', code: 'SUBSCRIPTIONS', dayOfMonth: 20, amount: 23.99 },
     { payee: 'Lingo Daily', code: 'SUBSCRIPTIONS', dayOfMonth: 7, amount: 39.99, endedAgo: 150 },

@@ -1,4 +1,5 @@
 import type { Account, AccountType } from '@/api/accounts'
+import type { Income } from '@/api/income'
 import type { InstrumentPosition } from '@/api/instruments'
 import type { Holding, Performance, Portfolio } from '@/api/portfolio'
 import type { AccountTransaction } from '@/api/transactions'
@@ -422,11 +423,71 @@ export const investmentsOf = (plans: Plan[]) => {
       .map((trade) => transactionOf(trade, currency))
   }
 
+  const income = (ids: string[], year: number, currency: string | null): Income => {
+    const money = converter(currency)
+    const accountIds = chosen(ids)
+    const inYear = (at: number) => days[at]!.startsWith(String(year))
+    const own = trades.filter(({ accountId, at }) => accountIds.includes(accountId) && inYear(at))
+    const paid = own.filter(({ type }) => type === 'DIVIDEND')
+    const end = placeOf(`${year}-12-31`)
+    const profitsOf = (accountId: string) =>
+      heldBy([accountId]).flatMap((id) => {
+        const { trades: moves } = instrumentSeries([accountId], id)
+        return [...lotsOf(moves, end).profits].filter(([tradeId]) => inYear(moves.find((trade) => trade.id === tradeId)!.at)).map(([, profit]) => profit)
+      })
+    const isTaxed = (accountId: string) => accounts.find(({ id }) => id === accountId)!.accountType === 'BROKERAGE'
+    const taxed = accountIds.filter(isTaxed)
+    const profits = taxed.flatMap(profitsOf)
+    const taxedDividends = paid.filter(({ accountId }) => isTaxed(accountId))
+    const taken = sum(taxedDividends.map(({ tax }) => tax))
+    const payers = [...new Set(paid.map(({ instrumentId }) => instrumentId!))].map((id) => {
+      const payouts = paid.filter(({ instrumentId }) => instrumentId === id)
+      const held = sum(accountIds.map((accountId) => lotsOf(instrumentSeries([accountId], id).trades, end).quantity))
+      return { id, held, amount: sum(payouts.map(({ amount }) => amount)), times: new Set(payouts.map(({ at }) => at)).size }
+    })
+
+    return {
+      currency: currency ?? 'PLN',
+      year,
+      firstYear: Number(days[Math.min(...trades.filter(({ accountId }) => accountIds.includes(accountId)).map(({ at }) => at))]!.slice(0, 4)),
+      dividends: money(sum(paid.map(({ amount }) => amount))),
+      interest: '0.00',
+      saleProfit: money(sum(accountIds.flatMap(profitsOf))),
+      costs: '0.00',
+      months: Array.from({ length: 12 }, (_, index) => {
+        const month = `${year}-${String(index + 1).padStart(2, '0')}`
+        return { month, dividends: money(sum(paid.filter(({ at }) => days[at]!.startsWith(month)).map(({ amount }) => amount))) }
+      }),
+      payers: payers
+        .toSorted((a, b) => b.amount - a.amount)
+        .map(({ id, held, amount, times }) => ({
+          instrumentId: id,
+          name: instrument(id).name,
+          ticker: instrument(id).ticker,
+          amount: money(amount),
+          times,
+          quantity: shares(held),
+          valuePct: percentOf(amount, held * prices[id]![end]!),
+        })),
+      tax:
+        taxed.length === 0
+          ? null
+          : {
+              saleGains: money(sum(profits.filter((profit) => profit > 0))),
+              saleLosses: money(sum(profits.filter((profit) => profit < 0))),
+              dividends: money(sum(taxedDividends.map(({ amount, tax }) => amount + tax))),
+              taken: money(taken),
+              // Brokers already took the whole tax on dividends
+              toPay: money(Math.max(0, sum(profits)) * taxRate),
+            },
+    }
+  }
+
   /** What an instrument was of its account, in percent, at the end of a day */
   const shareOn = (accountId: string, id: string, at: number) =>
     (instrumentSeries([accountId], id).values[at]! / accountSeries(accountId).values[at]!) * 100
 
-  return { accounts, trades, portfolio, position, transactions, shareOn }
+  return { accounts, trades, portfolio, position, transactions, income, shareOn }
 }
 
 export type Investments = ReturnType<typeof investmentsOf>

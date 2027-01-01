@@ -4,7 +4,7 @@ import type { Comment, HouseholdSharing, Notification, OfferedTrade, Person, Per
 import { missing, type Answers } from './answers'
 import type { Banking } from './banking'
 import { spendingIn, type Period } from './budget'
-import { days, lastDay, placeOf } from './days'
+import { addDays, days, lastDay, placeOf } from './days'
 import type { Investments } from './investing'
 import { sharedLimits } from './lives'
 import { instrument } from './market'
@@ -238,6 +238,18 @@ export const peopleAround = (own: Someone, partners: Someone): Answers => {
     }
   }
 
+  const spendingDays = (query: URLSearchParams) => {
+    const inCurrency = converter(query.get('currency'))
+    const all = shared(query)
+    let spent = 0
+    const found = []
+    for (let day = query.get('from')!; day <= query.get('to')!; day = addDays(day, 1)) {
+      spent += sum(all.filter(({ each }) => each.bookingDate === day).map(({ cost }) => cost))
+      found.push({ date: day, spent: inCurrency(spent) })
+    }
+    return { currency: query.get('currency') ?? 'PLN', days: found }
+  }
+
   type SharedLimit = { code: string | null; name: string | null; amount: number }
   let limits: { period: Period; startDay: number; limits: SharedLimit[] } = { period: 'MONTH', startDay: 1, limits: sharedLimits }
   const keyOf = ({ code, name }: SharedLimit) => code ?? `own:${name?.trim().toLowerCase()}`
@@ -373,6 +385,7 @@ export const peopleAround = (own: Someone, partners: Someone): Answers => {
     'DELETE /household': () => change('kasia', { partner: 'NONE' }),
     'GET /household/money': ({ query }) => money(query),
     'GET /household/costs': ({ query }) => costs(query),
+    'GET /household/costs/days': ({ query }) => spendingDays(query),
     'GET /household/budget': ({ query }) => householdBudget(query),
     'PUT /household/budget': ({ body }) => {
       const { period, startDay, limits: chosen, currency } = body as unknown as typeof limits & { currency: string }

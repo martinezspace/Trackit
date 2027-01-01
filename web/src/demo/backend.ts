@@ -30,6 +30,8 @@ const services: Record<string, Answers> = {
     'POST /investment-accounts/*/reopen': ({ path: [id] }) => Object.assign(account(id), { active: true, closedOn: null }),
     'GET /portfolio': ({ query }) => investments.portfolio(idsIn(query), datesIn(query), query.get('kind'), query.get('currency')),
     'GET /portfolio/transactions': ({ query }) => investments.transactions(idsIn(query), datesIn(query), query.get('currency')),
+    'GET /portfolio/income': ({ query }) =>
+      investments.income(idsIn(query), Number(query.get('year') ?? days[lastDay]!.slice(0, 4)), query.get('currency')),
     'GET /portfolio/instruments/*': ({ path: [id], query }) => {
       if (!instruments.some((each) => each.id === id)) throw missing('Instrument')
       return investments.position(id!, idsIn(query), datesIn(query), query.get('currency'))

@@ -2,6 +2,7 @@ import type { BankAccount, BankBalances, BankSummary, BankTransaction, Category,
 import { idsIn, missing, notInDemo, type Answers } from './answers'
 import { addDays, days, everyMonthOn, isWeekend, lastDay, placeOf, randomFrom } from './days'
 import { converter, pln, round, sum } from './money'
+import { rulesOf, type RulePlan } from './rules'
 
 type Kind = BankTransaction['kind']
 
@@ -59,22 +60,32 @@ export type Life = {
   once: Once[]
   /** Moved to the second account on the 12th of every month */
   saved?: number
+  /** Categories of their own, for spending. What's paid names one by its id. */
+  own?: { id: string; name: string }[]
+  rules?: RulePlan[]
 }
 
 const matches = (transaction: BankTransaction, query: URLSearchParams) => {
   const ids = idsIn(query)
-  const [from, to, kind, direction, categoryId] = ['from', 'to', 'kind', 'direction', 'categoryId'].map((name) => query.get(name))
+  const [from, to, direction, categoryId] = ['from', 'to', 'direction', 'categoryId'].map((name) => query.get(name))
+  const kinds = query.getAll('kind').flatMap((each) => each.split(','))
   const search = query.get('search')?.toLowerCase()
   return (
     (!ids.length || ids.includes(transaction.accountId)) &&
     (!from || transaction.bookingDate >= from) &&
     (!to || transaction.bookingDate <= to) &&
-    (!kind || (transaction.kind === kind && !transaction.repays)) &&
+    (kinds.length === 0 || (kinds.includes(transaction.kind) && !transaction.repays)) &&
     (!direction || transaction.direction === direction) &&
     (!categoryId || transaction.categoryId === categoryId) &&
     (query.get('uncategorised') !== 'true' || (!transaction.categoryId && !transaction.repays)) &&
-    (!search || `${transaction.payee ?? ''} ${transaction.description ?? ''}`.toLowerCase().includes(search))
+    (!search || `${transaction.payee ?? ''} ${transaction.description ?? ''}`.toLowerCase().includes(search) || isAmount(transaction.amount, search))
   )
+}
+
+/** "114,80", or "114" with any grosze */
+const isAmount = (amount: string, search: string) => {
+  const typed = search.replace(/[\s+−-]/g, '').replace(',', '.')
+  return /^\d+(\.\d{1,2})?$/.test(typed) && (typed.includes('.') ? amount.startsWith(typed) : amount.split('.')[0] === typed)
 }
 
 const newestFirst = (transactions: BankTransaction[]) => transactions.toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate))
@@ -82,12 +93,13 @@ const newestFirst = (transactions: BankTransaction[]) => transactions.toSorted((
 /** Someone's bank accounts, and everything the pages ask about them. Categories and notes can be changed. */
 export const bankingOf = (life: Life) => {
   const categories = categoryTypes.map(([code, name, type], index) => category(`cat-${code}`, name, type, code, index))
+  categories.push(...(life.own ?? []).map(({ id, name }, index) => category(id, name, 'DEBIT', null, categoryTypes.length + index)))
   const random = randomFrom(life.seed)
   const everyday = life.accounts[0]!.id
   const transactions: BankTransaction[] = []
 
   const add = (at: number, accountId: string, payee: string, code: string | null, amount: number, income = false) => {
-    const found = categories.find((each) => each.code === code)
+    const found = code ? categories.find((each) => each.code === code || each.id === code) : undefined
     const direction = income ? 'INBOUND' : 'OUTBOUND'
     const made: BankTransaction = {
       id: `${life.seed}-${transactions.length + 1}`,
@@ -231,6 +243,26 @@ export const bankingOf = (life: Life) => {
     }
   }
 
+  /** What the summary of a longer and longer period gives, so that its last day is the same */
+  const spendingDays = (query: URLSearchParams) => {
+    const [from, to] = [query.get('from')!, query.get('to')!]
+    const last = to < days[lastDay]! ? to : days[lastDay]!
+    const costs = new Map<string, number>()
+    for (const { kind, direction, bookingDate, amount, paidBack } of transactions.filter((each) => matches(each, query) && !each.repays)) {
+      if (kind !== 'SPENDING') continue
+      const cost = (direction === 'INBOUND' ? -1 : 1) * Number(amount) - sum(paidBack.map((back) => Number(back.amount)))
+      costs.set(bookingDate, (costs.get(bookingDate) ?? 0) + cost)
+    }
+    const money = converter(query.get('currency'))
+    let spent = 0
+    const found = []
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+      if (day <= last) spent += costs.get(day) ?? 0
+      found.push({ date: day, spent: money(spent) })
+    }
+    return { currency: query.get('currency') ?? 'PLN', days: found }
+  }
+
   const bankBalances = (query: URLSearchParams): BankBalances => {
     const money = converter(query.get('currency'))
     const from = placeOf(query.get('from')!)
@@ -289,7 +321,15 @@ export const bankingOf = (life: Life) => {
     return found
   }
 
+  const put = (each: BankTransaction, chosen: Category | undefined, status: BankTransaction['categorizationStatus']) => {
+    Object.assign(each, {
+      categoryId: chosen?.id ?? null, categoryName: chosen?.name ?? null, categoryCode: chosen?.code ?? null, categorizationStatus: status,
+    })
+    if (!each.repays) each.kind = kindOf(chosen, each.direction)
+  }
+
   const answers: Answers = {
+    ...rulesOf({ plans: life.rules ?? [], categories, transactions, put, createdAt }),
     'GET /bank-accounts': () => accounts,
     'PATCH /bank-accounts/*': ({ path: [id], body }) => {
       const found = accounts.find((each) => each.id === id)
@@ -300,6 +340,7 @@ export const bankingOf = (life: Life) => {
       days.map((date, at) => ({ date, balance: pln(balances.get(id!)?.[at] ?? 0), currency: 'PLN' })),
     'GET /bank-balances': ({ query }) => bankBalances(query),
     'GET /bank-summary': ({ query }) => summary(query),
+    'GET /bank-summary/days': ({ query }) => spendingDays(query),
     'GET /bank-connections': () => [
       {
         id: 'demo-bank', bankName: 'Demo Bank', country: 'PL', status: 'ACTIVE', consentExpiresAt: `${addDays(days[lastDay]!, 120)}T10:00:00`,
@@ -321,7 +362,7 @@ export const bankingOf = (life: Life) => {
     'DELETE /categories/*': ({ path: [id] }) => {
       categories.splice(categories.findIndex((each) => each.id === id), 1)
       for (const each of transactions.filter(({ categoryId }) => categoryId === id)) {
-        Object.assign(each, { categoryId: null, categoryName: null, categoryCode: null, kind: kindOf(undefined, each.direction) })
+        put(each, undefined, 'UNCATEGORIZED')
       }
     },
     'GET /other-accounts': () => [],
@@ -363,10 +404,7 @@ export const bankingOf = (life: Life) => {
       const others = body.rememberForMerchant
         ? transactions.filter((each) => !each.categoryId && each.payee === changed.payee && each.direction === changed.direction)
         : []
-      for (const each of chosen ? [...others, changed] : []) {
-        Object.assign(each, { categoryId: chosen!.id, categoryName: chosen!.name, categoryCode: chosen!.code, categorizationStatus: 'MANUAL' })
-        if (!each.repays) each.kind = kindOf(chosen, each.direction)
-      }
+      for (const each of chosen ? [...others, changed] : []) put(each, chosen, 'MANUAL')
       return changed
     },
     'GET /transactions/*/repayments': ({ path: [id], query }) => {
