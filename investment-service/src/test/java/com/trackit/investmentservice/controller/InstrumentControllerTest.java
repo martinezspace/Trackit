@@ -2,10 +2,12 @@ package com.trackit.investmentservice.controller;
 
 import tools.jackson.databind.ObjectMapper;
 import com.trackit.investmentservice.dto.InstrumentCreateDTO;
+import com.trackit.investmentservice.dto.InstrumentPricesResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.model.InstrumentType;
 import com.trackit.investmentservice.service.InstrumentService;
+import com.trackit.investmentservice.service.PriceHistoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +41,9 @@ public class InstrumentControllerTest {
 
     @MockitoBean
     private InstrumentService instrumentService;
+
+    @MockitoBean
+    private PriceHistoryService priceHistoryService;
 
     private UUID instrumentId;
     private InstrumentResponseDTO testResponseDTO;
@@ -64,6 +70,18 @@ public class InstrumentControllerTest {
                 .andExpect(header().string("Location", "https://api.elbstream.com/logos/isin/PL0009999944"));
         mockMvc.perform(get("/api/instruments/" + UUID.randomUUID() + "/logo"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void prices_returnsEveryDay() throws Exception {
+        when(priceHistoryService.getPrices(instrumentId)).thenReturn(new InstrumentPricesResponseDTO(instrumentId.toString(),
+                "CD Projekt SA", "CDR", "PLN", List.of(new InstrumentPricesResponseDTO.Day("2026-12-30", "251.40"))));
+
+        mockMvc.perform(get("/api/instruments/{id}/prices", instrumentId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currency").value("PLN"))
+                .andExpect(jsonPath("$.days[0].date").value("2026-12-30"))
+                .andExpect(jsonPath("$.days[0].price").value("251.40"));
     }
 
     //GET /api/instruments/{id}

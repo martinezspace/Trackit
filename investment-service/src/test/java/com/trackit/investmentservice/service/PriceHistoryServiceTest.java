@@ -1,10 +1,13 @@
 package com.trackit.investmentservice.service;
 
+import com.trackit.investmentservice.dto.InstrumentPricesResponseDTO;
 import com.trackit.investmentservice.dto.PriceHistoryResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.mapper.PriceHistoryMapper;
 import com.trackit.investmentservice.model.*;
+import com.trackit.investmentservice.repository.InstrumentRepository;
 import com.trackit.investmentservice.repository.PriceHistoryRepository;
+import com.trackit.investmentservice.repository.StockSplitRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -28,6 +31,12 @@ class PriceHistoryServiceTest {
 
     @Mock
     private PriceHistoryMapper priceHistoryMapper;
+
+    @Mock
+    private InstrumentRepository instrumentRepository;
+
+    @Mock
+    private StockSplitRepository stockSplitRepository;
 
     @InjectMocks
     private PriceHistoryService priceHistoryService;
@@ -119,5 +128,50 @@ class PriceHistoryServiceTest {
         List<PriceHistoryResponseDTO> result = priceHistoryService.getPriceHistory(instrumentId, from, to);
 
         assertThat(result).isEmpty();
+    }
+
+    // getPrices
+    @Test
+    void getPrices_countsInSharesOfToday_oldestFirst() {
+        StockSplit split = new StockSplit();
+        split.setSplitDate(LocalDate.of(2024, 3, 15));
+        split.setSharesBefore(BigDecimal.ONE);
+        split.setSharesAfter(BigDecimal.TEN);
+        when(instrumentRepository.findById(instrumentId)).thenReturn(Optional.of(testInstrument));
+        when(priceHistoryRepository.findAllForInstruments(List.of(instrumentId)))
+                .thenReturn(List.of(testPriceHistory, price(LocalDate.of(2024, 3, 14), "5200", "USD"),
+                        price(LocalDate.of(2024, 3, 13), "4800", "EUR")));
+        when(stockSplitRepository.findByInstrument_IdOrderBySplitDateAsc(instrumentId)).thenReturn(List.of(split));
+
+        InstrumentPricesResponseDTO result = priceHistoryService.getPrices(instrumentId);
+
+        assertThat(result.name()).isEqualTo("iShares Core S&P 500");
+        assertThat(result.ticker()).isEqualTo("CSPX");
+        assertThat(result.currency()).isEqualTo("USD");
+        //The one in euro is left out
+        assertThat(result.days()).extracting(InstrumentPricesResponseDTO.Day::date).containsExactly("2024-03-14", "2024-03-15");
+        assertThat(new BigDecimal(result.days().getFirst().price())).isEqualByComparingTo("520");
+        assertThat(new BigDecimal(result.days().getLast().price())).isEqualByComparingTo("520.75");
+    }
+
+    @Test
+    void getPrices_isEmpty_whenNoPriceIsKnown() {
+        when(instrumentRepository.findById(instrumentId)).thenReturn(Optional.of(testInstrument));
+
+        assertThat(priceHistoryService.getPrices(instrumentId).days()).isEmpty();
+    }
+
+    @Test
+    void getPrices_throwsException_whenInstrumentIsUnknown() {
+        assertThatThrownBy(() -> priceHistoryService.getPrices(instrumentId)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    private PriceHistory price(LocalDate date, String amount, String currency) {
+        PriceHistory price = new PriceHistory();
+        price.setListing(testInstrument.getPrimaryListing());
+        price.setPriceDate(date);
+        price.setClosePrice(new BigDecimal(amount));
+        price.setCurrency(currency);
+        return price;
     }
 }
