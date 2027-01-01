@@ -5,6 +5,7 @@ import com.trackit.socialservice.dto.HouseholdBudgetUpdateDTO;
 import com.trackit.socialservice.dto.HouseholdCostsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdMoneyResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
+import com.trackit.socialservice.dto.HouseholdSpendingDaysResponseDTO;
 import com.trackit.socialservice.service.HouseholdBudgetService;
 import com.trackit.socialservice.service.HouseholdService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,6 +55,17 @@ public class HouseholdController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String currency) {
         return service.costs(userId, from, to, currency);
+    }
+
+    @GetMapping("/costs/days")
+    @Operation(summary = "What both people paid up to each day of a period",
+            description = "Counted from its first day. Null amounts are unknown.")
+    public HouseholdSpendingDaysResponseDTO costsByDay(
+            @RequestHeader("X-User-Id") UUID userId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String currency) {
+        return service.costsByDay(userId, from, to, currency);
     }
 
     @GetMapping("/payments")

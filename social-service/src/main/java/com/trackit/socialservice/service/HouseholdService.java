@@ -14,6 +14,8 @@ import com.trackit.socialservice.dto.HouseholdOwner;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.HouseholdPaymentResponseDTO;
 import com.trackit.socialservice.dto.HouseholdPaymentsResponseDTO.PaidBackResponseDTO;
+import com.trackit.socialservice.dto.HouseholdSpendingDaysResponseDTO;
+import com.trackit.socialservice.dto.HouseholdSpendingDaysResponseDTO.HouseholdSpendingDayResponseDTO;
 import com.trackit.socialservice.dto.ReturnsResponseDTO;
 import com.trackit.socialservice.dto.client.AccountDTO;
 import com.trackit.socialservice.dto.client.BankAccountDTO;
@@ -21,6 +23,7 @@ import com.trackit.socialservice.dto.client.BankBalancesDTO;
 import com.trackit.socialservice.dto.client.BankSummaryDTO;
 import com.trackit.socialservice.dto.client.CategoryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
+import com.trackit.socialservice.dto.client.SpendingDaysDTO;
 import com.trackit.socialservice.dto.client.TransactionsDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -123,6 +127,20 @@ public class HouseholdService {
                 .sorted(Map.Entry.comparingByValue(Comparator.comparing((Total total) -> total.amount,
                         Comparator.nullsLast(Comparator.reverseOrder()))))
                 .map(entry -> entry.getValue().toDTO(entry.getKey())).toList());
+    }
+
+    //Both people's spending added up day by day. Without any account shared with its payments there are no days.
+    public HouseholdSpendingDaysResponseDTO costsByDay(UUID viewerId, LocalDate from, LocalDate to, String currency) {
+        String main = NumbersService.mainCurrency(currency);
+        Map<LocalDate, BigDecimal> spent = new TreeMap<>();
+        for (HouseholdAccounts.Banks each : accounts.payments(viewerId)) {
+            SpendingDaysDTO answer = HouseholdAccounts.ask("Bank summary",
+                    () -> owners.sharedDays(each.userId(), each.ids(), from, to, main));
+            answer.days().forEach(day -> spent.put(day.date(), spent.containsKey(day.date())
+                    ? plus(spent.get(day.date()), day.spent()) : day.spent()));
+        }
+        return new HouseholdSpendingDaysResponseDTO(main, spent.entrySet().stream()
+                .map(day -> new HouseholdSpendingDayResponseDTO(day.getKey().toString(), money(day.getValue()))).toList());
     }
 
     //Without a category, all of them. Page is counted from 0.

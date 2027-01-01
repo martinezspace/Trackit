@@ -7,6 +7,7 @@ import com.trackit.socialservice.dto.client.BankSummaryDTO;
 import com.trackit.socialservice.dto.client.BudgetSpendingDTO;
 import com.trackit.socialservice.dto.client.CategoryDTO;
 import com.trackit.socialservice.dto.client.PortfolioDTO;
+import com.trackit.socialservice.dto.client.SpendingDaysDTO;
 import com.trackit.socialservice.dto.client.TradeDTO;
 import com.trackit.socialservice.dto.client.TransactionsDTO;
 import org.springframework.core.ParameterizedTypeReference;
@@ -102,6 +103,18 @@ public class OwnerDataClient {
                 .header("X-User-Id", ownerId.toString())
                 .retrieve()
                 .body(BankSummaryDTO.class);
+    }
+
+    //The same period day by day, for a partner too
+    public SpendingDaysDTO sharedDays(UUID ownerId, List<UUID> accountIds, LocalDate from, LocalDate to, String currency) {
+        return bankAccountRestClient.get()
+                .uri(uri -> uri.path("/api/bank-summary/days")
+                        .queryParam("accountIds", some(accountIds))
+                        .queryParam("from", from).queryParam("to", to).queryParam("currency", currency)
+                        .queryParam("withoutPersonal", true).build())
+                .header("X-User-Id", ownerId.toString())
+                .retrieve()
+                .body(SpendingDaysDTO.class);
     }
 
     //What was spent in each category in the period of a household's budget that day is in
