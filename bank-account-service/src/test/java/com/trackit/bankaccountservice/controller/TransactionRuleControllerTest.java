@@ -1,12 +1,15 @@
 package com.trackit.bankaccountservice.controller;
 
 import tools.jackson.databind.ObjectMapper;
+import com.trackit.bankaccountservice.dto.RulePreviewRequestDTO;
+import com.trackit.bankaccountservice.dto.RulePreviewResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleUpdateDTO;
 import com.trackit.bankaccountservice.exception.GlobalExceptionHandler;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.model.RuleMatchField;
+import com.trackit.bankaccountservice.model.TransactionDirection;
 import com.trackit.bankaccountservice.service.TransactionRuleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -153,6 +156,37 @@ public class TransactionRuleControllerTest {
                         .content(objectMapper.writeValueAsString(createDTO)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errors.categoryId").exists());
+    }
+
+    // POST /api/transaction-rules/preview
+
+    @Test
+    public void previewRule_returnsWhatSavingItWouldDo() throws Exception {
+        UUID categoryId = UUID.randomUUID();
+        when(transactionRuleService.previewRule(userId, new RulePreviewRequestDTO(null, RuleMatchField.PAYEE, "Lidl",
+                TransactionDirection.OUTBOUND, categoryId)))
+                .thenReturn(new RulePreviewResponseDTO(41, 38, 3, 0, List.of()));
+
+        mockMvc.perform(post("/api/transaction-rules/preview")
+                        .header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"matchField": "PAYEE", "matchPattern": "Lidl", "direction": "OUTBOUND", "categoryId": "%s"}
+                                """.formatted(categoryId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fits").value(41))
+                .andExpect(jsonPath("$.changes").value(3));
+    }
+
+    @Test
+    public void previewRule_returns422_whenThereIsNothingToLookFor() throws Exception {
+        mockMvc.perform(post("/api/transaction-rules/preview")
+                        .header("X-User-Id", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"matchField": "PAYEE", "matchPattern": " ", "categoryId": "%s"}
+                                """.formatted(UUID.randomUUID())))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // DELETE /api/transaction-rules/{id}

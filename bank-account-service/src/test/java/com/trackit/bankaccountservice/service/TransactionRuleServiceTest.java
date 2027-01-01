@@ -2,13 +2,16 @@ package com.trackit.bankaccountservice.service;
 
 import com.trackit.bankaccountservice.category.Categoriser;
 import com.trackit.bankaccountservice.category.RuleLearner;
+import com.trackit.bankaccountservice.dto.RulePreviewRequestDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleCreateDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleResponseDTO;
 import com.trackit.bankaccountservice.dto.TransactionRuleUpdateDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
+import com.trackit.bankaccountservice.mapper.TransactionMapper;
 import com.trackit.bankaccountservice.mapper.TransactionRuleMapper;
 import com.trackit.bankaccountservice.model.*;
 import com.trackit.bankaccountservice.repository.CategoryRepository;
+import com.trackit.bankaccountservice.repository.TransactionRepository;
 import com.trackit.bankaccountservice.repository.TransactionRuleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +19,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,7 +38,13 @@ public class TransactionRuleServiceTest {
     private CategoryRepository categoryRepository;
 
     @Mock
+    private TransactionRepository transactionRepository;
+
+    @Mock
     private TransactionRuleMapper transactionRuleMapper;
+
+    @Mock
+    private TransactionMapper transactionMapper;
 
     @Mock
     private RuleLearner ruleLearner;
@@ -106,7 +117,7 @@ public class TransactionRuleServiceTest {
     public void getAllRulesForUser_returnsListOfDTOs() {
         when(transactionRuleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId))
                 .thenReturn(List.of(testRule));
-        when(transactionRuleMapper.toResponseDTO(testRule)).thenReturn(testResponseDTO);
+        when(transactionRuleMapper.toResponseDTO(eq(testRule), anyInt())).thenReturn(testResponseDTO);
 
         List<TransactionRuleResponseDTO> result = transactionRuleService.getAllRulesForUser(userId);
 
@@ -129,7 +140,7 @@ public class TransactionRuleServiceTest {
     public void getRuleById_returnsDTO_whenRuleExists() {
         when(transactionRuleRepository.findByIdAndUserId(ruleId, userId))
                 .thenReturn(Optional.of(testRule));
-        when(transactionRuleMapper.toResponseDTO(testRule)).thenReturn(testResponseDTO);
+        when(transactionRuleMapper.toResponseDTO(eq(testRule), anyInt())).thenReturn(testResponseDTO);
 
         TransactionRuleResponseDTO result = transactionRuleService.getRuleById(ruleId, userId);
 
@@ -157,6 +168,56 @@ public class TransactionRuleServiceTest {
                 .hasMessageContaining("Rule not found");
     }
 
+    // previewRule
+
+    @Test
+    public void previewRule_leavesOutWhatARuleBeforeItDecides_whenOneIsChanged() {
+        foodCategory.setId(categoryId);
+        testRule.setId(UUID.randomUUID());
+        TransactionRule changed = new TransactionRule();
+        changed.setId(ruleId);
+        changed.setActive(true);
+        changed.setMatchField(RuleMatchField.MERCHANT);
+        changed.setMatchPattern("biedronka");
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
+        when(transactionRuleRepository.findByIdAndUserId(ruleId, userId)).thenReturn(Optional.of(changed));
+        when(transactionRuleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId))
+                .thenReturn(List.of(testRule, changed));
+        when(transactionRepository.findByUserId(userId)).thenReturn(List.of(paidAt("Lidl"), paidAt("Lidl i Biedronka")));
+
+        var preview = transactionRuleService.previewRule(userId,
+                new RulePreviewRequestDTO(ruleId, RuleMatchField.MERCHANT, "Biedronka", null, categoryId));
+
+        assertThat(preview.fits()).isEqualTo(1);
+        assertThat(preview.changes()).isZero();
+        assertThat(preview.kept()).isEqualTo(1);
+        verify(transactionRuleRepository, never()).save(any());
+        verify(categoriser, never()).categorise(any());
+    }
+
+    @Test
+    public void previewRule_countsEverythingThatFits_whenItsNew() {
+        foodCategory.setId(categoryId);
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
+        when(transactionRepository.findByUserId(userId)).thenReturn(List.of(paidAt("Lidl"), paidAt("Orlen"), paidAt("LIDL")));
+
+        var preview = transactionRuleService.previewRule(userId,
+                new RulePreviewRequestDTO(null, RuleMatchField.MERCHANT, "lidl", null, categoryId));
+
+        assertThat(preview.fits()).isEqualTo(2);
+        assertThat(preview.changes()).isEqualTo(2);
+        assertThat(preview.newest()).hasSize(2);
+    }
+
+    private static Transaction paidAt(String merchant) {
+        Transaction transaction = new Transaction();
+        transaction.setMerchantName(merchant);
+        transaction.setAmount(BigDecimal.TEN);
+        transaction.setDirection(TransactionDirection.OUTBOUND);
+        transaction.setBookingDate(LocalDate.of(2026, 12, 1));
+        return transaction;
+    }
+
     // createRule
 
     @Test
@@ -171,12 +232,29 @@ public class TransactionRuleServiceTest {
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
         when(transactionRuleMapper.toEntity(createDTO, foodCategory, userId)).thenReturn(testRule);
         when(transactionRuleRepository.save(testRule)).thenReturn(testRule);
-        when(transactionRuleMapper.toResponseDTO(testRule)).thenReturn(testResponseDTO);
+        when(transactionRuleMapper.toResponseDTO(eq(testRule), anyInt())).thenReturn(testResponseDTO);
 
         TransactionRuleResponseDTO result = transactionRuleService.createRule(userId, createDTO);
 
         assertThat(result.getName()).isEqualTo("Lidl rule");
         verify(transactionRuleRepository, times(1)).save(testRule);
+        verify(categoriser).categorise(userId);
+    }
+
+    @Test
+    public void createRule_goesBeforeTheOthers_whenNoPriorityIsGiven() {
+        TransactionRuleCreateDTO createDTO = new TransactionRuleCreateDTO();
+        createDTO.setCategoryId(categoryId);
+        TransactionRule added = new TransactionRule();
+        added.setUserId(userId);
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(foodCategory));
+        when(transactionRuleMapper.toEntity(createDTO, foodCategory, userId)).thenReturn(added);
+        when(transactionRuleRepository.findByUserIdAndActiveTrueOrderByPriorityDesc(userId)).thenReturn(List.of(testRule));
+        when(transactionRuleRepository.save(added)).thenReturn(added);
+
+        transactionRuleService.createRule(userId, createDTO);
+
+        assertThat(added.getPriority()).isEqualTo(101);
     }
 
     @Test
@@ -223,13 +301,14 @@ public class TransactionRuleServiceTest {
                 .thenReturn(Optional.of(testRule));
         when(transactionRuleMapper.applyUpdate(testRule, updateDTO, null)).thenReturn(testRule);
         when(transactionRuleRepository.save(testRule)).thenReturn(testRule);
-        when(transactionRuleMapper.toResponseDTO(testRule)).thenReturn(updatedResponse);
+        when(transactionRuleMapper.toResponseDTO(eq(testRule), anyInt())).thenReturn(updatedResponse);
 
         TransactionRuleResponseDTO result = transactionRuleService.updateRule(ruleId, userId, updateDTO);
 
         assertThat(result.getName()).isEqualTo("Updated Lidl rule");
         verify(transactionRuleMapper, times(1)).applyUpdate(testRule, updateDTO, null);
         verify(transactionRuleRepository, times(1)).save(testRule);
+        verify(categoriser).categorise(userId);
     }
 
     @Test
@@ -276,6 +355,7 @@ public class TransactionRuleServiceTest {
         verify(transactionRuleRepository, times(1)).save(testRule);
         // Soft delete - must never call hard delete
         verify(transactionRuleRepository, never()).delete(any());
+        verify(categoriser).categorise(userId);
     }
 
     @Test

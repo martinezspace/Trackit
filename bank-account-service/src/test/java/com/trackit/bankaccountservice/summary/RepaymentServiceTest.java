@@ -167,7 +167,7 @@ class RepaymentServiceTest {
 
     private List<Transaction> ofKind(CategoryKind kind) {
         entityManager.flush();
-        return repository.findFiltered(userId, new TransactionFilter(null, null, false, kind, null, null, null, null,
+        return repository.findFiltered(userId, new TransactionFilter(null, null, false, List.of(kind), null, null, null, null,
                 null, null, false), PageRequest.of(0, 50)).getContent();
     }
 

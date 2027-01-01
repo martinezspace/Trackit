@@ -3,6 +3,7 @@ package com.trackit.bankaccountservice.summary;
 import com.trackit.bankaccountservice.category.SystemCategory;
 import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO;
 import com.trackit.bankaccountservice.dto.BankSummaryResponseDTO.SummaryFlowResponseDTO;
+import com.trackit.bankaccountservice.dto.SpendingDaysResponseDTO.SpendingDayResponseDTO;
 import com.trackit.bankaccountservice.exception.ResourceNotFoundException;
 import com.trackit.bankaccountservice.fx.Rates;
 import com.trackit.bankaccountservice.fx.RatesClient;
@@ -220,6 +221,46 @@ class BankSummaryServiceTest {
         assertThat(flowsOf(List.of(), false)).containsExactlyInAnyOrder(
                 tuple("2026-12", "TRANSFER", "OUTBOUND", "1000.00", 1),
                 tuple("2026-12", "INCOME", "INBOUND", "100.00", 1));
+    }
+
+    @Test
+    void days_addUpSpending_andEndAtWhatTheSummaryGives() {
+        BankAccount main = account("PLN", "0.00");
+        transaction(main, OUTBOUND, "50.00", LocalDate.of(2026, 11, 29), SystemCategory.GROCERIES);
+        transaction(main, OUTBOUND, "30.00", LocalDate.of(2026, 12, 2), SystemCategory.GROCERIES);
+        transaction(main, INBOUND, "100.00", LocalDate.of(2026, 12, 3), SystemCategory.GROCERIES);
+        transaction(main, OUTBOUND, "20.00", LocalDate.of(2026, 12, 4), null);
+        transaction(main, OUTBOUND, "500.00", LocalDate.of(2026, 12, 4), SystemCategory.OWN_TRANSFER);
+        LocalDate from = LocalDate.of(2026, 11, 28);
+        LocalDate to = LocalDate.of(2026, 12, 5);
+
+        assertThat(service.days(userId, List.of(), from, to, "PLN", false).days())
+                .extracting(SpendingDayResponseDTO::date, SpendingDayResponseDTO::spent)
+                .containsExactly(tuple("2026-11-28", "0.00"), tuple("2026-11-29", "50.00"), tuple("2026-11-30", "50.00"),
+                        tuple("2026-12-01", "50.00"), tuple("2026-12-02", "80.00"),
+                        //More came back than was spent in December, which leaves November as it was
+                        tuple("2026-12-03", "50.00"), tuple("2026-12-04", "70.00"), tuple("2026-12-05", "70.00"));
+        assertThat(service.summary(userId, List.of(), from, to, "PLN", false).getFlows().stream()
+                .filter(flow -> flow.getKind().equals("SPENDING")).map(flow -> new BigDecimal(flow.getAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("70.00");
+    }
+
+    @Test
+    void days_areUnknown_fromTheFirstAmountWithoutARate() {
+        transaction(account("PLN", "0.00"), OUTBOUND, "10.00", LocalDate.of(2026, 12, 1), SystemCategory.GROCERIES);
+        transaction(account("EUR", "0.00"), OUTBOUND, "10.00", LocalDate.of(2026, 12, 2), SystemCategory.GROCERIES);
+        when(ratesClient.since(any())).thenReturn(Rates.none());
+
+        assertThat(service.days(userId, List.of(), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), "PLN", false).days())
+                .extracting(SpendingDayResponseDTO::spent).containsExactly("10.00", null, null);
+    }
+
+    @Test
+    void days_refuseAPeriodThatIsTooLongOrBackwards() {
+        assertThatThrownBy(() -> service.days(userId, List.of(), LocalDate.of(1990, 1, 1), TO, "PLN", false))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.days(userId, List.of(), TO, FROM, "PLN", false))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private void repays(Transaction payment, Transaction expense) {

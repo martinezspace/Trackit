@@ -129,6 +129,14 @@ public class TransactionRepositoryTest {
     // findByIdAndUserId
 
     @Test
+    void findFiltered_findsAnAmount_wholeOnesWithAnyGrosze() {
+        assertThat(AmountSearch.of("114,80")).contains(new AmountSearch(new BigDecimal("114.80"), new BigDecimal("114.80")));
+        assertThat(AmountSearch.of("-1 400.5")).contains(new AmountSearch(new BigDecimal("1400.5"), new BigDecimal("1400.59")));
+        assertThat(AmountSearch.of("250")).contains(new AmountSearch(new BigDecimal("250.0"), new BigDecimal("250.99")));
+        assertThat(AmountSearch.of("Lidl 5")).isEmpty();
+    }
+
+    @Test
     public void findByIdAndUserId_returnsTransaction_whenOwnershipMatches() {
         Optional<Transaction> result = transactionRepository
                 .findByIdAndUserId(inboundLarge.getId(), userId);
