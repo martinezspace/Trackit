@@ -55,7 +55,7 @@ export const useImportIssues = (accountId: string, id: string) => {
   })
 }
 
-/** What a file of a broker TrackIt doesn't know would bring, with its columns matched like this. Nothing is saved. */
+/** What a file of a broker TrackOwn doesn't know would bring, with its columns matched like this. Nothing is saved. */
 export const useImportPreview = (accountId: string, file: File, match: ColumnMatch | undefined) => {
   return useQuery({
     queryKey: ['import-preview', accountId, file.name, file.size, file.lastModified, match],

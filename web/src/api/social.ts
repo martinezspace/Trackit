@@ -243,7 +243,7 @@ export const usePersonAction = () => {
   })
 }
 
-/** What someone the user follows shares, for the period in the address and in the user's main currency */
+/** What someone the user follows shares, for the period in the address, else this year, in the user's main currency */
 export const usePersonNumbers = (handle: string) => {
   const { period } = usePeriod()
   const dates = datesOf(period)
@@ -256,6 +256,8 @@ export const usePersonNumbers = (handle: string) => {
       })
       return data!
     },
+    // Worked out from everything they own, and shown next to their name on every visit to Social
+    staleTime: 5 * 60_000,
   })
 }
 

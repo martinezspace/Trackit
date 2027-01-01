@@ -109,8 +109,25 @@ export interface paths {
         /** Get all active rules for authenticated user, ordered by priority descending */
         get: operations["getAllRules"];
         put?: never;
-        /** Create new auto-categorization rule */
+        /** Create new auto-categorization rule and categorise again. Without a priority it goes before the others. */
         post: operations["createRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transaction-rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a new or changed rule would do to the user's transactions, without saving it */
+        post: operations["previewRule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -417,11 +434,11 @@ export interface paths {
         get: operations["getRule"];
         put?: never;
         post?: never;
-        /** Soft delete rule, sets is_active=false so history is preserved but rule no longer runs */
+        /** Soft delete rule, sets is_active=false so history is preserved but rule no longer runs, and categorise again */
         delete: operations["deleteRule"];
         options?: never;
         head?: never;
-        /** Update existing rule, only provided fields are applied */
+        /** Update existing rule, only provided fields are applied, and categorise again */
         patch: operations["updateRule"];
         trace?: never;
     };
@@ -613,6 +630,26 @@ export interface paths {
          * @description Without accounts it covers all of them, closed ones too. Transfers between the user's own accounts are kind TRANSFER, and money moved to or from investments INVESTING.
          */
         get: operations["getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-summary/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what was spent up to each day of a period
+         * @description Counted from the period's first day. The last day is the same as the spending in the summary.
+         */
+        get: operations["getDays"];
         put?: never;
         post?: never;
         delete?: never;
@@ -830,6 +867,8 @@ export interface components {
             /** @enum {string} */
             matchField: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT" | "PAYEE";
             matchPattern: string;
+            /** @enum {string} */
+            direction?: "INBOUND" | "OUTBOUND";
             amountMin?: number;
             amountMax?: number;
             /** Format: uuid */
@@ -841,18 +880,43 @@ export interface components {
             id: string;
             userId: string;
             name: string;
-            matchField: string;
+            /** @enum {string} */
+            matchField: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT" | "PAYEE";
             matchPattern: string;
             direction: string | null;
-            amountMin: string;
-            amountMax: string;
+            amountMin: string | null;
+            amountMax: string | null;
             categoryId: string;
             categoryName: string;
             /** Format: int32 */
             priority: number;
+            /** Format: int32 */
+            payments: number;
             active: boolean;
             createdAt: string;
             updatedAt: string;
+        };
+        RulePreviewRequestDTO: {
+            /** Format: uuid */
+            ruleId?: string | null;
+            /** @enum {string} */
+            matchField: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT" | "PAYEE";
+            matchPattern: string;
+            /** @enum {string|null} */
+            direction?: "INBOUND" | "OUTBOUND" | null;
+            /** Format: uuid */
+            categoryId: string;
+        };
+        RulePreviewResponseDTO: {
+            /** Format: int32 */
+            fits: number;
+            /** Format: int32 */
+            already: number;
+            /** Format: int32 */
+            changes: number;
+            /** Format: int32 */
+            kept: number;
+            newest: components["schemas"]["TransactionResponseDTO"][];
         };
         RecurringAnswerDTO: {
             payee: string;
@@ -1045,6 +1109,9 @@ export interface components {
             /** @enum {string} */
             matchField?: "DESCRIPTION" | "MERCHANT" | "BOTH" | "ACCOUNT" | "PAYEE";
             matchPattern?: string;
+            /** @enum {string} */
+            direction?: "INBOUND" | "OUTBOUND";
+            eitherDirection?: boolean;
             amountMin?: number;
             amountMax?: number;
             /** Format: uuid */
@@ -1252,6 +1319,14 @@ export interface components {
             amount: string | null;
             /** Format: int32 */
             count: number;
+        };
+        SpendingDayResponseDTO: {
+            date: string;
+            spent: string | null;
+        };
+        SpendingDaysResponseDTO: {
+            currency: string;
+            days: components["schemas"]["SpendingDayResponseDTO"][];
         };
         StatementIssueResponseDTO: {
             /** Format: int32 */
@@ -1486,10 +1561,10 @@ export interface operations {
                 categoryId?: string;
                 /** @description Only those without a category */
                 uncategorised?: boolean;
-                /** @description SPENDING, INCOME, INVESTING or TRANSFER */
-                kind?: "SPENDING" | "INCOME" | "INVESTING" | "TRANSFER";
+                /** @description SPENDING, INCOME, INVESTING or TRANSFER, one or more */
+                kind?: ("SPENDING" | "INCOME" | "INVESTING" | "TRANSFER")[];
                 direction?: "INBOUND" | "OUTBOUND";
-                /** @description Words in the shop's or person's name, or in the title */
+                /** @description Words in the shop's or person's name or in the title, or an amount */
                 search?: string;
                 from?: string;
                 to?: string;
@@ -1611,6 +1686,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TransactionRuleResponseDTO"];
+                };
+            };
+        };
+    };
+    previewRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePreviewRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RulePreviewResponseDTO"];
                 };
             };
         };
@@ -2619,6 +2720,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankSummaryResponseDTO"];
+                };
+            };
+        };
+    };
+    getDays: {
+        parameters: {
+            query: {
+                accountIds?: string[];
+                from: string;
+                to: string;
+                currency?: string;
+                withoutPersonal?: boolean;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SpendingDaysResponseDTO"];
                 };
             };
         };

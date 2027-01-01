@@ -542,6 +542,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/costs/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What both people paid up to each day of a period
+         * @description Counted from its first day. Null amounts are unknown.
+         */
+        get: operations["costsByDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/following": {
         parameters: {
             query?: never;
@@ -978,6 +998,14 @@ export interface components {
             owner: "ME" | "PARTNER" | "JOINT";
             sharing: boolean;
             spent: string | null;
+        };
+        HouseholdSpendingDayResponseDTO: {
+            date: string;
+            spent: string | null;
+        };
+        HouseholdSpendingDaysResponseDTO: {
+            currency: string;
+            days: components["schemas"]["HouseholdSpendingDayResponseDTO"][];
         };
         HouseholdBudgetResponseDTO: {
             /** @enum {string} */
@@ -1998,6 +2026,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HouseholdCostsResponseDTO"];
+                };
+            };
+        };
+    };
+    costsByDay: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HouseholdSpendingDaysResponseDTO"];
                 };
             };
         };

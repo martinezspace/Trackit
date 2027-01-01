@@ -682,6 +682,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what a year brought in, and the tax on it
+         * @description Dividends by month and by who paid them, profit from sales, costs, and an estimate of Belka tax. Without accounts it covers all of them, without a year this one.
+         */
+        get: operations["getIncome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my-data": {
         parameters: {
             query?: never;
@@ -1531,6 +1551,41 @@ export interface components {
             price: string | null;
             sharePct: string | null;
             soldWithoutPurchase: string;
+        };
+        IncomeResponseDTO: {
+            currency: string;
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            firstYear: number;
+            dividends: string | null;
+            interest: string | null;
+            saleProfit: string | null;
+            costs: string | null;
+            months: components["schemas"]["MonthResponseDTO"][];
+            payers: components["schemas"]["PayerResponseDTO"][];
+            tax: components["schemas"]["TaxResponseDTO"];
+        };
+        MonthResponseDTO: {
+            month: string;
+            dividends: string | null;
+        };
+        PayerResponseDTO: {
+            instrumentId: string;
+            name: string;
+            ticker: string | null;
+            amount: string | null;
+            /** Format: int32 */
+            times: number;
+            quantity: string;
+            valuePct: string | null;
+        };
+        TaxResponseDTO: {
+            saleGains: string | null;
+            saleLosses: string | null;
+            dividends: string | null;
+            taken: string | null;
+            toPay: string | null;
         };
         ImportIssueResponseDTO: {
             /** Format: int32 */
@@ -2738,6 +2793,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InstrumentPositionResponseDTO"];
+                };
+            };
+        };
+    };
+    getIncome: {
+        parameters: {
+            query?: {
+                accountIds?: string[];
+                year?: number;
+                /** @description PLN, EUR or USD, the main currency chosen in Settings. PLN without it. */
+                currency?: string;
+            };
+            header?: {
+                "X-User-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IncomeResponseDTO"];
                 };
             };
         };

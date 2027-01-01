@@ -55,7 +55,8 @@ export type TransactionFilter = {
   accountIds: string[]
   from?: string
   to?: string
-  kind?: FlowKind
+  /** Any of these */
+  kind?: FlowKind[]
   categoryId?: string
   uncategorised?: boolean
   direction?: 'INBOUND' | 'OUTBOUND'
@@ -97,7 +98,7 @@ export const useUncategorisedGroups = (accountIds: string[]) => {
 
 export type OtherAccount = components['schemas']['OtherAccountResponseDTO']
 
-/** Accounts that look like the user's own but aren't in TrackIt, the largest sums first. */
+/** Accounts that look like the user's own but aren't in TrackOwn, the largest sums first. */
 export const useOtherAccounts = () => {
   return useQuery({
     queryKey: [...bankingKey, 'other-accounts'],
@@ -182,6 +183,22 @@ export const useBankSummary = (accountIds: string[], from: string, to: string, e
         params: { query: { accountIds, from, to, currency } },
       })
       return data!
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** What was spent up to each day of a period, counted from its first one. */
+export const useSpendingDays = (accountIds: string[], from: string, to: string, enabled = true) => {
+  const currency = useMainCurrency()
+  return useQuery({
+    enabled,
+    queryKey: [...bankingKey, 'spending-days', accountIds, from, to, currency],
+    queryFn: async () => {
+      const { data } = await bankingApi.GET('/api/bank-summary/days', {
+        params: { query: { accountIds, from, to, currency } },
+      })
+      return data!.days
     },
     placeholderData: keepPreviousData,
   })
@@ -346,7 +363,7 @@ export type StatementUpload = { file: File; accountId?: string; newAccount?: boo
 
 /**
  * Reads a statement while the request waits. A file that can't be read comes back as a failed import, and one that could
- * belong to several accounts comes back with those, and nothing saved. Nor is it for a bank TrackIt doesn't know.
+ * belong to several accounts comes back with those, and nothing saved. Nor is it for a bank TrackOwn doesn't know.
  */
 export const useImportStatement = () => {
   const queryClient = useQueryClient()
@@ -366,7 +383,7 @@ export const useImportStatement = () => {
   })
 }
 
-/** What a file of a bank TrackIt doesn't know would bring, with its columns matched like this. Nothing is saved. */
+/** What a file of a bank TrackOwn doesn't know would bring, with its columns matched like this. Nothing is saved. */
 export const useStatementPreview = (file: File, accountId: string | undefined, match: ColumnMatch | undefined) => {
   return useQuery({
     // Not under bankingKey, because it doesn't change with the user's data

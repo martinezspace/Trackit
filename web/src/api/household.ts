@@ -40,6 +40,19 @@ export const useHouseholdCosts = ({ from, to }: Dates) => {
   })
 }
 
+/** What both paid up to each day of a period */
+export const useHouseholdSpendingDays = (from: string, to: string) => {
+  const currency = useMainCurrency()
+  return useQuery({
+    queryKey: [...householdKey, 'spending-days', from, to, currency],
+    queryFn: async () => {
+      const { data } = await socialApi.GET('/api/household/costs/days', { params: { query: { from, to, currency } } })
+      return data!.days
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** Those payments one by one, the newest first, 20 at a time. A category's key narrows them to it. */
 export const useHouseholdPayments = ({ from, to }: Dates, category?: string) => {
   return useInfiniteQuery({

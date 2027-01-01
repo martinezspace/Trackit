@@ -113,7 +113,7 @@ export const useChangeProperty = (id: string) =>
 export const useRemoveProperty = () =>
   useAssetChange((id: string) => investmentsApi.DELETE('/api/properties/{id}', { params: { path: { id } } }))
 
-/** From flats sold nearby. From then on TrackIt repeats it every month. */
+/** From flats sold nearby. From then on TrackOwn repeats it every month. */
 export const useEstimateProperty = () => useAssetChange(estimate)
 
 export const useAddPropertyValue = (id: string) =>
