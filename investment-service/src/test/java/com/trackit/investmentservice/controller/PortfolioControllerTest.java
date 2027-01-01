@@ -5,10 +5,12 @@ import com.trackit.investmentservice.dto.PortfolioTransactionResponseDTO;
 import com.trackit.investmentservice.service.PortfolioTransactionService;
 import com.trackit.investmentservice.service.TradeSplitService;
 import com.trackit.investmentservice.dto.TradeResponseDTO;
+import com.trackit.investmentservice.dto.IncomeResponseDTO;
 import com.trackit.investmentservice.dto.InstrumentPositionResponseDTO;
 import com.trackit.investmentservice.dto.PortfolioResponseDTO;
 import com.trackit.investmentservice.exception.ResourceNotFoundException;
 import com.trackit.investmentservice.service.InstrumentPositionService;
+import com.trackit.investmentservice.service.IncomeService;
 import com.trackit.investmentservice.service.PortfolioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +41,8 @@ class PortfolioControllerTest {
     private InstrumentPositionService instrumentPositionService;
     @MockitoBean
     private PortfolioTransactionService portfolioTransactionService;
+    @MockitoBean
+    private IncomeService incomeService;
 
     private final UUID userId = UUID.randomUUID();
     private final PortfolioResponseDTO portfolio = new PortfolioResponseDTO();
@@ -113,6 +117,19 @@ class PortfolioControllerTest {
                         .param("accountIds", accountId.toString()).param("from", "2026-01-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].instrumentName").value("Share"));
+    }
+
+    @Test
+    void getIncome_passesAccountsYearAndCurrencyOn() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        IncomeResponseDTO income = new IncomeResponseDTO();
+        income.setYear(2025);
+        when(incomeService.getIncome(userId, List.of(accountId), 2025, "EUR")).thenReturn(income);
+
+        mockMvc.perform(get("/api/portfolio/income").header("X-User-Id", userId)
+                        .param("accountIds", accountId.toString()).param("year", "2025").param("currency", "EUR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.year").value(2025));
     }
 
     @Test
