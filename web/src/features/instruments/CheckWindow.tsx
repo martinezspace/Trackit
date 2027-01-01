@@ -5,6 +5,7 @@ import { useInstruments, type Instrument } from '@/api/instruments'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { InstrumentForm } from './InstrumentForm'
 
 /** Goes through all instruments that aren't confirmed yet, one after another. */
@@ -34,7 +35,9 @@ const Queue = ({ instruments, onDone }: { instruments: Instrument[]; onDone: () 
     return (
       <div className="grid gap-5">
         <p>{t('instruments.allChecked')}</p>
-        <Button onClick={onDone}>{t('instruments.close')}</Button>
+        <WindowActions>
+          <Button onClick={onDone}>{t('instruments.close')}</Button>
+        </WindowActions>
       </div>
     )
   }
@@ -51,6 +54,7 @@ const Queue = ({ instruments, onDone }: { instruments: Instrument[]; onDone: () 
         compared={saved}
         onSaved={(id) => setSaved([...saved, next.id, id])}
         onSkip={() => setSkipped([...skipped, next.id])}
+        skip={t('instruments.skip')}
       />
     </div>
   )

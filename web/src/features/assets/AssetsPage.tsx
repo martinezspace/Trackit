@@ -13,7 +13,7 @@ import { useMainCurrency } from '@/lib/mainCurrency'
 import { isOverAYearAgo, useValueSource } from './property'
 import { PropertyIcon } from './PropertyIcon'
 
-/** What the user owns outside of accounts. So far that's property. While it's hidden, its address leads to the Dashboard. */
+/** What the user owns outside of accounts. So far that's property. While it's hidden, its address leads Home. */
 export const AssetsPage = () => (showsAssets() ? <Assets /> : <Navigate to="/" replace />)
 
 const Assets = () => {

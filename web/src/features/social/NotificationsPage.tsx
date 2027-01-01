@@ -10,25 +10,32 @@ import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { useFormat } from '@/lib/format'
 import { plainText } from '@/lib/plainText'
+import { useHasRoomBeside } from '@/lib/useIsDesktop'
+import { NeedsProfile } from './NeedsProfile'
+import { Following } from './People'
+import { SocialTabs } from './SocialTabs'
 
 /** Who asked something of the user, who accepted them, and comments they'd want to read. Opening it marks all as seen. */
 export const NotificationsPage = () => {
   const { t } = useTranslation()
   const profile = useProfile()
+  const hasRoom = useHasRoomBeside()
   return (
-    <Page title={t('notifications.title')} back={{ to: '/social', text: t('nav.social') }}>
-      <div className="grid max-w-[860px] gap-3 rounded-2xl bg-card px-4 py-4 desktop:px-6 desktop:py-5">
-        {profile.data === null ? (
-          <>
-            <p>{t('posts.makeProfile')}</p>
-            <ButtonLink className="justify-self-start" to="/profile">
-              {t('profile.makeTitle')}
-            </ButtonLink>
-          </>
-        ) : (
-          <Loaded />
-        )}
-      </div>
+    <Page title={t('notifications.title')} tabs={<SocialTabs />}>
+      {profile.data === null ? (
+        <NeedsProfile />
+      ) : (
+        <div className="cells beside:grid-cols-[minmax(0,17fr)_minmax(0,10fr)]">
+          <div className="grid content-start gap-3 px-4 py-4.5 desktop:px-7 desktop:py-5">
+            <Loaded />
+          </div>
+          {hasRoom && (
+            <aside aria-label={t('posts.people')}>
+              <Following />
+            </aside>
+          )}
+        </div>
+      )}
     </Page>
   )
 }
@@ -40,7 +47,7 @@ const Loaded = () => {
     <QueryState query={query}>
       {({ pages }) => (
         <>
-          <List notifications={pages.flatMap((page) => page.notifications)} seenUntil={pages[0]?.seenUntil ?? null} />
+          <Lists notifications={pages.flatMap((page) => page.notifications)} seenUntil={pages[0]?.seenUntil ?? null} />
           {query.hasNextPage && (
             <Button
               variant="outline"
@@ -57,12 +64,14 @@ const Loaded = () => {
   )
 }
 
-type ListProps = { notifications: Notification[]; seenUntil: string | null }
+type ListsProps = { notifications: Notification[]; seenUntil: string | null }
 
-const List = ({ notifications, seenUntil }: ListProps) => {
+const Lists = ({ notifications, seenUntil }: ListsProps) => {
   const { t } = useTranslation()
-  // As it was on arrival. They're seen from now on, but stay marked as new until the user leaves.
+  // As it was on arrival. They're seen from now on, but stay among the new ones until the user leaves.
   const [seenBefore] = useState(seenUntil)
+  // One that's answered here keeps its place, so that it doesn't jump away from under the pointer
+  const [newOnArrival] = useState(() => new Set(notifications.filter((each) => isNews(each, seenUntil)).map(({ id }) => id)))
   const { mutate: markSeen } = useMarkSeen()
   const newest = notifications[0]?.at
 
@@ -71,16 +80,23 @@ const List = ({ notifications, seenUntil }: ListProps) => {
   }, [newest, markSeen])
 
   if (!notifications.length) return <p className="text-muted-foreground">{t('notifications.none')}</p>
-  return (
-    <ul className="grid gap-1" aria-label={t('notifications.title')}>
-      {notifications.map((notification) => (
-        <Item
-          key={notification.id}
-          notification={notification}
-          isNew={!isAnswered(notification) && (seenBefore === null || new Date(notification.at) > new Date(seenBefore))}
-        />
-      ))}
-    </ul>
+  const isNew = (each: Notification) => newOnArrival.has(each.id) || isNews(each, seenBefore)
+  const lists = [
+    { name: t('notifications.new'), items: notifications.filter(isNew), fresh: true },
+    { name: t('notifications.earlier'), items: notifications.filter((each) => !isNew(each)), fresh: false },
+  ]
+  return lists.map(
+    ({ name, items, fresh }) =>
+      items.length > 0 && (
+        <section key={name} className="grid gap-1.5" aria-label={name}>
+          <h2 className="text-sm font-semibold text-muted-foreground">{name}</h2>
+          <ul className={fresh ? 'grid gap-1' : 'divide-y'} aria-label={name}>
+            {items.map((notification) => (
+              <Item key={notification.id} notification={notification} fresh={fresh} />
+            ))}
+          </ul>
+        </section>
+      ),
   )
 }
 
@@ -89,12 +105,17 @@ const isAnswered = ({ type, person }: Notification) =>
   (type === 'FOLLOW_REQUEST' && !person.requestedYou) ||
   (type === 'PARTNER_INVITATION' && person.partner !== 'INVITED_YOU')
 
-const Item = ({ notification, isNew }: { notification: Notification; isNew: boolean }) => {
+const isNews = (each: Notification, seenUntil: string | null) =>
+  !isAnswered(each) && (seenUntil === null || new Date(each.at) > new Date(seenUntil))
+
+const Item = ({ notification, fresh }: { notification: Notification; fresh: boolean }) => {
   const { t } = useTranslation()
   const format = useFormat()
   const { type, person, comment, at } = notification
   const name = person.displayName
   const invitesYou = type === 'PARTNER_INVITATION' && person.partner === 'INVITED_YOU'
+  const asksYou = type === 'FOLLOW_REQUEST' && person.requestedYou
+  const canFollowBack = type === 'FOLLOW_REQUEST' && person.followsYou && person.following !== 'FOLLOWING'
 
   const text = () => {
     if (comment) {
@@ -106,39 +127,39 @@ const Item = ({ notification, isNew }: { notification: Notification; isNew: bool
     if (type === 'PARTNER_INVITATION') return t(invitesYou ? 'household.invitesYou' : 'household.together', { name })
     if (type === 'PARTNER_ACCEPTED') return t('household.accepted', { name })
     if (type === 'REQUEST_ACCEPTED') return t('notifications.accepted', { name })
-    return t(person.requestedYou ? 'people.wantsToFollow' : 'notifications.followsYou', { name })
+    return t(asksYou ? 'people.wantsToFollow' : 'notifications.followsYou', { name })
   }
 
   return (
-    <li className={`-mx-2 flex flex-wrap items-center gap-3 rounded-lg p-2 ${isNew ? 'bg-accent' : ''}`}>
+    <li className={`-mx-2.5 flex flex-wrap items-center gap-x-3 rounded-xl px-2.5 ${fresh ? 'bg-accent' : ''}`}>
       <Link
         to={comment ? `/social/posts/${comment.postId}#comment-${comment.id}` : `/people/${person.handle}`}
-        className="group flex min-h-11 min-w-56 flex-1 items-start gap-3"
+        className="group flex min-h-13 min-w-0 flex-1 basis-60 items-center gap-3 py-2"
       >
         <Avatar name={name} handle={person.handle} />
-        <span className="grid min-w-0">
-          <span className={`break-words group-hover:underline ${isNew ? 'font-semibold' : ''}`}>{text()}</span>
-          {comment && <span className="line-clamp-2 break-words text-muted-foreground">{plainText(comment.body)}</span>}
-          <span className="text-sm text-muted-foreground">
-            {isNew && <span className="font-semibold text-primary">{t('notifications.new')} · </span>}
+        <span className="grid min-w-0 flex-1 leading-snug">
+          <span className="font-medium break-words group-hover:underline">{text()}</span>{' '}
+          <span className="line-clamp-2 text-sm break-words text-muted-foreground first-letter:uppercase">
             <time dateTime={at}>{format.ago(at)}</time>
+            {comment && `, “${plainText(comment.body)}”`}
           </span>
         </span>
+        {!invitesYou && !asksYou && !canFollowBack && (
+          <span className="shrink-0 font-semibold text-primary" aria-hidden>
+            {t(comment ? 'notifications.open' : 'notifications.see')}
+          </span>
+        )}
       </Link>
-      {invitesYou && (
-        <div className="pl-12 desktop:pl-0">
-          <ButtonLink to={`/people/${person.handle}/household`}>{t('household.answer')}</ButtonLink>
-        </div>
-      )}
-      {type === 'FOLLOW_REQUEST' && person.requestedYou && (
-        <div className="flex gap-2 pl-12 desktop:pl-0">
-          <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />
-          <PersonButton person={person} action="decline" text={t('people.decline')} />
-        </div>
-      )}
-      {type === 'FOLLOW_REQUEST' && person.followsYou && person.following !== 'FOLLOWING' && (
-        <div className="pl-12 desktop:pl-0">
-          <FollowButton person={person} />
+      {(invitesYou || asksYou || canFollowBack) && (
+        <div className="flex gap-2 pb-2.5 pl-12 desktop:py-2 desktop:pl-0">
+          {invitesYou && <ButtonLink to={`/people/${person.handle}/household`}>{t('household.answer')}</ButtonLink>}
+          {asksYou && (
+            <>
+              <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />
+              <PersonButton person={person} action="decline" text={t('people.decline')} />
+            </>
+          )}
+          {canFollowBack && <FollowButton person={person} />}
         </div>
       )}
     </li>

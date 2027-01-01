@@ -1,4 +1,4 @@
-TrackIt is a personal project, for now open only to people who were invited. These are the rules for using it.
+TrackOwn is a personal project, for now open only to people who were invited. These are the rules for using it.
 
 ## Who runs it
 
@@ -6,15 +6,15 @@ A private person in Poland, the one who invited you. Ask them about anything her
 
 ## What it does
 
-TrackIt gathers your bank accounts and investments, sorts and adds them up, and lets you share what you choose with people you choose. It can't move your money and can't buy or sell anything for you.
+TrackOwn gathers your bank accounts and investments, sorts and adds them up, and lets you share what you choose with people you choose. It can't move your money and can't buy or sell anything for you.
 
 ## What it isn't
 
-TrackIt isn't a bank, a broker or an adviser. Nothing in it is investment, tax or legal advice, and that includes estimated taxes and what other people write. Posts say what someone did with their own money, not what you should do.
+TrackOwn isn't a bank, a broker or an adviser. Nothing in it is investment, tax or legal advice, and that includes estimated taxes and what other people write. Posts say what someone did with their own money, not what you should do.
 
 ## Numbers can be wrong
 
-Banks, brokers and price providers send incomplete, late or wrong data, and TrackIt can make mistakes too. Check with your bank or broker before you decide or declare anything.
+Banks, brokers and price providers send incomplete, late or wrong data, and TrackOwn can make mistakes too. Check with your bank or broker before you decide or declare anything.
 
 ## Your login
 
@@ -22,7 +22,7 @@ You need to be 18 or older and to have an invitation. The login is only for you.
 
 ## What's yours stays yours
 
-Your data and what you write belong to you. You let TrackIt show your posts and comments to the people you share them with, for as long as they're there.
+Your data and what you write belong to you. You let TrackOwn show your posts and comments to the people you share them with, for as long as they're there.
 
 Please don't:
 
@@ -38,7 +38,7 @@ Nothing. If that ever changes, you'll know beforehand and can leave with all you
 
 ## No promises about availability
 
-The service can stop working for a while, change or end. If it's going to end, you'll get at least 30 days to download your data. TrackIt is given free of charge and as it is. This doesn't limit your rights as a consumer, or responsibility that the law doesn't allow to be limited.
+The service can stop working for a while, change or end. If it's going to end, you'll get at least 30 days to download your data. TrackOwn is given free of charge and as it is. This doesn't limit your rights as a consumer, or responsibility that the law doesn't allow to be limited.
 
 ## Leaving
 

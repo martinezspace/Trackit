@@ -15,7 +15,7 @@ export const ProfileWindow = () => {
 
   return (
     <Window title={t('profile.edit')} onClose={close}>
-      <QueryState query={profile}>{(found) => <ProfileForm profile={found ?? undefined} onSaved={close} />}</QueryState>
+      <QueryState query={profile}>{(found) => <ProfileForm profile={found ?? undefined} onDone={close} />}</QueryState>
     </Window>
   )
 }

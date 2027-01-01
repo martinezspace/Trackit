@@ -9,6 +9,7 @@ import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { useLaterRateText, useRateText } from '@/lib/bonds'
 import { useFormat } from '@/lib/format'
 import { today } from '@/lib/netWorth'
@@ -100,9 +101,11 @@ export const AddBondsWindow = () => {
         )}
 
         <ErrorMessage error={buy.error} />
-        <Button type="submit" disabled={!chosen || buy.isPending}>
-          {t(buy.isPending ? 'accounts.saving' : 'bonds.save')}
-        </Button>
+        <WindowActions onCancel={back}>
+          <Button type="submit" disabled={!chosen || buy.isPending}>
+            {t(buy.isPending ? 'accounts.saving' : 'bonds.save')}
+          </Button>
+        </WindowActions>
       </form>
     </Window>
   )
@@ -127,7 +130,6 @@ const SeriesTile = ({ offer, checked, onChange }: SeriesTileProps) => {
     <ChoiceTile
       name="series"
       required
-      icon={null}
       title={series}
       subtitle={[length, interest].filter(Boolean).join(', ')}
       checked={checked}

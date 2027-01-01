@@ -11,6 +11,7 @@ import { CompanyLogo } from '@/components/CompanyLogo'
 import { ElbstreamCredit } from '@/components/LogoCredit'
 import { QueryState } from '@/components/QueryState'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { Button } from '@/components/ui/button'
 import { backendText } from '@/i18n/backend'
 import { banks } from '@/lib/banks'
@@ -39,12 +40,9 @@ export const StatementWindow = () => {
             {imports.map((result) => (
               <Result key={result.id} result={result} />
             ))}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={startAgain}>
-                {t('import.another')}
-              </Button>
+            <WindowActions onCancel={startAgain} cancel={t('import.another')}>
               <Button onClick={close}>{t('import.finish')}</Button>
-            </div>
+            </WindowActions>
           </>
         ) : upload.data?.unknownBank && upload.variables ? (
           <MatchStatement file={upload.variables.file} onImported={setMatched} onOtherFile={startAgain} />
@@ -52,6 +50,7 @@ export const StatementWindow = () => {
           <WhichAccount
             file={upload.variables.file.name}
             choices={choices}
+            onOtherFile={startAgain}
             onChoose={(accountId) =>
               upload.mutate({ file: upload.variables!.file, ...(accountId ? { accountId } : { newAccount: true }) })
             }
@@ -82,10 +81,10 @@ export const StatementWindow = () => {
   )
 }
 
-type WhichAccountProps = { file: string; choices: StatementAccountChoice[]; onChoose: (accountId?: string) => void }
+type WhichAccountProps = { file: string; choices: StatementAccountChoice[]; onChoose: (accountId?: string) => void; onOtherFile: () => void }
 
 /** The file doesn't say which account it's from, and it could be one of these or a new one. */
-const WhichAccount = ({ file, choices, onChoose }: WhichAccountProps) => {
+const WhichAccount = ({ file, choices, onChoose, onOtherFile }: WhichAccountProps) => {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<string>()
 
@@ -96,7 +95,7 @@ const WhichAccount = ({ file, choices, onChoose }: WhichAccountProps) => {
         <p className="mt-1 mb-3 text-muted-foreground">{t('banking.whichAccountHint', { file })}</p>
         <div className="grid gap-2.5 desktop:grid-cols-2">
           {choices.map(({ id, name }) => (
-            <ChoiceTile key={id} name="account" icon={null} title={name} checked={chosen === id} onChange={() => setChosen(id)} />
+            <ChoiceTile key={id} name="account" title={name} checked={chosen === id} onChange={() => setChosen(id)} />
           ))}
           <ChoiceTile
             name="account"
@@ -107,9 +106,11 @@ const WhichAccount = ({ file, choices, onChoose }: WhichAccountProps) => {
           />
         </div>
       </fieldset>
-      <Button className="justify-self-end" disabled={!chosen} onClick={() => onChoose(chosen === 'new' ? undefined : chosen)}>
-        {t('banking.importHere')}
-      </Button>
+      <WindowActions onCancel={onOtherFile} cancel={t('import.tryAgain')}>
+        <Button disabled={!chosen} onClick={() => onChoose(chosen === 'new' ? undefined : chosen)}>
+          {t('banking.importHere')}
+        </Button>
+      </WindowActions>
     </>
   )
 }

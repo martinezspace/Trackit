@@ -27,6 +27,7 @@ export const InstrumentWindow = () => {
               key={instrument.id}
               instrument={instrument}
               all={all}
+              onSkip={close}
               onSaved={(id) => (id === instrument.id ? close() : navigate(instrumentPage(id), { replace: true }))}
             />
           )

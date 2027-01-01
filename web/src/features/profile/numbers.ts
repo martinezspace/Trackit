@@ -3,15 +3,13 @@ import { useAccounts } from '@/api/accounts'
 import { useBankAccounts, useBankBalances, useBankSummary } from '@/api/banking'
 import { usePortfolio } from '@/api/portfolio'
 import type { SharedAccount } from '@/api/social'
+import type { Holding } from '@/components/HoldingShares'
 import { publicNameOf } from '@/lib/accountNames'
 import { usePeriod } from '@/lib/choices'
 import { bankChange, changeOf, today, withBanks } from '@/lib/netWorth'
 import { datesOf } from '@/lib/period'
 import type { useReturnOf } from '@/lib/returns'
 import { totalsOf } from '@/lib/savings'
-
-/** An instrument, or the cash when the id is null, as a share of its account from 0 to 1 */
-export type Holding = { id: string | null; name: string; ticker: string | null; share: number }
 
 export type Returns = Parameters<ReturnType<typeof useReturnOf>>[0]
 
@@ -22,6 +20,8 @@ export type AccountPanel = {
   publicName: string
   /** The user's own name for it, only on their own profile */
   ownName?: string
+  /** What followers call it without a name given to it */
+  kindAndBroker?: string
   /** Whether followers see it */
   shared: boolean
   performance: Returns | null
@@ -32,7 +32,7 @@ export type AccountPanel = {
 type Portfolio = NonNullable<ReturnType<typeof usePortfolio>['data']>
 
 /**
- * The numbers on the profile for the chosen period, worked out as on the Dashboard and the Banking page. Net worth and
+ * The numbers on the profile for the chosen period, worked out as on Home and Banking. Net worth and
  * savings are of every account, the return of the shared investment accounts together, and each open investment
  * account has its own panel, the shared ones first. Null where it can't be known. Only the user's own: what followers
  * see comes from social-service, worked out the same way.
@@ -70,14 +70,12 @@ export const useProfileNumbers = (shared: SharedAccount[]) => {
   const accounts: AccountPanel[] = portfolio.data
     ? ordered.map(({ account, publicName, shared }) => {
         const found = portfolio.data.accounts.find(({ accountId }) => accountId === account.id)
+        const named = { accountType: account.accountType, broker: account.brokerName }
         return {
           id: account.id,
-          publicName: publicNameOf(t, {
-            accountType: account.accountType,
-            broker: account.brokerName,
-            accountName: publicName,
-          }),
+          publicName: publicNameOf(t, { ...named, accountName: publicName }),
           ownName: account.displayName,
+          kindAndBroker: publicNameOf(t, named),
           shared,
           performance: found?.performance ?? null,
           holdings: !found ? [] : found.importing ? null : holdingsOf([found]),

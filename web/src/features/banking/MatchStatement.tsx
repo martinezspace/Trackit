@@ -10,6 +10,7 @@ import { MatchResult } from '@/components/MatchResult'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { WindowActions } from '@/components/WindowActions'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { currencies } from '@/lib/currencies'
 import { useFormat } from '@/lib/format'
@@ -19,7 +20,7 @@ const newAccount = 'new'
 
 type Props = { file: File; onImported: (result: StatementImport) => void; onOtherFile: () => void }
 
-/** A statement from a bank TrackIt doesn't know: the user says what its columns are and whose it is. */
+/** A statement from a bank TrackOwn doesn't know: the user says what its columns are and whose it is. */
 export const MatchStatement = ({ file, onImported, onOtherFile }: Props) => {
   const { t } = useTranslation()
   const accounts = openInOrder(useBankAccounts().data ?? [])
@@ -37,12 +38,7 @@ export const MatchStatement = ({ file, onImported, onOtherFile }: Props) => {
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 font-semibold break-words">{file.name}</p>
-        <Button variant="outline" disabled={save.isPending} onClick={onOtherFile}>
-          {t('import.tryAgain')}
-        </Button>
-      </div>
+      <p className="font-semibold break-words">{file.name}</p>
       {preview.isPending && <p className="text-muted-foreground">{t('import.uploading')}</p>}
       <ErrorMessage error={preview.error} />
       {preview.error && match && (
@@ -69,7 +65,6 @@ export const MatchStatement = ({ file, onImported, onOtherFile }: Props) => {
                   <ChoiceTile
                     key={each.id}
                     name="account"
-                    icon={null}
                     title={bankAccountName(each)}
                     subtitle={each.currency}
                     checked={chosen === each.id}
@@ -106,19 +101,22 @@ export const MatchStatement = ({ file, onImported, onOtherFile }: Props) => {
           )}
 
           <ErrorMessage error={save.error} />
-          <Button
-            disabled={!ready || save.isPending || preview.isPlaceholderData || loaded.count === 0}
-            onClick={() =>
-              save.mutate(
-                { file, match: matchOf(loaded.file), ...(isNew ? { accountName: name.trim(), currency: itsCurrency } : { accountId }) },
-                { onSuccess: onImported },
-              )
-            }
-          >
-            {save.isPending ? t('import.uploading') : t('match.import', { count: loaded.count })}
-          </Button>
         </>
       )}
+      <WindowActions onCancel={onOtherFile} cancel={t('import.tryAgain')}>
+        <Button
+          disabled={!loaded || !ready || save.isPending || preview.isPlaceholderData || loaded.count === 0}
+          onClick={() =>
+            loaded &&
+            save.mutate(
+              { file, match: matchOf(loaded.file), ...(isNew ? { accountName: name.trim(), currency: itsCurrency } : { accountId }) },
+              { onSuccess: onImported },
+            )
+          }
+        >
+          {save.isPending ? t('import.uploading') : t('match.import', { count: loaded?.count ?? 0 })}
+        </Button>
+      </WindowActions>
     </div>
   )
 }

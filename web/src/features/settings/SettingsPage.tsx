@@ -1,58 +1,81 @@
 import { ChevronRight } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Navigate } from 'react-router'
+import { useAccounts } from '@/api/accounts'
+import { useBankAccounts, useCategories } from '@/api/banking'
+import { useRules } from '@/api/rules'
+import { useHousehold } from '@/api/social'
+import { ListRow } from '@/components/ListRow'
 import { Page } from '@/components/Page'
+import { paletteNow, useColours } from '@/lib/colours'
+import { useMainCurrency } from '@/lib/mainCurrency'
+import { useIsDesktop } from '@/lib/useIsDesktop'
 import { topics, type Topic } from './topics'
 
-/** The topics, each with what's in it, so that a setting is found without opening them all. */
+/** On a phone, the topics with what each is set to now. A wide screen has them next to every topic, so it opens one. */
 export const SettingsPage = () => {
   const { t } = useTranslation()
+  const isDesktop = useIsDesktop()
+  if (isDesktop) return <Navigate to={`/settings/${topics[0].path}`} replace />
   return (
     <Page title={t('nav.settings')}>
-      <nav className="max-w-[860px] overflow-hidden rounded-xl bg-card" aria-label={t('settings.topics')}>
-        <ul className="divide-y">
-          {topics.map(({ path, Icon }) => (
-            <li key={path}>
-              <Link className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-accent desktop:px-6" to={`/settings/${path}`}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-primary">
-                  <Icon size={20} aria-hidden />
-                </span>
-                <span className="grid min-w-0 flex-1">
-                  <span className="font-semibold">{t(`settings.topic.${path}`)}</span>
-                  <span className="text-sm text-muted-foreground">{t(`settings.topic.${path}Hint`)}</span>
-                </span>
-                <ChevronRight className="shrink-0 text-muted-foreground" size={18} aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <nav className="px-4 py-2" aria-label={t('settings.topics')}>
+        <Topics />
       </nav>
     </Page>
   )
 }
 
-/** One topic. On a wide screen the others stay next to it, and on a phone the list is one step back. */
-export const SettingsTopic = ({ topic, children }: { topic: Topic; children: ReactNode }) => {
+const Topics = () => {
   const { t } = useTranslation()
+  const stateOf = useStates()
   return (
-    <Page title={t(`settings.topic.${topic}`)} back={{ to: '/settings', text: t('nav.settings') }}>
-      <div className="grid grid-cols-1 items-start gap-5 desktop:grid-cols-[210px_minmax(0,860px)]">
-        <nav className="hidden gap-0.75 desktop:grid" aria-label={t('settings.topics')}>
-          {topics.map(({ path, Icon }) => (
-            <NavLink
-              key={path}
-              className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:[&_svg]:text-primary"
-              to={`/settings/${path}`}
-            >
-              <Icon size={18} aria-hidden />
-              {t(`settings.topic.${path}`)}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="grid grid-cols-1 gap-4">{children}</div>
-      </div>
-      <Outlet />
-    </Page>
+    <ul className="divide-y">
+      {topics.map(({ path, Icon }) => (
+        <ListRow
+          key={path}
+          icon={<Icon className="shrink-0 text-soft" size={19} aria-hidden />}
+          name={t(`settings.topic.${path}`)}
+          detail={stateOf[path]}
+          aside={<ChevronRight size={18} aria-hidden />}
+          to={`/settings/${path}`}
+        />
+      ))}
+    </ul>
   )
+}
+
+const useStates = (): Record<Topic, string | undefined> => {
+  const { t, i18n } = useTranslation()
+  const colours = useColours()
+  const currency = useMainCurrency()
+  const accounts = useAccounts().data?.length ?? 0
+  const banks = useBankAccounts().data?.filter(({ active }) => active).length ?? 0
+  const rules = useRules().data?.length ?? 0
+  const categories = useCategories().data?.filter(({ code }) => !code).length ?? 0
+  const partner = useHousehold().data?.partner
+
+  const now = paletteNow(colours)
+  const other = colours.isNight ? colours.day : colours.night
+  const counts = (texts: (string | false)[]) => texts.filter(Boolean).join(', ') || t('settings.state.none')
+  return {
+    colours:
+      now === other
+        ? t(`settings.palettes.${now}.name`)
+        : t(colours.isNight ? 'settings.state.otherByDay' : 'settings.state.otherByNight', {
+            now: t(`settings.palettes.${now}.name`),
+            other: t(`settings.palettes.${other}.name`),
+          }),
+    language: `${i18n.language === 'pl' ? 'Polski' : 'English'}, ${currency}`,
+    accounts: counts([
+      accounts > 0 && t('settings.state.investmentAccounts', { count: accounts }),
+      banks > 0 && t('settings.state.bankAccounts', { count: banks }),
+    ]),
+    categories: counts([
+      rules > 0 && t('settings.state.rules', { count: rules }),
+      categories > 0 && t('settings.state.categories', { count: categories }),
+    ]),
+    household: partner ? t('settings.state.with', { name: partner.displayName }) : t('settings.state.nobody'),
+    data: t('settings.state.data'),
+  }
 }

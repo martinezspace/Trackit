@@ -12,21 +12,21 @@ import {
 import { Avatar } from '@/components/Avatar'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Markdown } from '@/components/Markdown'
+import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { useFormat } from '@/lib/format'
 
 /** The conversation under a post, the oldest first, and a box to add to it */
 export const Comments = ({ postId }: { postId: string }) => {
   const { t } = useTranslation()
   const comments = useComments(postId)
+  const count = comments.data?.length ?? 0
 
   return (
-    <section className="grid gap-4 rounded-2xl bg-card px-4 py-4 desktop:px-6 desktop:py-5" aria-labelledby="comments-title">
-      <h2 id="comments-title" className="text-lg font-medium">
-        {t('comments.title')}
-      </h2>
+    <Panel title={count ? t('comments.count', { count }) : t('comments.title')}>
       <QueryState query={comments}>
         {(found) =>
           found.length ? (
@@ -41,7 +41,7 @@ export const Comments = ({ postId }: { postId: string }) => {
         }
       </QueryState>
       <WriteComment postId={postId} />
-    </section>
+    </Panel>
   )
 }
 
@@ -62,7 +62,7 @@ const CommentItem = ({ comment }: { comment: Comment }) => {
   return (
     <li id={address} ref={item} className="flex scroll-mt-18 gap-3">
       <Avatar name={author.displayName} handle={author.handle} />
-      <div className="grid min-w-0 flex-1 gap-1">
+      <div className="grid min-w-0 flex-1 gap-0.5">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <Link to={comment.mine ? '/profile' : `/people/${author.handle}`} className="font-semibold hover:underline">
             {author.displayName}
@@ -76,18 +76,19 @@ const CommentItem = ({ comment }: { comment: Comment }) => {
           <EditComment comment={comment} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <Markdown text={comment.body} />
+            <div className="max-w-[62ch] text-soft">
+              <Markdown text={comment.body} />
+            </div>
             {(comment.mine || comment.canDelete) && (
-              <div className="-ml-3 flex gap-1">
+              <div className="-ml-2.5 flex gap-1">
                 {comment.mine && (
-                  <Button variant="ghost" size="sm" className="text-primary" onClick={() => setEditing(true)}>
+                  <Button variant="plain" size="sm" onClick={() => setEditing(true)}>
                     {t('posts.edit')}
                   </Button>
                 )}
                 <Button
-                  variant="ghost"
+                  variant="plain"
                   size="sm"
-                  className="text-primary"
                   aria-label={t('comments.deleteOf', { name: author.displayName })}
                   onClick={() => setDeleting(true)}
                 >
@@ -104,6 +105,8 @@ const CommentItem = ({ comment }: { comment: Comment }) => {
 }
 
 const longest = 2000
+// Grows with what's written in it
+const field = 'field-sizing-content min-h-11 w-full min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3.5 py-2.5'
 
 const WriteComment = ({ postId }: { postId: string }) => {
   const { t } = useTranslation()
@@ -118,23 +121,23 @@ const WriteComment = ({ postId }: { postId: string }) => {
   }
 
   return (
-    <form className="flex gap-3 border-t pt-4" onSubmit={submit}>
-      <Avatar name={profile.displayName} handle={profile.handle} />
-      <div className="grid min-w-0 flex-1 gap-2">
+    <form className="grid gap-2 pt-1" onSubmit={submit}>
+      <div className="flex items-start gap-3">
+        <Avatar name={profile.displayName} handle={profile.handle} />
         <textarea
-          rows={2}
+          rows={1}
           maxLength={longest}
           value={body}
           aria-label={t('comments.label')}
           placeholder={t('comments.placeholder')}
           onChange={(event) => setBody(event.target.value)}
-          className="w-full rounded-lg border border-input bg-transparent px-3 py-2"
+          className={field}
         />
-        <ErrorMessage error={write.error} />
-        <Button type="submit" className="justify-self-start" disabled={write.isPending || !body.trim()}>
+        <Button type="submit" className="desktop:h-11" disabled={write.isPending || !body.trim()}>
           {t('comments.send')}
         </Button>
       </div>
+      <ErrorMessage error={write.error} />
     </form>
   )
 }
@@ -157,15 +160,15 @@ const EditComment = ({ comment, onDone }: { comment: Comment; onDone: () => void
         value={body}
         aria-label={t('comments.editLabel')}
         onChange={(event) => setBody(event.target.value)}
-        className="w-full rounded-lg border border-input bg-transparent px-3 py-2"
+        className={field}
       />
       <ErrorMessage error={edit.error} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={edit.isPending || !body.trim()}>
           {t('posts.save')}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onDone}>
-          {t('people.cancel')}
+        <Button type="button" size="sm" variant="plain" onClick={onDone}>
+          {t('window.cancel')}
         </Button>
       </div>
     </form>
@@ -183,7 +186,7 @@ const DeleteComment = ({ comment, onClose }: { comment: Comment; onClose: () => 
       onClose={onClose}
     >
       <ErrorMessage error={remove.error} />
-      <div className="flex flex-wrap gap-2.5">
+      <WindowActions onCancel={onClose}>
         <Button
           variant="destructive"
           disabled={remove.isPending}
@@ -191,10 +194,7 @@ const DeleteComment = ({ comment, onClose }: { comment: Comment; onClose: () => 
         >
           {t('posts.delete')}
         </Button>
-        <Button variant="outline" onClick={onClose}>
-          {t('people.cancel')}
-        </Button>
-      </div>
+      </WindowActions>
     </Window>
   )
 }

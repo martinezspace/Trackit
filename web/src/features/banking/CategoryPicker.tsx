@@ -1,61 +1,64 @@
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Ellipsis, Plus, type LucideIcon } from 'lucide-react'
+import { createElement, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCategories, useCreateCategory, type Category } from '@/api/banking'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select'
-import { categoryName, isForSpending } from './categories'
+import { categoryName, iconOf } from '@/lib/categoryLook'
 
 type Props = {
   value: string
   onChange: (categoryId: string) => void
   /** Money coming in, so income comes first and a new category is for income */
   inbound: boolean
-  /** Shown while the transaction has none */
-  allowNone: boolean
 }
 
-const newCategory = 'new'
+const tile =
+  'relative grid h-15.5 min-w-0 cursor-pointer content-center justify-items-center gap-1 rounded-xl border px-0.5 text-center text-[0.8125rem] leading-tight transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary/10 has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary'
 
-/** Every category to choose from, and making one of your own. */
-export const CategoryPicker = ({ value, onChange, inbound, allowNone }: Props) => {
+/** The likely categories as tiles, the others behind "More", and making one of your own. */
+export const CategoryPicker = ({ value, onChange, inbound }: Props) => {
   const { t } = useTranslation()
   const categories = useCategories().data ?? []
+  const { likely, others } = inOrder(categories, inbound)
+  const [all, setAll] = useState(false)
   const [making, setMaking] = useState(false)
+  const showsAll = all || others.some(({ id }) => id === value)
 
   return (
-    <div className="grid gap-2.5">
-      <Field label={t('banking.category')}>
-        {(ids) => (
-          <NativeSelect
-            {...ids}
-            className="w-full"
-            value={making ? newCategory : value}
-            onChange={(event) => {
-              if (event.target.value === newCategory) setMaking(true)
-              else {
+    <fieldset className="grid gap-2.5">
+      <legend className="mb-2 font-semibold">{t('banking.category')}</legend>
+      <div className="grid grid-cols-3 gap-2 desktop:grid-cols-4">
+        {[...likely, ...(showsAll ? others : [])].map((category) => (
+          <label key={category.id} className={tile}>
+            <input
+              type="radio"
+              className="sr-only"
+              name="category"
+              value={category.id}
+              checked={!making && category.id === value}
+              onChange={() => {
                 setMaking(false)
-                onChange(event.target.value)
-              }
-            }}
-          >
-            {allowNone && <NativeSelectOption value="">{t('categories.none')}</NativeSelectOption>}
-            {groups(categories, inbound).map(({ name, members }) => (
-              <NativeSelectOptGroup key={name} label={t(name)}>
-                {members.map((category) => (
-                  <NativeSelectOption key={category.id} value={category.id}>
-                    {categoryName(category, t)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelectOptGroup>
-            ))}
-            <NativeSelectOption value={newCategory}>{t('banking.newCategory')}</NativeSelectOption>
-          </NativeSelect>
+                onChange(category.id)
+              }}
+            />
+            <Picture icon={iconOf(category.code, !category.code)} />
+            <TileName>{categoryName(category, t)}</TileName>
+          </label>
+        ))}
+        {others.length > 0 && !showsAll && (
+          <button type="button" className={tile} onClick={() => setAll(true)}>
+            <Picture icon={Ellipsis} />
+            <TileName>{t('banking.otherCategories')}</TileName>
+          </button>
         )}
-      </Field>
+        <button type="button" className={`${tile} ${making ? 'border-primary bg-primary/10' : ''}`} aria-expanded={making} onClick={() => setMaking(!making)}>
+          <Picture icon={Plus} />
+          <TileName>{t('banking.newCategory')}</TileName>
+        </button>
+      </div>
       {making && (
         <NewCategory
           inbound={inbound}
@@ -65,9 +68,13 @@ export const CategoryPicker = ({ value, onChange, inbound, allowNone }: Props) =
           }}
         />
       )}
-    </div>
+    </fieldset>
   )
 }
+
+const Picture = ({ icon }: { icon: LucideIcon }) => createElement(icon, { size: 18, 'aria-hidden': true, className: 'text-muted-foreground' })
+
+const TileName = ({ children }: { children: ReactNode }) => <span className="line-clamp-2 max-w-full break-words hyphens-auto">{children}</span>
 
 const NewCategory = ({ inbound, onMade }: { inbound: boolean; onMade: (category: Category) => void }) => {
   const { t } = useTranslation()
@@ -83,7 +90,7 @@ const NewCategory = ({ inbound, onMade }: { inbound: boolean; onMade: (category:
 
   // Not a form of its own, because it sits inside the transaction's form
   return (
-    <div className="grid gap-2.5 rounded-lg bg-accent p-3">
+    <div className="grid gap-2.5 rounded-xl bg-accent p-3.5">
       <Field label={t('banking.newCategoryName')}>
         {(ids) => (
           <Input
@@ -103,25 +110,22 @@ const NewCategory = ({ inbound, onMade }: { inbound: boolean; onMade: (category:
       </label>
       <ErrorMessage error={create.error} />
       <Button type="button" variant="outline" className="justify-self-start" disabled={!name.trim() || create.isPending} onClick={save}>
-        <Plus size={16} aria-hidden />
         {t('banking.addCategory')}
       </Button>
     </div>
   )
 }
 
-type Group = { name: 'banking.spending' | 'banking.income' | 'banking.moving' | 'banking.yours'; members: Category[] }
+const usual = ['GROCERIES', 'EATING_OUT', 'HOUSING', 'SHOPPING', 'HEALTH', 'TRANSPORT', 'BILLS', 'SUBSCRIPTIONS', 'ENTERTAINMENT', 'TRAVEL', 'FAMILY_FRIENDS']
+const usualIncome = ['SALARY', 'REFUNDS', 'FAMILY_FRIENDS', 'INTEREST', 'OTHER_INCOME', 'OWN_TRANSFER', 'INVESTING']
 
-// The likely side first: money coming in is usually income. Moving money comes last, then the user's own.
-const groups = (categories: Category[], inbound: boolean): Group[] => {
-  const moving = ['INVESTING', 'OWN_TRANSFER']
-  const system = categories.filter(({ code }) => code)
-  const spending: Group = { name: 'banking.spending', members: system.filter(isForSpending) }
-  const income: Group = { name: 'banking.income', members: system.filter(({ type }) => type === 'CREDIT') }
-  const both: Group = { name: 'banking.moving', members: system.filter(({ code }) => moving.includes(code ?? '')) }
-  const yours: Group = {
-    name: 'banking.yours',
-    members: categories.filter(({ code }) => !code).toSorted((a, b) => a.name.localeCompare(b.name)),
+/** What this kind of money usually is, with the user's own categories, and everything else */
+const inOrder = (categories: Category[], inbound: boolean) => {
+  const codes = inbound ? usualIncome : usual
+  const own = categories.filter(({ code }) => !code).toSorted((a, b) => a.name.localeCompare(b.name))
+  const likely = codes.flatMap((code) => categories.find((each) => each.code === code) ?? [])
+  return {
+    likely: [...likely, ...own],
+    others: categories.filter(({ code }) => code && !codes.includes(code)),
   }
-  return [yours, ...(inbound ? [income, spending] : [spending, income]), both].filter(({ members }) => members.length)
 }

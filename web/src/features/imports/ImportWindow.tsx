@@ -20,9 +20,10 @@ export const ImportWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const accounts = useAccounts()
+  const close = () => navigate('/investments')
 
   return (
-    <Window title={t('import.title')} description={t('import.intro')} onClose={() => navigate('/investments')}>
+    <Window title={t('import.title')} description={t('import.intro')} onClose={close}>
       <QueryState query={accounts}>{(loaded) => <ImportForm accounts={loaded} />}</QueryState>
     </Window>
   )

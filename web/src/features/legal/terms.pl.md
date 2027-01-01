@@ -1,4 +1,4 @@
-TrackIt to prywatny projekt, na razie tylko dla zaproszonych osób. To zasady korzystania z niego.
+TrackOwn to prywatny projekt, na razie tylko dla zaproszonych osób. To zasady korzystania z niego.
 
 ## Kto go prowadzi
 
@@ -6,15 +6,15 @@ Osoba prywatna z Polski, ta, od której masz zaproszenie. Pytaj ją o wszystko, 
 
 ## Co robi
 
-TrackIt zbiera Twoje konta bankowe i inwestycje, porządkuje je i liczy, i pozwala udostępnić to, co wybierzesz, osobom, które wybierzesz. Nie może przelewać Twoich pieniędzy ani niczego za Ciebie kupić czy sprzedać.
+TrackOwn zbiera Twoje konta bankowe i inwestycje, porządkuje je i liczy, i pozwala udostępnić to, co wybierzesz, osobom, które wybierzesz. Nie może przelewać Twoich pieniędzy ani niczego za Ciebie kupić czy sprzedać.
 
 ## Czym nie jest
 
-TrackIt nie jest bankiem, brokerem ani doradcą. Nic w nim nie jest poradą inwestycyjną, podatkową ani prawną. Dotyczy to także szacowanych podatków i tego, co piszą inni. Posty mówią, co ktoś zrobił z własnymi pieniędzmi, a nie co masz zrobić Ty.
+TrackOwn nie jest bankiem, brokerem ani doradcą. Nic w nim nie jest poradą inwestycyjną, podatkową ani prawną. Dotyczy to także szacowanych podatków i tego, co piszą inni. Posty mówią, co ktoś zrobił z własnymi pieniędzmi, a nie co masz zrobić Ty.
 
 ## Liczby mogą być błędne
 
-Banki, brokerzy i dostawcy cen przysyłają dane niepełne, spóźnione lub błędne, a TrackIt też może się pomylić. Zanim coś zdecydujesz lub zadeklarujesz, sprawdź to w banku albo u brokera.
+Banki, brokerzy i dostawcy cen przysyłają dane niepełne, spóźnione lub błędne, a TrackOwn też może się pomylić. Zanim coś zdecydujesz lub zadeklarujesz, sprawdź to w banku albo u brokera.
 
 ## Twoje logowanie
 
@@ -22,7 +22,7 @@ Musisz mieć ukończone 18 lat i zaproszenie. Logowanie jest tylko dla Ciebie. D
 
 ## Co Twoje, zostaje Twoje
 
-Twoje dane i to, co piszesz, należą do Ciebie. Pozwalasz TrackIt pokazywać Twoje posty i komentarze osobom, którym je udostępniasz, dopóki tam są.
+Twoje dane i to, co piszesz, należą do Ciebie. Pozwalasz TrackOwn pokazywać Twoje posty i komentarze osobom, którym je udostępniasz, dopóki tam są.
 
 Prosimy, nie:
 
@@ -38,7 +38,7 @@ Nic. Jeśli to się kiedyś zmieni, dowiesz się o tym wcześniej i możesz odej
 
 ## Bez obietnic co do dostępności
 
-Usługa może na jakiś czas przestać działać, zmienić się albo zakończyć. Jeśli ma się zakończyć, dostaniesz co najmniej 30 dni na pobranie danych. TrackIt jest udostępniany bezpłatnie i takim, jaki jest. Nie ogranicza to Twoich praw jako konsumenta ani odpowiedzialności, której prawo nie pozwala ograniczyć.
+Usługa może na jakiś czas przestać działać, zmienić się albo zakończyć. Jeśli ma się zakończyć, dostaniesz co najmniej 30 dni na pobranie danych. TrackOwn jest udostępniany bezpłatnie i takim, jaki jest. Nie ogranicza to Twoich praw jako konsumenta ani odpowiedzialności, której prawo nie pozwala ograniczyć.
 
 ## Odejście
 

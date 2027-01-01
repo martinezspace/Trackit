@@ -1,19 +1,21 @@
-import { Pencil, Plus, Upload } from 'lucide-react'
+import { FileSpreadsheet, Pencil, Plus, Upload } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useParams } from 'react-router'
+import { Outlet, useParams } from 'react-router'
 import { useEveryAccount, useReopenAccount, type Account } from '@/api/accounts'
 import { isRunning, useImports, type Import } from '@/api/imports'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
-import { Button } from '@/components/ui/button'
+import { ListRow } from '@/components/ListRow'
 import { Page } from '@/components/Page'
 import { Panel } from '@/components/Panel'
 import { QueryState } from '@/components/QueryState'
+import { Button } from '@/components/ui/button'
 import { holdsBonds } from '@/lib/bonds'
 import { useFormat } from '@/lib/format'
 import { Bonds } from './Bonds'
 
+/** What isn't on Investments with only this account chosen: its imports, or its bonds, and whether it's closed. */
 export const AccountPage = () => {
   const { t } = useTranslation()
   const { accountId } = useParams()
@@ -21,47 +23,52 @@ export const AccountPage = () => {
   const account = accounts.data?.find(({ id }) => id === accountId)
 
   return (
-    <Page
-      title={account?.displayName ?? t('nav.investments')}
-      subtitle={account && [holdsBonds(account) ? t('bonds.title') : account.brokerName, t(`accounts.type.${account.accountType}`), account.currency].join(', ')}
-      back={{ to: '/investments', text: t('nav.investments') }}
-      actions={
-        account ? (
-          <>
-            <ButtonLink variant="secondary" to="edit">
-              <Pencil aria-hidden />
-              {t('accounts.edit')}
-            </ButtonLink>
-            {account.active && !holdsBonds(account) && (
-              <ButtonLink to={`/investments/import?account=${account.id}`}>
-                <Upload aria-hidden />
-                {t('import.action')}
+    <>
+      <Page
+        title={account?.displayName ?? t('nav.investments')}
+        subtitle={
+          account &&
+          [holdsBonds(account) ? t('bonds.title') : account.brokerName, t(`accounts.type.${account.accountType}`), account.currency].join(', ')
+        }
+        back={{ to: account?.active ? `/investments?accounts=${account.id}` : '/investments', text: t('nav.investments') }}
+        actions={
+          account && (
+            <>
+              <ButtonLink variant="outline" to="edit">
+                <Pencil aria-hidden />
+                {t('accounts.edit')}
               </ButtonLink>
-            )}
-            {account.active && holdsBonds(account) && (
-              <ButtonLink to="bonds/new">
-                <Plus aria-hidden />
-                {t('bonds.add')}
-              </ButtonLink>
-            )}
-          </>
-        ) : null
-      }
-    >
-      <QueryState query={accounts}>
-        {() =>
-          account ? (
-            <div className="grid gap-4">
-              {!account.active && <Closed account={account} />}
-              {holdsBonds(account) ? <Bonds account={account} /> : <ImportHistory account={account} />}
-            </div>
-          ) : (
-            <p>{t('accounts.notFound')}</p>
+              {account.active && !holdsBonds(account) && (
+                <ButtonLink to={`/investments/import?account=${account.id}`}>
+                  <Upload aria-hidden />
+                  {t('import.action')}
+                </ButtonLink>
+              )}
+              {account.active && holdsBonds(account) && (
+                <ButtonLink to="bonds/new">
+                  <Plus aria-hidden />
+                  {t('bonds.add')}
+                </ButtonLink>
+              )}
+            </>
           )
         }
-      </QueryState>
+      >
+        <QueryState query={accounts}>
+          {() =>
+            account ? (
+              <>
+                {!account.active && <Closed account={account} />}
+                {holdsBonds(account) ? <Bonds account={account} /> : <ImportHistory account={account} />}
+              </>
+            ) : (
+              <p className="px-4 py-5 desktop:px-7">{t('accounts.notFound')}</p>
+            )
+          }
+        </QueryState>
+      </Page>
       <Outlet />
-    </Page>
+    </>
   )
 }
 
@@ -71,12 +78,12 @@ const Closed = ({ account }: { account: Account }) => {
   const reopen = useReopenAccount()
 
   return (
-    <section className="grid gap-3 rounded-xl bg-card px-4 py-4 desktop:px-6">
+    <section className="flex flex-wrap items-center justify-between gap-3 border-b bg-secondary px-4 py-3.5 desktop:px-7">
       <p>{t('accounts.closedOn', { date: account.closedOn ? format.date(account.closedOn) : '' })}</p>
-      <ErrorMessage error={reopen.error} />
-      <Button className="justify-self-start" disabled={reopen.isPending} onClick={() => reopen.mutate(account.id)}>
+      <Button variant="outline" disabled={reopen.isPending} onClick={() => reopen.mutate(account.id)}>
         {t('accounts.reopen')}
       </Button>
+      <ErrorMessage error={reopen.error} />
     </section>
   )
 }
@@ -87,34 +94,30 @@ const ImportHistory = ({ account }: { account: Account }) => {
   const imports = useImports(account.id)
 
   return (
-    <Panel title={t('import.history')}>
-      <QueryState query={imports}>
-        {(loaded) =>
-          loaded.length === 0 ? (
-            <p className="text-muted-foreground">{t('import.historyEmpty')}</p>
-          ) : (
-            <ul className="-mx-3 divide-y">
-              {loaded.map((each) => (
-                <li key={each.id} className="py-0.5">
-                  <Link
-                    className="flex min-h-14 items-center justify-between gap-3.5 rounded-lg px-3 py-1.5 transition-colors hover:bg-accent"
+    <div className="cells">
+      <Panel title={t('import.history')} className="desktop:px-7">
+        <QueryState query={imports}>
+          {(loaded) =>
+            loaded.length === 0 ? (
+              <p className="text-muted-foreground">{t('import.historyEmpty')}</p>
+            ) : (
+              <ul className="divide-y">
+                {loaded.map((each) => (
+                  <ListRow
+                    key={each.id}
+                    icon={<FileSpreadsheet className="w-6 shrink-0 text-muted-foreground" size={19} aria-hidden />}
+                    name={each.filename}
+                    detail={format.dateTime(each.createdAt)}
+                    aside={outcome(each, t)}
                     to={`/investments/accounts/${account.id}/imports/${each.id}`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">{each.filename}</span>
-                      <span className="block text-sm text-muted-foreground">
-                        {format.dateTime(each.createdAt)}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-sm text-muted-foreground">{outcome(each, t)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </QueryState>
-    </Panel>
+                  />
+                ))}
+              </ul>
+            )
+          }
+        </QueryState>
+      </Panel>
+    </div>
   )
 }
 

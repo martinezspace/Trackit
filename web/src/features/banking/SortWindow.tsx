@@ -2,16 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { useBankAccounts, useUncategorisedGroups, useUpdateTransaction, type UncategorisedGroup } from '@/api/banking'
+import { Bar } from '@/components/Bar'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { QueryState } from '@/components/QueryState'
-import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
+import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
+import { rememberAllText, rememberText, transactionTitle } from '@/lib/categoryLook'
 import { useChosenAccounts } from '@/lib/choices'
 import { useFormat } from '@/lib/format'
-import { rememberAllText, rememberText, transactionTitle } from './categories'
 import { CategoryPicker } from './CategoryPicker'
+import { SwitchRow } from './TransactionPanel'
 import { TransactionAmount } from './TransactionRow'
+import { signedAmount } from './amounts'
 
 /**
  * Every transaction of the chosen accounts that has no category, whatever its month, a group at a time: those with
@@ -26,28 +30,46 @@ export const SortWindow = () => {
   const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
   const groups = useUncategorisedGroups(all ? [] : chosen)
   const [skipped, setSkipped] = useState<string[]>([])
+  const [sorted, setSorted] = useState(0)
   const close = () => navigate({ pathname: '/banking', search }, { preventScrollReset: true })
+  const count = groups.data?.transactionCount ?? 0
 
   return (
-    <Window title={t('banking.sortTitle')} description={t('banking.sortIntro')} onClose={close}>
+    <Window title={count > 0 ? t('banking.sortCount', { count }) : t('banking.sortTitle')} onClose={close}>
       <QueryState query={groups}>
-        {({ transactionCount, groups: left }) => {
+        {({ groups: left }) => {
           const next = left.find(({ latest }) => !skipped.includes(latest[0]!.id))
-          return next ? (
-            <div className="grid gap-4">
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                {t('banking.sortLeft', { count: transactionCount })}
-              </p>
+          if (!next) {
+            return (
+              <>
+                <p>{t(left.length > 0 ? 'banking.sortSkippedAll' : 'banking.sortDone')}</p>
+                <WindowActions>
+                  <Button onClick={close}>{t('banking.done')}</Button>
+                </WindowActions>
+              </>
+            )
+          }
+          const position = sorted + skipped.length + 1
+          const total = sorted + left.length
+          return (
+            <>
+              {total > 1 && (
+                <div className="grid gap-2">
+                  <p className="text-sm text-muted-foreground" aria-live="polite">
+                    {t('banking.sortGroup', { number: position, count: total })}
+                  </p>
+                  <Bar share={position / total} />
+                </div>
+              )}
               {/* Starts afresh for each group */}
-              <SortGroup key={next.latest[0]!.id} group={next} onSkip={() => setSkipped([...skipped, next.latest[0]!.id])} />
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              <p>{t(transactionCount > 0 ? 'banking.sortSkippedAll' : 'banking.sortDone')}</p>
-              <Button className="justify-self-start" onClick={close}>
-                {t('banking.done')}
-              </Button>
-            </div>
+              <SortGroup
+                key={next.latest[0]!.id}
+                group={next}
+                isLast={position === total}
+                onSorted={() => setSorted(sorted + 1)}
+                onSkip={() => setSkipped([...skipped, next.latest[0]!.id])}
+              />
+            </>
           )
         }}
       </QueryState>
@@ -55,7 +77,9 @@ export const SortWindow = () => {
   )
 }
 
-const SortGroup = ({ group, onSkip }: { group: UncategorisedGroup; onSkip: () => void }) => {
+type GroupProps = { group: UncategorisedGroup; isLast: boolean; onSorted: () => void; onSkip: () => void }
+
+const SortGroup = ({ group, isLast, onSorted, onSkip }: GroupProps) => {
   const { t } = useTranslation()
   const format = useFormat()
   const bankAccounts = useBankAccounts().data ?? []
@@ -65,66 +89,78 @@ const SortGroup = ({ group, onSkip }: { group: UncategorisedGroup; onSkip: () =>
   const [remembering, setRemembering] = useState(true)
   const title = transactionTitle(newest)
   const more = group.count - group.latest.length
+  const isWhole = more === 0 && group.latest.every(({ currency }) => currency === newest.currency)
+  const account = bankAccounts.find(({ id }) => id === newest.accountId)
   // A group is sorted by remembering, so only a transaction on its own can be sorted without
   const rememberOne = group.count === 1 ? rememberText(t, newest) : undefined
 
   const save = (event: FormEvent) => {
     event.preventDefault()
-    if (categoryId) update.mutate({ categoryId, rememberForMerchant: group.count > 1 || (Boolean(rememberOne) && remembering) })
+    if (!categoryId) return
+    update.mutate({ categoryId, rememberForMerchant: group.count > 1 || (Boolean(rememberOne) && remembering) }, { onSuccess: onSorted })
   }
 
   return (
-    <form className="grid gap-4" onSubmit={save}>
-      <div className="grid gap-2 rounded-lg bg-accent px-3 py-2.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 font-semibold break-words">{title}</p>
-          {group.count > 1 && (
-            <p className="shrink-0 text-sm text-muted-foreground">{t('banking.sortGroupCount', { count: group.count })}</p>
+    <form className="grid gap-4.5" onSubmit={save}>
+      <div className="grid gap-2.5 border-b pb-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 leading-snug">
+            <p className="font-semibold break-words">{title}</p>
+            <p className="text-sm text-muted-foreground">
+              {group.count === 1
+                ? [format.day(newest.bookingDate), account && bankAccountName(account)].filter(Boolean).join(', ')
+                : t('banking.sortGroupCount', { count: group.count })}
+            </p>
+          </div>
+          {isWhole && (
+            <p className={`shrink-0 text-lg font-semibold ${newest.direction === 'INBOUND' ? 'text-profit' : ''}`}>
+              <TransactionAmount
+                transaction={{
+                  ...newest,
+                  amount: String(Math.abs(group.latest.reduce((sum, each) => sum + signedAmount(each), 0))),
+                }}
+              />
+            </p>
           )}
         </div>
         {newest.description && newest.description !== title && (
           <p className="text-sm break-words text-muted-foreground">{newest.description}</p>
         )}
-        <ul className="grid gap-1">
-          {group.latest.map((transaction) => {
-            const account = bankAccounts.find(({ id }) => id === transaction.accountId)
-            return (
-              <li key={transaction.id} className="flex items-center justify-between gap-3">
-                <span className="truncate text-sm text-muted-foreground">
-                  {[format.date(transaction.bookingDate), account && bankAccountName(account)].filter(Boolean).join(' · ')}
-                </span>
-                <TransactionAmount transaction={transaction} />
-              </li>
-            )
-          })}
-        </ul>
+        {group.count > 1 && (
+          <ul className="grid gap-1 text-sm">
+            {group.latest.map((transaction) => {
+              const from = bankAccounts.find(({ id }) => id === transaction.accountId)
+              return (
+                <li key={transaction.id} className="flex items-center justify-between gap-3">
+                  <span className="truncate text-muted-foreground">
+                    {[format.day(transaction.bookingDate), from && bankAccountName(from)].filter(Boolean).join(', ')}
+                  </span>
+                  <span>
+                    <TransactionAmount transaction={transaction} />
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
         {more > 0 && <p className="text-sm text-muted-foreground">{t('banking.sortGroupMore', { count: more })}</p>}
       </div>
-      <CategoryPicker value={categoryId} onChange={setCategoryId} inbound={newest.direction === 'INBOUND'} allowNone />
+      <CategoryPicker value={categoryId} onChange={setCategoryId} inbound={newest.direction === 'INBOUND'} />
       {group.count > 1 ? (
         <p className="text-sm text-muted-foreground">{rememberAllText(t, newest, group.count)}</p>
       ) : (
         rememberOne && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-4.5 accent-primary"
-              checked={remembering}
-              onChange={(event) => setRemembering(event.target.checked)}
-            />
-            <span>{rememberOne}</span>
-          </label>
+          <ul>
+            <SwitchRow title={rememberOne} hint={t('banking.rememberHint')} checked={remembering} onChange={setRemembering} />
+          </ul>
         )
       )}
       <ErrorMessage error={update.error} />
-      <div className="flex flex-wrap gap-2">
+      <WindowActions onCancel={onSkip} cancel={t('banking.skip')}>
         <Button type="submit" disabled={!categoryId || update.isPending}>
-          {t(update.isPending ? 'banking.saving' : 'banking.saveAndNext')}
+          {t(update.isPending ? 'banking.saving' : isLast ? 'banking.save' : 'banking.nextGroup')}
         </Button>
-        <Button type="button" variant="outline" onClick={onSkip}>
-          {t('banking.skip')}
-        </Button>
-      </div>
+      </WindowActions>
     </form>
   )
 }

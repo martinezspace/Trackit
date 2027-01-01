@@ -8,11 +8,11 @@ export type Mark = {
   kind: Kind
   /** The newest first */
   transactions: Transaction[]
-  /** How many marks are between this one and the line, on the same side */
+  /** How many marks above the line it is, or below it when negative. Most are on it. */
   position: number
 }
 
-/** Trades go above the line and dividends below it, so they don't cover each other on the same day. */
+/** Marks of one day don't cover each other: a sale goes above a purchase, and a dividend below both. */
 export const marksFor = (transactions: Transaction[]): Mark[] => {
   const marks = new Map<string, Mark>()
   for (const transaction of transactions) {
@@ -24,7 +24,9 @@ export const marksFor = (transactions: Transaction[]): Mark[] => {
     else marks.set(key, { key, date: transaction.date, kind, transactions: [transaction], position: 0 })
   }
   for (const mark of marks.values()) {
-    if (mark.kind === 'SELL' && marks.has(`${mark.date} BUY`)) mark.position = 1
+    const has = (kind: Kind) => marks.has(`${mark.date} ${kind}`)
+    if (mark.kind === 'SELL' && has('BUY')) mark.position = 1
+    if (mark.kind === 'DIVIDEND' && (has('BUY') || has('SELL'))) mark.position = -1
   }
   return [...marks.values()]
 }

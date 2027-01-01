@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { useAccounts, useCloseAccount } from '@/api/accounts'
@@ -14,8 +14,10 @@ import { QueryState } from '@/components/QueryState'
 import { TradePrompt } from '@/components/TradePrompt'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { backendText } from '@/i18n/backend'
 import { brokers } from '@/lib/brokers'
+import { useFormat } from '@/lib/format'
 import { ImportIssues } from './ImportIssues'
 
 /** What one import did, from the moment the file is sent. */
@@ -29,14 +31,16 @@ export const ImportPage = () => {
   if (query.error instanceof ApiError && query.error.status < 500) {
     return (
       <Page title={t('page.notFoundTitle')} back={{ to: '/investments', text: t('nav.investments') }}>
-        <p>{t('import.notFound')}</p>
+        <p className="px-4 py-5 desktop:px-7">{t('import.notFound')}</p>
       </Page>
     )
   }
   if (!query.data) {
     return (
       <Page title={t('import.title')} back={back}>
-        <QueryState query={query}>{() => null}</QueryState>
+        <div className="px-4 py-5 desktop:px-7">
+          <QueryState query={query}>{() => null}</QueryState>
+        </div>
       </Page>
     )
   }
@@ -45,12 +49,14 @@ export const ImportPage = () => {
 
 const ImportResult = ({ each, accountName }: { each: Import; accountName: string }) => {
   const { t, i18n } = useTranslation()
+  const format = useFormat()
   const accountPage = `/investments/accounts/${each.accountId}`
   const importPage = `/investments/import?account=${each.accountId}`
-  const broker = brokers.find(({ format }) => format === each.brokerFormat)?.name ?? ''
+  const broker = brokers.find((known) => known.format === each.brokerFormat)?.name ?? ''
   const matched = each.brokerFormat === 'OTHER'
+  const isDone = each.status === 'COMPLETED'
 
-  const title = () => {
+  const outcome = () => {
     if (isRunning(each)) return t('import.reading')
     if (each.status === 'FAILED') return t('import.failedTitle')
     if (each.status === 'CANCELLED') return t('import.undoneTitle')
@@ -59,35 +65,55 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
 
   return (
     <Page
-      title={title()}
-      subtitle={each.status === 'COMPLETED' ? t('import.addedTo', { file: each.filename, account: accountName }) : each.filename}
+      title={each.filename}
+      subtitle={
+        <>
+          {/* Read out when it changes, because nothing is clicked when the import finishes */}
+          <output>{outcome()}</output>
+          {isDone && `, ${t('import.addedTo', { account: accountName, date: format.dateTime(each.createdAt) })}`}
+        </>
+      }
       back={{ to: accountPage, text: accountName }}
+      actions={
+        <>
+          {isRunning(each) && <UndoButton each={each} label={t('import.stop')} title={t('import.stopTitle')} text={t('import.stopText')} />}
+          {isDone && each.newCount ? (
+            <UndoButton each={each} label={t('import.undo')} title={t('import.undoTitle')} text={t('import.undoText')} />
+          ) : null}
+          {!isRunning(each) && (
+            <ButtonLink className={isDone ? 'max-desktop:hidden' : ''} variant={isDone ? 'outline' : 'default'} to={importPage}>
+              {t(each.status === 'FAILED' ? 'import.tryAgain' : 'import.another')}
+            </ButtonLink>
+          )}
+          {isDone && <ButtonLink to={accountPage}>{t('import.finish')}</ButtonLink>}
+        </>
+      }
+      facts={
+        isDone
+          ? [
+              { name: t('import.new'), value: each.newCount },
+              { name: t('import.duplicate'), value: each.duplicateCount },
+              { name: t('import.skipped'), value: each.skippedCount },
+              { name: t('import.failed'), value: each.failedCount, tone: each.failedCount ? 'text-loss' : undefined },
+            ]
+          : undefined
+      }
     >
-      {/* Read out when it changes, because nothing is clicked when the import finishes */}
-      <output className="sr-only">{title()}</output>
-
       {isRunning(each) && (
-        <div className="grid gap-3 rounded-xl bg-card p-5 desktop:p-6">
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <Strip>
+          <div className="h-1 overflow-hidden rounded-full bg-muted">
             <div className="h-full w-2/5 animate-pulse rounded-full bg-primary" />
           </div>
-          <p className="text-muted-foreground">{t('import.readingHint')}</p>
-          <UndoButton
-            each={each}
-            label={t('import.stop')}
-            title={t('import.stopTitle')}
-            text={t('import.stopText')}
-            className="justify-self-start"
-          />
-        </div>
+          <p className="text-soft">{t('import.readingHint')}</p>
+        </Strip>
       )}
       {each.status === 'FAILED' && (
-        <div className="grid gap-3 rounded-xl bg-card p-5 desktop:p-6">
+        <Strip>
           <p>{backendText(each.failureReason ?? '', i18n.language)}</p>
           {/* Each row is saved on its own, so what was saved before it stopped counts until it's taken out */}
           {each.savedSoFar ? (
             <>
-              <p className="text-muted-foreground">{t('import.savedSoFar', { count: each.savedSoFar })}</p>
+              <p className="text-soft">{t('import.savedSoFar', { count: each.savedSoFar })}</p>
               <UndoButton
                 each={each}
                 label={t('import.takeOut', { count: each.savedSoFar })}
@@ -97,46 +123,31 @@ const ImportResult = ({ each, accountName }: { each: Import; accountName: string
               />
             </>
           ) : null}
-        </div>
+        </Strip>
       )}
-      {each.status === 'CANCELLED' && <p className="rounded-xl bg-card p-5 desktop:p-6">{t('import.undone')}</p>}
-      {each.status === 'COMPLETED' && (
+      {each.status === 'CANCELLED' && (
+        <Strip>
+          <p>{t('import.undone')}</p>
+        </Strip>
+      )}
+      {isDone && (
         <>
           <Warnings each={each} broker={broker} matched={matched} />
           <CloseEmpty accountId={each.accountId} />
-          <Counts each={each} />
-          {each.newCount ? (
-            <>
-              <TradePrompt />
-              <LogoCredit />
-            </>
-          ) : null}
+          {each.newCount ? <TradePrompt /> : null}
           {each.skippedCount || each.failedCount || each.unknownCount || each.mismatchCount ? (
             <ImportIssues accountId={each.accountId} importId={each.id} broker={broker} />
           ) : null}
+          {each.newCount ? <LogoCredit /> : null}
         </>
-      )}
-
-      {!isRunning(each) && (
-        <div className="flex flex-wrap gap-2.5">
-          {each.status === 'FAILED' ? (
-            <ButtonLink to={importPage}>{t('import.tryAgain')}</ButtonLink>
-          ) : (
-            <>
-              <ButtonLink to={accountPage}>{t('import.finish')}</ButtonLink>
-              <ButtonLink variant="outline" to={importPage}>
-                {t('import.another')}
-              </ButtonLink>
-            </>
-          )}
-          {each.status === 'COMPLETED' && each.newCount ? (
-            <UndoButton each={each} label={t('import.undo')} title={t('import.undoTitle')} text={t('import.undoText')} />
-          ) : null}
-        </div>
       )}
     </Page>
   )
 }
+
+const Strip = ({ children }: { children: ReactNode }) => (
+  <div className="grid gap-3 border-b px-4 py-5 desktop:px-7">{children}</div>
+)
 
 /** What may have gone wrong without the import failing: the broker changed its file, or something was misread. */
 const Warnings = ({ each, broker, matched }: { each: Import; broker: string; matched: boolean }) => {
@@ -147,9 +158,9 @@ const Warnings = ({ each, broker, matched }: { each: Import; broker: string; mat
   ]
   if (warnings.length === 0) return null
   return (
-    <ul className="grid gap-2">
+    <ul className="divide-y border-b bg-secondary px-4 desktop:px-7">
       {warnings.map((warning) => (
-        <li key={warning} className="flex items-start gap-3 rounded-xl bg-card px-4 py-3 desktop:px-6">
+        <li key={warning} className="flex items-start gap-3 py-3">
           <TriangleAlert className="mt-0.5 shrink-0 text-loss" size={18} aria-hidden />
           <p>{warning}</p>
         </li>
@@ -178,43 +189,21 @@ const CloseEmpty = ({ accountId }: { accountId: string }) => {
     }
   }
   return (
-    <section className="grid gap-3 rounded-xl bg-card p-5 desktop:p-6" aria-labelledby="close-empty">
-      <h2 id="close-empty" className="font-semibold">
+    <section className="grid gap-2 border-b px-4 py-5 desktop:px-7" aria-labelledby="close-empty">
+      <h2 id="close-empty" className="text-lg font-semibold">
         {t('import.emptyTitle', { account: account.displayName })}
       </h2>
-      <p className="text-muted-foreground">{t('import.emptyText')}</p>
+      <p className="max-w-[80ch] text-soft">{t('import.emptyText')}</p>
       <ErrorMessage error={close.error} />
       <Button
         variant="outline"
-        className="justify-self-start"
+        className="mt-1 justify-self-start"
         disabled={close.isPending}
         onClick={() => void closeAndLeave()}
       >
         {t('accounts.close')}
       </Button>
     </section>
-  )
-}
-
-const Counts = ({ each }: { each: Import }) => {
-  const { t } = useTranslation()
-  const counts = [
-    { label: t('import.new'), hint: t('import.newHint'), count: each.newCount },
-    { label: t('import.duplicate'), hint: t('import.duplicateHint'), count: each.duplicateCount },
-    { label: t('import.skipped'), hint: t('import.skippedHint'), count: each.skippedCount },
-    // Rare, so it's only there when something did go wrong
-    ...(each.failedCount ? [{ label: t('import.failed'), hint: t('import.failedHint'), count: each.failedCount }] : []),
-  ]
-  return (
-    <dl className="grid grid-cols-2 gap-3.5 desktop:auto-cols-fr desktop:grid-flow-col desktop:grid-cols-none desktop:gap-5">
-      {counts.map(({ label, hint, count }) => (
-        <div key={label} className="rounded-xl bg-card p-4 desktop:px-6 desktop:py-5">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="text-2xl font-medium">{count}</dd>
-          <dd className="text-sm text-muted-foreground">{hint}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
 
@@ -234,14 +223,11 @@ const UndoButton = ({ each, label, title, text, className }: UndoProps) => {
       {asking && (
         <Window title={title} description={text} onClose={() => setAsking(false)}>
           <ErrorMessage error={undo.error} />
-          <div className="flex flex-wrap gap-2.5">
+          <WindowActions onCancel={() => setAsking(false)} cancel={t('import.keep')}>
             <Button variant="destructive" disabled={undo.isPending} onClick={() => undo.mutate()}>
               {t(undo.isPending ? 'import.undoing' : 'import.undoConfirm')}
             </Button>
-            <Button variant="outline" onClick={() => setAsking(false)}>
-              {t('import.keep')}
-            </Button>
-          </div>
+          </WindowActions>
         </Window>
       )}
     </>

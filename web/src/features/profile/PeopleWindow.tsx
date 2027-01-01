@@ -1,47 +1,70 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
-import { usePeople, usePeopleSearch, type Person } from '@/api/social'
-import { Field } from '@/components/Field'
-import { QueryState } from '@/components/QueryState'
-import { Input } from '@/components/ui/input'
-import { Window } from '@/components/Window'
+import { usePeople, useProfile, type Person } from '@/api/social'
 import { FollowButton, PersonButton, PersonRow } from '@/components/people'
+import { QueryState } from '@/components/QueryState'
+import { SearchField } from '@/components/SearchField'
+import { SegmentedControl } from '@/components/SegmentedControl'
+import { Window } from '@/components/Window'
 
 export type ListName = 'followers' | 'following' | 'requests'
 
-/** One of the user's lists, or finding someone, over the profile */
-export const PeopleWindow = ({ list }: { list: ListName | 'find' }) => {
+/** Who follows the user, whom they follow and who asks to, one list at a time, over the profile */
+export const PeopleWindow = ({ list }: { list: ListName }) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { search } = useLocation()
+  const profile = useProfile().data
   const close = () => navigate({ pathname: '/profile', search }, { preventScrollReset: true })
+  const lists: ListName[] = ['followers', 'following', ...(profile?.requests || list === 'requests' ? ['requests' as const] : [])]
 
   return (
-    <Window title={t(`people.${list}`)} onClose={close}>
-      {list === 'find' ? <Find /> : <List list={list} />}
+    <Window title={t('people.connections')} onClose={close}>
+      <SegmentedControl
+        label={t('people.connections')}
+        options={lists.map((each) => ({ value: each, text: t(`people.${each}`), count: profile?.[each] }))}
+        value={list}
+        onChange={(chosen) => navigate({ pathname: `/profile/${chosen}`, search }, { preventScrollReset: true, replace: true })}
+      />
+      <List key={list} list={list} />
     </Window>
   )
 }
 
+/** A short list is seen at once, without looking for anyone in it */
+const longList = 7
+
 const List = ({ list }: { list: ListName }) => {
   const { t } = useTranslation()
   const people = usePeople(list)
+  const [query, setQuery] = useState('')
+  const wanted = query.trim().replace(/^@/, '').toLocaleLowerCase()
+  const fits = ({ displayName, handle }: Person) => displayName.toLocaleLowerCase().includes(wanted) || handle.includes(wanted)
+
   return (
     <QueryState query={people}>
-      {(found) =>
-        found.length ? (
-          <ul className="divide-y">
-            {found.map((person) => (
-              <PersonRow key={person.userId} person={person}>
-                <Actions list={list} person={person} />
-              </PersonRow>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground">{t(`people.no.${list}`)}</p>
+      {(everyone) => {
+        const found = everyone.filter(fits)
+        return (
+          <>
+            {everyone.length > longList && (
+              <SearchField className="w-full" label={t('people.searchLabel')} hint={t('people.searchLabel')} value={query} onChange={setQuery} />
+            )}
+            {found.length ? (
+              <ul className="divide-y" aria-label={t(`people.${list}`)}>
+                {found.map((person) => (
+                  <PersonRow key={person.userId} person={person}>
+                    <Actions list={list} person={person} />
+                  </PersonRow>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">{t(wanted ? 'people.nobodyFound' : `people.no.${list}`)}</p>
+            )}
+          </>
         )
-      }
+      }}
     </QueryState>
   )
 }
@@ -51,8 +74,8 @@ const Actions = ({ list, person }: { list: ListName; person: Person }) => {
   if (list === 'requests') {
     return (
       <>
+        <PersonButton person={person} action="decline" variant="plain" text={t('people.decline')} />
         <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />
-        <PersonButton person={person} action="decline" text={t('people.decline')} />
       </>
     )
   }
@@ -65,46 +88,4 @@ const Actions = ({ list, person }: { list: ListName; person: Person }) => {
     )
   }
   return <FollowButton person={person} />
-}
-
-const Find = () => {
-  const { t } = useTranslation()
-  const [query, setQuery] = useState('')
-  const found = usePeopleSearch(query)
-  const searching = query.trim().replace(/^@/, '').length >= 2
-
-  return (
-    <div className="grid gap-3">
-      <Field label={t('people.searchLabel')} hint={t('people.searchHint')}>
-        {(ids) => (
-          <Input
-            {...ids}
-            type="search"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        )}
-      </Field>
-      {searching && (
-        <QueryState query={found}>
-          {(people) =>
-            people.length ? (
-              <ul className="divide-y" aria-label={t('people.found')}>
-                {people.map((person) => (
-                  <PersonRow key={person.userId} person={person}>
-                    <FollowButton person={person} />
-                  </PersonRow>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground">{t('people.nobodyFound')}</p>
-            )
-          }
-        </QueryState>
-      )}
-    </div>
-  )
 }

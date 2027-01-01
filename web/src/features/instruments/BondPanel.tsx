@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import type { InstrumentPosition } from '@/api/instruments'
-import { Fact, Facts } from '@/components/Facts'
+import { InfoTip } from '@/components/InfoTip'
 import { Panel } from '@/components/Panel'
+import { SumLine } from '@/components/SumLine'
 import { useLaterRateText, useRateText } from '@/lib/bonds'
 import { useFormat } from '@/lib/format'
 
@@ -21,30 +22,38 @@ export const BondPanel = ({ bond, isHeld }: Props) => {
 
   return (
     <Panel title={t('bonds.terms')}>
-      <Facts>
+      <dl className="divide-y">
         {!isOver && (
-          <Fact name={t('bonds.rateNow')}>
+          <SumLine name={t('bonds.rateNow')} plain>
             {rateText(ratePct)}{' '}
             {changes && (
               <span className="block text-sm font-normal text-muted-foreground">
                 {t('bonds.until', { date: format.date(rateUntil) })}
               </span>
             )}
-          </Fact>
+          </SumLine>
         )}
-        {changes && <Fact name={t('bonds.later')}>{laterRateText(bond)}</Fact>}
-        <Fact name={t('bonds.interest')}>{t(paysOut ? (monthly ? 'bonds.everyMonth' : 'bonds.everyYear') : 'bonds.atTheEnd')}</Fact>
-        <Fact name={t('bonds.due')}>{format.date(maturesOn)}</Fact>
+        {changes && <SumLine name={t('bonds.later')} plain>{laterRateText(bond)}</SumLine>}
+        <SumLine name={t('bonds.interest')} plain>{t(paysOut ? (monthly ? 'bonds.everyMonth' : 'bonds.everyYear') : 'bonds.atTheEnd')}</SumLine>
+        <SumLine name={t('bonds.due')} plain>{format.date(maturesOn)}</SumLine>
         {isHeld && amountIfRedeemed !== null && (
           <>
-            <Fact name={t('bonds.ifRedeemed')} hint={t('bonds.ifRedeemedHint')} separate>
+            <SumLine
+              name={
+                <>
+                  {t('bonds.ifRedeemed')}
+                  <InfoTip name={t('bonds.ifRedeemed')}>{t('bonds.ifRedeemedHint')}</InfoTip>
+                </>
+              }
+              plain
+            >
               {format.money(amountIfRedeemed)}
-            </Fact>
-            <Fact name={t('bonds.fee')}>{format.money(feeIfRedeemed)}</Fact>
-            <Fact name={t('bonds.tax')}>{format.money(taxIfRedeemed)}</Fact>
+            </SumLine>
+            <SumLine name={t('bonds.fee')} plain>{format.money(feeIfRedeemed)}</SumLine>
+            <SumLine name={t('bonds.tax')} plain>{format.money(taxIfRedeemed)}</SumLine>
           </>
         )}
-      </Facts>
+      </dl>
       {isHeld && !isOver && amountIfRedeemed === null && ratePct !== null && (
         <p className="text-sm text-muted-foreground">{t('bonds.notRedeemable')}</p>
       )}

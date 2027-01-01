@@ -7,6 +7,7 @@ import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { forgetLogin, logOut, usesLogin } from '@/lib/login'
 
 const goes = ['goesAccounts', 'goesBanks', 'goesProfile', 'goesLogin'] as const
@@ -30,14 +31,12 @@ export const DeleteWindow = () => {
     if (confirmed) remove.mutate(undefined, { onSuccess: leave })
   }
 
+  const close = () => navigate('/settings/data', { preventScrollReset: true })
+
   return (
-    <Window
-      title={t('data.deleteTitle')}
-      description={t('data.deleteText')}
-      onClose={() => navigate('/settings/data', { preventScrollReset: true })}
-    >
+    <Window title={t('data.deleteTitle')} description={t('data.deleteText')} onClose={close}>
       <form className="grid gap-4" onSubmit={submit}>
-        <ul className="grid list-disc gap-1.5 pl-5" aria-label={t('data.goes')}>
+        <ul className="grid list-disc gap-1.5 pl-5 text-soft" aria-label={t('data.goes')}>
           {goes.map((each) => (
             <li key={each}>{t(`data.${each}`)}</li>
           ))}
@@ -47,9 +46,11 @@ export const DeleteWindow = () => {
           {(ids) => <Input {...ids} autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />}
         </Field>
         <ErrorMessage error={remove.error} />
-        <Button type="submit" variant="destructive" disabled={!confirmed || remove.isPending}>
-          {t(remove.isPending ? 'data.deleting' : 'data.confirm')}
-        </Button>
+        <WindowActions onCancel={close}>
+          <Button type="submit" variant="destructive" disabled={!confirmed || remove.isPending}>
+            {t(remove.isPending ? 'data.deleting' : 'data.confirm')}
+          </Button>
+        </WindowActions>
       </form>
     </Window>
   )

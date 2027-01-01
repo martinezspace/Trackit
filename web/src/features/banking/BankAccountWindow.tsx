@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import {
@@ -6,22 +6,34 @@ import {
   useCloseBankAccount,
   useConnections,
   useDeleteBankAccount,
-  useReopenBankAccount,
   useDisconnect,
   useRenameBankAccount,
+  useReopenBankAccount,
   type BankAccount,
   type BankConnection,
 } from '@/api/banking'
+import { useShareWithPartner } from '@/api/household'
+import { useHousehold, type HouseholdLevel, type HouseholdSharing, type Person } from '@/api/social'
+import { ActionRow } from '@/components/ActionRow'
+import { DeleteAccount } from '@/components/DeleteAccount'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { QueryState } from '@/components/QueryState'
-import { Window } from '@/components/Window'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useFormat } from '@/lib/format'
 
-/** Renaming a bank account, disconnecting its bank, closing and deleting it. Settings opens it for closed accounts. */
+// The button that saves the name is at the bottom of the window, outside its form
+const renameForm = 'rename-account'
+
+/**
+ * Renaming a bank account, what a partner sees of it, disconnecting its bank, closing and deleting it. Settings opens it
+ * for closed accounts.
+ */
 export const BankAccountWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -29,6 +41,7 @@ export const BankAccountWindow = () => {
   const [search] = useSearchParams()
   const accounts = useBankAccounts()
   const connections = useConnections()
+  const household = useHousehold().data
   const fromSettings = search.get('from') === 'settings'
   const back = () => navigate(fromSettings ? '/settings/accounts' : `/banking?accounts=${accountId}`)
   // A closed or deleted account can't stay chosen
@@ -42,15 +55,25 @@ export const BankAccountWindow = () => {
           if (!account) return <p>{t('accounts.notFound')}</p>
           const connection = connections.data?.find(({ id }) => id === account.connectionId)
           return (
-            <div className="grid gap-6">
+            <div className="grid gap-4">
               <Rename account={account} onDone={back} />
-              {connection?.status === 'ACTIVE' && <Disconnect connection={connection} onDone={back} />}
-              {account.active ? (
-                <Close account={account} onDone={() => gone(t('banking.closed', { name: bankAccountName(account) }))} />
-              ) : (
-                <Reopen account={account} onDone={back} />
-              )}
-              <Delete account={account} onDone={() => gone(t('banking.deleted', { name: bankAccountName(account) }))} />
+              <div className="divide-y border-t">
+                {account.active && household?.partner && (
+                  <PartnerSees account={account} partner={household.partner} sharing={household.sharing} />
+                )}
+                {connection?.status === 'ACTIVE' && <Disconnect connection={connection} onDone={back} />}
+                {account.active ? (
+                  <Close account={account} onDone={() => gone(t('banking.closed', { name: bankAccountName(account) }))} />
+                ) : (
+                  <Reopen account={account} onDone={back} />
+                )}
+                <Delete account={account} onDone={() => gone(t('banking.deleted', { name: bankAccountName(account) }))} />
+              </div>
+              <WindowActions onCancel={back}>
+                <Button type="submit" form={renameForm}>
+                  {t('accounts.rename')}
+                </Button>
+              </WindowActions>
             </div>
           )
         }}
@@ -67,19 +90,59 @@ const Rename = ({ account, onDone }: { account: BankAccount; onDone: () => void 
 
   const save = (event: FormEvent) => {
     event.preventDefault()
-    rename.mutate(name.trim(), { onSuccess: onDone })
+    if (name.trim() === shown) onDone()
+    else rename.mutate(name.trim(), { onSuccess: onDone })
   }
 
   return (
-    <form className="grid gap-4" onSubmit={save}>
+    <form id={renameForm} className="grid gap-4" onSubmit={save}>
       <Field label={t('accounts.name')} hint={t('banking.nameHint', { name: account.name })}>
         {(ids) => <Input {...ids} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />}
       </Field>
       <ErrorMessage error={rename.error} />
-      <Button type="submit" disabled={rename.isPending || name.trim() === shown}>
-        {t(rename.isPending ? 'banking.saving' : 'accounts.rename')}
-      </Button>
     </form>
+  )
+}
+
+type PartnerProps = { account: BankAccount; partner: Person; sharing: HouseholdSharing }
+
+const levels = ['OFF', 'BALANCE', 'PAYMENTS'] as const
+
+/** The same choice as in Settings, where every account is. Saved as soon as it's changed. */
+const PartnerSees = ({ account, partner, sharing }: PartnerProps) => {
+  const { t } = useTranslation()
+  const share = useShareWithPartner()
+  const { accounts } = share.isPending ? share.variables.sharing : sharing
+  const others = sharing.accounts.filter(({ accountId }) => accountId !== account.id)
+  const title = t('household.whatSees', { name: partner.displayName })
+
+  const change = (level: string) =>
+    share.mutate({
+      personId: partner.userId,
+      sharing: { ...sharing, accounts: level === 'OFF' ? others : [...others, { accountId: account.id, level: level as HouseholdLevel }] },
+    })
+
+  return (
+    <ActionRow
+      title={title}
+      hint={t('household.exceptPersonal')}
+      action={
+        <NativeSelect
+          aria-label={title}
+          value={accounts.find(({ accountId }) => accountId === account.id)?.level ?? 'OFF'}
+          disabled={share.isPending}
+          onChange={(event) => change(event.target.value)}
+        >
+          {levels.map((level) => (
+            <NativeSelectOption key={level} value={level}>
+              {t(`household.level.${level}`)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      }
+    >
+      <ErrorMessage error={share.error} />
+    </ActionRow>
   )
 }
 
@@ -88,17 +151,17 @@ const Disconnect = ({ connection, onDone }: { connection: BankConnection; onDone
   const disconnect = useDisconnect()
 
   return (
-    <Part id="disconnect" title={t('banking.disconnectTitle', { bank: connection.bankName })} hint={t('banking.disconnectHint')}>
+    <ActionRow
+      title={t('banking.disconnectTitle', { bank: connection.bankName })}
+      hint={t('banking.disconnectHint')}
+      action={
+        <Button variant="outline" disabled={disconnect.isPending} onClick={() => disconnect.mutate(connection.id, { onSuccess: onDone })}>
+          {t('banking.disconnect')}
+        </Button>
+      }
+    >
       <ErrorMessage error={disconnect.error} />
-      <Button
-        variant="outline"
-        className="justify-self-start"
-        disabled={disconnect.isPending}
-        onClick={() => disconnect.mutate(connection.id, { onSuccess: onDone })}
-      >
-        {t('banking.disconnect')}
-      </Button>
-    </Part>
+    </ActionRow>
   )
 }
 
@@ -109,17 +172,17 @@ const Close = ({ account, onDone }: PartProps) => {
   const close = useCloseBankAccount()
 
   return (
-    <Part id="close-account" title={t('accounts.close')} hint={t('banking.closeHint')}>
+    <ActionRow
+      title={t('accounts.closeTitle')}
+      hint={t('banking.closeHint')}
+      action={
+        <Button variant="outline" disabled={close.isPending} onClick={() => close.mutate(account.id, { onSuccess: onDone })}>
+          {t('accounts.close')}
+        </Button>
+      }
+    >
       <ErrorMessage error={close.error} />
-      <Button
-        variant="outline"
-        className="justify-self-start"
-        disabled={close.isPending}
-        onClick={() => close.mutate(account.id, { onSuccess: onDone })}
-      >
-        {t('accounts.close')}
-      </Button>
-    </Part>
+    </ActionRow>
   )
 }
 
@@ -129,58 +192,30 @@ const Reopen = ({ account, onDone }: PartProps) => {
   const reopen = useReopenBankAccount()
 
   return (
-    <Part
-      id="reopen-account"
-      title={t('accounts.reopen')}
+    <ActionRow
+      title={t('accounts.closedTitle')}
       hint={t('banking.closedOn', { date: account.closedOn ? format.date(account.closedOn) : '' })}
+      action={
+        <Button variant="outline" disabled={reopen.isPending} onClick={() => reopen.mutate(account.id, { onSuccess: onDone })}>
+          {t('accounts.reopen')}
+        </Button>
+      }
     >
       <ErrorMessage error={reopen.error} />
-      <Button
-        variant="outline"
-        className="justify-self-start"
-        disabled={reopen.isPending}
-        onClick={() => reopen.mutate(account.id, { onSuccess: onDone })}
-      >
-        {t('accounts.reopen')}
-      </Button>
-    </Part>
+    </ActionRow>
   )
 }
 
-/** Can't be undone, so the name has to be typed first. */
 const Delete = ({ account, onDone }: PartProps) => {
   const { t } = useTranslation()
-  const [typed, setTyped] = useState('')
   const remove = useDeleteBankAccount()
-  const name = bankAccountName(account)
-  const confirmed = typed.trim() === name.trim()
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (confirmed) remove.mutate(account.id, { onSuccess: onDone })
-  }
-
   return (
-    <Part id="delete-account" title={t('accounts.deleteTitle')} hint={t('banking.deleteHint')}>
-      <form className="grid gap-2.5" onSubmit={submit}>
-        <Field label={t('accounts.deleteType', { name })}>
-          {(ids) => <Input {...ids} autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />}
-        </Field>
-        <ErrorMessage error={remove.error} />
-        <Button type="submit" variant="destructive" disabled={!confirmed || remove.isPending}>
-          {t('accounts.delete')}
-        </Button>
-      </form>
-    </Part>
+    <DeleteAccount
+      name={bankAccountName(account)}
+      hint={t('banking.deleteHint')}
+      deleting={remove.isPending}
+      error={remove.error}
+      onDelete={() => remove.mutate(account.id, { onSuccess: onDone })}
+    />
   )
 }
-
-const Part = ({ id, title, hint, children }: { id: string; title: string; hint: string; children: ReactNode }) => (
-  <section className="grid gap-2.5 border-t pt-5" aria-labelledby={id}>
-    <h3 id={id} className="font-semibold">
-      {title}
-    </h3>
-    <p className="text-sm text-muted-foreground">{hint}</p>
-    {children}
-  </section>
-)

@@ -18,38 +18,36 @@ export const ImportIssues = ({ accountId, importId, broker }: { accountId: strin
         const skipped = loaded.filter(({ kind }) => kind === 'SKIPPED')
         const unknown = loaded.filter(({ kind }) => kind === 'UNKNOWN')
         const mismatched = loaded.filter(({ kind }) => kind === 'MISMATCH')
+        const left = [
+          // Each one may be a transaction that's missing or something to fix, so every row is listed
+          { title: t('import.unknownRows'), issues: unknown, listed: Infinity },
+          { title: t('import.failedRows'), issues: failed, listed: Infinity },
+          { title: t('import.skippedRows'), issues: skipped, listed: 10 },
+        ].filter(({ issues: each }) => each.length > 0)
         return (
-          <>
+          <div className={`cells ${left.length > 0 && mismatched.length > 0 ? 'beside:grid-cols-[17fr_10fr]' : ''}`}>
+            {left.length > 0 && (
+              <div className="divide-y">
+                {left.map(({ title, issues: each, listed }) => (
+                  <Panel key={title} title={title} className="desktop:pl-7">
+                    <Reasons issues={each} listed={listed} />
+                  </Panel>
+                ))}
+              </div>
+            )}
             {mismatched.length > 0 && (
-              <Panel title={t('import.mismatchRows', { broker })}>
+              <Panel title={t('import.mismatchRows', { broker })} className={left.length > 0 ? '' : 'desktop:px-7'}>
                 <Mismatches issues={mismatched.toSorted(byName)} accountId={accountId} />
               </Panel>
             )}
-            {unknown.length > 0 && (
-              <Panel title={t('import.unknownRows')}>
-                {/* Each one may be a transaction that's missing, so every row is listed */}
-                <Reasons issues={unknown} listed={Infinity} />
-              </Panel>
-            )}
-            {failed.length > 0 && (
-              <Panel title={t('import.failedRows')}>
-                {/* Something the user may have to fix, so every row is listed */}
-                <Reasons issues={failed} listed={Infinity} />
-              </Panel>
-            )}
-            {skipped.length > 0 && (
-              <Panel title={t('import.skippedRows')}>
-                <Reasons issues={skipped} listed={10} />
-              </Panel>
-            )}
-          </>
+          </div>
         )
       }}
     </QueryState>
   )
 }
 
-// Known shares by name, then the ones TrackIt has no record of
+// Known shares by name, then the ones TrackOwn has no record of
 const byName = (a: ImportIssue, b: ImportIssue) =>
   a.instrumentName === null || b.instrumentName === null
     ? Number(a.instrumentName === null) - Number(b.instrumentName === null)
@@ -64,7 +62,7 @@ const Mismatches = ({ issues, accountId }: { issues: ImportIssue[]; accountId: s
         <li key={instrumentId ?? rowNumber} className="py-2.5">
           {instrumentId ? (
             <Link
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold underline-offset-4 hover:underline"
               to={`${instrumentPage(instrumentId)}?accounts=${accountId}`}
             >
               {instrumentName}
@@ -98,7 +96,7 @@ const Reasons = ({ issues, listed }: { issues: ImportIssue[]; listed: number }) 
     <ul className="divide-y">
       {[...rowsByReason].map(([reason, numbers]) => (
         <li key={reason} className="py-2.5">
-          <p className="font-semibold">{backendText(reason, i18n.language)}</p>
+          <p className="font-medium">{backendText(reason, i18n.language)}</p>
           <p className="text-sm text-muted-foreground">{describe(numbers)}</p>
         </li>
       ))}

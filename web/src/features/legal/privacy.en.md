@@ -1,20 +1,20 @@
-TrackIt shows you your own money. This page says what it keeps to do that, who else sees any of it, and how to take it back.
+TrackOwn shows you your own money. This page says what it keeps to do that, who else sees any of it, and how to take it back.
 
 ## Who is responsible
 
-TrackIt is run by a private person in Poland, who decides what happens with your data (the "controller"). It's by invitation only, so you know them: ask whoever invited you about anything on this page.
+TrackOwn is run by a private person in Poland, who decides what happens with your data (the "controller"). It's by invitation only, so you know them: ask whoever invited you about anything on this page.
 
-## What TrackIt keeps
+## What TrackOwn keeps
 
-- **Your login:** your email address. Your password is kept by Amazon's login service. TrackIt never sees it.
+- **Your login:** your email address. Your password is kept by Amazon's login service. TrackOwn never sees it.
 - **Investments:** your accounts and transactions, from the files you upload.
 - **Banking:** your account names, numbers and balances, and your payments with the names, account numbers and titles your bank gives. Also the categories, rules, notes, budget and goals you add. A budget you keep with your partner is seen and changed by both of you.
 - **Property:** what you add yourself: a name, its type, what it's worth and cost, your share, and for a flat its address and area. Nobody else sees it.
-- **How to read your files:** the names of columns and the words you matched in a file TrackIt doesn't know, to read the next one by itself.
+- **How to read your files:** the names of columns and the words you matched in a file TrackOwn doesn't know, to read the next one by itself.
 - **Profile and social:** your name, handle and description, your posts and comments, whom you follow and who follows you, your partner, and what you chose to share.
 - **Technical logs:** what the server did and what failed, with internal numbers instead of names, and without amounts or account numbers.
 
-Your payments also name other people, such as a friend who paid you back. TrackIt uses that only to show you your own payments.
+Your payments also name other people, such as a friend who paid you back. TrackOwn uses that only to show you your own payments.
 
 ## Why, and on what basis
 
@@ -25,14 +25,14 @@ There are no ads and no tracking. Your data isn't sold, isn't used to train AI, 
 
 ## Banks
 
-You give access at your own bank, for a limited time, through Enable Banking. It only lets TrackIt read accounts, balances and payments. TrackIt can't move money and never sees your bank password. You can end the access at any time, in TrackIt or at your bank.
+You give access at your own bank, for a limited time, through Enable Banking. It only lets TrackOwn read accounts, balances and payments. TrackOwn can't move money and never sees your bank password. You can end the access at any time, in TrackOwn or at your bank.
 
 ## Who else receives something
 
 - **Amazon Web Services** runs the server, the database, the backups and the login. Everything is stored in Stockholm, Sweden. Pages reach you through Amazon's network, so it sees your IP address. Amazon is an American company. If data ever leaves the European Economic Area, the EU's standard contractual clauses in Amazon's contract apply.
 - **Enable Banking** in Finland passes on what your bank sends, if you connect one.
 - **Elbstream** provides the logos of companies, banks and brokers. Your browser loads them from there, so it sees your IP address and which logos were shown. It isn't told who you are.
-- **Poland's public registers** (run by the Head Office of Geodesy and Cartography) are asked where an address is when you add a flat, and what flats sold for in that neighbourhood. TrackIt's server asks, and never says whose address it is.
+- **Poland's public registers** (run by the Head Office of Geodesy and Cartography) are asked where an address is when you add a flat, and what flats sold for in that neighbourhood. TrackOwn's server asks, and never says whose address it is.
 - **Other users** see only what you choose to share. Followers never see single amounts of what you hold. A partner sees the accounts you pick.
 
 The company that provides share prices is asked about shares, never about people.
@@ -46,17 +46,17 @@ The company that provides share prices is asked about shares, never about people
 
 ## Your rights
 
-You can see, download, correct and delete your data yourself in TrackIt. You can also ask whoever invited you to do it, ask to limit how your data is used, or object to it. If you think something is wrong, you can complain to the Polish data protection office, [UODO](https://uodo.gov.pl).
+You can see, download, correct and delete your data yourself in TrackOwn. You can also ask whoever invited you to do it, ask to limit how your data is used, or object to it. If you think something is wrong, you can complain to the Polish data protection office, [UODO](https://uodo.gov.pl).
 
 ## What's stored in your browser
 
-TrackIt has no cookies of its own. It keeps your login in the browser tab, until you close it, and your theme, language and display choices in the browser, with a note that you've seen the introduction. All of it is needed for TrackIt to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
+TrackOwn has no cookies of its own. It keeps your login in the browser tab, until you close it, and your colours, language and display choices in the browser, with a note that you've seen the introduction. All of it is needed for TrackOwn to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
 
 The demo runs entirely in your browser. Nothing you do there is sent or kept.
 
 ## Safety
 
-Connections are encrypted, and so are the database, files and backups. Access to banks is encrypted once more by TrackIt itself. No system is perfectly safe, so if something happens to your data that puts you at risk, you'll be told.
+Connections are encrypted, and so are the database, files and backups. Access to banks is encrypted once more by TrackOwn itself. No system is perfectly safe, so if something happens to your data that puts you at risk, you'll be told.
 
 ## Changes
 

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { accountTypes, yearlyLimit } from '@/lib/accountTypes'
 import { bondAccountTypes, bondsBroker } from '@/lib/bonds'
 import { brokersFor, findBroker } from '@/lib/brokers'
@@ -21,11 +22,12 @@ import { useFormat } from '@/lib/format'
 
 const other = 'other'
 
-/** The kind of account first, because it decides which brokers' files TrackIt can read and what the limits are. */
+/** The kind of account first, because it decides which brokers' files TrackOwn can read and what the limits are. */
 export const NewAccountWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const createAccount = useCreateAccount()
+  const close = () => navigate('/investments')
 
   const [type, setType] = useState<AccountType>()
   const [choice, setChoice] = useState<string>()
@@ -63,11 +65,11 @@ export const NewAccountWindow = () => {
   }
 
   return (
-    <Window title={t('accounts.add')} onClose={() => navigate('/investments')}>
+    <Window title={t('accounts.add')} onClose={close}>
       <form className="grid gap-5" onSubmit={save}>
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">{t('accounts.typeQuestion')}</legend>
-          <div className="grid gap-2.5 desktop:grid-cols-2">
+          <div className="grid gap-2">
             {accountTypes.map((each) => (
               <TypeTile key={each} type={each} checked={type === each} onChange={() => chooseType(each)} />
             ))}
@@ -168,9 +170,11 @@ export const NewAccountWindow = () => {
         )}
 
         <ErrorMessage error={createAccount.error} />
-        <Button type="submit" disabled={!type || !choice || createAccount.isPending}>
-          {t(createAccount.isPending ? 'accounts.saving' : 'accounts.save')}
-        </Button>
+        <WindowActions onCancel={close}>
+          <Button type="submit" disabled={!type || !choice || createAccount.isPending}>
+            {t(createAccount.isPending ? 'accounts.saving' : 'accounts.save')}
+          </Button>
+        </WindowActions>
       </form>
     </Window>
   )
@@ -195,7 +199,6 @@ const TypeTile = ({ type, checked, onChange }: TypeTileProps) => {
     <ChoiceTile
       name="type"
       required
-      icon={null}
       title={t(`accounts.type.${type}`)}
       subtitle={[t(`accounts.about.${type}`), limitText].filter(Boolean).join('. ')}
       checked={checked}

@@ -2,36 +2,69 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useNavigate, useParams } from 'react-router'
 import { useDeletePost, useEditPost, usePost, type Post } from '@/api/social'
+import { BackBar } from '@/components/BackBar'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { HoldingShares } from '@/components/HoldingShares'
 import { LogoCredit } from '@/components/LogoCredit'
-import { Page } from '@/components/Page'
+import { PageTitle } from '@/components/Page'
+import { Panel } from '@/components/Panel'
 import { PostCard } from '@/components/PostCard'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
+import { postAccount, postTitle } from '@/lib/posts'
 import { Comments } from './Comments'
 import { PostEditor } from './PostEditor'
 
-/** One post on its own page, where the author changes or deletes it */
+/** One post with its comments, and what the whole account looks like after the trade when the author shows it */
 export const PostPage = () => {
   const { t } = useTranslation()
   const id = useParams().id!
   const post = usePost(id)
   return (
-    <Page title={t('posts.title')} back={{ to: '/social', text: t('nav.social') }}>
-      <div className="grid max-w-[860px] gap-4">
-        <QueryState query={post}>
-          {(found) => (
-            <>
-              <PostCard post={found} onItsPage />
-              <Comments postId={found.id} />
-            </>
-          )}
-        </QueryState>
-      </div>
+    <>
+      <PageTitle>{post.data ? postTitle(post.data, t) : t('posts.title')}</PageTitle>
+      <BackBar to="/social" text={t('posts.title')} />
+      {post.data ? (
+        <div className="cells beside:grid-cols-[minmax(0,17fr)_minmax(0,10fr)]">
+          <div className="divide-y">
+            <PostCard post={post.data} onItsPage />
+            <Comments postId={post.data.id} />
+          </div>
+          <div className="divide-y">
+            <AccountAfter post={post.data} />
+            <Panel title={t('posts.aboutNumbers')}>
+              <p className="text-muted-foreground">{t('posts.aboutNumbersText')}</p>
+            </Panel>
+          </div>
+        </div>
+      ) : (
+        <div className="px-4 py-5 desktop:px-7">
+          <QueryState query={post}>{() => null}</QueryState>
+        </div>
+      )}
       <LogoCredit always />
       <Outlet />
-    </Page>
+    </>
+  )
+}
+
+const AccountAfter = ({ post }: { post: Post }) => {
+  const { t } = useTranslation()
+  const held = post.split.filter(({ percentAfter }) => Number(percentAfter ?? 0) > 0)
+  if (!held.length) return null
+  const account = postAccount(post, t)
+  const title = post.mine ? t('posts.yoursAfter', { account }) : t('posts.theirsAfter', { account, name: post.author.displayName })
+  return (
+    <Panel title={title}>
+      <HoldingShares
+        label={title}
+        holdings={held
+          .map(({ instrumentId, name, ticker, percentAfter }) => ({ id: instrumentId, name, ticker, share: Number(percentAfter) / 100 }))
+          .toSorted((a, b) => b.share - a.share)}
+      />
+    </Panel>
   )
 }
 
@@ -64,9 +97,11 @@ const Edit = ({ post, onDone }: { post: Post; onDone: () => void }) => {
     <form className="grid gap-4" onSubmit={submit}>
       <PostEditor value={body} onChange={setBody} />
       <ErrorMessage error={edit.error} />
-      <Button type="submit" className="justify-self-start" disabled={edit.isPending || !body.trim()}>
-        {t('posts.save')}
-      </Button>
+      <WindowActions onCancel={onDone}>
+        <Button type="submit" disabled={edit.isPending || !body.trim()}>
+          {t('posts.save')}
+        </Button>
+      </WindowActions>
     </form>
   )
 }
@@ -81,7 +116,7 @@ export const DeletePostWindow = () => {
   return (
     <Window title={t('posts.deleteTitle')} description={t('posts.deleteText')} onClose={close}>
       <ErrorMessage error={remove.error} />
-      <div className="flex flex-wrap gap-2.5">
+      <WindowActions onCancel={close}>
         <Button
           variant="destructive"
           disabled={remove.isPending}
@@ -91,10 +126,7 @@ export const DeletePostWindow = () => {
         >
           {t('posts.delete')}
         </Button>
-        <Button variant="outline" onClick={close}>
-          {t('people.cancel')}
-        </Button>
-      </div>
+      </WindowActions>
     </Window>
   )
 }

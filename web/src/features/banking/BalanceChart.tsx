@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { components } from '@/api/banking.schema'
+import { ChartFact } from '@/components/chartParts'
 import { TimeChart, type Point } from '@/components/TimeChart'
 import { toNumber, useFormat } from '@/lib/format'
 
@@ -16,18 +17,15 @@ export const BalanceChart = ({ name, days, currency }: Props) => {
   const points = days.map(({ date, balance }) => ({ date, main: toNumber(balance), second: null }))
 
   const describe = ({ main }: Point) => (
-    <>
-      <dt>{t('banking.balance')}</dt>
-      <dd>
-        {format.money(main)} {currency}
-      </dd>
-    </>
+    <ChartFact kind="main" name={t('banking.balance')}>
+      {format.money(main)} {currency}
+    </ChartFact>
   )
 
   return (
     <TimeChart
       label={t('banking.chart', { name })}
-      className="mt-4 h-65 desktop:h-82.5"
+      className="h-50"
       points={points}
       formatAmount={format.short}
       describe={describe}

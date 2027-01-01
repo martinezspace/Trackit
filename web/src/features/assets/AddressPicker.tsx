@@ -10,7 +10,7 @@ import { matchNumbers, matchStreets } from './address'
 
 type Props = { place: Place | null; onChange: (place: Place | null) => void }
 
-/** Finds an address, so that TrackIt knows where the flat is: a town, then its street, then a number. */
+/** Finds an address, so that TrackOwn knows where the flat is: a town, then its street, then a number. */
 export const AddressPicker = ({ place, onChange }: Props) => {
   const { t } = useTranslation()
   // Whoever changes an address goes on typing, but nobody starts in the middle of the form

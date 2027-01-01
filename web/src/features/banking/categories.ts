@@ -1,114 +1,64 @@
-import {
-  ArrowLeftRight,
-  Banknote,
-  Briefcase,
-  Car,
-  CircleDashed,
-  Tag,
-  CircleEllipsis,
-  CirclePlus,
-  Clapperboard,
-  HeartPulse,
-  House,
-  Landmark,
-  Percent,
-  Plane,
-  Receipt,
-  Repeat,
-  ShoppingBag,
-  ShoppingCart,
-  TrendingUp,
-  Undo2,
-  Users,
-  Utensils,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react'
-import type { TFunction } from 'i18next'
-import type { BankTransaction, Category } from '@/api/banking'
-import { categoryName } from '@/lib/categories'
+import { useTranslation } from 'react-i18next'
+import { useCategories } from '@/api/banking'
+import type { HouseholdCategory } from '@/api/household'
+import type { Part } from '@/components/Ring'
+import { categoryColours, categoryName, householdCategoryName, isForSpending } from '@/lib/categoryLook'
+import { restColour } from '@/lib/circleColours'
+import { toNumber } from '@/lib/format'
+import type { CategoryTotal } from '@/lib/summary'
 
-export { categoryName }
-
-const icons: Record<string, LucideIcon> = {
-  GROCERIES: ShoppingCart,
-  EATING_OUT: Utensils,
-  TRANSPORT: Car,
-  HOUSING: House,
-  BILLS: Zap,
-  SHOPPING: ShoppingBag,
-  HEALTH: HeartPulse,
-  ENTERTAINMENT: Clapperboard,
-  SUBSCRIPTIONS: Repeat,
-  TRAVEL: Plane,
-  CASH: Banknote,
-  FAMILY_FRIENDS: Users,
-  FEES: Receipt,
-  TAXES: Landmark,
-  OTHER_SPENDING: CircleEllipsis,
-  SALARY: Briefcase,
-  REFUNDS: Undo2,
-  INTEREST: Percent,
-  OTHER_INCOME: CirclePlus,
-  INVESTING: TrendingUp,
-  OWN_TRANSFER: ArrowLeftRight,
+/** What went on one category, or came in it. The user's own and a household's both become this. */
+export type CategoryAmount = {
+  /** Empty for transactions without a category */
+  key: string
+  code: string | null | undefined
+  name: string
+  /** One of someone's own categories, which has no code */
+  own: boolean
+  amount: number | null
+  /** Money received in it lowers its spending first */
+  forSpending?: boolean
 }
 
-// Each colour stays with its category, whatever the amounts. The rest share one, and the circle adds them up.
-const colours: Record<string, string> = {
-  HOUSING: 'var(--chart-1)',
-  GROCERIES: 'var(--chart-2)',
-  EATING_OUT: 'var(--chart-3)',
-  TRANSPORT: 'var(--chart-4)',
-  BILLS: 'var(--chart-5)',
-  SHOPPING: 'var(--chart-6)',
+export const useCategoryAmounts = (totals: CategoryTotal[]): CategoryAmount[] => {
+  const { t } = useTranslation()
+  const categories = useCategories().data ?? []
+  return totals.map(({ categoryId, amount }) => {
+    const category = categories.find(({ id }) => id === categoryId)
+    return {
+      key: categoryId,
+      code: category?.code,
+      name: categoryName(category, t),
+      own: Boolean(category && !category.code),
+      amount,
+      forSpending: isForSpending(category),
+    }
+  })
 }
 
-export const restColour = 'var(--chart-rest)'
-
-export const hasOwnColour = (code: string | null | undefined) => Boolean(code && colours[code])
-
-export const colourOf = (code: string | null | undefined) => (code && colours[code]) || restColour
-
-/** A category every user has by its code, one of the user's own as a tag, and none as an empty circle */
-export const iconOf = (code: string | null | undefined, own = false): LucideIcon =>
-  (code && icons[code]) || (own ? Tag : CircleDashed)
-
-/** Money received in one lowers its spending, instead of counting as income. The same as the backend's CategoryKind. */
-export const isForSpending = (category: Pick<Category, 'code' | 'type'> | undefined) =>
-  category?.type === 'DEBIT' || category?.code === 'FAMILY_FRIENDS'
-
-/** Who it's with, as the backend cleans it. Without anyone, the bank's description has to do. */
-export const transactionTitle = ({
-  payee,
-  merchantName,
-  description,
-}: Pick<BankTransaction, 'payee' | 'merchantName' | 'description'>) => payee ?? merchantName ?? description ?? ''
-
-type Remembered = Pick<BankTransaction, 'counterpartyAccount' | 'payee'>
-
-const accountEnd = ({ counterpartyAccount }: Remembered) => {
-  const digits = counterpartyAccount?.replace(/\D/g, '') ?? ''
-  return digits.length >= 4 ? digits.slice(-4) : undefined
+export const useHouseholdAmounts = (categories: HouseholdCategory[]): CategoryAmount[] => {
+  const { t } = useTranslation()
+  return categories.map(({ key, code, name, amount }) => ({
+    key,
+    code,
+    name: householdCategoryName(t, { code, name }),
+    own: Boolean(name),
+    amount: toNumber(amount),
+  }))
 }
 
-/** What "remember" means for a transaction: every one with the other account, or with the same shop or person. */
-export const rememberText = (t: TFunction, transaction: Remembered): string | undefined => {
-  const end = accountEnd(transaction)
-  if (end) return t('banking.rememberAccount', { end })
-  if (transaction.payee) return t('banking.rememberFor', { merchant: transaction.payee })
-  return undefined
+export const restKey = 'rest'
+
+/** The circle's parts: the biggest categories with a colour each, and the others together. */
+export const categoryParts = (amounts: CategoryAmount[], restName: (count: number) => string): Part[] => {
+  const spent = amounts.flatMap((each) => (each.amount !== null && each.amount > 0 ? [{ ...each, amount: each.amount }] : []))
+  const colours = categoryColours(spent)
+  const rest = spent.filter(({ key }) => !colours.has(key))
+  const parts = spent
+    .filter(({ key }) => colours.has(key))
+    .map(({ key, name, amount }) => ({ id: key, name, shortName: name, value: amount, colour: colours.get(key)! }))
+  if (rest.length === 0) return parts
+  const name = rest.length === 1 ? rest[0]!.name : restName(rest.length)
+  const value = rest.reduce((sum, { amount }) => sum + amount, 0)
+  return [...parts, { id: restKey, name, shortName: name, value, colour: restColour }]
 }
-
-/** The same for a group of them, which are all sorted at once. */
-export const rememberAllText = (t: TFunction, transaction: Remembered, count: number): string => {
-  const end = accountEnd(transaction)
-  if (end) return t('banking.sortAllAccount', { count, end })
-  return t('banking.sortAllFor', { count, payee: transaction.payee ?? '' })
-}
-
-type Named = { code: string | null; name: string | null }
-
-/** What a household category is called: in the user's language, or as its owner wrote it */
-export const householdCategoryName = (t: TFunction, { code, name }: Named) =>
-  categoryName(code || name ? { code, name: name ?? '' } : undefined, t)

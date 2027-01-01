@@ -1,29 +1,38 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation } from 'react-router'
+import type { To } from 'react-router'
 import type { BankTransaction } from '@/api/banking'
+import { CategoryIcon } from '@/components/CategoryIcon'
+import { ListRow } from '@/components/ListRow'
+import { categoryName, transactionTitle } from '@/lib/categoryLook'
 import { useFormat } from '@/lib/format'
-import { categoryName, transactionTitle } from './categories'
-import { CategoryIcon } from './CategoryIcon'
+import { useMainCurrency } from '@/lib/mainCurrency'
+import { signedAmount, toneOfTransaction } from './amounts'
 import { usePaidBackText } from './usePaidBackText'
 
-/** In the account's own currency, with a sign, and green when money came in. */
-export const TransactionAmount = ({ transaction }: { transaction: BankTransaction }) => {
+type Amount = Pick<BankTransaction, 'amount' | 'direction' | 'currency'>
+
+/** With a sign, and with the account's currency when it isn't the main one. */
+export const TransactionAmount = ({ transaction }: { transaction: Amount }) => {
   const format = useFormat()
-  const inbound = transaction.direction === 'INBOUND'
-  const amount = Number(transaction.amount) * (inbound ? 1 : -1)
+  const main = useMainCurrency()
   return (
-    <span className={`shrink-0 text-right font-semibold whitespace-nowrap tabular-nums ${inbound ? 'text-profit' : ''}`}>
-      {format.change(amount)} <span className="text-sm font-normal text-muted-foreground">{transaction.currency}</span>
-    </span>
+    <>
+      {format.change(signedAmount(transaction))}
+      {transaction.currency !== main && <span className="text-sm font-normal text-muted-foreground"> {transaction.currency}</span>}
+    </>
   )
 }
 
-type Props = { transaction: BankTransaction; accountName?: string }
+type Props = {
+  transaction: BankTransaction
+  /** Worth naming only when there's more than one */
+  accountName?: string
+  to: To
+}
 
 /** Opens the transaction, to see it whole and change its category. */
-export const TransactionRow = ({ transaction, accountName }: Props) => {
+export const TransactionRow = ({ transaction, accountName, to }: Props) => {
   const { t } = useTranslation()
-  const { search } = useLocation()
   const paidBack = usePaidBackText()(transaction.paidBack)
   // What pays back an expense goes with it, so it needs no category
   const sorted = Boolean(transaction.categoryId || transaction.repays)
@@ -32,29 +41,28 @@ export const TransactionRow = ({ transaction, accountName }: Props) => {
     : transaction.categoryId
       ? categoryName({ code: transaction.categoryCode, name: transaction.categoryName ?? '' }, t)
       : t('categories.none')
-  const title = transactionTitle(transaction)
+  const more = [paidBack, transaction.personal && t('household.personal')].filter(Boolean).join(', ')
 
   return (
-    <li>
-      <Link
-        className="flex min-h-14 items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent"
-        to={{ pathname: `/banking/transactions/${transaction.id}`, search }}
-        preventScrollReset
-      >
-        <CategoryIcon code={transaction.categoryCode} />
-        <span className="grid min-w-0 flex-1">
-          <span className="truncate font-medium" title={title}>
-            {title}
-          </span>
-          <span className={`truncate text-sm ${sorted ? 'text-muted-foreground' : 'font-medium text-primary'}`}>
-            {category}
-            {paidBack && <span className="text-muted-foreground"> · {paidBack}</span>}
-            {accountName && <span className="text-muted-foreground"> · {accountName}</span>}
-            {transaction.personal && <span className="text-muted-foreground"> · {t('household.personal')}</span>}
-          </span>
+    <ListRow
+      icon={<CategoryIcon code={transaction.categoryCode} own={sorted && !transaction.categoryCode} />}
+      name={transactionTitle(transaction)}
+      detail={
+        <>
+          <span className={sorted ? '' : 'text-primary'}>{category}</span>
+          {more && `, ${more}`}
+          {accountName && <span className="desktop:hidden">, {accountName}</span>}
+        </>
+      }
+      aside={accountName && <span className="block w-40 truncate max-desktop:hidden">{accountName}</span>}
+      value={
+        // As wide in every row, so that the accounts before it are in a column
+        <span className={accountName ? 'block desktop:min-w-24' : ''}>
+          <TransactionAmount transaction={transaction} />
         </span>
-        <TransactionAmount transaction={transaction} />
-      </Link>
-    </li>
+      }
+      tone={toneOfTransaction(transaction)}
+      to={to}
+    />
   )
 }

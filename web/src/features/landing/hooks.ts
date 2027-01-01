@@ -1,39 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import { wantsLessMotion } from '@/lib/motion'
+import { useTranslation } from 'react-i18next'
+import { createFormat } from '@/lib/format'
 
-/** Whether something is in view: `once` keeps saying yes after the first time. */
-export const useInView = <Shown extends Element>({ margin = '0px 0px -15% 0px', once = true } = {}) => {
+/** Whether something was scrolled to */
+export const useInView = <Shown extends Element>() => {
   const ref = useRef<Shown>(null)
   const [inView, setInView] = useState(false)
   useEffect(() => {
     if (!ref.current) return
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry!.isIntersecting) setInView(true)
-        else if (!once) setInView(false)
-        if (entry!.isIntersecting && once) observer.disconnect()
+        if (!entry!.isIntersecting) return
+        setInView(true)
+        observer.disconnect()
       },
-      { rootMargin: margin },
+      { rootMargin: '0px 0px -10% 0px' },
     )
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [margin, once])
+  }, [])
   return [ref, inView] as const
 }
 
-/** A number on its way from one amount to another, fast at first */
-export const useCount = (from: number, to: number, on: boolean, delay = 0, duration = 1600) => {
-  const [part, setPart] = useState(0)
-  useEffect(() => {
-    let frame: number
-    const start = performance.now() + delay
-    const step = (now: number) => {
-      const done = on ? (wantsLessMotion() ? 1 : Math.min(1, Math.max(0, (now - start) / duration))) : 0
-      setPart(1 - (1 - done) ** 3)
-      if (on && done < 1) frame = requestAnimationFrame(step)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [on, delay, duration])
-  return from + (to - from) * part
-}
+/** Made-up amounts are always shown: hiding them is for the user's own. */
+export const useAmounts = () => createFormat(useTranslation().i18n.language, false)

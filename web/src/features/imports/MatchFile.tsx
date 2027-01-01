@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/ErrorMessage'
 import { MatchColumns } from '@/components/MatchColumns'
 import { MatchResult } from '@/components/MatchResult'
 import { Button } from '@/components/ui/button'
+import { WindowActions } from '@/components/WindowActions'
 import { unknown, useFormat } from '@/lib/format'
 import { brokerFields, brokerKinds, matchOf, type ColumnMatch } from '@/lib/matching'
 
@@ -17,7 +18,7 @@ type Props = {
   onOtherFile: () => void
 }
 
-/** A file from a broker TrackIt doesn't know: the user says what its columns are, and sees what comes of it. */
+/** A file from a broker TrackOwn doesn't know: the user says what its columns are, and sees what comes of it. */
 export const MatchFile = ({ account, file, sending, onImport, onOtherFile }: Props) => {
   const { t } = useTranslation()
   const [match, setMatch] = useState<ColumnMatch>()
@@ -26,12 +27,7 @@ export const MatchFile = ({ account, file, sending, onImport, onOtherFile }: Pro
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 font-semibold break-words">{file.name}</p>
-        <Button variant="outline" disabled={sending} onClick={onOtherFile}>
-          {t('import.tryAgain')}
-        </Button>
-      </div>
+      <p className="font-semibold break-words">{file.name}</p>
       {preview.isPending && <p className="text-muted-foreground">{t('import.uploading')}</p>}
       <ErrorMessage error={preview.error} />
       {preview.error && match && (
@@ -49,14 +45,16 @@ export const MatchFile = ({ account, file, sending, onImport, onOtherFile }: Pro
             onChange={setMatch}
           />
           <Result preview={loaded} updating={preview.isPlaceholderData} />
-          <Button
-            disabled={sending || preview.isPlaceholderData || loaded.count === 0}
-            onClick={() => onImport(matchOf(loaded.file))}
-          >
-            {sending ? t('import.uploading') : t('match.import', { count: loaded.count })}
-          </Button>
         </>
       )}
+      <WindowActions onCancel={onOtherFile} cancel={t('import.tryAgain')}>
+        <Button
+          disabled={sending || !loaded || preview.isPlaceholderData || loaded.count === 0}
+          onClick={() => loaded && onImport(matchOf(loaded.file))}
+        >
+          {sending ? t('import.uploading') : t('match.import', { count: loaded?.count ?? 0 })}
+        </Button>
+      </WindowActions>
     </div>
   )
 }

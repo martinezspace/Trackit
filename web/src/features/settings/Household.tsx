@@ -1,84 +1,84 @@
 import { useTranslation } from 'react-i18next'
-import { useShareWithPartner } from '@/api/household'
+import { useHouseholdMoney, useShareWithPartner } from '@/api/household'
 import { useHousehold, useProfile, type HouseholdSharing, type Person } from '@/api/social'
+import { BrokerLogo } from '@/components/BrokerLogo'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { HouseholdChoices } from '@/components/HouseholdChoices'
-import { Panel } from '@/components/Panel'
-import { QueryState } from '@/components/QueryState'
+import { ListRow } from '@/components/ListRow'
 import { PersonButton, PersonRow } from '@/components/people'
+import { QueryState } from '@/components/QueryState'
+import { WalletTile } from '@/components/WalletTile'
 import { useFormat } from '@/lib/format'
+import { datesOf } from '@/lib/period'
+import { Group, SettingsTopic } from './SettingsTopic'
 
-/** Who the user shares a household with, or how to start. Invitations are answered on the person's page. */
+/** Who the user shares a household with and what each sees, or how to start. Invitations are answered on the person's page. */
 export const Household = () => {
   const { t } = useTranslation()
   const format = useFormat()
   const profile = useProfile()
   const household = useHousehold()
-  // Nobody can be invited without one
-  if (!profile.data) {
-    return (
-      <Panel title={t('household.title')}>
+  const partner = household.data?.partner
+  const since = household.data?.since
+
+  return (
+    <SettingsTopic
+      topic="household"
+      subtitle={partner && since ? t('household.sinceWith', { name: partner.displayName, date: format.date(since) }) : undefined}
+    >
+      {profile.data ? (
+        <QueryState query={household}>
+          {({ partner, invited, invitations, sharing }) => (
+            <>
+              {invited && (
+                <ul>
+                  <PersonRow person={invited} detail={t('household.waiting')}>
+                    <PersonButton person={invited} action="removeInvitation" text={t('household.withdraw')} />
+                  </PersonRow>
+                </ul>
+              )}
+              {invitations.length > 0 && (
+                <ul className="divide-y" aria-label={t('household.invitations')}>
+                  {invitations.map((person) => (
+                    <PersonRow key={person.userId} person={person} detail={t('household.invitedYou')}>
+                      <ButtonLink to={`/people/${person.handle}/household`}>{t('household.answer')}</ButtonLink>
+                    </PersonRow>
+                  ))}
+                </ul>
+              )}
+              {(partner ?? invited) && <SharedWith person={(partner ?? invited)!} waiting={!partner} sharing={sharing} />}
+              {partner && <SharedByThem person={partner} />}
+              {partner && (
+                <ButtonLink
+                  variant="outline"
+                  className="justify-self-start text-destructive hover:bg-destructive/10"
+                  to={`/people/${partner.handle}/household`}
+                >
+                  {t('household.end')}
+                </ButtonLink>
+              )}
+              {!partner && !invited && !invitations.length && (
+                <div className="grid justify-items-start gap-4">
+                  <p className="max-w-[64ch] text-soft">{t('household.intro')}</p>
+                  <ButtonLink to="/social/people">{t('people.find')}</ButtonLink>
+                </div>
+              )}
+            </>
+          )}
+        </QueryState>
+      ) : (
+        // Nobody can be invited without one
         <QueryState query={profile}>
           {() => (
-            <div className="grid gap-3">
-              <p className="text-muted-foreground">{t('settings.householdNeedsProfile')}</p>
-              <ButtonLink className="justify-self-start" to="/profile">
-                {t('profile.makeTitle')}
-              </ButtonLink>
+            <div className="grid justify-items-start gap-4">
+              <p className="max-w-[64ch] text-soft">{t('settings.householdNeedsProfile')}</p>
+              <ButtonLink to="/profile">{t('profile.makeTitle')}</ButtonLink>
             </div>
           )}
         </QueryState>
-      </Panel>
-    )
-  }
-
-  return (
-    <Panel title={t('household.title')}>
-      <QueryState query={household}>
-        {({ partner, since, invited, invitations, sharing }) => (
-          <>
-            {partner && since && (
-              <ul>
-                <PersonRow person={partner}>
-                  <span className="text-muted-foreground">{t('household.since', { date: format.date(since) })}</span>
-                  <ButtonLink variant="outline" to={`/people/${partner.handle}/household`}>
-                    {t('household.end')}
-                  </ButtonLink>
-                </PersonRow>
-              </ul>
-            )}
-            {invited && (
-              <ul>
-                <PersonRow person={invited}>
-                  <span className="text-muted-foreground">{t('household.waiting')}</span>
-                  <PersonButton person={invited} action="removeInvitation" text={t('household.withdraw')} />
-                </PersonRow>
-              </ul>
-            )}
-            {(partner ?? invited) && <SharedWith person={(partner ?? invited)!} waiting={!partner} sharing={sharing} />}
-            {invitations.length > 0 && (
-              <ul className="divide-y" aria-label={t('household.invitations')}>
-                {invitations.map((person) => (
-                  <PersonRow key={person.userId} person={person}>
-                    <span className="text-muted-foreground">{t('household.invitedYou')}</span>
-                    <ButtonLink to={`/people/${person.handle}/household`}>{t('household.answer')}</ButtonLink>
-                  </PersonRow>
-                ))}
-              </ul>
-            )}
-            {!partner && !invited && !invitations.length && (
-              <>
-                <p className="text-muted-foreground">{t('household.intro')}</p>
-                <ButtonLink variant="outline" className="justify-self-start" to="/profile/find">
-                  {t('people.find')}
-                </ButtonLink>
-              </>
-            )}
-          </>
-        )}
-      </QueryState>
-    </Panel>
+      )}
+    </SettingsTopic>
   )
 }
 
@@ -86,19 +86,38 @@ export const Household = () => {
 const SharedWith = ({ person, waiting, sharing }: { person: Person; waiting: boolean; sharing: HouseholdSharing }) => {
   const { t } = useTranslation()
   const share = useShareWithPartner()
-  const name = person.displayName
+  const title = t(waiting ? 'household.theySee' : 'household.theySeeOfYours', { name: person.displayName })
   return (
-    <section className="grid grid-cols-1 gap-3 border-t pt-4" aria-labelledby="shared-with">
-      <h3 id="shared-with" className="font-semibold">
-        {t(waiting ? 'household.theySee' : 'household.theySeeNow', { name })}
-      </h3>
+    <Group title={title}>
       <ErrorMessage error={share.error} />
       <HouseholdChoices
-        name={name}
+        label={title}
         value={share.isPending ? share.variables.sharing : sharing}
         disabled={share.isPending}
         onChange={(changed) => share.mutate({ personId: person.userId, sharing: changed })}
       />
-    </section>
+    </Group>
+  )
+}
+
+/** Only they can change it, so it's a list to read. Nothing when they share nothing. */
+const SharedByThem = ({ person }: { person: Person }) => {
+  const { t } = useTranslation()
+  const parts = useHouseholdMoney(datesOf('1D')).data?.parts ?? []
+  const accounts = parts.filter(({ owner }) => owner === 'PARTNER').flatMap((part) => part.accounts)
+  if (!accounts.length) return null
+  return (
+    <Group title={t('household.youSee', { name: person.displayName })}>
+      <ul className="divide-y">
+        {accounts.map(({ accountId, name, broker, bank }) => (
+          <ListRow
+            key={accountId}
+            icon={bank ? <WalletTile /> : <BrokerLogo name={broker ?? name} />}
+            name={name}
+            detail={t(bank ? 'household.bankAccount' : 'household.everythingInIt')}
+          />
+        ))}
+      </ul>
+    </Group>
   )
 }

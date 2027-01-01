@@ -7,6 +7,7 @@ import { Field } from '@/components/Field'
 import { InstrumentTile } from '@/components/InstrumentTile'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { WindowActions } from '@/components/WindowActions'
 import { countriesIn } from '@/lib/countries'
 
 // Treasury bonds aren't a choice: they're added with their series, on an account of their own
@@ -24,11 +25,14 @@ type Props = {
   compared?: string[]
   /** Gets the id that stays, which is another one after a merge */
   onSaved: (id: string) => void
-  onSkip?: () => void
+  /** Leaves it as it is */
+  onSkip: () => void
+  /** What the button for that says instead of "Cancel" */
+  skip?: string
 }
 
 /** What an instrument is, and whether it's the same share as another one. Give it the instrument's id as key. */
-export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip }: Props) => {
+export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip, skip }: Props) => {
   const { t, i18n } = useTranslation()
   const confirm = useConfirmInstrument()
   const undoMerge = useUndoMerge()
@@ -129,7 +133,6 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
             <ChoiceTile
               name="same"
               required
-              icon={null}
               title={t('instruments.different')}
               checked={same === different}
               onChange={() => setSame(different)}
@@ -157,16 +160,11 @@ export const InstrumentForm = ({ instrument, all, compared = [], onSaved, onSkip
       )}
 
       <ErrorMessage error={confirm.error ?? undoMerge.error} />
-      <div className="flex flex-wrap gap-2.5">
-        <Button className="flex-1" type="submit" disabled={confirm.isPending}>
+      <WindowActions onCancel={onSkip} cancel={skip}>
+        <Button type="submit" disabled={confirm.isPending}>
           {t(confirmed ? 'instruments.save' : 'instruments.confirm')}
         </Button>
-        {onSkip && (
-          <Button variant="outline" onClick={onSkip}>
-            {t('instruments.skip')}
-          </Button>
-        )}
-      </div>
+      </WindowActions>
     </form>
   )
 }

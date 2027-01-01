@@ -1,7 +1,8 @@
-import { Ban, House } from 'lucide-react'
+import { Ban, ChevronDown, Ellipsis, House, UserCheck, UserMinus, UserX } from 'lucide-react'
 import type { TFunction } from 'i18next'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, Outlet, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router'
 import {
   useHousehold,
   usePerson,
@@ -18,14 +19,15 @@ import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { LogoCredit } from '@/components/LogoCredit'
 import { Page } from '@/components/Page'
+import { FollowButton, PersonButton } from '@/components/people'
 import { PostList } from '@/components/PostList'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
+import { Menu, MenuItem } from '@/components/ui/menu'
 import { Window } from '@/components/Window'
+import { WindowActions } from '@/components/WindowActions'
 import { publicNameOf } from '@/lib/accountNames'
-import { useFormat } from '@/lib/format'
 import { NumbersView, type ShownNumbers } from './NumbersView'
-import { Connection, FollowButton, PersonButton } from '@/components/people'
 
 /** Someone else's page, with what they share once they accept the user as a follower */
 export const PersonPage = () => {
@@ -33,6 +35,7 @@ export const PersonPage = () => {
   const handle = useParams().handle!
   const page = usePerson(handle)
   const own = useProfile()
+  const back = { to: '/social/people', text: t('posts.people') }
 
   if (own.data && own.data.handle === handle.toLowerCase()) return <Navigate to="/profile" replace />
   return (
@@ -44,11 +47,11 @@ export const PersonPage = () => {
             <Outlet />
           </>
         ) : (
-          <Page title={t('people.notFoundTitle')}>
-            <p>{t('people.notFound')}</p>
-            <ButtonLink className="justify-self-start" to="/profile/find">
-              {t('people.find')}
-            </ButtonLink>
+          <Page title={t('people.notFoundTitle')} back={back}>
+            <div className="grid justify-items-start gap-4 px-4 py-5 desktop:px-7">
+              <p>{t('people.notFound')}</p>
+              <ButtonLink to="/social/people">{t('people.find')}</ButtonLink>
+            </div>
           </Page>
         )
       }
@@ -58,65 +61,47 @@ export const PersonPage = () => {
 
 const Person = ({ page: { person, followers, following, sharesWithYou } }: { page: Page_ }) => {
   const { t } = useTranslation()
-  const format = useFormat()
-  const household = useHousehold().data
-  // Someone with a partner has nobody else to invite
-  const canInvite = person.partner === 'NONE' && household?.partner === null
+  const name = person.displayName
 
   return (
     <Page
-      title={person.displayName}
-      subtitle={t('profile.since', { handle: person.handle, month: format.monthAndYear(person.createdAt) })}
-      picture={<Avatar name={person.displayName} handle={person.handle} size="lg" />}
-      actions={
+      title={name}
+      back={{ to: '/social/people', text: t('posts.people') }}
+      subtitle={
         <>
-          <FollowButton person={person} />
-          {person.followsYou && (
-            <PersonButton person={person} action="removeFollower" text={t('people.removeFollower')} />
-          )}
-          {(canInvite || person.partner === 'INVITED' || person.partner === 'PARTNER') && (
-            <ButtonLink variant="outline" to="household">
-              <House aria-hidden />
-              {t(householdTexts[person.partner])}
-            </ButtonLink>
-          )}
-          <ButtonLink variant="ghost" to="block">
-            <Ban aria-hidden />
-            {t('people.block')}
-          </ButtonLink>
+          <p className="max-w-[70ch] break-words">{[`@${person.handle}`, person.bio].filter(Boolean).join(', ')}</p>
+          <p className="mt-1.5 flex flex-wrap gap-x-5">
+            <span>{t('people.followersCount', { count: followers })}</span>
+            <span>{t('people.followingCount', { count: following })}</span>
+            {person.partner === 'PARTNER' ? (
+              <span>{t('household.yourHousehold')}</span>
+            ) : (
+              person.followsYou && <span>{t('people.followsYou')}</span>
+            )}
+          </p>
         </>
       }
+      picture={<Avatar name={name} handle={person.handle} size="lg" />}
+      actions={<Actions person={person} />}
     >
       {person.requestedYou && (
-        <output className="flex flex-wrap items-center gap-3 rounded-xl bg-accent px-4 py-3">
-          <span className="font-medium">{t('people.wantsToFollow', { name: person.displayName })}</span>
+        <Notice text={t('people.wantsToFollow', { name })}>
+          <PersonButton person={person} action="decline" variant="plain" text={t('people.decline')} />
           <PersonButton person={person} action="accept" variant="default" text={t('people.accept')} />
-          <PersonButton person={person} action="decline" text={t('people.decline')} />
-        </output>
+        </Notice>
       )}
       {person.partner === 'INVITED_YOU' && (
-        <output className="flex flex-wrap items-center gap-3 rounded-xl bg-accent px-4 py-3">
-          <span className="font-medium">{t('household.invitesYou', { name: person.displayName })}</span>
+        <Notice text={t('household.invitesYou', { name })}>
           <ButtonLink to="household">{t('household.answer')}</ButtonLink>
-        </output>
+        </Notice>
       )}
-      {person.partner === 'PARTNER' && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3">
-          <span className="font-medium">{t('household.withThem', { name: person.displayName })}</span>
-          <ButtonLink variant="outline" to="/?view=household">
-            {t('household.see')}
+      {person.partner === 'INVITED' && (
+        <Notice text={t('household.waitingTitle', { name })}>
+          <ButtonLink variant="outline" to="household">
+            {t('household.withdraw')}
           </ButtonLink>
-          <ButtonLink variant="ghost" to="/settings/household">
-            {t('household.choose')}
-          </ButtonLink>
-        </div>
+        </Notice>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Connection person={person} />
-        <span>{t('people.followersCount', { count: followers })}</span>
-        <span>{t('people.followingCount', { count: following })}</span>
-      </div>
-      {person.bio && <p className="max-w-[720px] break-words">{person.bio}</p>}
       {sharesWithYou ? (
         <>
           <TheirNumbers person={person} />
@@ -124,31 +109,89 @@ const Person = ({ page: { person, followers, following, sharesWithYou } }: { pag
           <LogoCredit always />
         </>
       ) : (
-        <p className="mt-2 text-muted-foreground">
-          {t(person.following === 'REQUESTED' ? 'people.numbersAfterAccept' : 'people.followToSee', {
-            name: person.displayName,
-          })}
+        <p className="px-4 py-5 text-soft desktop:px-7">
+          {t(person.following === 'REQUESTED' ? 'people.numbersAfterAccept' : 'people.followToSee', { name })}
         </p>
       )}
     </Page>
   )
 }
 
-const householdTexts = {
-  NONE: 'household.share',
-  INVITED: 'household.invited',
-  INVITED_YOU: 'household.answer',
-  PARTNER: 'household.end',
-} as const
+const Notice = ({ text, children }: { text: string; children: ReactNode }) => (
+  <output className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-secondary px-4 py-3 desktop:px-7">
+    <span className="font-medium">{text}</span>
+    <span className="flex gap-2">{children}</span>
+  </output>
+)
+
+/** Following, and behind it what's done less often: a household together, or not seeing each other at all */
+const Actions = ({ person }: { person: Person_ }) => {
+  const { t } = useTranslation()
+  const household = useHousehold().data
+  const act = usePersonAction()
+  const following = person.following === 'FOLLOWING'
+  // Someone with a partner has nobody else to invite
+  const canInvite = person.partner === 'NONE' && household?.partner === null
+
+  return (
+    <div className="grid justify-items-end gap-1">
+      <div className="flex gap-2.5">
+        {!following && <FollowButton person={person} variant="default" />}
+        <Menu
+          trigger={
+            following ? (
+              <Button variant="outline">
+                <UserCheck aria-hidden />
+                {t('people.followingThem')}
+                <ChevronDown className="opacity-60" aria-hidden />
+              </Button>
+            ) : (
+              <Button variant="outline" size="icon" aria-label={t('people.more')}>
+                <Ellipsis aria-hidden />
+              </Button>
+            )
+          }
+        >
+          {following && (
+            <MenuItem onClick={() => act.mutate({ action: 'unfollow', person })}>
+              <UserMinus aria-hidden />
+              {t('people.unfollow')}
+            </MenuItem>
+          )}
+          {person.followsYou && (
+            <MenuItem onClick={() => act.mutate({ action: 'removeFollower', person })}>
+              <UserX aria-hidden />
+              {t('people.removeFollower')}
+            </MenuItem>
+          )}
+          {canInvite && (
+            <MenuItem link={<Link to="household" />}>
+              <House aria-hidden />
+              {t('household.share')}
+            </MenuItem>
+          )}
+          {person.partner === 'PARTNER' && (
+            <MenuItem link={<Link to="/settings/household" />}>
+              <House aria-hidden />
+              {t('household.choose')}
+            </MenuItem>
+          )}
+          <MenuItem link={<Link to="block" />}>
+            <Ban aria-hidden />
+            {t('people.block')}
+          </MenuItem>
+        </Menu>
+      </div>
+      <ErrorMessage error={act.error} />
+    </div>
+  )
+}
 
 const TheirPosts = ({ person }: { person: Person_ }) => {
   const { t } = useTranslation()
   const posts = usePersonPosts(person.handle)
   return (
-    <section className="mt-2 grid max-w-[860px] gap-3" aria-labelledby="posts-title">
-      <h2 id="posts-title" className="text-xl font-medium">
-        {t('posts.title')}
-      </h2>
+    <section className="border-b" aria-label={t('posts.title')}>
       <PostList
         posts={posts}
         label={t('posts.title')}
@@ -163,17 +206,15 @@ const TheirNumbers = ({ person }: { person: Person_ }) => {
   const { t } = useTranslation()
   const numbers = usePersonNumbers(person.handle)
   const data = numbers.data
+  if (numbers.isError) return <div className="border-b px-4 py-5 desktop:px-7"><ErrorMessage error={numbers.error} /></div>
   return (
-    <>
-      <NumbersView
-        numbers={data && shownOf(data, t)}
-        sharing={data?.sharing ?? noSharing}
-        view="follower"
-        title={t('people.theirNumbers', { name: person.displayName })}
-        nothingShared={t('people.sharesNothing', { name: person.displayName })}
-      />
-      {numbers.isError && <ErrorMessage error={numbers.error} />}
-    </>
+    <NumbersView
+      numbers={data && shownOf(data, t)}
+      sharing={data?.sharing ?? noSharing}
+      view="follower"
+      title={t('people.theirNumbers', { name: person.displayName })}
+      nothingShared={t('people.sharesNothing', { name: person.displayName })}
+    />
   )
 }
 
@@ -211,7 +252,7 @@ const shownOf = (numbers: PersonNumbers, t: TFunction): ShownNumbers => ({
   })),
 })
 
-/** Blocking is easy to undo in Settings, but the other person loses their follow at once, so it's asked first */
+/** Blocking is easy to undo, but the other person loses their follow at once, so it's asked first */
 export const BlockWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -220,38 +261,29 @@ export const BlockWindow = () => {
   const block = usePersonAction()
   const close = () => navigate('..', { preventScrollReset: true })
   if (!person) return null
+  const name = person.displayName
 
   return (
     <Window
-      title={t('people.blockTitle', { name: person.displayName })}
-      description={t(person.partner === 'PARTNER' ? 'household.blockText' : 'people.blockText', {
-        name: person.displayName,
-      })}
+      title={t('people.blockTitle', { name })}
+      description={t(person.partner === 'PARTNER' ? 'household.blockText' : 'people.blockText', { name })}
       onClose={close}
     >
       <ErrorMessage error={block.error} />
-      <div className="flex flex-wrap gap-2.5">
+      <WindowActions onCancel={close}>
         <Button
           variant="destructive"
           disabled={block.isPending}
           onClick={() =>
             block.mutate(
               { action: 'block', person },
-              {
-                onSuccess: () =>
-                  navigate('/profile', {
-                    state: { confirmation: t('people.blocked', { name: person.displayName }) },
-                  }),
-              },
+              { onSuccess: () => navigate('/social/people', { state: { confirmation: t('people.blocked', { name }) } }) },
             )
           }
         >
           {t('people.block')}
         </Button>
-        <Button variant="outline" onClick={close}>
-          {t('people.cancel')}
-        </Button>
-      </div>
+      </WindowActions>
     </Window>
   )
 }

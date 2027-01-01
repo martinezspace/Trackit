@@ -1,96 +1,62 @@
+import { Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation } from 'react-router'
-import { useHouseholdPayments, type HouseholdPayment } from '@/api/household'
+import type { HouseholdOwner, HouseholdPayment } from '@/api/household'
 import type { Person } from '@/api/social'
-import { QueryState } from '@/components/QueryState'
-import { Button } from '@/components/ui/button'
+import { CategoryIcon } from '@/components/CategoryIcon'
+import { ListRow } from '@/components/ListRow'
+import { householdCategoryName } from '@/lib/categoryLook'
 import { useFormat } from '@/lib/format'
-import { ownerName } from '@/lib/household'
-import { householdCategoryName } from './categories'
-import { CategoryIcon } from './CategoryIcon'
-import { byDay, recentDays, type BankPeriod } from './month'
+import { ownerColours, ownerName } from '@/lib/household'
+import { useMainCurrency } from '@/lib/mainCurrency'
+import { useBankingLink } from './link'
 import { usePaidBackText } from './usePaidBackText'
 
-type PaymentListProps = { period: Pick<BankPeriod, 'from' | 'to'>; partner: Person | null; category?: string }
-
-/** Both people's payments by day, the newest first */
-export const PaymentList = ({ period, partner, category }: PaymentListProps) => {
+/** Who paid, as the first letter of their name in their colour */
+const PaidBy = ({ owner, partner }: { owner: HouseholdOwner; partner: Person | null }) => {
   const { t } = useTranslation()
-  const format = useFormat()
-  const payments = useHouseholdPayments(period, category)
-  const pages = payments.data?.pages ?? []
-  const loaded = pages.flatMap((page) => page.payments)
-  const left = (pages.at(-1)?.total ?? 0) - loaded.length
-  const { today, yesterday } = recentDays()
-  const dayName = (day: string) =>
-    day === today ? t('banking.today') : day === yesterday ? t('banking.yesterday') : format.longDate(day)
-
+  const name = ownerName(t, owner, partner)
   return (
-    <QueryState query={payments}>
-      {() =>
-        loaded.length ? (
-          <div className="grid grid-cols-1 gap-3">
-            {byDay(loaded, ({ date }) => date).map(([day, ofDay]) => (
-              <section key={day} className="grid grid-cols-1 gap-0.5" aria-label={dayName(day)}>
-                <h3 className="px-2 pt-1 text-sm font-semibold text-muted-foreground first-letter:uppercase">{dayName(day)}</h3>
-                <ul className="grid grid-cols-1">
-                  {ofDay.map((payment) => (
-                    <PaymentRow key={payment.id} payment={payment} paidBy={ownerName(t, payment.paidBy, partner)} />
-                  ))}
-                </ul>
-              </section>
-            ))}
-            {payments.hasNextPage && (
-              <Button
-                variant="outline"
-                className="justify-self-center"
-                disabled={payments.isFetchingNextPage}
-                onClick={() => void payments.fetchNextPage()}
-              >
-                {t('banking.moreLeft', { count: left })}
-              </Button>
-            )}
-          </div>
-        ) : (
-          <p className="text-muted-foreground">{t('household.nothingSpent')}</p>
-        )
-      }
-    </QueryState>
+    <span
+      className="grid size-6.5 place-items-center rounded-full text-xs font-semibold text-(--chart-ink)"
+      style={{ background: ownerColours[owner] }}
+      title={name}
+    >
+      <span className="sr-only">{t('household.paidBy', { name })}</span>
+      <span aria-hidden>{owner === 'JOINT' ? <Users size={14} /> : name.charAt(0).toUpperCase()}</span>
+    </span>
   )
 }
 
-/** The user's own opens, to change its category or keep it Personal. The partner's can only be seen. */
-const PaymentRow = ({ payment, paidBy }: { payment: HouseholdPayment; paidBy: string }) => {
+/** The user's own payment opens, to change its category or keep it Personal. The partner's can only be seen. */
+export const PaymentRow = ({ payment, partner }: { payment: HouseholdPayment; partner: Person | null }) => {
   const { t } = useTranslation()
   const format = useFormat()
-  const { search } = useLocation()
+  const main = useMainCurrency()
+  const link = useBankingLink()
   const paidBack = usePaidBackText()(payment.paidBack)
-  const received = Number(payment.amount) < 0
-  const look = 'flex min-h-14 items-center gap-3 rounded-lg px-2 py-2'
-  const content = (
-    <>
-      <CategoryIcon code={payment.categoryCode} own={Boolean(payment.categoryName)} />
-      <span className="grid min-w-0 flex-1">
-        <span className="truncate font-medium">{payment.title ?? t('household.payment')}</span>{' '}
-        <span className="truncate text-sm text-muted-foreground">
-          {householdCategoryName(t, { code: payment.categoryCode, name: payment.categoryName })} · {paidBy}
-          {paidBack && ` · ${paidBack}`}
-        </span>
-      </span>{' '}
-      <span className={`shrink-0 text-right font-semibold whitespace-nowrap tabular-nums ${received ? 'text-profit' : ''}`}>
-        {received ? format.change(-Number(payment.amount)) : format.money(payment.amount)} <span className="text-sm font-normal text-muted-foreground">{payment.currency}</span>
-      </span>
-    </>
-  )
+  const { amount, currency, categoryCode, categoryName } = payment
+  const received = Number(amount) < 0
   return (
-    <li>
-      {payment.mine ? (
-        <Link className={`${look} hover:bg-accent`} to={{ pathname: `/banking/transactions/${payment.id}`, search }} preventScrollReset>
-          {content}
-        </Link>
-      ) : (
-        <div className={look}>{content}</div>
-      )}
-    </li>
+    <ListRow
+      icon={<CategoryIcon code={categoryCode} own={Boolean(categoryName)} />}
+      name={payment.title ?? t('household.payment')}
+      detail={
+        <>
+          <span className={categoryCode || categoryName ? '' : 'text-primary'}>
+            {householdCategoryName(t, { code: categoryCode, name: categoryName })}
+          </span>
+          {paidBack && `, ${paidBack}`}
+        </>
+      }
+      aside={<PaidBy owner={payment.paidBy} partner={partner} />}
+      value={
+        <span className="block desktop:min-w-24">
+          {format.change(-Number(amount))}
+          {currency !== main && <span className="text-sm font-normal text-muted-foreground"> {currency}</span>}
+        </span>
+      }
+      tone={received ? 'text-profit' : ''}
+      to={payment.mine ? link(`/banking/transactions/${payment.id}`) : undefined}
+    />
   )
 }
