@@ -84,7 +84,7 @@ const leftFor = async () => {
 /** Presses the button, and comes back from the login page as someone who typed the right password */
 const logIn = async (address = '/settings/data') => {
   open(address)
-  await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   const { searchParams } = await leftFor()
   // The app starts afresh after leaving
   cleanup()
@@ -93,28 +93,38 @@ const logIn = async (address = '/settings/data') => {
 
 test('nobody sees a page before logging in, and nothing is asked for', async () => {
   open('/investments')
-  expect(await screen.findByRole('heading', { name: 'Log in to TrackIt' })).toBeInTheDocument()
-  expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Log in to TrackOwn' })).toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Main menu' })).not.toBeInTheDocument()
   expect(tokensSent).toEqual([])
 })
 
-test('the landing page says what TrackIt is, and leads to the demo and the login', async () => {
+test('the landing page says what TrackOwn is, and leads to the demo and the login', async () => {
   open('/')
   expect(await screen.findByRole('heading', { level: 1, name: 'See what your money really does' })).toBeInTheDocument()
-  expect(screen.getAllByRole('link', { name: 'See the demo' })[0]).toHaveAttribute('href', '/demo')
+  expect(screen.getAllByRole('link', { name: 'Try the demo' })[0]).toHaveAttribute('href', '/demo')
   expect(screen.getByRole('heading', { name: 'Payments sort themselves' })).toBeInTheDocument()
-  expect(screen.getByText('Can TrackIt move my money?')).toBeInTheDocument()
-  // The logos are free only with this link, and asking for the user's own instruments would need a login
-  expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toHaveAttribute('href', 'https://elbstream.com')
+  expect(screen.getByRole('heading', { name: "It looks at your money. It can't touch it." })).toBeInTheDocument()
   expect(tokensSent).toEqual([])
 
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
   expect((await leftFor()).origin).toBe(new URL(page).origin)
 })
 
+test('every feature, the banks and the questions are on one page for anyone', async () => {
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: 'See all 12 features' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Everything TrackOwn does' })).toBeInTheDocument()
+  expect(screen.getAllByRole('article')).toHaveLength(12)
+  expect(screen.getByText('Interactive Brokers')).toBeInTheDocument()
+  expect(screen.getByText('Can TrackOwn move my money?')).toBeInTheDocument()
+  // The logos are free only with this link, and asking for the user's own instruments would need a login
+  expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toHaveAttribute('href', 'https://elbstream.com')
+  expect(tokensSent).toEqual([])
+})
+
 test('the login page is opened with a code challenge, without a secret', async () => {
   open('/investments')
-  await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   const { origin, pathname, searchParams } = await leftFor()
   expect(origin + pathname).toBe(`${page}/authorize`)
   expect(Object.fromEntries(searchParams)).toMatchObject({
@@ -128,8 +138,8 @@ test('the login page is opened with a code challenge, without a secret', async (
 
 test('logging in leads back to the page that was opened, and every request carries the token', async () => {
   await logIn('/settings/data')
-  expect(await screen.findByRole('heading', { name: 'Your login' })).toBeInTheDocument()
-  expect(screen.getByText('someone@example.com')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument()
+  expect(screen.getByText('Logged in as someone@example.com')).toBeInTheDocument()
   expect(screen.queryByText('Test user')).not.toBeInTheDocument()
   expect(asked).toMatchObject([{ grant_type: 'authorization_code', code: 'once' }])
   expect(asked[0]!.code_verifier).toBeTruthy()
@@ -145,7 +155,7 @@ test('deleting everything logs out here and at Cognito', async () => {
 
   expect((await leftFor()).pathname).toBe('/logout')
   expect(backend.deletedEverything).toBe(1)
-  expect(await screen.findByRole('heading', { name: 'Log in to TrackIt' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Log in to TrackOwn' })).toBeInTheDocument()
 })
 
 test('an answer that belongs to no login is refused', async () => {
@@ -157,7 +167,7 @@ test('an answer that belongs to no login is refused', async () => {
 test('a token about to expire is renewed once, however many requests need it', async () => {
   lifetime = 30
   await logIn()
-  await screen.findByRole('heading', { name: 'Your login' })
+  await screen.findByRole('button', { name: 'Log out' })
   await waitFor(() => expect(tokensSent.length).toBeGreaterThan(1))
   expect(new Set(tokensSent)).toEqual(new Set(['Bearer token-2']))
   expect(asked.map(({ grant_type }) => grant_type)).toEqual(['authorization_code', 'refresh_token'])
@@ -167,8 +177,8 @@ test('the login page comes back when the token can no longer be renewed', async 
   lifetime = 30
   refuseRenewing = true
   await logIn()
-  expect(await screen.findByRole('heading', { name: 'Log in to TrackIt' })).toBeInTheDocument()
-  expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Log in to TrackOwn' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument()
 })
 
 test('the login page comes back when a service refuses the token', async () => {
@@ -178,7 +188,7 @@ test('the login page comes back when a service refuses the token', async () => {
     ),
   )
   await logIn()
-  expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument()
 })
 
 test('logging out also ends the login at the login service', async () => {

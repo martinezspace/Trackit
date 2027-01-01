@@ -34,7 +34,8 @@ test.each([
   "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.",
 ])('"%s" has a Polish version', (english) => {
   expect(backendText(english, 'pl')).not.toBe(english)
-  expect(backendText(english, 'en')).toBe(english)
+  // The services still call the app by its first name
+  expect(backendText(english, 'en')).toBe(english.replaceAll('TrackIt', 'TrackOwn'))
 })
 
 test('a sentence without a translation stays in English', () => {

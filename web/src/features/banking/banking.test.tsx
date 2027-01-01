@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { open } from '@/test/app'
 import { backend, bankAccount, bankTransaction, categorised, statementImport } from '@/test/backend'
+import { fact } from '@/test/facts'
 
 const csv = new File(['made up'], 'historia.csv')
 
@@ -16,6 +17,8 @@ test('without accounts, the page offers importing a statement', async () => {
 })
 
 const month = '/banking?month=2026-02'
+const transactions = '/banking/transactions?month=2026-02'
+const main = () => within(screen.getByRole('main'))
 
 const februaryAndJanuary = () => [
   categorised('SALARY', { id: 'salary', direction: 'INBOUND', amount: '5000.00', bookingDate: '2026-02-10', merchantName: 'Firma Testowa' }),
@@ -31,57 +34,68 @@ test("the month's totals leave out investing and moving between own accounts", a
   backend.bankTransactions = februaryAndJanuary()
   open(month)
 
-  const totals = await screen.findByLabelText('The month in numbers')
-  await waitFor(() => expect(totals).toHaveTextContent('Income5,000.00'))
-  expect(totals).toHaveTextContent('Spent500.00+66.7% vs Jan')
-  expect(totals).toHaveTextContent('Saved4,500.0090.0% of income')
-  expect(totals).toHaveTextContent('Invested1,000.00')
+  expect(await main().findByText('+66.7%')).toBeInTheDocument()
+  expect(main().getByRole('heading', { level: 1 }).nextElementSibling).toHaveTextContent('500.00')
+  expect(fact('Income')).toHaveTextContent('5,000.00')
+  expect(fact('Saved')).toHaveTextContent('4,500.00 90.0% of income')
+  expect(fact('Invested')).toHaveTextContent('1,000.00')
   expect(backend.summaryRequests).toContainEqual({ accountIds: [], from: '2026-02-01', to: '2026-02-28', currency: 'PLN' })
   // And the month before, to compare with
   expect(backend.summaryRequests).toContainEqual({ accountIds: [], from: '2026-01-01', to: '2026-01-31', currency: 'PLN' })
 })
 
-test('spending is split into categories, and each opens to its transactions', async () => {
+test('spending is split into categories, and each opens its transactions', async () => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = februaryAndJanuary()
   open(month)
 
-  const spending = await screen.findByRole('region', { name: 'Where it went' })
-  const groceries = await within(spending).findByRole('button', { name: /Groceries/ })
-  await waitFor(() => expect(groceries).toHaveTextContent('Groceries1 transaction300.000.0%'))
-  expect(within(spending).getByRole('button', { name: /Eating out/ })).toHaveTextContent('Eating out1 transaction200.00New')
-  const income = screen.getByRole('region', { name: 'Income by source' })
-  expect(within(income).getByRole('button', { name: /Salary/ })).toHaveTextContent('+5,000.00100.0%')
-  expect(income).toHaveTextContent('Income by source+5,000.00')
+  const categories = within(await screen.findByRole('region', { name: 'Categories' }))
+  expect(await categories.findByRole('link', { name: 'Eating out 200.00 40.0%' })).toBeInTheDocument()
+  await userEvent.click(categories.getByRole('link', { name: 'Groceries 300.00 60.0%' }))
 
-  await userEvent.click(groceries)
-  expect(await within(spending).findByRole('link', { name: /Sklep Testowy/ })).toBeInTheDocument()
+  expect(await main().findByRole('link', { name: /^Sklep Testowy/ })).toBeInTheDocument()
+  expect(main().queryByRole('link', { name: /^Kawiarnia/ })).not.toBeInTheDocument()
+  await userEvent.click(main().getByRole('button', { name: 'Groceries: show every category' }))
+  expect(await main().findByRole('link', { name: /^Kawiarnia/ })).toBeInTheDocument()
 })
 
-test.each([
-  ['OUTBOUND', 'Spending'],
-  ['INBOUND', 'Spending'],
-])('family and friends can be chosen for money going %s, under %s', async (direction, side) => {
+test('the circle and the categories can show where the income came from', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = februaryAndJanuary()
+  open(month)
+  const spending = within(await screen.findByRole('region', { name: 'Where it went' }))
+  await userEvent.click(spending.getByRole('button', { name: 'Income' }))
+
+  expect(await screen.findByRole('region', { name: 'Where it came from' })).toHaveTextContent('Salary')
+  const categories = within(screen.getByRole('region', { name: 'Categories' }))
+  expect(categories.getByRole('link', { name: 'Salary 5,000.00 100.0%' })).toBeInTheDocument()
+  expect(categories.queryByRole('link', { name: /^Groceries/ })).not.toBeInTheDocument()
+})
+
+test.each(['OUTBOUND', 'INBOUND'])('family and friends is among the first categories for money going %s', async (direction) => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = [bankTransaction({ id: 'one', direction, bookingDate: '2026-02-12' })]
   open('/banking/transactions/one?month=2026-02')
 
-  const picker = await screen.findByLabelText('Category')
-  const option = await within(picker).findByRole('option', { name: 'Family and friends' })
-  expect(option.closest('optgroup')).toHaveAttribute('label', side)
+  const picker = within(await screen.findByRole('group', { name: 'Category' }))
+  expect(await picker.findByRole('radio', { name: 'Family and friends' })).toBeInTheDocument()
+  // The unlikely ones wait until they're asked for
+  expect(picker.queryByRole('radio', { name: 'Bank fees' })).not.toBeInTheDocument()
+  await userEvent.click(picker.getByRole('button', { name: 'More' }))
+  expect(picker.getByRole('radio', { name: 'Bank fees' })).toBeInTheDocument()
 })
 
 test('a transaction can get another category, remembered for its shop', async () => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = februaryAndJanuary()
-  open(`${month}`)
+  open(month)
 
-  const transactions = await screen.findByRole('region', { name: 'Transactions' })
-  await userEvent.click(await within(transactions).findByRole('link', { name: /Kawiarnia/ }))
-  const window = await screen.findByRole('dialog', { name: 'Transaction' })
-  await userEvent.selectOptions(await within(window).findByLabelText('Category'), 'Groceries')
-  expect(within(window).getByRole('checkbox', { name: 'Use it for Kawiarnia from now on' })).toBeChecked()
-  await userEvent.click(within(window).getByRole('button', { name: 'Save' }))
+  const latest = within(await screen.findByRole('region', { name: 'Latest' }))
+  await userEvent.click(await latest.findByRole('link', { name: /^Kawiarnia/ }))
+  const panel = within(await screen.findByRole('dialog', { name: 'Kawiarnia' }))
+  await userEvent.click(await panel.findByRole('radio', { name: 'Groceries' }))
+  expect(panel.getByRole('switch', { name: 'Do the same for Kawiarnia from now on' })).toBeChecked()
+  await userEvent.click(panel.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(backend.transactionChanges).toEqual([
@@ -101,29 +115,28 @@ test('transactions without a category, from any month, are sorted a group at a t
   ]
   open(month)
 
-  const toSort = await screen.findByRole('region', { name: '5 transactions have no category' })
-  await userEvent.click(within(toSort).getByRole('link', { name: 'Sort them' }))
-  const window = await screen.findByRole('dialog', { name: 'Sort transactions' })
-  expect(await within(window).findByText('5 left')).toBeInTheDocument()
-  expect(within(window).getByText('SKLEP MERKUS')).toBeInTheDocument()
-  expect(within(window).getByText('4 transactions')).toBeInTheDocument()
-  expect(within(window).getByText(card)).toBeInTheDocument()
-  expect(within(window).getByText('and 1 more')).toBeInTheDocument()
-  // A group is always remembered, so there's nothing to tick
-  expect(within(window).getByText('This sorts all 4, and every new one with SKLEP MERKUS.')).toBeInTheDocument()
-  expect(within(window).queryByRole('checkbox')).not.toBeInTheDocument()
+  await userEvent.click(await within(await screen.findByRole('region', { name: 'Categories' })).findByRole('link', { name: /^No category/ }))
+  const window = within(await screen.findByRole('dialog', { name: 'Sort 5 transactions' }))
+  expect(await window.findByText('Group 1 of 2')).toBeInTheDocument()
+  expect(window.getByText('SKLEP MERKUS')).toBeInTheDocument()
+  expect(window.getByText('4 transactions')).toBeInTheDocument()
+  expect(window.getByText(card)).toBeInTheDocument()
+  expect(window.getByText('and 1 more')).toBeInTheDocument()
+  // A group is always remembered, so there's nothing to switch
+  expect(window.getByText('This sorts all 4, and every new one with SKLEP MERKUS.')).toBeInTheDocument()
+  expect(window.queryByRole('switch')).not.toBeInTheDocument()
 
-  await userEvent.selectOptions(within(window).getByLabelText('Category'), 'Groceries')
-  await userEvent.click(within(window).getByRole('button', { name: 'Save and next' }))
+  await userEvent.click(window.getByRole('radio', { name: 'Groceries' }))
+  await userEvent.click(window.getByRole('button', { name: 'Next group' }))
 
-  expect(await within(window).findByText('Jan Testowy')).toBeInTheDocument()
-  expect(within(window).getByText('1 left')).toBeInTheDocument()
+  expect(await window.findByText('Jan Testowy')).toBeInTheDocument()
+  expect(window.getByText('Group 2 of 2')).toBeInTheDocument()
   expect(backend.transactionChanges).toEqual([
     { id: 'shop-0', body: { categoryId: 'cat-GROCERIES', rememberForMerchant: true } },
   ])
-  expect(within(window).getByRole('checkbox', { name: 'Use it for every transaction with account ··0001 from now on' })).toBeChecked()
-  await userEvent.click(within(window).getByRole('button', { name: 'Skip' }))
-  expect(within(window).getByText("You've skipped the rest. They stay here for later.")).toBeInTheDocument()
+  expect(window.getByRole('switch', { name: 'Do the same for account ·· 0001 from now on' })).toBeChecked()
+  await userEvent.click(window.getByRole('button', { name: 'Skip' }))
+  expect(window.getByText("You've skipped the rest. They stay here for later.")).toBeInTheDocument()
 })
 
 test('a category of your own can be made while choosing one', async () => {
@@ -131,19 +144,18 @@ test('a category of your own can be made while choosing one', async () => {
   backend.bankTransactions = [bankTransaction({ id: 'gift', direction: 'INBOUND', amount: '500.00', bookingDate: '2026-02-03', merchantName: 'Mama' })]
   open('/banking/transactions/gift?month=2026-02')
 
-  const window = await screen.findByRole('dialog', { name: 'Transaction' })
-  await userEvent.selectOptions(await within(window).findByLabelText('Category'), 'New category…')
-  await userEvent.type(within(window).getByLabelText('Name of the new category'), 'Parents')
-  expect(within(window).getByRole('checkbox', { name: "It's for income" })).toBeChecked()
-  await userEvent.click(within(window).getByRole('button', { name: 'Add category' }))
+  const panel = within(await screen.findByRole('dialog', { name: 'Mama' }))
+  await userEvent.click(await panel.findByRole('button', { name: 'New one' }))
+  await userEvent.type(panel.getByLabelText('Name of the new category'), 'Parents')
+  expect(panel.getByRole('checkbox', { name: "It's for income" })).toBeChecked()
+  await userEvent.click(panel.getByRole('button', { name: 'Add category' }))
 
-  await waitFor(() => expect(within(window).getByLabelText('Category')).toHaveDisplayValue('Parents'))
-  await userEvent.click(within(window).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(panel.getByRole('radio', { name: 'Parents' })).toBeChecked())
+  await userEvent.click(panel.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(backend.transactionChanges).toHaveLength(1))
   expect(backend.transactionChanges[0]!.body).toMatchObject({ categoryId: 'own-1' })
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  expect(await within(screen.getByRole('region', { name: 'Income by source' })).findByRole('button', { name: /Parents/ }))
-    .toHaveTextContent('+500.00')
+  expect(await main().findByRole('link', { name: /^Mama Parents/ })).toHaveTextContent('+500.00')
 })
 
 test('the transactions of the month are grouped by day, and a long list loads more on request', async () => {
@@ -151,44 +163,58 @@ test('the transactions of the month are grouped by day, and a long list loads mo
   backend.bankTransactions = Array.from({ length: 60 }, (_, i) =>
     bankTransaction({ id: `bt-${i}`, description: `Wpis ${i}`, bookingDate: i < 30 ? '2026-02-04' : '2026-02-03' }),
   )
-  open(month)
-  const transactions = await screen.findByRole('region', { name: 'Transactions' })
-  expect(await within(transactions).findByRole('region', { name: /4 February 2026/ })).toBeInTheDocument()
-  expect(within(transactions).getAllByRole('link')).toHaveLength(50)
+  open(transactions)
+  expect(await main().findByRole('region', { name: /4 Feb/ })).toBeInTheDocument()
+  expect(main().getAllByRole('link', { name: /^Wpis/ })).toHaveLength(50)
 
-  await userEvent.click(within(transactions).getByRole('button', { name: 'Show more (10 left)' }))
+  await userEvent.click(main().getByRole('button', { name: 'Show more (10 left)' }))
 
-  expect(await within(transactions).findByText('Wpis 59')).toBeInTheDocument()
-  expect(within(transactions).queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument()
+  expect(await main().findByRole('link', { name: /^Wpis 59/ })).toBeInTheDocument()
+  expect(main().queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument()
+})
+
+test('the list can be only what came in, and the choice stays while one is open', async () => {
+  backend.bankAccounts = [bankAccount()]
+  backend.bankTransactions = februaryAndJanuary()
+  open(transactions)
+  await main().findByRole('link', { name: /^Kawiarnia/ })
+  await userEvent.click(main().getByRole('button', { name: 'Income' }))
+
+  await waitFor(() => expect(main().queryByRole('link', { name: /^Kawiarnia/ })).not.toBeInTheDocument())
+  await userEvent.click(main().getByRole('link', { name: /^Firma Testowa/ }))
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }))
+  expect(await main().findByRole('button', { name: 'Income' })).toHaveAttribute('aria-pressed', 'true')
+  expect(main().queryByRole('link', { name: /^Kawiarnia/ })).not.toBeInTheDocument()
 })
 
 test('searching looks through every month', async () => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = februaryAndJanuary()
-  open(month)
-  const transactions = await screen.findByRole('region', { name: 'Transactions' })
-  await within(transactions).findByRole('link', { name: /Kawiarnia/ })
+  open(transactions)
+  await main().findByRole('link', { name: /^Kawiarnia/ })
 
-  await userEvent.type(within(transactions).getByRole('searchbox', { name: 'Search transactions' }), 'piekarnia')
+  await userEvent.type(main().getByRole('searchbox', { name: 'Search transactions' }), 'piekarnia')
 
-  expect(await within(transactions).findByRole('link', { name: /Piekarnia/ })).toBeInTheDocument()
-  expect(within(transactions).queryByRole('link', { name: /Kawiarnia/ })).not.toBeInTheDocument()
+  expect(await main().findByRole('link', { name: /^Piekarnia/ })).toBeInTheDocument()
+  expect(main().queryByRole('link', { name: /^Kawiarnia/ })).not.toBeInTheDocument()
+  expect(main().getByText('From any time')).toBeInTheDocument()
 })
 
 test('the arrows move a month at a time, and a whole year can be shown', async () => {
   backend.bankAccounts = [bankAccount()]
   backend.bankTransactions = februaryAndJanuary()
   open(month)
-  expect(await screen.findByRole('button', { name: 'February 2026' })).toBeInTheDocument()
+  const spent = () => main().getByRole('heading', { level: 1 }).nextElementSibling
+  expect(await main().findByRole('heading', { name: /^Spent in February/ })).toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('link', { name: 'Month before' }))
+  await userEvent.click(main().getByRole('link', { name: 'Month before' }))
 
-  expect(await screen.findByRole('button', { name: 'January 2026' })).toBeInTheDocument()
-  await waitFor(() => expect(screen.getByLabelText('The month in numbers')).toHaveTextContent('Spent300.00'))
-  await userEvent.click(screen.getByRole('button', { name: 'Year' }))
+  expect(await main().findByRole('heading', { name: /^Spent in January/ })).toBeInTheDocument()
+  await waitFor(() => expect(spent()).toHaveTextContent('300.00'))
+  await userEvent.click(main().getByRole('button', { name: 'Year' }))
 
-  expect(await screen.findByRole('button', { name: '2026' })).toBeInTheDocument()
-  await waitFor(() => expect(screen.getByLabelText('The month in numbers')).toHaveTextContent('Spent800.00'))
+  expect(await main().findByRole('heading', { name: 'Spent in 2026, PLN' })).toBeInTheDocument()
+  await waitFor(() => expect(spent()).toHaveTextContent('800.00'))
   expect(backend.summaryRequests).toContainEqual({ accountIds: [], from: '2026-01-01', to: '2026-12-31', currency: 'PLN' })
 })
 
@@ -206,7 +232,9 @@ test('the menu lists open bank accounts, and one chosen there is the only one co
 
   await userEvent.click(screen.getByRole('link', { name: /^Savings/ }))
 
-  expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument()
+  // An account on its own has more to say
+  expect(await screen.findByRole('region', { name: 'Balance' })).toHaveTextContent('20.50 PLN')
+  expect(screen.getByRole('region', { name: 'This account' })).toBeInTheDocument()
   await waitFor(() => expect(backend.summaryRequests.at(-1)?.accountIds).toEqual(['bank-2']))
   expect(screen.getByRole('checkbox', { name: 'Include Erste PLN ··2874' })).not.toBeChecked()
 })
@@ -229,7 +257,8 @@ test('a closed account leaves the menu, and deleting one needs its name typed', 
   open('/banking/accounts/bank-2/edit')
 
   const window = await screen.findByRole('dialog', { name: 'Edit account' })
-  const remove = await within(window).findByRole('button', { name: 'Delete account' })
+  await userEvent.click(await within(window).findByRole('button', { name: 'Delete account' }))
+  const remove = within(window).getByRole('button', { name: 'Delete account' })
   expect(remove).toBeDisabled()
   await userEvent.type(within(window).getByLabelText('Type Savings to confirm'), 'Savings')
   expect(remove).toBeEnabled()
@@ -251,7 +280,7 @@ test('an imported statement says what it added, and leads to its account', async
 
   const result = await screen.findByRole('region', { name: 'What was imported' })
   expect(result).toHaveTextContent('historia.csv, added to Erste PLN ··2874')
-  expect(result).toHaveTextContent('New3')
+  expect(result).toHaveTextContent('Added3')
   expect(result).toHaveTextContent('Already there2')
   expect(result).toHaveTextContent('All follow from the amounts')
   expect(backend.statementUploads).toEqual([''])
@@ -306,7 +335,7 @@ test('rows whose balance doesn\'t fit are listed', async () => {
   expect(within(issues).getAllByRole('listitem')[0]).toHaveTextContent("Row 12: Its balance doesn't follow")
 })
 
-test("a file from a bank TrackIt doesn't know is imported into a new account by its columns", async () => {
+test("a file from a bank TrackOwn doesn't know is imported into a new account by its columns", async () => {
   backend.unknownBank = true
   backend.statementResult = statementImport({ format: 'OTHER', accountName: 'Sparkasse', newCount: 1 })
   open('/banking/import')
@@ -371,7 +400,8 @@ test('deleting an account says so on the page it leads back to', async () => {
   open('/banking/accounts/bank-2/edit')
 
   const window = await screen.findByRole('dialog', { name: 'Edit account' })
-  await userEvent.type(await within(window).findByLabelText('Type Savings to confirm'), 'Savings')
+  await userEvent.click(await within(window).findByRole('button', { name: 'Delete account' }))
+  await userEvent.type(within(window).getByLabelText('Type Savings to confirm'), 'Savings')
   await userEvent.click(within(window).getByRole('button', { name: 'Delete account' }))
 
   expect(await screen.findByRole('status')).toHaveTextContent('Savings was deleted, with its transactions.')
@@ -385,7 +415,7 @@ test('the savings rate shows the whole year of the month chosen, and choosing an
   try {
     backend.bankAccounts = [bankAccount()]
     backend.bankTransactions = februaryAndJanuary()
-    open(month)
+    open('/banking/budget?month=2026-02')
 
     const bars = await screen.findByRole('list', { name: 'Savings rate' })
     expect(within(bars).getAllByRole('link').map((link) => link.getAttribute('aria-label')?.split(':')[0])).toEqual([

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import type { HouseholdAccount } from '@/api/household'
@@ -57,22 +57,18 @@ beforeEach(() => {
   }
 })
 
-test("the Dashboard adds up both people's shared accounts, or shows only one's", async () => {
+test("Home adds up both people's shared accounts, and says whose they are", async () => {
   open('/?view=household')
 
   expect(await screen.findByRole('heading', { name: 'Household net worth, PLN' })).toBeInTheDocument()
   expect(await screen.findByText('2,500.00')).toBeInTheDocument()
-  expect(screen.getByText('+200.00', { selector: 'p span' })).toBeInTheDocument()
-  const accounts = within(screen.getByRole('region', { name: 'Shared accounts' }))
+  expect(screen.getByText((_, element) => element?.textContent?.trim().startsWith('+200.00 earned by investments') ?? false, { selector: 'p' }))
+    .toBeInTheDocument()
+  const whose = within(screen.getByRole('region', { name: 'Whose it is' }))
+  expect(whose.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['You 1,000.00 40.0%', 'Adam 1,500.00 60.0%'])
+  const accounts = within(screen.getByRole('region', { name: 'Accounts you share' }))
   expect(accounts.getByText('Savings')).toBeInTheDocument()
-  // The same share in both accounts is one row
-  const holdings = within(screen.getByRole('region', { name: "What's in them" }))
-  expect(holdings.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['AApple AAPL 2,000.00 +200.00'])
-
-  await userEvent.click(within(screen.getByRole('group', { name: 'Whose accounts' })).getByRole('button', { name: 'Adam' }))
-  expect(accounts.queryByText('My IKE')).not.toBeInTheDocument()
-  expect(screen.queryByRole('region', { name: 'Who has what' })).not.toBeInTheDocument()
-  expect(screen.getByText('1,500.00')).toBeInTheDocument()
+  expect(accounts.getByText("Adam's IKE")).toBeInTheDocument()
 })
 
 test('Investments leave out bank accounts, and the menu keeps the household view', async () => {
@@ -91,5 +87,7 @@ test("an amount nobody knows makes the total unknown, and never 0", async () => 
   backend.householdMoney!.parts[1]!.days[1]!.investments = null
   open('/?view=household')
 
-  expect(await screen.findByText('–', { selector: 'p' })).toBeInTheDocument()
+  const title = await screen.findByRole('heading', { name: 'Household net worth, PLN' })
+  await waitFor(() => expect(title.nextElementSibling).toHaveTextContent('–'))
+  expect(screen.queryByText('2,500.00')).not.toBeInTheDocument()
 })

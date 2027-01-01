@@ -10,12 +10,10 @@ const kasia = () => person({ userId: 'k', handle: 'kasia', displayName: 'Kasia' 
 test('someone found by name is asked to be followed, and stays "Requested" until they accept', async () => {
   backend.profile = profile()
   backend.people = [ola(), kasia()]
-  open('/profile')
+  open('/social/people')
 
-  await userEvent.click(await screen.findByRole('link', { name: 'Find people' }))
-  const window = await screen.findByRole('dialog', { name: 'Find people' })
-  await userEvent.type(within(window).getByRole('searchbox', { name: 'Name or handle' }), 'ol')
-  const found = await within(window).findByRole('list', { name: 'People found' })
+  await userEvent.type(await screen.findByRole('searchbox', { name: 'Name or handle' }), 'ol')
+  const found = await screen.findByRole('list', { name: 'People found' })
   expect(within(found).getAllByRole('listitem')).toHaveLength(1)
 
   await userEvent.click(within(found).getByRole('button', { name: 'Follow: Ola' }))
@@ -30,7 +28,7 @@ test('a request is accepted from the profile, and the person then counts as a fo
   open('/profile')
 
   await userEvent.click(await screen.findByRole('link', { name: '1 follow request' }))
-  const window = await screen.findByRole('dialog', { name: 'Follow requests' })
+  const window = await screen.findByRole('dialog', { name: 'Followers and following' })
   await userEvent.click(within(window).getByRole('button', { name: 'Accept: Kasia' }))
 
   expect(await within(window).findByText('No requests wait for an answer.')).toBeInTheDocument()
@@ -43,9 +41,9 @@ test('a follower is marked as one and can be removed from the list of followers'
   backend.profile = profile()
   backend.people = [person({ ...ola(), followsYou: true })]
   open('/profile/followers')
-  const window = await screen.findByRole('dialog', { name: 'Followers' })
+  const window = await screen.findByRole('dialog', { name: 'Followers and following' })
 
-  expect(await within(window).findByText('Follows you')).toBeInTheDocument()
+  expect(await within(window).findByRole('list', { name: 'Followers' })).toBeInTheDocument()
   await userEvent.click(within(window).getByRole('button', { name: 'Remove: Ola' }))
 
   expect(await within(window).findByText(/Nobody follows you yet/)).toBeInTheDocument()
@@ -59,14 +57,15 @@ test('on the page of a friend, unfollowing leaves them following the user', asyn
   open('/people/ola')
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Ola' })).toBeInTheDocument()
-  expect(screen.getByText('Friends')).toBeInTheDocument()
+  expect(screen.getByText('follows you')).toBeInTheDocument()
   expect(screen.getByText('3 followers')).toBeInTheDocument()
-  expect(screen.getByText('Index funds.')).toBeInTheDocument()
+  expect(screen.getByText('@ola, Index funds.')).toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Unfollow: Ola' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Following' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Unfollow' }))
 
   expect(await screen.findByRole('button', { name: 'Follow back: Ola' })).toBeInTheDocument()
-  expect(screen.getByText('Follows you')).toBeInTheDocument()
+  expect(screen.getByText('follows you')).toBeInTheDocument()
 })
 
 test('a request can be answered on the page of the person who sent it', async () => {
@@ -81,18 +80,22 @@ test('a request can be answered on the page of the person who sent it', async ()
   expect(backend.personActions).toEqual(['decline kasia'])
 })
 
-test('blocking someone is asked first, then leads back to the profile and lists them in Settings', async () => {
+test('blocking someone is asked first, then leads to People, where it can be taken back', async () => {
   backend.profile = profile()
   backend.people = [ola()]
   open('/people/ola')
 
-  await userEvent.click(await screen.findByRole('link', { name: 'Block' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'More' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Block' }))
   const window = await screen.findByRole('dialog', { name: 'Block Ola?' })
   await userEvent.click(within(window).getByRole('button', { name: 'Block' }))
 
-  expect(await screen.findByText('Ola is blocked. You can unblock them in Settings.')).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1, name: 'Marcin' })).toBeInTheDocument()
+  expect(await screen.findByText('Ola is blocked. You can unblock them here at any time.')).toBeInTheDocument()
   expect(backend.blocked.map(({ handle }) => handle)).toEqual(['ola'])
+  await userEvent.click(await screen.findByRole('button', { name: 'Unblock: Ola' }))
+
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Blocked people' })).not.toBeInTheDocument())
+  expect(backend.personActions).toEqual(['block ola', 'unblock ola'])
 })
 
 test('following without a profile says to make one first', async () => {
@@ -125,7 +128,6 @@ test('followers see how many follow and are followed, without the lists', async 
   expect(await screen.findByText('1 follower')).toBeInTheDocument()
   expect(screen.getByText('1 following')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '1 follower' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Find people' })).not.toBeInTheDocument()
 })
 
 test('the page of someone the user follows shows only what they share, in the main currency', async () => {
@@ -158,15 +160,14 @@ test('the page of someone the user follows shows only what they share, in the ma
   expect(within(numbers).getByText('25.0%')).toBeInTheDocument()
   expect(within(numbers).getByText('+5.9%')).toBeInTheDocument()
   expect(within(numbers).queryByText('Net worth')).not.toBeInTheDocument()
-  expect(within(numbers).queryByText('Net worth growth')).not.toBeInTheDocument()
-  expect(within(numbers).queryByRole('link', { name: 'Followers' })).not.toBeInTheDocument()
-  const owned = screen.getByRole('region', { name: 'IKE · XTB' })
-  expect(within(owned).getByText('+9.0%')).toBeInTheDocument()
-  const list = within(owned).getByRole('list', { name: 'IKE · XTB' })
-  expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'AppleAAPL70.0%',
-    'Vanguard FTSE All-WorldVWCE25.0%',
-    'Cash5.0%',
+  expect(within(numbers).queryByText('Net worth grew')).not.toBeInTheDocument()
+  expect(within(numbers).queryByRole('button')).not.toBeInTheDocument()
+  const owned = within(screen.getByRole('region', { name: 'IKE · XTB' }))
+  expect(owned.getByText('+9.0%')).toBeInTheDocument()
+  expect(owned.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Apple 70.0%',
+    'Vanguard FTSE All-World 25.0%',
+    'Cash 5.0%',
   ])
   expect(backend.numbersRequests.at(-1)?.currency).toBe('EUR')
 })

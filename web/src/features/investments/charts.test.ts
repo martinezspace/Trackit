@@ -33,8 +33,8 @@ test('a chart never names more days than it was told to', () => {
 test("names next to a circle don't cover each other, and tiny slices have none", () => {
   const shares = [0.5, 0.3, 0.04, 0.04, 0.04, 0.07, 0.01]
   const { placed, named } = placeSlices(
-    shares.map((share, index) => ({ id: String(index), share })),
-    200,
+    shares.map((share, index) => ({ id: String(index), share, shortName: `Fund ${index}` })),
+    { width: 420, height: 230, size: 160 },
   )
 
   expect(placed).toHaveLength(7)
@@ -43,4 +43,15 @@ test("names next to a circle don't cover each other, and tiny slices have none",
     const heights = named.filter((each) => each.side === side).map(({ y }) => y).sort((a, b) => a - b)
     heights.slice(1).forEach((y, index) => expect(y - heights[index]!).toBeGreaterThanOrEqual(40))
   }
+})
+
+test('the name of a circle with one part is under its middle, and not cut', () => {
+  const room = { width: 360, height: 248, size: 156 }
+  const { named, centre } = placeSlices([{ id: 'fund', share: 0.999, shortName: 'Pension Fund' }, { id: 'cash', share: 0.001, shortName: 'Cash' }], room)
+
+  expect(named).toHaveLength(1)
+  expect(named[0]).toMatchObject({ side: 'below', x: centre.x })
+  expect(centre.x).toBe(room.width / 2)
+  expect(centre.y - room.size / 2).toBeGreaterThan(0)
+  expect(named[0]!.y + 20).toBeLessThanOrEqual(room.height)
 })

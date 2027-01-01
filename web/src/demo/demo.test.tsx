@@ -4,6 +4,7 @@ import i18next from 'i18next'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { answerWith } from '@/api/client'
 import { hasSeenDemoTour } from '@/lib/introduced'
+import { setLessMotion } from '@/lib/motion'
 import { today } from '@/lib/netWorth'
 import { open } from '@/test/app'
 import { answer } from './backend'
@@ -31,35 +32,41 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  vi.mocked(window.matchMedia).mockRestore?.()
   window.history.pushState({}, '', '/')
   answerWith(real)
 })
 
 test.each([
   ['/', 'heading', /Net worth/],
+  ['/', 'region', 'Needs you'],
+  ['/?view=household', 'heading', /Household/i],
   ['/investments', 'row', /World Shares ETF|Long term/],
   ['/investments/transactions', 'heading', /transactions/i],
+  ['/investments/income', 'heading', 'Income and tax'],
   ['/investments/instruments/world', 'heading', 'World Shares ETF'],
   ['/investments/accounts/ike', 'heading', 'IKE'],
-  ['/banking', 'region', 'Subscriptions and bills'],
-  ['/banking', 'link', 'Change the budget'],
-  ['/banking/budget', 'dialog', 'Budget'],
+  ['/banking', 'region', 'Coming up'],
+  ['/banking', 'region', 'Categories'],
+  ['/banking?view=household', 'region', 'Who paid'],
+  ['/banking/transactions', 'searchbox', 'Search transactions'],
+  ['/banking/transactions?view=household', 'heading', 'Transactions'],
   ['/banking/sort', 'dialog', /./],
-  ['/banking?view=household', 'heading', 'Banking'],
-  ['/banking/budget?view=household', 'dialog', 'Household budget'],
-  ['/', 'region', 'Goals'],
-  ['/goals/new', 'dialog', 'Add a goal'],
-  ['/goals/japan', 'dialog', 'Three weeks in Japan'],
-  ['/?view=household', 'heading', /Household/i],
+  ['/banking/recurring', 'table', ''],
+  ['/banking/budget', 'link', 'Change the limits'],
+  ['/banking/budget', 'region', 'Goals'],
+  ['/banking/budget/edit', 'dialog', 'Budget'],
+  ['/banking/budget/edit?view=household', 'dialog', 'Household budget'],
+  ['/banking/budget/goals/new', 'dialog', 'Add a goal'],
+  ['/banking/budget/goals/japan', 'dialog', 'Three weeks in Japan'],
   ['/social', 'feed', /./],
+  ['/social/people', 'heading', 'People'],
   ['/social/notifications', 'heading', 'Notifications'],
   ['/profile', 'heading', 'Alex'],
   ['/people/ola', 'heading', 'Ola'],
   ['/people/kasia', 'heading', 'Kasia'],
-  ['/settings/sharing', 'region', 'What followers see'],
-  ['/settings/household', 'region', 'Household'],
-  ['/settings/categories', 'heading', 'Categories'],
+  ['/settings/accounts', 'region', 'Banks'],
+  ['/settings/household', 'heading', 'Household'],
+  ['/settings/categories', 'heading', 'Categories and rules'],
 ])('%s works in the demo without asking the server for anything', async (address, role, name) => {
   open(address)
 
@@ -150,12 +157,6 @@ test("what the demo can't do is refused with a reason, and changes nothing", asy
   expect((await ask('investments/api/investment-accounts')).body).toHaveLength(3)
 })
 
-/** Nothing has to travel, so the tests don't wait for it */
-const withoutMotion = () =>
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) => Object.assign(new EventTarget(), { matches: query.includes('reduced-motion') }) as MediaQueryList,
-  )
-
 const arrivedAt = async (title: string | RegExp) => {
   const card = await screen.findByRole('dialog', { name: title })
   await waitFor(() => expect(card).toHaveAttribute('aria-busy', 'false'))
@@ -163,12 +164,12 @@ const arrivedAt = async (title: string | RegExp) => {
 }
 
 test('whoever comes in is shown around once, and can skip it', async () => {
-  withoutMotion()
+  setLessMotion(true)
   sessionStorage.clear()
   open('/')
   const first = await arrivedAt('Everything you own, in one number')
   expect(first.getByText(/This is Alex, who is made up/)).toBeInTheDocument()
-  await userEvent.click(first.getByRole('button', { name: 'Skip' }))
+  await userEvent.click(first.getByRole('button', { name: 'Stop' }))
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(sessionStorage.getItem('demo-tour-seen')).toBe('true')
@@ -177,18 +178,20 @@ test('whoever comes in is shown around once, and can skip it', async () => {
 })
 
 test('the tour goes back and forth, and Escape ends it', async () => {
-  withoutMotion()
+  setLessMotion(true)
   open('/')
   await userEvent.click(await screen.findByRole('button', { name: 'Show me around' }))
   const first = await arrivedAt('Everything you own, in one number')
-  expect(first.getByText('1 of 7')).toBeInTheDocument()
+  expect(first.getByText(/^1 of 7/)).toBeInTheDocument()
   expect(first.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
   await userEvent.click(first.getByRole('button', { name: 'Next' }))
 
-  const second = await arrivedAt('What your investments really earned')
+  await userEvent.click((await arrivedAt('Only what needs you')).getByRole('button', { name: 'Next' }))
+
+  const third = await arrivedAt('What your investments really earned')
   expect((await screen.findAllByRole('heading', { name: /^Investments/ }))[0]).toBeInTheDocument()
-  await userEvent.click(second.getByRole('button', { name: 'Back' }))
-  await arrivedAt('Everything you own, in one number')
+  await userEvent.click(third.getByRole('button', { name: 'Back' }))
+  await arrivedAt('Only what needs you')
   await userEvent.keyboard('{Escape}')
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -196,11 +199,11 @@ test('the tour goes back and forth, and Escape ends it', async () => {
 })
 
 test.each(['en', 'pl'] as const)('every step of the tour shows a part of its page in %s', async (language) => {
-  withoutMotion()
+  setLessMotion(true)
   await i18next.changeLanguage(language)
   open('/')
   await userEvent.click(await screen.findByRole('button', { name: i18next.t('demo.showAround') }))
-  for (const name of ['netWorth', 'returns', 'sorting', 'spending', 'recurring', 'whoPaid', 'social'] as const) {
+  for (const name of ['netWorth', 'needs', 'returns', 'spending', 'recurring', 'whoPaid', 'social'] as const) {
     const card = await arrivedAt(i18next.t(`demo.tour.${name}.title`))
     expect(document.querySelector(`[data-tour="${name}"]`)).toBeInTheDocument()
     await userEvent.click(card.getAllByRole('button').at(-1)!)
@@ -214,8 +217,8 @@ test.each(['en', 'pl'] as const)('every step of the tour shows a part of its pag
 test('only the demo says that it is one', async () => {
   window.history.pushState({}, '', '/')
   answerWith(real)
-  open('/settings')
-  await screen.findByRole('heading', { name: 'Settings', level: 1 })
+  open('/settings/language')
+  await screen.findByRole('heading', { name: 'Language and currency', level: 1 })
 
   expect(screen.queryByRole('region', { name: 'Demo' })).not.toBeInTheDocument()
 })

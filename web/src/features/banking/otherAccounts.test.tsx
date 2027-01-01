@@ -9,20 +9,20 @@ beforeEach(() => {
 })
 
 const openWindow = async () => {
-  open('/banking')
-  await userEvent.click(await screen.findByRole('link', { name: 'See them' }))
-  return within(await screen.findByRole('dialog', { name: 'Accounts not in TrackIt' }))
+  open('/')
+  const need = within(await screen.findByRole('listitem', { name: /your money moves through/ }))
+  await userEvent.click(need.getByRole('link', { name: 'Look' }))
+  return within(await screen.findByRole('dialog', { name: 'Accounts not in TrackOwn' }))
 }
 
-test('Banking says when money moves through an account that is missing, with what is known about it', async () => {
+test('Home says when money moves through an account that is missing, with what is known about it', async () => {
   backend.otherAccounts = [otherAccount()]
   const dialog = await openWindow()
 
-  const item = within(dialog.getByRole('listitem', { name: 'PKO BP ··1111' }))
-  expect(item.getByText('Jan Testowy')).toBeInTheDocument()
+  const item = within(dialog.getByRole('listitem', { name: 'PKO BP ·· 1111' }))
+  expect(item.getByText('PKO BP ·· 1111, Jan Testowy')).toBeInTheDocument()
   expect(item.getByText('Newest payment: Na wakacje')).toBeInTheDocument()
-  expect(item.getByText('Sent 3,500.00, received 400.50 PLN')).toBeInTheDocument()
-  expect(item.getByText('3 payments, 2 Nov 2025 to 10 Dec 2025')).toBeInTheDocument()
+  expect(item.getByText('3 payments, 2 Nov 2025 to 10 Dec 2025. Sent 3,500.00, received 400.50 PLN')).toBeInTheDocument()
   expect(item.getByRole('link', { name: 'Connect the bank' })).toHaveAttribute('href', '/banking/connect')
 })
 
@@ -32,9 +32,9 @@ test('answering about each one leaves nothing to ask', async () => {
     otherAccount({ number: '50102055581111133333444442', bank: null, name: null }),
   ]
   const dialog = await openWindow()
-  await userEvent.click(within(dialog.getByRole('listitem', { name: 'PKO BP ··1111' })).getByRole('button', { name: "Mine, but don't add it" }))
-  await waitFor(() => expect(dialog.queryByRole('listitem', { name: 'PKO BP ··1111' })).not.toBeInTheDocument())
-  await userEvent.click(within(dialog.getByRole('listitem', { name: 'Account ··4442' })).getByRole('button', { name: 'Not mine' }))
+  await userEvent.click(within(dialog.getByRole('listitem', { name: 'PKO BP ·· 1111' })).getByRole('button', { name: "Mine, but don't add it" }))
+  await waitFor(() => expect(dialog.queryByRole('listitem', { name: 'PKO BP ·· 1111' })).not.toBeInTheDocument())
+  await userEvent.click(within(dialog.getByRole('listitem', { name: 'Account ·· 4442' })).getByRole('button', { name: 'Not mine' }))
 
   expect(await dialog.findByText('Nothing left to answer.')).toBeInTheDocument()
   expect(backend.otherAccountAnswers).toEqual([
@@ -42,7 +42,7 @@ test('answering about each one leaves nothing to ask', async () => {
     { number: '50102055581111133333444442', answer: 'NOT_MINE' },
   ])
   await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
-  expect(screen.queryByText(/isn't in TrackIt/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 test('a broker is asked about only when the user has no account there', async () => {
@@ -58,10 +58,10 @@ test('a broker is asked about only when the user has no account there', async ()
   const dialog = await openWindow()
 
   expect(dialog.getAllByRole('listitem').map((item) => item.getAttribute('aria-label'))).toEqual([
-    'Account ··3333',
-    'mBank ··4444',
+    'Account ·· 3333',
+    'mBank ·· 4444',
   ])
-  const broker = within(dialog.getByRole('listitem', { name: 'Account ··3333' }))
+  const broker = within(dialog.getByRole('listitem', { name: 'Account ·· 3333' }))
   expect(broker.getByRole('link', { name: 'Add the account' })).toHaveAttribute('href', '/investments/accounts/new')
   expect(broker.queryByRole('button', { name: 'Not mine' })).not.toBeInTheDocument()
 })

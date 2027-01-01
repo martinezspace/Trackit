@@ -13,10 +13,9 @@ import {
   server,
   transaction,
 } from '@/test/backend'
+import { fact } from '@/test/facts'
 
 const page = '/investments/instruments/n1'
-// The name can have an explanation next to it
-const fact = (name: string) => screen.getByText(name, { selector: 'dt, dt > span' }).closest('div')!.querySelector('dd')
 const heading = (name = 'Some Company') => screen.findByRole('heading', { name })
 
 test('the table leads to the instrument, with the same period and accounts', async () => {
@@ -39,10 +38,10 @@ test('shows the position and leaves out what does not matter', async () => {
   await heading()
 
   expect(screen.getByText(/held at My XTB/)).toBeInTheDocument()
-  expect(fact('You paid')).toHaveTextContent('501.00')
-  expect(fact('Average price')).toHaveTextContent('PLN 50.00')
-  expect(fact('Current price')).toHaveTextContent('PLN 80.00')
-  expect(fact('Dividends received')).toHaveTextContent('none')
+  expect(fact('Paid for them')).toHaveTextContent('501.00')
+  expect(fact('Bought at')).toHaveTextContent('50.00')
+  expect(fact('Price now')).toHaveTextContent('80.00')
+  expect(fact('Dividends')).toHaveTextContent('none')
   expect(screen.queryByText('Profit from sales')).not.toBeInTheDocument()
 })
 
@@ -57,19 +56,19 @@ test('shows the return on the shares held, the same as in the table, and the one
 
   expect(screen.getByText('+59.7%')).toBeInTheDocument()
   expect(screen.getByText('on the shares you hold')).toBeInTheDocument()
-  expect(fact('Earned, with sales')).toHaveTextContent('+50.00 +5.4% ·')
-  expect(fact('Unrealised profit')).toHaveTextContent('+299.00')
+  expect(fact('Earned, with sales')).toHaveTextContent('+50.00+5.4%, this year')
+  expect(fact('Profit if sold now')).toHaveTextContent('+299.00')
 })
 
 test('a logo replaces the letter until it turns out to be missing, and its source is named', async () => {
   backend.accounts = [account()]
-  backend.positions = [instrumentPosition()]
+  backend.portfolio = [portfolioAccount()]
   backend.instruments = [instrument({ logoUrl: 'https://logos.example/some.png' })]
-  open(page)
-  await heading()
+  open('/investments')
+  await screen.findByRole('table')
   // Decoration, so it has no name to find it by
   const logo = await waitFor(() => {
-    const image = document.querySelector('main img')
+    const image = document.querySelector('table img')
     expect(image).not.toBeNull()
     return image!
   })
@@ -77,7 +76,7 @@ test('a logo replaces the letter until it turns out to be missing, and its sourc
   expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toBeInTheDocument()
 
   fireEvent.error(logo)
-  expect(document.querySelector('main img')).toBeNull()
+  expect(document.querySelector('table img')).toBeNull()
 })
 
 test('the return covers only the time since the first purchase', async () => {
@@ -86,7 +85,7 @@ test('the return covers only the time since the first purchase', async () => {
   open(page)
   await heading()
 
-  expect(screen.getByText('Since 2 Mar 2026')).toBeInTheDocument()
+  expect(fact('Earned, with sales')).toHaveTextContent('since 2 Mar 2026')
 })
 
 test('an unknown profit is never shown as 0', async () => {
@@ -100,8 +99,7 @@ test('an unknown profit is never shown as 0', async () => {
   await heading()
 
   expect(fact('Profit from sales')).toHaveTextContent('–')
-  expect(fact('Realised profit')).toHaveTextContent('–')
-  expect(screen.getByText(/You sold more than TrackIt knows you bought/)).toBeInTheDocument()
+  expect(screen.getByText(/You sold more than TrackOwn knows you bought/)).toBeInTheDocument()
 })
 
 test('the history can be narrowed down', async () => {
@@ -118,8 +116,10 @@ test('the history can be narrowed down', async () => {
   open(page)
   expect(await screen.findByRole('link', { name: 'Bought 10' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Tax' })).toBeInTheDocument()
+  // Nothing was sold, so there's nothing to choose it for
+  expect(screen.queryByRole('button', { name: 'Sold' })).not.toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: /Dividends/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Dividends' }))
   expect(screen.getByRole('link', { name: 'Dividend' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Bought 10' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Tax' })).not.toBeInTheDocument()
@@ -137,13 +137,12 @@ test('trades of one day are one row, as on the chart', async () => {
   ]
   open(page)
   await screen.findByRole('link', { name: 'Bought 20' })
-  expect(screen.getByRole('button', { name: /Buys.*1/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Bought 10' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: 'Bought 20' }))
 
-  const panel = within(await screen.findByRole('dialog', { name: 'Bought 20 SOME' }))
+  const panel = within(await screen.findByRole('dialog', { name: 'Bought 20' }))
   expect(panel.getByText(/2 transactions on this day/)).toBeInTheDocument()
-  expect(panel.getByText('Average price', { selector: 'dt > span' }).closest('div')!.querySelector('dd'))
-    .toHaveTextContent('PLN 55.00')
+  expect(panel.getByText('Bought at').nextElementSibling).toHaveTextContent('PLN 55.00')
 })
 
 test('says roughly how much tax there is to pay', async () => {
@@ -153,7 +152,7 @@ test('says roughly how much tax there is to pay', async () => {
   await heading()
 
   expect(fact(`Tax to pay for ${new Date().getFullYear()}`)).toHaveTextContent('32.50')
-  expect(fact('Tax if sold today')).toHaveTextContent('56.81')
+  expect(fact('Tax if you sold today')).toHaveTextContent('56.81')
   await userEvent.click(screen.getByRole('button', { name: `What Tax to pay for ${new Date().getFullYear()} means` }))
   expect(await screen.findByText(/19% Belka tax/)).toBeInTheDocument()
 })
@@ -168,9 +167,8 @@ test('a sale says what it earned', async () => {
   open(page)
   await userEvent.click(await screen.findByRole('link', { name: 'Sold 10' }))
 
-  const panel = within(await screen.findByRole('dialog', { name: 'Sold 10 SOME' }))
-  expect(panel.getByText('Profit on this sale', { selector: 'dt > span' }).closest('div')!.querySelector('dd'))
-    .toHaveTextContent('+120.50')
+  const panel = within(await screen.findByRole('dialog', { name: 'Sold 10' }))
+  expect(panel.getByText('Profit on this sale').nextElementSibling).toHaveTextContent('+120.50')
 })
 
 test('a long history opens in two steps', async () => {
@@ -198,7 +196,7 @@ test('a transaction opens with its details', async () => {
   open(page)
   await userEvent.click(await screen.findByRole('link', { name: 'Bought 10' }))
 
-  const panel = within(await screen.findByRole('dialog', { name: 'Bought 10 SOME' }))
+  const panel = within(await screen.findByRole('dialog', { name: 'Bought 10' }))
   expect(panel.getByText(/427\.12/)).toBeInTheDocument()
   expect(panel.getByText('1 EUR = 4.2712 PLN')).toBeInTheDocument()
   expect(panel.getByRole('link', { name: 'imported file' })).toHaveAttribute(
@@ -218,7 +216,7 @@ test('hiding amounts hides the number of shares but not the prices', async () =>
 
   expect(screen.getByRole('link', { name: 'Bought' })).toBeInTheDocument()
   expect(fact('Shares')).not.toHaveTextContent('10')
-  expect(fact('Average price')).toHaveTextContent('PLN 50.00')
+  expect(fact('Bought at')).toHaveTextContent('50.00')
 })
 
 test('says who holds it when the chosen account does not', async () => {
@@ -265,8 +263,9 @@ const twoApples = () => {
 
 test('the same share under two names is answered once, and the one with an ISIN stays', async () => {
   twoApples()
-  open('/investments')
-  await userEvent.click(await screen.findByRole('link', { name: 'Check now' }))
+  open('/')
+  const need = within(await screen.findByRole('listitem', { name: '2 new holdings to check' }))
+  await userEvent.click(need.getByRole('link', { name: 'Check' }))
   expect(await screen.findByText('2 left')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('radio', { name: /The same as Apple Inc/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))

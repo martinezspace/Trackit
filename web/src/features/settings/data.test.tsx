@@ -9,8 +9,7 @@ vi.mock('@/lib/saveFile', () => ({ saveFile: vi.fn<(content: Blob, name: string)
 
 const openWindow = async () => {
   open('/settings/data')
-  const panel = await screen.findByRole('region', { name: 'Your data' })
-  await userEvent.click(within(panel).getByRole('link', { name: 'Delete…' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Delete…' }))
   return within(await screen.findByRole('dialog', { name: 'Delete everything for good?' }))
 }
 
@@ -21,7 +20,7 @@ test('everything can be downloaded as one file with the day in its name', async 
   await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
   const [content, name] = vi.mocked(saveFile).mock.lastCall!
   expect(await content.text()).toBe('a zip file')
-  expect(name).toMatch(/^trackit-\d{4}-\d{2}-\d{2}\.zip$/)
+  expect(name).toMatch(/^trackown-\d{4}-\d{2}-\d{2}\.zip$/)
 })
 
 test('a download that fails says why and saves nothing', async () => {
@@ -46,7 +45,7 @@ test('everything is deleted only after typing the word', async () => {
   await userEvent.click(confirm)
 
   expect(await screen.findByText('Everything was deleted.')).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: /Dashboard/, level: 1 })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Welcome', level: 1 })).toBeInTheDocument()
   expect(backend.deletedEverything).toBe(1)
 })
 

@@ -16,18 +16,20 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const page = '/banking/budget'
+
 const row = async (name: string) => {
   const item = await screen.findByRole('listitem', { name })
   await waitFor(() => expect(item).not.toHaveTextContent('Loading'))
   return item
 }
 
-test('the Dashboard shows how far along a goal is and what it still takes', async () => {
+test('a goal shows how far along it is and what it still takes', async () => {
   backend.goals = [goal({ dueOn: '2027-06-20' })]
-  open('/')
+  open(page)
 
   const japan = await row('Japan')
-  expect(japan).toHaveTextContent('3,000 of 12,000 PLN')
+  expect(japan).toHaveTextContent('3,000 of 12,000.')
   expect(japan).toHaveTextContent('25%')
   expect(japan).toHaveTextContent('Put aside 1,505 PLN a month to have it by 20 Jun 2027.')
 })
@@ -38,15 +40,15 @@ test('a goal in an account follows its balance, at a bank or a broker', async ()
     goal({ id: 'broker', name: 'Flat', accountId: account().id, accountSource: 'INVESTMENT', saved: null }),
     goal({ id: 'gone', name: 'Boat', accountId: 'sold', accountSource: 'INVESTMENT', saved: null }),
   ]
-  open('/')
+  open(page)
 
-  await waitFor(async () => expect(await row('Car')).toHaveTextContent('5,000 of 12,000 PLN'))
-  await waitFor(async () => expect(await row('Flat')).toHaveTextContent('9,000 of 12,000 PLN'))
+  await waitFor(async () => expect(await row('Car')).toHaveTextContent('5,000 of 12,000.'))
+  await waitFor(async () => expect(await row('Flat')).toHaveTextContent('9,000 of 12,000.'))
   expect(await row('Boat')).toHaveTextContent('The account it was in is gone.')
 })
 
 test('a first goal is offered and added', async () => {
-  open('/')
+  open(page)
   await userEvent.click(within(await screen.findByRole('region', { name: 'Goals' })).getByRole('link', { name: 'Add a goal' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Add a goal' }))
   await userEvent.type(await dialog.findByRole('textbox', { name: 'What for?' }), 'Bike')
@@ -62,7 +64,7 @@ test('a first goal is offered and added', async () => {
 
 test('a goal can get a day', async () => {
   backend.goals = [goal()]
-  open('/goals/japan')
+  open(`${page}/goals/japan`)
   const dialog = within(await screen.findByRole('dialog', { name: 'Japan' }))
   await chooseDay(await dialog.findByLabelText('By when (optional)'), '2027-03-01')
   await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
@@ -73,7 +75,7 @@ test('a goal can get a day', async () => {
 
 test('there can be only one emergency fund', async () => {
   backend.goals = [goal({ id: 'fund', kind: 'EMERGENCY_FUND', name: null, target: null, months: 6 })]
-  open('/goals/new')
+  open(`${page}/goals/new`)
   const dialog = within(await screen.findByRole('dialog', { name: 'Add a goal' }))
 
   expect(await dialog.findByRole('radio', { name: /Savings every month/ })).toBeInTheDocument()
@@ -82,7 +84,7 @@ test('there can be only one emergency fund', async () => {
 
 test('what is saved can be typed in again', async () => {
   backend.goals = [goal()]
-  open('/')
+  open(page)
   await userEvent.click(within(await row('Japan')).getByRole('link'))
   const dialog = within(await screen.findByRole('dialog', { name: 'Japan' }))
   const saved = await dialog.findByRole('spinbutton', { name: 'Saved so far, PLN' })
@@ -96,7 +98,7 @@ test('what is saved can be typed in again', async () => {
 
 test('a goal can be removed', async () => {
   backend.goals = [goal()]
-  open('/goals/japan')
+  open(`${page}/goals/japan`)
   await userEvent.click(await screen.findByRole('button', { name: 'Remove goal' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(backend.goals).toEqual([])

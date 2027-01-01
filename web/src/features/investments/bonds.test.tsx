@@ -83,17 +83,21 @@ test('a month whose bonds are not known says why', async () => {
   )
   open('/investments/accounts/a1/bonds/new')
 
-  expect(await screen.findByText("TrackIt doesn't know which bonds were sold in that month")).toBeInTheDocument()
+  expect(await screen.findByText("TrackOwn doesn't know which bonds were sold in that month")).toBeInTheDocument()
 })
 
 test('some bonds can be given back early', async () => {
   backend.accounts = [bondAccount()]
   backend.bonds = [bondPurchase(), bondPurchase({ id: 'b2', series: 'OTS0626', held: 0, value: '0.00' })]
   open('/investments/accounts/a1')
-  expect(await screen.findByRole('link', { name: /OTS0626.*Paid back/ })).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: 'Paid back' }))
+  expect(screen.getByRole('row', { name: /OTS0626.*Paid back/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /EDO1236/ })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Still held' }))
   await userEvent.click(screen.getByRole('link', { name: /EDO1236/ }))
 
   const window = await screen.findByRole('dialog', { name: 'EDO1236' })
+  await userEvent.click(await within(window).findByRole('button', { name: 'Give back' }))
   await chooseDay(within(window).getByLabelText('Money came on'), '2026-12-10')
   const quantity = within(window).getByLabelText('Number of bonds')
   await userEvent.clear(quantity)

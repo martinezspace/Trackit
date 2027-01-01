@@ -14,7 +14,7 @@ test('a chosen file is sent for the only account, and its result is shown', asyn
   open('/investments/import')
   await userEvent.upload(await screen.findByLabelText('Choose a file', { selector: 'input' }), excel)
 
-  expect(await screen.findByRole('heading', { name: '12 new transactions' })).toBeInTheDocument()
+  expect(await screen.findByText('12 new transactions')).toBeInTheDocument()
   expect(backend.uploads).toEqual([{ accountId: 'a1', format: 'XTB_STANDARD' }])
 })
 
@@ -33,7 +33,7 @@ test('an IKE at mBank takes both eMakler files, each sent as mBank', async () =>
   expect(await screen.findByText(/transaction history and its financial history/)).toBeInTheDocument()
   await userEvent.upload(screen.getByLabelText('Choose a file', { selector: 'input' }), new File(['made up'], 'trades.Csv'))
 
-  await screen.findByRole('heading', { name: '12 new transactions' })
+  await screen.findByText('12 new transactions')
   expect(backend.uploads).toEqual([{ accountId: 'a1', format: 'MBANK_STANDARD' }])
 })
 
@@ -60,7 +60,7 @@ test("another broker's file is imported by the columns the user matches", async 
 
   const result = await screen.findByRole('region', { name: 'What will be added' })
   expect(result).toHaveTextContent('Bought: AAPL')
-  expect(result).toHaveTextContent("Row 4: This is a kind of row TrackIt doesn't know")
+  expect(result).toHaveTextContent("Row 4: This is a kind of row TrackOwn doesn't know")
   expect(result).toHaveTextContent('The file has no deposits')
   expect(screen.getByLabelText('Operation')).toHaveValue('KIND')
 
@@ -83,7 +83,7 @@ test("another broker's file is imported by the columns the user matches", async 
   ])
 
   await userEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }))
-  expect(await screen.findByRole('heading', { name: '12 new transactions' })).toBeInTheDocument()
+  expect(await screen.findByText('12 new transactions')).toBeInTheDocument()
   expect(backend.uploads).toEqual([{ accountId: 'a1', format: 'OTHER' }])
   expect(backend.matches.at(-1)).toMatchObject({ path: 'import', match: { columns: { 0: 'DATE', 1: 'KIND' } } })
 })
@@ -141,10 +141,10 @@ test('a running import turns into its result', async () => {
   backend.accounts = [account()]
   backend.imports = [finishedImport({ status: 'PROCESSING', newCount: null })]
   open(result)
-  expect(await screen.findByRole('heading', { name: 'Reading your file' })).toBeInTheDocument()
+  expect(await screen.findByText('Reading your file')).toBeInTheDocument()
   backend.imports = [finishedImport({ newCount: 1 })]
 
-  expect(await screen.findByRole('heading', { name: '1 new transaction' }, { timeout: 3000 })).toBeInTheDocument()
+  expect(await screen.findByText('1 new transaction', undefined, { timeout: 3000 })).toBeInTheDocument()
 })
 
 test('new trades from an import are offered for a post on Social', async () => {
@@ -181,7 +181,7 @@ test("closing isn't offered while something is left, or when that isn't known", 
   backend.imports = [finishedImport()]
   open(result)
 
-  await screen.findByRole('heading', { name: '12 new transactions' })
+  await screen.findByText('12 new transactions')
   await waitFor(() => expect(backend.portfolioRequests.some(({ accountIds }) => accountIds.includes('a1'))).toBe(true))
   expect(screen.queryByRole('button', { name: 'Close account' })).not.toBeInTheDocument()
 })
@@ -221,10 +221,10 @@ test('rows of an unknown kind and shares that differ from the broker are warned 
   ]
   open(result)
 
-  expect(await screen.findByText(/2 rows are of a kind TrackIt doesn't know\. XTB may have changed its file/))
+  expect(await screen.findByText(/2 rows are of a kind TrackOwn doesn't know\. XTB may have changed its file/))
     .toBeInTheDocument()
   expect(screen.getByText(/2 shares in this account don't match what XTB lists as held/)).toBeInTheDocument()
-  expect(await screen.findByText("“Stocks/ETF sale” is a kind of row TrackIt doesn't know")).toBeInTheDocument()
+  expect(await screen.findByText("“Stocks/ETF sale” is a kind of row TrackOwn doesn't know")).toBeInTheDocument()
   expect(screen.getByText('Rows 7, 9')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: "Doesn't match what XTB lists" })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Meta' })).toHaveAttribute('href', '/investments/instruments/n1?accounts=a1')
@@ -262,7 +262,7 @@ test('an import is undone only after confirming', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: 'Undo this import' }))
   await userEvent.click(screen.getByRole('button', { name: 'Undo import' }))
-  expect(await screen.findByRole('heading', { name: 'This import was undone' })).toBeInTheDocument()
+  expect(await screen.findByText('This import was undone')).toBeInTheDocument()
 })
 
 test('a running import can be stopped, which undoes what it saved', async () => {
@@ -272,7 +272,7 @@ test('a running import can be stopped, which undoes what it saved', async () => 
   await userEvent.click(await screen.findByRole('button', { name: 'Stop and undo' }))
   await userEvent.click(screen.getByRole('button', { name: 'Undo import' }))
 
-  expect(await screen.findByRole('heading', { name: 'This import was undone' })).toBeInTheDocument()
+  expect(await screen.findByText('This import was undone')).toBeInTheDocument()
   expect(backend.imports[0]?.status).toBe('CANCELLED')
 })
 
@@ -288,7 +288,7 @@ test('an import that stopped halfway says what it saved, and can take it out', a
   expect(screen.getByRole('dialog', { name: 'Take out what it saved?' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Undo import' }))
 
-  expect(await screen.findByRole('heading', { name: 'This import was undone' })).toBeInTheDocument()
+  expect(await screen.findByText('This import was undone')).toBeInTheDocument()
 })
 
 test("an import that doesn't exist says so", async () => {

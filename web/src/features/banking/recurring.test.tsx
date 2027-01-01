@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { open } from '@/test/app'
 import { backend, bankAccount, recurringPayment } from '@/test/backend'
+import { fact } from '@/test/facts'
 
-const title = 'Subscriptions and bills'
+const page = '/banking/recurring'
+const panel = async (name: string) => within(await screen.findByRole('region', { name }))
 
 beforeEach(() => {
   backend.bankAccounts = [bankAccount()]
@@ -15,44 +17,64 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('Banking shows what subscriptions and bills cost, and a new price', async () => {
+test('subscriptions and bills say what they cost, when they come next and which got dearer', async () => {
   backend.recurring = [
     recurringPayment({ before: '49.00', changedOn: '2025-09-30' }),
     recurringPayment({ transactionId: 'r2', payee: 'Power', categoryCode: 'BILLS', amount: '106.67', varies: true, perYear: '1280.00', nextDate: '2025-12-18' }),
     recurringPayment({ transactionId: 'r3', payee: 'Gym', active: false, lastDate: '2025-07-01' }),
   ]
-  open('/banking')
-  const panel = within(await screen.findByRole('region', { name: title }))
+  open(page)
 
-  expect(panel.getByText('PLN 2,000 a year')).toBeInTheDocument()
-  expect(panel.getByText(/PLN 167 a month/)).toBeInTheDocument()
-  expect(panel.getByText('Next around 30 Dec')).toBeInTheDocument()
-  expect(panel.getByText('Expected around 18 Dec')).toBeInTheDocument()
-  expect(panel.getByText('Was 49.00 until 30 Sept 2025')).toBeInTheDocument()
-  expect(panel.getByText(/~106.67/)).toBeInTheDocument()
-  expect(panel.queryByText('Gym')).not.toBeInTheDocument()
+  const table = within(await screen.findByRole('table'))
+  expect(fact('A year')).toHaveTextContent('2,000.00')
+  expect(fact('A month')).toHaveTextContent('166.67')
+  const netflix = table.getByRole('row', { name: /^Netflix/ })
+  expect(netflix).toHaveTextContent('was 49.00')
+  expect(netflix).toHaveTextContent('720.00')
+  const power = table.getByRole('row', { name: /^Power/ })
+  expect(power).toHaveTextContent('Expected around 18 Dec')
+  expect(power).toHaveTextContent('~106.67')
+  expect(table.queryByText('Gym')).not.toBeInTheDocument()
 
-  await userEvent.click(panel.getByRole('link', { name: 'See all 3' }))
-  const ended = within(within(await screen.findByRole('dialog', { name: title })).getByRole('region', { name: 'No longer paid' }))
-  expect(ended.getByText('Last paid 1 Jul 2025')).toBeInTheDocument()
+  expect((await panel('Netflix')).getByText(/^The price went up by 11.00 on 30 Sept?/)).toHaveTextContent("That's 132.00 more a year.")
+  expect((await panel('No longer paid')).getByRole('listitem')).toHaveTextContent(/^Gym Last paid 1 Jul/)
+})
+
+test('only bills or only subscriptions can be shown', async () => {
+  backend.recurring = [recurringPayment(), recurringPayment({ transactionId: 'r2', payee: 'Power', categoryCode: 'BILLS' })]
+  open(page)
+  await userEvent.click(await screen.findByRole('button', { name: 'Bills' }))
+
+  const table = within(screen.getByRole('table'))
+  expect(table.getByRole('button', { name: /^Power/ })).toBeInTheDocument()
+  expect(table.queryByRole('button', { name: /^Netflix/ })).not.toBeInTheDocument()
 })
 
 test('a payment that is not recurring can be hidden and shown again', async () => {
   backend.recurring = [recurringPayment()]
-  open('/banking/recurring')
-  const dialog = within(await screen.findByRole('dialog', { name: title }))
-  await userEvent.click(await dialog.findByRole('button', { name: 'Not recurring' }))
+  open(page)
+  await userEvent.click(await screen.findByRole('button', { name: /^Netflix/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Not recurring' }))
 
-  expect(await dialog.findByText(/No subscriptions or bills found/)).toBeInTheDocument()
-  await userEvent.click(dialog.getByRole('button', { name: 'Show again' }))
+  const hidden = await panel('Not recurring')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  await userEvent.click(hidden.getByRole('button', { name: 'Show again' }))
 
-  expect(await dialog.findByRole('listitem', { name: 'Netflix' })).toBeInTheDocument()
-  expect(dialog.queryByRole('button', { name: 'Show again' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^Netflix/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Show again' })).not.toBeInTheDocument()
 })
 
 test('Banking says nothing about them until some are found', async () => {
   open('/banking')
   await screen.findByRole('region', { name: 'Where it went' })
+  expect(screen.queryByRole('region', { name: 'Coming up' })).not.toBeInTheDocument()
 
-  expect(screen.queryByRole('region', { name: title })).not.toBeInTheDocument()
+  // It has no tab of its own yet, but its address works
+  expect(within(screen.getByRole('navigation', { name: 'Banking' })).queryByRole('link', { name: 'Recurring' })).not.toBeInTheDocument()
+})
+
+test('without any the page says when they would show up', async () => {
+  open(page)
+
+  expect(await screen.findByText(/No subscriptions or bills found/)).toBeInTheDocument()
 })

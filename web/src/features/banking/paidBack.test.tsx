@@ -3,8 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { open } from '@/test/app'
 import { backend, bankAccount, categorised, bankTransaction } from '@/test/backend'
+import { fact } from '@/test/facts'
 
 const month = '?month=2026-06'
+const main = () => within(screen.getByRole('main'))
+const openOverview = async () =>
+  userEvent.click(within(screen.getByRole('navigation', { name: 'Banking' })).getByRole('link', { name: 'Overview' }))
+const spent = () => main().getByRole('heading', { level: 1 }).nextElementSibling
 
 // A house in June, with friends' shares in May and July
 beforeEach(() => {
@@ -19,22 +24,25 @@ beforeEach(() => {
 
 test('ticking who paid a part of an expense lowers it in its own month, and leaves nothing as income', async () => {
   open(`/banking/transactions/house${month}`)
-  await userEvent.click(await screen.findByRole('link', { name: 'Choose who' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Others paid a part of this' }))
 
-  const window = within(await screen.findByRole('dialog', { name: 'Others paid part of this' }))
+  const window = within(await screen.findByRole('dialog', { name: 'Who paid you back?' }))
   await userEvent.click(await window.findByRole('checkbox', { name: /Jan .*na domek/ }))
   await userEvent.click(window.getByRole('checkbox', { name: /Ewa/ }))
-  expect(window.getByText('2,800.00 PLN')).toBeInTheDocument()
+  expect(window.getByText('2,800.00')).toBeInTheDocument()
   expect(window.queryByRole('checkbox', { name: /Firma/ })).not.toBeInTheDocument()
   await userEvent.click(window.getByRole('button', { name: 'Save' }))
 
-  const transaction = within(await screen.findByRole('dialog', { name: 'Transaction' }))
-  expect(await transaction.findByText('3,200.00 PLN paid back')).toBeInTheDocument()
-  expect(await transaction.findByText('Your part: 2,800.00 PLN')).toBeInTheDocument()
-  const totals = screen.getByLabelText('The month in numbers')
-  await waitFor(() => expect(totals).toHaveTextContent('Spent2,800.00'))
-  expect(totals).toHaveTextContent('Income8,000.00')
-  expect(totals).toHaveTextContent('65.0% of income')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(await main().findByRole('link', { name: /^Domek .*3,200.00 PLN paid back/ })).toBeInTheDocument()
+  await userEvent.click(main().getByRole('link', { name: /^Domek/ }))
+  expect(await within(await screen.findByRole('dialog', { name: 'Domek' })).findByText('Your part: 2,800.00 PLN')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+
+  await openOverview()
+  await waitFor(() => expect(spent()).toHaveTextContent('2,800.00'))
+  expect(fact('Income')).toHaveTextContent('8,000.00')
+  expect(fact('Saved')).toHaveTextContent('65.0% of income')
 })
 
 test('unticking makes the money count by itself again', async () => {
@@ -44,13 +52,13 @@ test('unticking makes the money count by itself again', async () => {
   house.paidBack = [{ currency: 'PLN', amount: '1500.00' }]
   open(`/banking/transactions/house/paid-back${month}`)
 
-  const window = within(await screen.findByRole('dialog', { name: 'Others paid part of this' }))
+  const window = within(await screen.findByRole('dialog', { name: 'Who paid you back?' }))
   const ticked = await window.findByRole('checkbox', { name: /Jan/ })
   expect(ticked).toBeChecked()
   await userEvent.click(ticked)
   await userEvent.click(window.getByRole('button', { name: 'Save' }))
 
-  expect(await screen.findByRole('link', { name: 'Choose who' })).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(jan.repays).toBeNull()
 })
 
@@ -59,11 +67,11 @@ test('money that pays back an expense leads to it, instead of having a category'
   Object.assign(jan, { repays: { id: 'house', title: 'Domek', bookingDate: '2026-06-12' }, kind: 'SPENDING' })
   open('/banking/transactions/jan?month=2026-05')
 
-  const window = within(await screen.findByRole('dialog', { name: 'Transaction' }))
-  expect(await window.findByText(/Pays back a part of Domek/)).toBeInTheDocument()
-  expect(window.queryByLabelText('Category')).not.toBeInTheDocument()
-  await userEvent.click(window.getByRole('link', { name: 'See the expense' }))
-  expect(await window.findByText('Others paid part of this')).toBeInTheDocument()
+  const panel = within(await screen.findByRole('dialog', { name: 'Jan' }))
+  expect(await panel.findByText(/Pays back a part of Domek/)).toBeInTheDocument()
+  expect(panel.queryByRole('group', { name: 'Category' })).not.toBeInTheDocument()
+  await userEvent.click(panel.getByRole('link', { name: 'See the expense' }))
+  expect(await screen.findByRole('dialog', { name: 'Domek' })).toBeInTheDocument()
 })
 
 test('money received in a spending category lowers it, and what is above what was spent there is income', async () => {
@@ -76,19 +84,15 @@ test('money received in a spending category lowers it, and what is above what wa
   ]
   open(`/banking${month}`)
 
-  const totals = await screen.findByLabelText('The month in numbers')
-  await waitFor(() => expect(totals).toHaveTextContent('Spent70.00'))
-  expect(totals).toHaveTextContent('Income3,950.00')
-  expect(totals).toHaveTextContent('98.2% of income')
+  await waitFor(() => expect(spent()).toHaveTextContent('70.00'))
+  expect(fact('Income')).toHaveTextContent('3,950.00')
+  expect(fact('Saved')).toHaveTextContent('98.2% of income')
 
-  const income = within(screen.getByRole('region', { name: 'Income by source' }))
-  const back = await income.findByRole('button', { name: /Housing/ })
-  expect(back).toHaveTextContent('More came back than you spent')
-  await userEvent.click(back)
-  expect(await income.findByRole('link', { name: /Jan/ })).toBeInTheDocument()
-  expect(income.queryByRole('link', { name: /Kwiaty/ })).not.toBeInTheDocument()
-
-  await userEvent.click(income.getByRole('link', { name: /Jan/ }))
+  await userEvent.click(main().getByRole('button', { name: 'Income' }))
+  const housing = within(screen.getByRole('region', { name: 'Categories' })).getByRole('link', { name: /^Housing/ })
+  expect(housing).toHaveTextContent('More came back than you spent')
+  await userEvent.click(housing)
+  await userEvent.click(await main().findByRole('link', { name: /^Jan/ }))
   expect(await screen.findByText(/lowers what you spent in this category/)).toBeInTheDocument()
 })
 
@@ -97,27 +101,30 @@ const shared = { id: 'house', title: 'Domek', bookingDate: '2026-06-12', people:
 test('an expense others seem to have paid a part of is asked about, with the likely payments ticked', async () => {
   backend.sharedExpenses = [shared]
   backend.suggestedPayments = ['jan', 'ewa']
-  open(`/banking${month}`)
+  open('/')
 
-  const notice = within(await screen.findByRole('region', { name: 'It looks like 2 people paid a part of Domek' }))
-  expect(notice.getByText(/They sent 3,200.00 PLN around 12 Jun 2026/)).toBeInTheDocument()
-  await userEvent.click(notice.getByRole('link', { name: 'Check who paid' }))
+  const need = await screen.findByRole('listitem', { name: 'It looks like 2 people paid a part of Domek' })
+  expect(need).toHaveTextContent('3,200.00 PLN, 12 Jun 2026')
+  await userEvent.click(within(need).getByRole('link', { name: 'Answer' }))
 
-  const window = within(await screen.findByRole('dialog', { name: 'Others paid part of this' }))
+  const window = within(await screen.findByRole('dialog', { name: 'Who paid you back?' }))
   expect(await window.findByRole('checkbox', { name: /Jan/ })).toBeChecked()
   expect(window.getByRole('checkbox', { name: /Ewa/ })).toBeChecked()
-  expect(window.getByText('2,800.00 PLN')).toBeInTheDocument()
+  expect(window.getByText('2,800.00')).toBeInTheDocument()
   await userEvent.click(window.getByRole('button', { name: 'Save' }))
 
-  expect(await screen.findByText('3,200.00 PLN paid back')).toBeInTheDocument()
-  await waitFor(() => expect(screen.queryByText(/It looks like/)).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(backend.bankTransactions.filter(({ repays }) => repays?.id === 'house').map(({ id }) => id)).toEqual(['jan', 'ewa'])
+  expect(backend.sharedExpenses).toEqual([])
 })
 
 test('saying nobody paid ends the question and changes nothing', async () => {
   backend.sharedExpenses = [shared]
-  open(`/banking${month}`)
+  backend.suggestedPayments = ['jan']
+  open('/banking/transactions/house/paid-back')
   await userEvent.click(await screen.findByRole('button', { name: 'Nobody did' }))
 
-  await waitFor(() => expect(screen.queryByText(/It looks like/)).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(backend.sharedExpenses).toEqual([])
   expect(backend.bankTransactions.every(({ repays }) => repays === null)).toBe(true)
 })

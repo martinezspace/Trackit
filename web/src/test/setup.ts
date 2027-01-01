@@ -5,8 +5,9 @@ import { setLanguage } from '@/i18n'
 import { currentTestUser } from '@/lib/devUser'
 import { rememberIntroduced } from '@/lib/introduced'
 import { resetBackend, server } from './backend'
+import { matchMedia, resetScreen } from './screen'
 
-// jsdom can't scroll and has no screen size. Tests get the phone's charts, while both menus are on the page.
+// jsdom can't scroll and has no screen size. Tests get the computer's pages, while both menus are there.
 window.scrollTo = () => {}
 Element.prototype.scrollIntoView = () => {}
 
@@ -21,7 +22,13 @@ window.IntersectionObserver = class {
   observe = (target: Element) => this.tell([{ target, isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver)
   disconnect = () => {}
 } as unknown as typeof IntersectionObserver
-window.matchMedia = () => Object.assign(new EventTarget(), { matches: false }) as MediaQueryList
+// Nothing here has a size, so nothing changes it
+window.ResizeObserver = class {
+  observe = () => {}
+  unobserve = () => {}
+  disconnect = () => {}
+}
+window.matchMedia = matchMedia
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 beforeEach(() => {
@@ -33,6 +40,7 @@ afterEach(() => {
   cleanup()
   server.resetHandlers()
   resetBackend()
+  resetScreen()
   localStorage.clear()
   sessionStorage.clear()
 })

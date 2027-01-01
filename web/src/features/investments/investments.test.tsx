@@ -95,11 +95,11 @@ test("an account's page lists its imports and how they ended", async () => {
 test('an account can be renamed from its page', async () => {
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
   open('/investments/accounts/a1')
-  await userEvent.click(await screen.findByRole('link', { name: 'Edit account' }))
+  await userEvent.click(await within(screen.getByRole('main')).findByRole('link', { name: 'Edit account' }))
   const window = await screen.findByRole('dialog', { name: 'Edit account' })
   await userEvent.clear(within(window).getByLabelText('Name'))
   await userEvent.type(within(window).getByLabelText('Name'), '  Long term ')
-  await userEvent.click(within(window).getByRole('button', { name: 'Save name' }))
+  await userEvent.click(within(window).getByRole('button', { name: 'Save' }))
 
   expect(await screen.findByRole('heading', { name: 'Long term' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -110,7 +110,7 @@ test('a closed account leaves the menu, says when it was closed, and can be reop
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
   backend.portfolio = [portfolioAccount({ accountId: 'a1', performance: performance({ value: '1500.00' }) })]
   open('/investments/accounts/a1')
-  await userEvent.click(await screen.findByRole('link', { name: 'Edit account' }))
+  await userEvent.click(await within(screen.getByRole('main')).findByRole('link', { name: 'Edit account' }))
   const window = await screen.findByRole('dialog', { name: 'Edit account' })
 
   expect(await within(window).findByText(/It still holds 1,500\.00/)).toBeInTheDocument()
@@ -134,13 +134,16 @@ test('a closed account still shows in a period it counts in, leading to its page
 
   expect(row).toHaveAttribute('href', '/investments/accounts/a2')
   expect(screen.getByText('Closed on 10 Feb 2026')).toBeInTheDocument()
+  // What it had counts, so the page isn't only about the open one
+  expect(screen.getByRole('heading', { name: 'Investments, PLN' })).toBeInTheDocument()
 })
 
 test('an account is deleted for good only after typing its name', async () => {
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
   open('/investments/accounts/a1/edit')
   const window = await screen.findByRole('dialog', { name: 'Edit account' })
-  const remove = await within(window).findByRole('button', { name: 'Delete account' })
+  await userEvent.click(await within(window).findByRole('button', { name: 'Delete account' }))
+  const remove = within(window).getByRole('button', { name: 'Delete account' })
 
   expect(remove).toBeDisabled()
   await userEvent.type(within(window).getByLabelText('Type My XTB to confirm'), 'My XT')
@@ -148,7 +151,7 @@ test('an account is deleted for good only after typing its name', async () => {
   await userEvent.type(within(window).getByLabelText('Type My XTB to confirm'), 'B')
   await userEvent.click(remove)
 
-  expect(await screen.findByRole('heading', { name: 'Investments, PLN' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Second, PLN' })).toBeInTheDocument()
   expect(backend.accounts.map(({ id }) => id)).toEqual(['a2'])
 })
 
@@ -168,5 +171,6 @@ test('with one account chosen, Investments leads to editing it', async () => {
   backend.accounts = [account(), account({ id: 'a2', displayName: 'Second' })]
   open('/investments?accounts=a1')
 
-  expect(await screen.findByRole('link', { name: 'Edit account' })).toHaveAttribute('href', '/investments/accounts/a1/edit')
+  const about = within(await screen.findByRole('region', { name: 'This account' }))
+  expect(about.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/investments/accounts/a1/edit')
 })

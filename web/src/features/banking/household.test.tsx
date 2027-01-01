@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import type { HouseholdPayment } from '@/api/household'
 import { open } from '@/test/app'
 import { backend, bankAccount, bankTransaction, person } from '@/test/backend'
+import { fact } from '@/test/facts'
 
 const adam = () => person({ userId: 'a', handle: 'adam', displayName: 'Adam', partner: 'PARTNER' })
 
@@ -46,7 +47,7 @@ test('without a partner there is no household view', async () => {
   backend.bankAccounts = [bankAccount()]
   open('/banking?view=household')
 
-  expect(await screen.findByRole('link', { name: 'Import statement' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Import' })).toBeInTheDocument()
   expect(screen.queryByRole('group', { name: 'Whose finances' })).not.toBeInTheDocument()
 })
 
@@ -54,21 +55,20 @@ test('the household view shows what both spent, who paid and on what', async () 
   together()
   open('/banking')
 
-  const view = within(await screen.findByRole('group', { name: 'Whose finances' }))
-  await userEvent.click(view.getByRole('button', { name: 'Household' }))
+  const [view] = (await screen.findAllByRole('group', { name: 'Whose finances' })).map((group) => within(group))
+  await userEvent.click(view!.getByRole('button', { name: 'Household' }))
 
-  expect(within(await screen.findByRole('region', { name: 'Spent together' })).getByText('500.00')).toBeInTheDocument()
+  expect((await screen.findByRole('heading', { name: /^Spent together in/ })).nextElementSibling).toHaveTextContent('500.00')
+  expect(fact('You')).toHaveTextContent('350.00')
+  expect(fact('Adam')).toHaveTextContent('150.00')
   const paid = within(screen.getByRole('region', { name: 'Who paid' }))
-  expect(paid.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'You 350.00 · 70.0%',
-    'Adam 150.00 · 30.0%',
-  ])
-  expect(paid.getByText('You paid 200.00 PLN more than Adam.')).toBeInTheDocument()
+  expect(paid.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['You 350.00 70.0%', 'Adam 150.00 30.0%'])
+  expect(paid.getByText('You paid 200.00 more than Adam.')).toBeInTheDocument()
 
-  const where = within(screen.getByRole('region', { name: 'Where it went' }))
-  await userEvent.click(where.getByRole('button', { name: /Groceries/ }))
-  expect(await where.findByText('Lidl')).toBeInTheDocument()
-  expect(where.queryByText('Vet')).not.toBeInTheDocument()
+  const categories = within(screen.getByRole('region', { name: 'Categories' }))
+  await userEvent.click(categories.getByRole('link', { name: /^Groceries/ }))
+  expect(await within(screen.getByRole('main')).findByText('Lidl')).toBeInTheDocument()
+  expect(screen.queryByText('Vet')).not.toBeInTheDocument()
 })
 
 test('money back is shown as received, and an expense says what others paid back', async () => {
@@ -79,8 +79,8 @@ test('money back is shown as received, and an expense says what others paid back
   ]
   open('/banking?view=household')
 
-  const payments = within(await screen.findByRole('region', { name: 'Payments' }))
-  expect((await payments.findByText('Jan')).closest('li')).toHaveTextContent('+40.00 PLN')
+  const payments = within(await screen.findByRole('region', { name: 'Payments of both' }))
+  expect((await payments.findByText('Jan')).closest('li')).toHaveTextContent('+40.00')
   expect(payments.getByText('Booking').closest('li')).toHaveTextContent('1,750.00 PLN paid back')
 })
 
@@ -89,17 +89,19 @@ test("only the user's own payments open, where they are kept from the partner", 
   backend.bankTransactions = [bankTransaction({ id: 'bt-1', merchantName: 'Biedronka' })]
   open('/banking?view=household')
 
-  const payments = within(await screen.findByRole('region', { name: 'Payments' }))
+  const payments = within(await screen.findByRole('region', { name: 'Payments of both' }))
   expect(await payments.findByText('Lidl')).toBeInTheDocument()
   expect(payments.queryByRole('link', { name: /Lidl/ })).not.toBeInTheDocument()
   await userEvent.click(payments.getByRole('link', { name: /Biedronka/ }))
 
-  const window = within(await screen.findByRole('dialog', { name: 'Transaction' }))
+  const window = within(await screen.findByRole('dialog', { name: 'Biedronka' }))
   await userEvent.click(await window.findByRole('switch', { name: 'Personal' }))
   await userEvent.click(window.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(backend.transactionChanges).toEqual([{ id: 'bt-1', body: { notes: '', personal: true } }]))
-  expect(await screen.findByRole('region', { name: 'Who paid' })).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  // Still the payments of both
+  expect(await within(screen.getByRole('main')).findByText('Lidl')).toBeInTheDocument()
 })
 
 test('without a partner a transaction has nobody to be kept from', async () => {
@@ -107,7 +109,7 @@ test('without a partner a transaction has nobody to be kept from', async () => {
   backend.bankTransactions = [bankTransaction({ id: 'bt-1', merchantName: 'Biedronka' })]
   open('/banking/transactions/bt-1')
 
-  const window = within(await screen.findByRole('dialog', { name: 'Transaction' }))
+  const window = within(await screen.findByRole('dialog', { name: 'Biedronka' }))
   expect(await window.findByRole('button', { name: 'Save' })).toBeInTheDocument()
   expect(window.queryByRole('switch', { name: 'Personal' })).not.toBeInTheDocument()
 })

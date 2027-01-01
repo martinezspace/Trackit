@@ -19,6 +19,8 @@ import type {
 } from '@/api/banking'
 import type { Budget, HouseholdBudget } from '@/api/budget'
 import type { Goal } from '@/api/goals'
+import type { Income } from '@/api/income'
+import type { Rule } from '@/api/rules'
 import type { AssetDays, HouseNumber, NewProperty, Place, Property, Street, Town } from '@/api/assets'
 import type { BondOffer, BondPurchase, NewBonds } from '@/api/bonds'
 import type { HouseholdCosts, HouseholdMoney, HouseholdPayment } from '@/api/household'
@@ -126,6 +128,10 @@ export const backend = {
   }[],
   /** Changes to the numbers of the chosen accounts together, which add up the values of each */
   together: {} as Partial<Portfolio>,
+  /** What accounts brought in, with the changes of a year over an empty one */
+  income: {} as Partial<Income>,
+  /** The accounts and the year of each request for it, the newest last */
+  incomeRequests: [] as { accountIds: string[]; year: string | null }[],
   uploads: [] as { accountId: string | null; format: string | null }[],
   instruments: [] as Instrument[],
   positions: [] as InstrumentPosition[],
@@ -197,6 +203,10 @@ export const backend = {
   accountActions: [] as string[],
   /** Categories the user made */
   ownCategories: [] as Category[],
+  /** The newest first, as they're tried */
+  rules: [] as Rule[],
+  /** What each change of a rule sent, as "POST" or "DELETE rule-1", the newest last */
+  ruleChanges: [] as { action: string; body?: unknown }[],
   /** The user's own profile, missing until it's made. Its counts are worked out from people. */
   profile: undefined as Profile | undefined,
   /** Handles other people have, so that saving one of them is refused */
@@ -217,6 +227,8 @@ export const backend = {
   /** What two partners share with each other. Without it nothing is. */
   householdMoney: undefined as HouseholdMoney | undefined,
   householdCosts: undefined as HouseholdCosts | undefined,
+  /** What both paid on each day, oldest first */
+  householdDays: [] as { date: string; spent: string }[],
   /** The newest first */
   householdPayments: [] as HouseholdPayment[],
   /** What each person shares. Missing is nothing. */
@@ -261,6 +273,8 @@ export const resetBackend = () => {
   backend.portfolio = []
   backend.portfolioRequests = []
   backend.together = {}
+  backend.income = {}
+  backend.incomeRequests = []
   backend.uploads = []
   backend.instruments = []
   backend.positions = []
@@ -298,6 +312,8 @@ export const resetBackend = () => {
   backend.transactionChanges = []
   backend.accountActions = []
   backend.ownCategories = []
+  backend.rules = []
+  backend.ruleChanges = []
   backend.profile = undefined
   backend.takenHandles = []
   backend.sharingChanges = []
@@ -309,6 +325,7 @@ export const resetBackend = () => {
   backend.partnerShowsFollowerView = false
   backend.householdMoney = undefined
   backend.householdCosts = undefined
+  backend.householdDays = []
   backend.householdPayments = []
   backend.personNumbers = {}
   backend.numbersRequests = []
@@ -564,6 +581,26 @@ export const bankTransaction = (changes: Partial<BankTransaction> = {}): BankTra
   }
 }
 
+/** Sorts one shop's payments, 3 of them so far, unless changed */
+export const rule = (changes: Partial<Rule> = {}): Rule => ({
+  id: 'rule-1',
+  userId: 'user-1',
+  name: 'Corner Shop',
+  matchField: 'PAYEE',
+  matchPattern: 'Corner Shop',
+  direction: 'OUTBOUND',
+  amountMin: null,
+  amountMax: null,
+  categoryId: 'cat-GROCERIES',
+  categoryName: 'Groceries',
+  priority: 0,
+  payments: 3,
+  active: true,
+  createdAt: '2026-03-10T10:00:00',
+  updatedAt: '2026-03-10T10:00:00',
+  ...changes,
+})
+
 const systemCategories: [string, string, string][] = [
   ['GROCERIES', 'Groceries', 'DEBIT'],
   ['EATING_OUT', 'Eating out', 'DEBIT'],
@@ -618,11 +655,12 @@ const matches = (transaction: BankTransaction, query: URLSearchParams) => {
   const from = query.get('from')
   const to = query.get('to')
   const search = query.get('search')?.toLowerCase()
+  const kinds = query.getAll('kind').flatMap((each) => each.split(','))
   return (
     (accountIds.length === 0 || accountIds.includes(transaction.accountId)) &&
     (!from || transaction.bookingDate >= from) &&
     (!to || transaction.bookingDate <= to) &&
-    (!query.get('kind') || (transaction.kind === query.get('kind') && !transaction.repays)) &&
+    (kinds.length === 0 || (kinds.includes(transaction.kind) && !transaction.repays)) &&
     (!query.get('direction') || transaction.direction === query.get('direction')) &&
     (!query.get('categoryId') || transaction.categoryId === query.get('categoryId')) &&
     (query.get('uncategorised') !== 'true' || (transaction.categoryId === null && !transaction.repays)) &&
@@ -997,6 +1035,24 @@ export const server = setupServer(
     )
     return HttpResponse.json({ ...found, transactions })
   }),
+  http.get(`${api}/portfolio/income`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    backend.incomeRequests.push({ accountIds: query.getAll('accountIds').flatMap((ids) => ids.split(',')), year: query.get('year') })
+    const year = Number(query.get('year'))
+    return HttpResponse.json({
+      currency: query.get('currency') ?? 'PLN',
+      year,
+      firstYear: year,
+      dividends: '0.00',
+      interest: '0.00',
+      saleProfit: '0.00',
+      costs: '0.00',
+      months: Array.from({ length: 12 }, (_, month) => ({ month: `${year}-${String(month + 1).padStart(2, '0')}`, dividends: '0.00' })),
+      payers: [],
+      tax: null,
+      ...backend.income,
+    } satisfies Income)
+  }),
   http.get(`${api}/portfolio/transactions`, ({ request }) => {
     const accountIds = new URL(request.url).searchParams.getAll('accountIds').flatMap((ids) => ids.split(','))
     return HttpResponse.json(
@@ -1175,6 +1231,40 @@ export const server = setupServer(
       flows: [...flows.values()].map((flow) => ({ ...flow, amount: flow.amount.toFixed(2) })),
       firstDate: backend.bankTransactions.map(({ bookingDate }) => bookingDate).toSorted()[0] ?? null,
     })
+  }),
+  http.get(`${bankingApi}/bank-summary/days`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const days = new Map<string, number>()
+    for (const transaction of backend.bankTransactions) {
+      if (transaction.kind !== 'SPENDING' || !matches(transaction, query)) continue
+      const sign = transaction.direction === 'INBOUND' ? -1 : 1
+      days.set(transaction.bookingDate, (days.get(transaction.bookingDate) ?? 0) + sign * Number(transaction.amount))
+    }
+    return HttpResponse.json({
+      currency: query.get('currency'),
+      days: [...days].toSorted(([a], [b]) => a.localeCompare(b)).map(([date, spent]) => ({ date, spent: spent.toFixed(2) })),
+    })
+  }),
+  http.get(`${bankingApi}/transaction-rules`, () => HttpResponse.json(backend.rules)),
+  http.post(`${bankingApi}/transaction-rules`, async ({ request }) => {
+    backend.ruleChanges.push({ action: 'POST', body: await request.json() })
+    return new HttpResponse(null, { status: 201 })
+  }),
+  http.post(`${bankingApi}/transaction-rules/preview`, async ({ request }) => {
+    const { matchPattern, categoryId } = (await request.json()) as { matchPattern: string; categoryId: string }
+    const fits = backend.bankTransactions.filter(({ payee }) => payee?.toLowerCase().includes(matchPattern.toLowerCase()))
+    const already = fits.filter((transaction) => transaction.categoryId === categoryId).length
+    const kept = fits.filter(({ categorizationStatus }) => categorizationStatus === 'MANUAL').length
+    return HttpResponse.json({ fits: fits.length, already, kept, changes: fits.length - already - kept, newest: fits.slice(0, 3) })
+  }),
+  http.patch(`${bankingApi}/transaction-rules/:id`, async ({ params, request }) => {
+    backend.ruleChanges.push({ action: `PATCH ${String(params.id)}`, body: await request.json() })
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.delete(`${bankingApi}/transaction-rules/:id`, ({ params }) => {
+    backend.ruleChanges.push({ action: `DELETE ${String(params.id)}` })
+    backend.rules = backend.rules.filter(({ id }) => id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
   // Every account keeps today's balance on every day asked for
   http.get(`${bankingApi}/bank-balances`, ({ request }) => {
@@ -1691,6 +1781,7 @@ export const server = setupServer(
       },
     ),
   ),
+  http.get(`${socialApi}/household/costs/days`, () => HttpResponse.json({ currency: 'PLN', days: backend.householdDays })),
   http.get(`${socialApi}/household/payments`, ({ request }) => {
     const query = new URL(request.url).searchParams
     const category = query.get('category')

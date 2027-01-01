@@ -1,58 +1,62 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
-import { setTheme } from '@/lib/theme'
+import { setPalette } from '@/lib/colours'
 import { open } from '@/test/app'
 
 // The tests don't load the styles, so the phone's bars are on the page as well
 const sidebar = () => within(screen.getByRole('complementary'))
 
-beforeEach(() => setTheme('dark'))
+beforeEach(() => setPalette('dusk'))
 
 test('the menu opens a page and marks it as current', async () => {
   open('/')
   await userEvent.click(sidebar().getByRole('link', { name: 'Investments' }))
 
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Investments')
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Investments')
   expect(sidebar().getByRole('link', { name: 'Investments' })).toHaveAttribute('aria-current', 'page')
-  expect(sidebar().getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
-  expect(document.title).toBe('Investments | TrackIt')
+  expect(sidebar().getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+  expect(document.title).toBe('Investments | TrackOwn')
 })
 
 test('an unknown address says so and leads back', async () => {
   open('/nothing-here')
-  await userEvent.click(screen.getByRole('link', { name: 'Go to the dashboard' }))
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("There's nothing at this address")
+  await userEvent.click(screen.getByRole('link', { name: 'Go to Home' }))
 
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashboard')
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Welcome')
 })
 
 test('the language changes everywhere and is remembered', async () => {
-  open('/settings/display')
-  await userEvent.click(screen.getByRole('button', { name: 'Polski' }))
+  open('/settings/language')
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Polski')
 
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wygląd')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Język i waluta')
   expect(sidebar().getByRole('link', { name: 'Inwestycje' })).toBeInTheDocument()
   expect(document.documentElement.lang).toBe('pl')
   expect(localStorage.getItem('language')).toBe('pl')
 })
 
-test('the theme changes from the sidebar and from settings, and is remembered', async () => {
-  open('/settings/display')
-  await userEvent.click(sidebar().getByRole('button', { name: 'Light theme' }))
+test('the colours change from the menu and from settings, and are remembered', async () => {
+  open('/settings/colours')
+  await userEvent.click(sidebar().getByRole('button', { name: 'Colours' }))
+  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Colours' })).getByRole('radio', { name: /Day/ }))
 
-  expect(document.documentElement.dataset.theme).toBe('light')
-  expect(localStorage.getItem('theme')).toBe('light')
-  expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
+  expect(document.documentElement.dataset).toMatchObject({ palette: 'day', theme: 'light' })
+  expect(localStorage.getItem('palette')).toBe('day')
 
-  await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
-  expect(document.documentElement.dataset.theme).toBe('dark')
-  expect(sidebar().getByRole('button', { name: 'Light theme' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  const settings = within(screen.getByRole('main'))
+  expect(settings.getByRole('radio', { name: /Day/ })).toBeChecked()
+  await userEvent.click(settings.getByRole('radio', { name: /Night/ }))
+  expect(document.documentElement.dataset).toMatchObject({ palette: 'night', theme: 'dark' })
 })
 
-test('pressing the chosen theme again keeps it chosen', async () => {
-  open('/settings/display')
-  await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+test('other colours for the other part of the day are chosen in settings', async () => {
+  open('/settings/colours')
+  await userEvent.click(screen.getByRole('switch', { name: /Other colours/ }))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: /Other colours/ }), 'Graphite')
 
-  expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
-  expect(document.documentElement.dataset.theme).toBe('dark')
+  const saved = Object.values(JSON.parse(localStorage.getItem('colours')!) as Record<string, unknown>)
+  expect(saved).toEqual(expect.arrayContaining(['dusk', 'graphite']))
 })

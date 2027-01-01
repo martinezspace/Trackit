@@ -4,8 +4,8 @@ import { beforeEach, expect, test } from 'vitest'
 import { open } from '@/test/app'
 import { backend, comment, notification, person, post, profile } from '@/test/backend'
 
-const sidebar = () => within(screen.getByRole('complementary'))
-const list = () => screen.findByRole('list', { name: 'Notifications' })
+const sidebar = () => within(screen.getAllByRole('complementary')[0]!)
+const list = (name = 'New') => screen.findByRole('list', { name })
 
 const adam = person({ userId: 'adam', handle: 'adam', displayName: 'Adam' })
 
@@ -16,16 +16,17 @@ beforeEach(() => {
 test('Social says how many are new in both menus, and leads to them', async () => {
   backend.notifications = [notification(), notification({ id: 'c2', at: '2026-12-19T10:00:00Z' })]
   backend.seenUntil = '2026-12-19T12:00:00Z'
-  open('/settings')
+  open('/settings/data')
 
   const social = await sidebar().findByRole('link', { name: 'Social, 1 new' })
   expect(screen.getAllByRole('link', { name: 'Social, 1 new' })).toHaveLength(2)
   await userEvent.click(social)
   await userEvent.click(await screen.findByRole('link', { name: 'Notifications, 1 new' }))
 
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Notifications')
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Notifications')
   expect(sidebar().getByRole('link', { name: /Social/ })).toHaveAttribute('aria-current', 'page')
-  expect(within(await list()).getAllByRole('listitem')).toHaveLength(2)
+  expect(within(await list()).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(await list('Earlier')).getAllByRole('listitem')).toHaveLength(1)
 })
 
 test('opening the page marks everything as seen, and what was new stays marked until leaving', async () => {
@@ -33,16 +34,16 @@ test('opening the page marks everything as seen, and what was new stays marked u
   backend.seenUntil = '2026-12-19T12:00:00Z'
   open('/social/notifications')
 
-  const [newest, older] = within(await list()).getAllByRole('listitem')
-  expect(within(newest!).getByText(/New/)).toBeInTheDocument()
-  expect(within(older!).queryByText(/New/)).not.toBeInTheDocument()
+  expect(within(await list()).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(await list('Earlier')).getAllByRole('listitem')).toHaveLength(1)
   await waitFor(() => expect(backend.seenUntil).toBe('2026-12-20T10:00:00Z'))
   expect(await sidebar().findByRole('link', { name: 'Social' })).toBeInTheDocument()
-  expect(within(newest!).getByText(/New/)).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'New' })).toBeInTheDocument()
 
   await userEvent.click(sidebar().getByRole('link', { name: 'Social' }))
   await userEvent.click(await screen.findByRole('link', { name: 'Notifications' }))
-  expect(within(await list()).queryByText(/New/)).not.toBeInTheDocument()
+  expect(within(await list('Earlier')).getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.queryByRole('list', { name: 'New' })).not.toBeInTheDocument()
 })
 
 test('a request is answered right there, and offers to follow back', async () => {
@@ -51,13 +52,11 @@ test('a request is answered right there, and offers to follow back', async () =>
   open('/social/notifications')
 
   const item = within(await list())
-  expect(item.getByText(/New/)).toBeInTheDocument()
   expect(item.getByRole('link', { name: /Adam wants to follow you/ })).toHaveAttribute('href', '/people/adam')
   await userEvent.click(item.getByRole('button', { name: 'Accept: Adam' }))
 
   expect(await item.findByText('Adam follows you.')).toBeInTheDocument()
   expect(item.queryByRole('button', { name: 'Accept: Adam' })).not.toBeInTheDocument()
-  expect(item.queryByText(/New/)).not.toBeInTheDocument()
   await userEvent.click(item.getByRole('button', { name: 'Follow back: Adam' }))
   expect(await item.findByRole('button', { name: 'Requested: Adam' })).toBeInTheDocument()
   expect(backend.personActions).toEqual(['accept adam', 'follow adam'])
@@ -85,7 +84,7 @@ test('an accepted request and comments say what happened, without the formatting
 
   const items = within(await list())
   expect(items.getByText('Ola commented on your post about ASML.')).toBeInTheDocument()
-  expect(items.getByText('Good call, see this')).toBeInTheDocument()
+  expect(items.getByText(/“Good call, see this”/)).toBeInTheDocument()
   expect(items.getByText('Adam also commented on the post about Netflix.')).toBeInTheDocument()
   expect(items.getByText('Adam accepted your request. You can see what they share now.')).toBeInTheDocument()
 })
@@ -116,7 +115,7 @@ test('older ones are loaded when asked for', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: 'Show older' }))
 
-  await waitFor(() => expect(screen.getByRole('list', { name: 'Notifications' }).children).toHaveLength(25))
+  await waitFor(() => expect(screen.getByRole('list', { name: 'New' }).children).toHaveLength(25))
   expect(screen.queryByRole('button', { name: 'Show older' })).not.toBeInTheDocument()
 })
 
@@ -128,5 +127,5 @@ test('with nothing to tell, it says so', async () => {
 test('without a profile, it asks for one first', async () => {
   backend.profile = undefined
   open('/social/notifications')
-  expect(await screen.findByRole('link', { name: 'Make your profile' })).toHaveAttribute('href', '/profile')
+  expect(await screen.findByRole('link', { name: 'Make profile' })).toHaveAttribute('href', '/profile')
 })

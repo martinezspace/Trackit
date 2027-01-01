@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Budget, HouseholdBudget } from '@/api/budget'
 import { open } from '@/test/app'
 import { backend, bankAccount, bankTransaction, person } from '@/test/backend'
+import { fact } from '@/test/facts'
 
 beforeEach(() => {
   backend.bankAccounts = [bankAccount()]
@@ -28,7 +29,8 @@ const budget = (changes: Partial<Budget> = {}): Budget => ({
   ...changes,
 })
 
-const panel = async () => within(await screen.findByRole('region', { name: 'Where it went' }))
+const page = '/banking/budget'
+const panel = async (name: string) => within(await screen.findByRole('region', { name }))
 
 const spent = (id: string, categoryId: string, amount: string, bookingDate = '2026-12-12') =>
   bankTransaction({ id, categoryId, amount, bookingDate })
@@ -37,27 +39,34 @@ test("each category shows what's left of its limit, and nothing is listed that w
   backend.budget = budget({ startDay: 1, from: '2026-12-01', to: '2026-12-31' })
   backend.bankTransactions = [spent('1', 'cat-GROCERIES', '300.00'), spent('2', 'cat-EATING_OUT', '230.50'), spent('3', 'cat-FEES', '5.00')]
   open('/banking')
-  const shown = await panel()
+  const shown = await panel('Categories')
 
-  expect(await shown.findByText(/Budget 1 Dec – 31 Dec · .* · 3,030.50 of 3,700.00 PLN spent/)).toBeInTheDocument()
-  expect(shown.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-    expect.stringMatching(/^Groceries.*700.00 left of 1,000.00$/),
-    expect.stringMatching(/^Eating out.*30.50 over of 200.00$/),
-    // Without a limit
-    expect.stringMatching(/^Bank fees.*5.00$/),
-  ])
-  expect(shown.queryByText('Housing')).not.toBeInTheDocument()
-  expect(screen.queryByRole('region', { name: 'Budget' })).not.toBeInTheDocument()
+  expect(await shown.findByText('700.00 left')).toBeInTheDocument()
+  const [groceries, eatingOut, fees, ...others] = shown.getAllByRole('listitem')
+  expect(groceries).toHaveTextContent(/^Groceries 700.00 left 300.00/)
+  expect(eatingOut).toHaveTextContent(/^Eating out 30.50 over 230.50/)
+  // Without a limit
+  expect(fees).toHaveTextContent(/^Bank fees 5.00/)
+  expect(others).toEqual([])
 })
 
-test("a budget that doesn't follow the calendar says its own days and amount", async () => {
+test("a budget that doesn't follow the calendar has its own days, and isn't mixed with a month's spending", async () => {
   backend.budget = budget()
-  backend.bankTransactions = [spent('1', 'cat-GROCERIES', '450.00')]
+  backend.bankTransactions = [spent('1', 'cat-GROCERIES', '450.00'), spent('2', 'cat-FEES', '5.00')]
   open('/banking')
+  const [groceries] = await (await panel('Categories')).findAllByRole('listitem')
+  await waitFor(() => expect(backend.budgetDays.length).toBeGreaterThan(0))
+  expect(groceries).not.toHaveTextContent('left')
 
-  const row = await (await panel()).findByRole('listitem')
-  expect(row).toHaveTextContent('450.00')
-  expect(row).toHaveTextContent('700.00 left 300.00 of 1,000.00 PLN, 10 Dec – 9 Jan')
+  await userEvent.click(within(screen.getByRole('navigation', { name: 'Banking' })).getByRole('link', { name: 'Budget' }))
+  const limits = await panel('Limits')
+  expect(await limits.findByRole('listitem', { name: 'Groceries' })).toHaveTextContent('700.00 of 1,000 left')
+  expect(screen.getByText('10 Dec 2026 – 9 Jan 2027')).toBeInTheDocument()
+  expect(fact('Limits')).toHaveTextContent('3,700.00')
+  expect(fact('Used')).toHaveTextContent('3,030.50')
+  expect(fact('Left')).toHaveTextContent('669.50')
+  expect(fact('Days left')).toHaveTextContent('21')
+  expect(await (await panel('Without a limit')).findByRole('listitem')).toHaveTextContent(/^Bank fees.*5.00/)
 })
 
 const pressing = () =>
@@ -69,48 +78,47 @@ const pressing = () =>
     ],
   })
 
-test('Banking warns about limits that are used up or will be', async () => {
-  backend.budget = pressing()
-  open('/banking')
-
-  expect(await screen.findByText('Eating out is over its limit by 30.50 PLN.')).toBeInTheDocument()
-  expect(screen.getByText('Groceries has 300.00 PLN left until 9 Jan, and usually about 400.00 PLN more is spent by then.')).toBeInTheDocument()
-  expect(screen.getByText('Bank fees has 1.00 PLN left until 9 Jan.')).toBeInTheDocument()
-  expect(screen.queryByText(/^Housing has/)).not.toBeInTheDocument()
-})
-
-test('the Dashboard warns about them too, and leads to the budget', async () => {
+test('Home names the limits that are used up or will be, and leads to the budget', async () => {
   backend.budget = pressing()
   open('/')
+  const needs = await panel('Needs you')
 
-  expect(await screen.findByText('Eating out is over its limit by 30.50 PLN.')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'See the budget' })).toHaveAttribute('href', '/banking')
+  const over = await needs.findByRole('listitem', { name: 'Eating out: over the limit' })
+  expect(over).toHaveTextContent('Over by 30.50 PLN')
+  expect(needs.getByRole('listitem', { name: 'Groceries: likely over the limit' })).toHaveTextContent(
+    '300.00 PLN left until 9 Jan, and about 400.00 PLN more is usually spent',
+  )
+  expect(needs.getByRole('listitem', { name: 'Bank fees: close to the limit' })).toHaveTextContent('1.00 PLN left until 9 Jan')
+  expect(needs.queryByRole('listitem', { name: /^Housing/ })).not.toBeInTheDocument()
+
+  await userEvent.click(within(over).getByRole('link', { name: 'See' }))
+  const limits = await panel('Limits')
+  expect(limits.getByRole('listitem', { name: 'Groceries' })).toHaveTextContent('300.00 of 1,000 left, usually 400 more by the end')
+  expect(limits.getByRole('listitem', { name: 'Eating out' })).toHaveTextContent('30.50 over 200')
 })
 
-test('an earlier month asks for the budget that has most of its days in it', async () => {
+test.each(['/banking', page])('%s asks for the budget that has most of its days in an earlier month', async (address) => {
   backend.budget = budget()
-  open('/banking?month=2026-10')
-  await panel()
+  open(`${address}?month=2026-10`)
 
-  // Notices are about today, whatever the page shows
-  await waitFor(() => expect(new Set(backend.budgetDays)).toEqual(new Set([null, '2026-10-16'])))
+  await waitFor(() => expect(new Set(backend.budgetDays)).toEqual(new Set(['2026-10-16'])))
 })
 
 test.each([
   ['a weekly budget', 'an earlier month', '/banking?month=2026-10', 'WEEK' as const],
   ['a budget', 'a year', '/banking?year=2026', 'MONTH' as const],
 ])('%s isn\'t shown for %s', async (_, _when, address, period) => {
-  backend.budget = budget({ period })
+  backend.budget = budget({ period, startDay: 1 })
+  backend.bankTransactions = [spent('1', 'cat-GROCERIES', '450.00', '2026-10-12')]
   open(address)
-  const shown = await panel()
+  const shown = await (await panel('Categories')).findByRole('listitem')
   await waitFor(() => expect(backend.budgetDays.length).toBeGreaterThan(0))
-  expect(shown.queryByRole('link', { name: /budget/ })).not.toBeInTheDocument()
-  expect(shown.queryByText(/^Budget/)).not.toBeInTheDocument()
+  expect(shown).not.toHaveTextContent('left')
 })
 
 test('a first budget is offered, set for a week and saved', async () => {
-  open('/banking')
-  await userEvent.click(await (await panel()).findByRole('link', { name: 'Set a budget' }))
+  open(page)
+  await userEvent.click(await (await panel('Limits')).findByRole('link', { name: 'Set a budget' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Budget' }))
   await userEvent.click(await dialog.findByRole('button', { name: 'Week' }))
   await userEvent.selectOptions(dialog.getByRole('combobox', { name: 'Starts on' }), 'Friday')
@@ -127,7 +135,7 @@ test('a first budget is offered, set for a week and saved', async () => {
 
 test('a limit that is emptied is removed, and the others stay', async () => {
   backend.budget = budget()
-  open('/banking/budget')
+  open(`${page}/edit`)
   const dialog = within(await screen.findByRole('dialog', { name: 'Budget' }))
   await userEvent.clear(await dialog.findByRole('spinbutton', { name: 'Eating out' }))
   await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
@@ -141,7 +149,7 @@ test('a limit that is emptied is removed, and the others stay', async () => {
 
 test('limits without an exchange rate can\'t be saved over', async () => {
   backend.budget = budget({ limits: [{ categoryId: 'cat-GROCERIES', limit: null, spent: null, usuallyLeft: null }] })
-  open('/banking/budget')
+  open(`${page}/edit`)
   const dialog = within(await screen.findByRole('dialog', { name: 'Budget' }))
 
   expect(await dialog.findByRole('alert')).toHaveTextContent(/Exchange rates can't be read/)
@@ -159,10 +167,10 @@ test('the household has its own budget, in its own currency, that both can chang
     period: 'MONTH', startDay: 1, from: '2026-12-01', to: '2026-12-31', currency: 'EUR',
     limits: [{ key: 'GROCERIES', code: 'GROCERIES', name: null, limit: '400.00', spent: '420.00', usuallyLeft: '10.00' }],
   } satisfies HouseholdBudget
-  open('/banking?view=household')
+  open(`${page}?view=household`)
 
-  expect(await screen.findByText('Groceries is over its limit by 20.00 EUR.')).toBeInTheDocument()
-  await userEvent.click(await (await panel()).findByRole('link', { name: 'Change the budget' }))
+  expect(await (await panel('Limits')).findByRole('listitem', { name: 'Groceries' })).toHaveTextContent('20.00 over 400')
+  await userEvent.click(screen.getByRole('link', { name: 'Change the limits' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Household budget' }))
   // A category only the partner has
   await userEvent.type(await dialog.findByRole('spinbutton', { name: 'Dog' }), '80')

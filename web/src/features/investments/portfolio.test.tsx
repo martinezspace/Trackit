@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { setAmountsHidden } from '@/lib/hiddenAmounts'
 import { open } from '@/test/app'
 import {
@@ -12,20 +12,27 @@ import {
   performance,
   portfolioAccount,
 } from '@/test/backend'
+import { showOnPhone } from '@/test/screen'
 
 // The app loads the calendar when it's first opened, which can take longer than one test is allowed
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 beforeAll(() => import('@/components/DateRangeCalendar'))
 
 const main = () => within(screen.getByRole('main'))
+// The line under the main number
+const headline = () => main().getByText((_, element) => element?.tagName === 'P' && /%.*(this year|since)/.test(element.textContent ?? ''))
 const loaded = () => screen.findByRole('table')
 // The value under a name in the row below the chart
 const summary = (name: string) =>
-  main().getByText(name, { selector: 'dt, dt > span' }).closest('div')!.querySelector('dd')
+  main().getByText(name, { selector: 'dt' }).nextElementSibling
 const rowNames = () =>
   main()
     .getAllByRole('row')
     .slice(1)
-    .map((row) => row.querySelector('.font-semibold.break-words')?.textContent ?? 'Cash')
+    .map((row) => row.querySelector('a')?.textContent ?? 'Cash')
 
 beforeEach(() => {
   setAmountsHidden(false)
@@ -52,8 +59,7 @@ test('shows the value of all accounts, with the biggest one open', async () => {
   await loaded()
 
   // What was earned, not what was added
-  expect(main().getByText((_, element) => element?.textContent === '+5.4% +50.00 This year', { selector: 'p' }))
-    .toBeInTheDocument()
+  expect(headline()).toHaveTextContent('+5.4% +50.00 this year')
 
   expect(main().getAllByText('4,000.00')[0]).toBeInTheDocument()
   expect(rowNames()).toEqual(['My XTB', 'Big', 'Small', 'Cash', 'Trading'])
@@ -64,40 +70,42 @@ test('a holding shows what a share cost on average and what it costs now', async
   await loaded()
 
   const big = main().getByRole('row', { name: /^Big/ })
-  expect(within(big).getByText('PLN 60.00')).toBeInTheDocument()
-  expect(within(big).getByText('PLN 80.00')).toBeInTheDocument()
-  expect(main().getByRole('columnheader', { name: 'Average price' })).toBeInTheDocument()
-  expect(main().getByRole('columnheader', { name: 'Current price' })).toBeInTheDocument()
+  expect(within(big).getByText('60.00')).toBeInTheDocument()
+  expect(within(big).getByText('80.00')).toBeInTheDocument()
+  expect(main().getByRole('columnheader', { name: 'Bought at' })).toBeInTheDocument()
+  expect(main().getByRole('columnheader', { name: 'Price' })).toBeInTheDocument()
 })
 
-test('with several accounts, the circle shows them or what they hold together', async () => {
+test('with several accounts, the circle and the table show them or what they hold together', async () => {
   backend.portfolio = [
     portfolioAccount({
       performance: performance({ value: '3000.00' }),
       cash: '500.00',
       holdings: [
-        holding({ instrumentId: 'n1', ticker: 'BIG', performance: performance({ value: '2000.00' }) }),
-        holding({ instrumentId: 'n2', ticker: 'SML', performance: performance({ value: '500.00' }) }),
+        holding({ instrumentId: 'n1', name: 'Big', performance: performance({ value: '2000.00' }) }),
+        holding({ instrumentId: 'n2', name: 'A very small company', ticker: 'SML', performance: performance({ value: '500.00' }) }),
       ],
     }),
     portfolioAccount({
       accountId: 'a2',
       performance: performance({ value: '1000.00' }),
-      holdings: [holding({ instrumentId: 'n1', ticker: 'BIG', performance: performance({ value: '1000.00' }) })],
+      holdings: [holding({ instrumentId: 'n1', name: 'Big', performance: performance({ value: '1000.00' }) })],
     }),
   ]
   open('/investments')
   await loaded()
   const label = (name: string) => main().queryByText(name, { selector: 'p' })
   expect(label('My XTB')).toBeInTheDocument()
-  expect(label('BIG')).not.toBeInTheDocument()
+  expect(label('Big')).not.toBeInTheDocument()
 
   await userEvent.click(main().getByRole('button', { name: 'Holdings' }))
 
   // The same share on both accounts is one slice
-  expect(label('BIG')?.nextElementSibling).toHaveTextContent('75')
+  expect(label('Big')?.nextElementSibling).toHaveTextContent('75')
   expect(label('SML')).toBeInTheDocument()
   expect(label('My XTB')).not.toBeInTheDocument()
+  // And one row in the table, which follows the circle
+  expect(rowNames()).toEqual(['Big', 'A very small company', 'Cash'])
 })
 
 test('pointing at a share lights up its row only, and its slice, or its account while the circle shows accounts', async () => {
@@ -107,12 +115,12 @@ test('pointing at a share lights up its row only, and its slice, or its account 
   await loaded()
   const row = (name: RegExp) => main().getByRole('row', { name })
   // What's written in the middle of the circle while a slice is lit
-  const inMiddle = (name: string) => main().queryByText(new RegExp(`^${name}, `), { selector: 'p' })
+  const isInMiddle = (name: string) => main().queryAllByText(name, { selector: '.pointer-events-none > p' }).length > 0
 
   await mouse.hover(row(/^Small/))
   expect(row(/^Small/)).toHaveClass('bg-accent')
   expect(row(/^My XTB/)).not.toHaveClass('bg-accent')
-  expect(inMiddle('My XTB')).toBeInTheDocument()
+  expect(isInMiddle('My XTB')).toBe(true)
 
   await mouse.hover(row(/^My XTB/))
   expect(row(/^My XTB/)).toHaveClass('bg-accent')
@@ -121,11 +129,11 @@ test('pointing at a share lights up its row only, and its slice, or its account 
   await mouse.click(main().getByRole('button', { name: 'Holdings' }))
   await mouse.hover(row(/^Small/))
   expect(row(/^Small/)).toHaveClass('bg-accent')
-  expect(inMiddle('Small')).toBeInTheDocument()
+  expect(isInMiddle('Small')).toBe(true)
 
   await mouse.unhover(row(/^Small/))
   expect(row(/^Small/)).not.toHaveClass('bg-accent')
-  expect(inMiddle('Small')).not.toBeInTheDocument()
+  expect(isInMiddle('Small')).toBe(false)
 })
 
 test('with one account, the circle shows only what it holds', async () => {
@@ -178,7 +186,7 @@ test("choosing an account's name shows only what's in it", async () => {
   await userEvent.click(main().getByRole('link', { name: 'Trading' }))
 
   await waitFor(() => expect(rowNames()).toEqual(['Other']))
-  expect(main().getByRole('heading', { level: 1 })).toHaveTextContent('Investments, Trading, PLN')
+  expect(main().getByRole('heading', { level: 1 })).toHaveTextContent('Trading, PLN')
   expect(backend.portfolioRequests.at(-1)?.accountIds).toEqual(['a2'])
 })
 
@@ -251,12 +259,12 @@ test('a month and a year can be picked from a list, for a long period', async ()
   expect(screen.getByText(/^From .* 2024\. Now choose the last day\.$/)).toBeInTheDocument()
 })
 
-test('what was put in has no plus, because it is not a gain, and taxes are next to it', async () => {
+test('what was put in has no plus, because it is not a gain, and dividends and tax are next to it', async () => {
   open('/investments')
   await loaded()
 
-  expect(summary('Put in')).toHaveTextContent(/^100\.00$/)
-  expect(summary('Tax withheld')).toHaveTextContent('1.50')
+  expect(summary('You put in')).toHaveTextContent(/^100\.00$/)
+  expect(summary('Dividends')).toHaveTextContent('7.00')
   expect(summary('Tax to pay for 2026')).toHaveTextContent('120.00')
 })
 
@@ -271,45 +279,17 @@ test('the hard words have an explanation behind an i', async () => {
   await waitFor(() => expect(screen.queryByText(/PIT-38/)).not.toBeInTheDocument())
 
   // A phone has nothing to point with
-  await userEvent.click(main().getByRole('button', { name: 'What Time-weighted means' }))
-  expect(await screen.findByText(/called CAGR/)).toBeInTheDocument()
+  await userEvent.click(main().getByRole('button', { name: 'What Return means' }))
+  expect(await screen.findByText(/as most brokers show it/)).toBeInTheDocument()
 })
 
-// The line under the main number
-const headline = () => main().getByText((_, element) => element?.tagName === 'P' && /%.*(This year|All time|Since)/.test(element.textContent ?? ''))
-
-test('the return at the top has the sign of the money earned, and the time-weighted one is below the chart', async () => {
-  // Most of the money went in after a drop
+test('the return at the top has the sign of the money earned', async () => {
+  // Most of the money went in after a drop, so the time-weighted return is below 0
   backend.together = { performance: performance({ returnPct: '-2.00', putInReturnPct: '7.70', earned: '3443.00' }) }
   open('/investments')
   await loaded()
 
-  expect(headline()).toHaveTextContent('+7.7% +3,443.00 This year')
-  expect(summary('Time-weighted')).toHaveTextContent(/^−2\.0%$/)
-})
-
-test('settings can put the time-weighted return at the top, and the one on money put in below', async () => {
-  backend.together = { performance: performance({ returnPct: '-2.00', putInReturnPct: '7.70', earned: '3443.00' }) }
-  open('/settings/display')
-  await userEvent.click(await screen.findByRole('button', { name: 'Of my investments' }))
-  await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
-  await loaded()
-
-  expect(headline()).toHaveTextContent('−2.0% +3,443.00 This year')
-  expect(summary('On money put in')).toHaveTextContent(/^\+7\.7%$/)
-})
-
-test('with two years of money in, the time-weighted return is per year, and the one on money put in is not', async () => {
-  backend.together = {
-    performance: performance({ returnPct: '21.00', putInReturnPct: '44.00', investedDays: 730 }),
-  }
-  open('/investments?period=ALL')
-  await loaded()
-
-  // It doesn't count how long the money was in, so it's for the whole time
-  expect(headline()).toHaveTextContent('+44.0% +50.00 Since the beginning')
-  // 1.21 over two years is 1.1 a year
-  expect(summary('Time-weighted')).toHaveTextContent('+10.0% a year')
+  expect(headline()).toHaveTextContent('+7.7% +3,443.00 this year')
 })
 
 test('the page can be narrowed to one kind, and back to everything', async () => {
@@ -338,14 +318,16 @@ test('the page can be narrowed to one kind, and back to everything', async () =>
 })
 
 test("an IKE shows how much of the year's limit was paid in", async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T12:00:00') })
   backend.accounts = [account({ accountType: 'IKE' })]
   backend.portfolio = [portfolioAccount({ paidInThisYear: '10000.00' })]
   open('/investments')
   await loaded()
 
-  expect(main().getByText('Paid in during 2026')).toBeInTheDocument()
-  expect(main().getByText('of PLN 28,260.00')).toBeInTheDocument()
-  expect(main().getByText('18,260.00 left')).toBeInTheDocument()
+  const limit = within(main().getByRole('region', { name: 'IKE this year' }))
+  expect(limit.getByText('Paid in')).toBeInTheDocument()
+  expect(limit.getByText('10,000.00')).toBeInTheDocument()
+  expect(limit.getByText('18,260.00 of 28,260 left')).toBeInTheDocument()
 })
 
 const oki = {
@@ -366,8 +348,8 @@ test('an OKI shows its own yearly tax and how much of the tax-free amount is use
   open('/investments')
   await loaded()
 
-  expect(main().getByText('OKI tax for 2027').closest('div')).toHaveTextContent('340.00')
-  expect(main().getByText('Tax-free on OKI').closest('div')).toHaveTextContent('80,000.00 of PLN 100,000.00')
+  expect(main().getByText('OKI tax for 2027').closest('li')).toHaveTextContent('340.00')
+  expect(main().getByText('Tax-free on OKI').closest('li')).toHaveTextContent('80,000.00of PLN 100,000.00')
   await userEvent.click(main().getByRole('button', { name: /OKI tax for 2027/ }))
   expect(await screen.findByText(/140,000.00\. It's 0.85% of what isn't tax-free/)).toBeInTheDocument()
 })
@@ -379,7 +361,7 @@ test('an OKI tax is unknown until the rate of the year is', async () => {
   open('/investments')
   await loaded()
 
-  expect(main().getByText('OKI tax for 2028').closest('div')).toHaveTextContent('–')
+  expect(main().getByText('OKI tax for 2028').closest('li')).toHaveTextContent('–')
 })
 
 test('no OKI, no OKI tax', async () => {
@@ -397,9 +379,9 @@ test('a fund on an OKI asks whether it is tax-free, and saves the answer', async
   backend.positions = [instrumentPosition()]
   backend.instruments = [instrument({ type: 'ETF', onOki: true, okiTaxFree: null })]
   backend.together = { to: '2027-03-05', oki: { ...oki, undecided: [{ instrumentId: 'n1', name: 'Some Company' }] } }
-  open('/investments')
-  expect(await screen.findByText(/Is Some Company tax-free on an OKI\?/)).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('link', { name: 'Answer' }))
+  open('/')
+  const need = within(await screen.findByRole('listitem', { name: 'Is Some Company tax-free on your OKI?' }))
+  await userEvent.click(need.getByRole('link', { name: 'Answer' }))
 
   expect(await screen.findByLabelText('Tax-free on an OKI')).toHaveDisplayValue("I don't know")
   await userEvent.selectOptions(screen.getByLabelText('Tax-free on an OKI'), 'Yes, up to the limit')
@@ -415,8 +397,8 @@ test('returns leave dividends out unless the user counts them in settings', asyn
   expect((await main().findAllByText('+5.0%'))[0]).toBeInTheDocument()
 
   await userEvent.click(screen.getAllByRole('link', { name: 'Settings' })[0]!)
-  await userEvent.click(await screen.findByRole('link', { name: /Look and currency/ }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Count them' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Language and currency' }))
+  await userEvent.click(await screen.findByRole('switch', { name: 'Count dividends in returns' }))
   await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
   expect((await main().findAllByText('+6.0%'))[0]).toBeInTheDocument()
   expect(main().queryByText('+5.0%')).not.toBeInTheDocument()
@@ -430,10 +412,10 @@ test('hiding amounts leaves percentages and prices', async () => {
   expect(main().queryByText(/000\.00/)).not.toBeInTheDocument()
   expect(main().queryByText(/12\.5 ×/)).not.toBeInTheDocument()
   expect(main().getAllByText('+9.0%')[0]).toBeInTheDocument()
-  expect(main().getAllByText(/PLN 80\.00/)[0]).toBeInTheDocument()
+  expect(main().getAllByText('80.00')[0]).toBeInTheDocument()
 })
 
-test('an unknown value is never shown as 0, and the account can be left out', async () => {
+test('an unknown value is never shown as 0, and its account leads to what is missing', async () => {
   backend.portfolio[1] = portfolioAccount({
     accountId: 'a2',
     performance: performance({ value: null, putIn: null, earned: null, returnPct: null }),
@@ -445,11 +427,11 @@ test('an unknown value is never shown as 0, and the account can be left out', as
   await loaded()
 
   expect(main().getByRole('row', { name: /Trading/ })).toHaveTextContent('–')
-  expect(main().getByText(/Trading doesn't add up/)).toBeInTheDocument()
+  await userEvent.click(main().getByRole('link', { name: 'Trading, needs you' }))
+
+  expect(await main().findByText(/Trading doesn't add up/)).toBeInTheDocument()
   expect(main().getByRole('link', { name: 'See its imports' })).toHaveAttribute('href', '/investments/accounts/a2')
   expect(main().getByRole('link', { name: 'Import older files' })).toHaveAttribute('href', '/investments/import?account=a2')
-  await userEvent.click(main().getByRole('link', { name: 'Leave it out' }))
-  await waitFor(() => expect(main().queryByText(/doesn't add up/)).not.toBeInTheDocument())
 })
 
 test('says when prices are missing or come from own trades', async () => {
@@ -473,11 +455,13 @@ test('a new account says that nothing is in it yet', async () => {
 })
 
 test('on a phone, the accounts open from the top bar', async () => {
+  showOnPhone()
   open('/investments')
   await loaded()
-  await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'All accounts' }))
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /Trading/ }))
+  const bar = () => within(screen.getAllByRole('banner')[0]!)
+  await userEvent.click(bar().getByRole('button', { name: 'All accounts' }))
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: /Trading/ }))
 
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Trading' })).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(bar().getByRole('button', { name: 'Trading' })).toBeInTheDocument()
 })

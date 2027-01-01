@@ -15,7 +15,7 @@ test('the same kind on one day is one mark', () => {
   ])
 })
 
-test('a sale goes above a purchase of the same day', () => {
+test('marks of one day never cover each other', () => {
   const marks = marksFor([
     transaction({ id: 't2', type: 'SELL' }),
     transaction({ id: 't1', type: 'BUY' }),
@@ -25,7 +25,7 @@ test('a sale goes above a purchase of the same day', () => {
   expect(marks.map(({ kind, position }) => [kind, position])).toEqual([
     ['SELL', 1],
     ['BUY', 0],
-    ['DIVIDEND', 0],
+    ['DIVIDEND', -1],
   ])
 })
 

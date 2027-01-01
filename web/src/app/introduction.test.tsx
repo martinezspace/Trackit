@@ -1,19 +1,18 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { rememberDemoTour } from '@/lib/introduced'
+import { setLessMotion } from '@/lib/motion'
 import { open } from '@/test/app'
 import { account, backend, profile } from '@/test/backend'
 
 beforeEach(() => {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) => Object.assign(new EventTarget(), { matches: query.includes('reduced-motion') }) as MediaQueryList,
-  )
   localStorage.clear()
+  // Otherwise each step waits for the pointer to travel
+  setLessMotion(true)
   backend.accounts = []
   backend.bankAccounts = []
   backend.profile = undefined
-  return () => vi.restoreAllMocks()
 })
 
 const press = async (step: string, button: string) => {
@@ -24,20 +23,21 @@ const press = async (step: string, button: string) => {
 
 test('someone new is shown where to begin, once', async () => {
   open('/')
-  const welcome = within(await screen.findByRole('dialog', { name: 'Welcome to TrackIt' }))
-  expect(welcome.getByRole('link', { name: 'See the demo' })).toHaveAttribute('href', '/demo')
-  await userEvent.click(welcome.getByRole('button', { name: 'Show me around' }))
+  const welcome = within(await screen.findByRole('dialog', { name: 'Welcome to TrackOwn' }))
+  expect(welcome.getByRole('link', { name: /Add your investments/ })).toHaveAttribute('href', '/investments/accounts/new')
+  expect(welcome.getByRole('link', { name: /Add your bank/ })).toHaveAttribute('href', '/banking/connect')
+  await userEvent.click(welcome.getByRole('button', { name: 'Show me where' }))
 
   await press('Your investments go here', 'Next')
   await press('Your bank accounts go here', 'Next')
   await press('Other people, only if you want', 'Next')
   await press('This is where it all comes together', 'Start')
-  expect(screen.getByRole('link', { name: 'Add investments' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Add an investment account' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
   cleanup()
   open('/')
-  expect(await screen.findByRole('heading', { name: 'Add your first account' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Your investments' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
@@ -63,7 +63,7 @@ test.each([
 
 test('it can be skipped', async () => {
   open('/')
-  await userEvent.click(await screen.findByRole('button', { name: 'Skip' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Look around by myself' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(Object.keys(localStorage).filter((key) => key.startsWith('introduced-'))).toHaveLength(1)
 })
