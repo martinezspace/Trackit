@@ -743,6 +743,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instruments/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every price of an instrument, in shares of today
+         * @description For instruments the user doesn't own, such as on posts. The list is empty when no price is known.
+         */
+        get: operations["prices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments/{id}/logo": {
         parameters: {
             query?: never;
@@ -1126,6 +1146,17 @@ export interface components {
             currency: string;
             exchange?: string;
             country?: string;
+        };
+        Day: {
+            date: string;
+            price: string;
+        };
+        InstrumentPricesResponseDTO: {
+            instrumentId: string;
+            name: string;
+            ticker: string | null;
+            currency: string | null;
+            days: components["schemas"]["Day"][];
         };
         InstrumentResponseDTO: {
             id: string;
@@ -2888,6 +2919,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InstrumentResponseDTO"];
+                };
+            };
+        };
+    };
+    prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstrumentPricesResponseDTO"];
                 };
             };
         };

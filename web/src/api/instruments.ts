@@ -32,6 +32,19 @@ export const useInstruments = () => {
   })
 }
 
+/** What a share cost on the market each day, whoever owns it. Without the user's own numbers. */
+export const usePrices = (instrumentId: string) => {
+  return useQuery({
+    queryKey: ['prices', instrumentId],
+    queryFn: async () => {
+      const { data } = await investmentsApi.GET('/api/instruments/{id}/prices', { params: { path: { id: instrumentId } } })
+      return data!
+    },
+    // They change once a day, and a page of posts asks for many
+    staleTime: 10 * 60_000,
+  })
+}
+
 /** One instrument on the given accounts. The dates choose the prices and what was earned. No accounts means all of them. */
 export const useInstrumentPosition = (instrumentId: string, accountIds: string[], dates: Partial<Dates>) => {
   const currency = useMainCurrency()
