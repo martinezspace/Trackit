@@ -65,6 +65,32 @@ The home pages of eight apps, opened in a browser on 28 December 2026: Monarch, 
 | Cookie banner over the page | Six of the eight | Don't need one, and it shows |
 | An AI assistant as the main thing | Copilot, Freenance, getquin | No |
 
+## What people say about their design
+
+Read on 30 December 2026, before the redesign: three pages of [Finary's thread](https://community.finary.com/t/la-vue-patrimoine-fait-peau-neuve/37858) about its new net worth page (about 60 posts), two pages of [Monzo's](https://community.monzo.com/t/app-evolution-new-look-monzo-app-feedback-megathread/141702) about its new Home, and reviews in the App Store and on Product Hunt. Revolut's and YNAB's come only from search summaries, because their pages no longer open. People who write are mostly those who are annoyed, so this shows what goes wrong, not how often.
+
+| App | What people like | What annoys them |
+|---|---|---|
+| Finary (June 2026) | The new look: clearer, modern | The split by kind of asset disappeared (about 20 people), and changing the period no longer changes each asset's result (about 10). Accounts of different kinds thrown together. One more click to the positions |
+| Monzo (2022-23) | "A big improvement", nicer | One feed mixes own and joint payments and can't be filtered. Totals that can't be split. The lower half of Home is "a bit of a mess". Two taps where one was enough |
+| Revolut | Quick access to everything | One user counted 23 buttons on Home. Invitations and rewards take the place of payments. Basic things are hard to find |
+| YNAB | The method | The look changes every few months without getting better. More taps to enter a payment. Pop-ups |
+| Copilot | "A genuine joy to use", graphs that make people want to check their money | A summary where you can't choose the category. No total for a category since January. The website can do less than the phone |
+| Monarch | "Very simple, very clean", little to do by hand | Some learning at the start |
+| Blossom | Easy to understand | Nothing about the design in the reviews read |
+
+Nothing was found about the design of myfund.pl or Freenance that wasn't written by a competitor, and nothing at all about Zecca.
+
+**Rules for every direction**, from the above:
+1. One main thing on a page. Home fits on one screen of a computer.
+2. A period changes every number on the page, down to a single share.
+3. What someone owns by kind and by account is at most one tap away, and never only one of the two.
+4. Whose money it is, mine or ours, is visible without reading.
+5. Nothing on Home advertises anything.
+6. What's used every day never takes more taps than today.
+7. The website and the phone can do the same.
+8. After this, the look changes rarely, and something people use isn't taken away without another place for it.
+
 ## Open source parsers
 
 Read on GitHub on 28 December 2026, to compare what ours read with what others found in real files. Only the layouts were used. What we had missed is fixed: ING's unescaped quotes, its unbooked payments and account names without the currency, PKO's places in another order and files with tabs, and another Polish header at Revolut.

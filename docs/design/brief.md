@@ -1,5 +1,7 @@
 # Design brief
 
+Written for the first design. For the [redesign](../project/decisions.md#redesign) the goal and the rules still hold, and the look is the one under [Figma file](#figma-file), built in `web/`. Rules learned from other apps are in [other apps](../project/comparison.md#what-people-say-about-their-design).
+
 For the Figma work in milestone 1. The list of what to draw is in [screens](screens.md).
 
 ## Goal
@@ -69,4 +71,36 @@ Use plain words. "Profit" rather than "P&L", and explain terms such as FIFO wher
 
 ## Figma file
 
-Pages: directions, tokens, components, web screens, phone previews. Components use variables for both themes and match the names used in code.
+[TrackIt designs, round 3](https://www.figma.com/design/6RY1rZg1Eev6pcaCwxVnK4) has round 9, from 31 December 2026: Fine lines, the chosen design, as TrackOwn, with everything chosen so far. The numbers are made up.
+
+It uses IBM Plex Sans, rows of 46 px and one grid of thin straight lines from edge to edge. Buttons and fields have corners of 12 px, boxes 14 px and windows 20 px. A soft light lies over the chart and the circle, which has names around it.
+
+There are twelve boards, from left to right:
+
+| Board | What's on it |
+|---|---|
+| Logo | The logo in the four palettes: large, in the menu, on a phone, in a browser, from 64 to 16 px and in one colour |
+| Home | As it opens, with every panel on, household, Edit Home, the first visit |
+| Investments | The circle by account, by holding and for one account, one share, transactions, income and tax, treasury bonds, importing, adding an account |
+| Banking | Overview, transactions, budget, recurring, household, sorting, connecting a bank, who paid back |
+| Social and Profile | Posts, one post, writing one, people, notifications, the profile, someone else's page |
+| Settings | Colours, language and currency, accounts, rules, household, data, deleting an account |
+| Landing page and Features | The landing page, Features, the demo with its tour, the privacy policy, logging in |
+| Windows | Every other window, each on a computer and a phone |
+| Tablet | The main pages upright, and three of them on its side |
+| Po polsku | The landing page and the main pages in Polish |
+| Pieces and states | The circle, buttons, fields, calendar, loading, failed, empty, messages, an address that doesn't exist, a page that stopped working |
+| Colours | Investments and Home in the four palettes it starts with |
+
+Everything is drawn in Dusk. Home, the landing page and the small pieces are also in Day.
+
+| Palette | Colours |
+|---|---|
+| Dusk | Dark: blue-grey with sand |
+| Night | Dark: almost black with amber |
+| Graphite | Dark: neutral grey with blue |
+| Day | Light: warm paper with copper |
+
+Lake, Snow, Mist and Rose are in the source too, for later. Text has a contrast of at least 4.5 to 1 in every palette, and the parts of the circle at least 3 to 1 on the page behind it, also where the light is strongest. Parts next to each other can also be told apart by people who are colour-blind.
+
+The boards are made from pages in `/home/marcin/trackit-designs/redesign/round-9`, outside this repo. Change those and send them again, not the boards. The files of the [first](https://www.figma.com/design/WVbTsHoxl8mGObhWmcCx8Y) and [second round](https://www.figma.com/design/DG1GHdfvorn2GUohGY1xep) are empty.

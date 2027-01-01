@@ -6,11 +6,9 @@ Every screen also needs its empty, loading and error versions. For a new user, t
 
 ## Main navigation
 
-Dashboard, Investments, Banking, Social, Profile, Settings. The sidebar also lists the accounts, to switch between one, several or everything, and later between you, your partner and both.
+Home, Investments, Banking, Social and Profile, with Settings behind the user's picture. The menu also lists the accounts, to switch between one, several or everything, and with a partner has one switch between you and both. All of it was drawn again in the [redesign](../project/decisions.md#redesign), so the tables below are a list of what there is, by milestone, not of where it is.
 
 What each page shows and how it reacts is in [interactions](interactions.md).
-
-Banking and Social are in the menu from the start, and say that they aren't ready yet until their milestones are live.
 
 ## Start (milestone 2)
 
@@ -19,12 +17,12 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Sign in and sign up | Google or email | Yes |
 | First steps | Choose currency and language, then add the first account | Yes |
 
-## Dashboard (milestone 2)
+## Home (milestone 2)
 
 | Screen | Purpose | Phone |
 |---|---|---|
-| Dashboard | Net worth, its change, chart over time, allocation, accounts, goals | Yes |
-| Goal | Adding, changing and removing one | Yes |
+| Home | Net worth, its change and chart, "Needs you", and the panels switched on in "Edit Home" | Yes |
+| Goal | Adding, changing and removing one, from Banking's Budget | Yes |
 
 ## Investments (milestone 2)
 
@@ -40,7 +38,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Import: result | New, duplicate, skipped and failed, with reasons | |
 | Confirm instrument | "Is this the same share?" | |
 | Bonds | The treasury bonds on an account, adding some, giving them back early | Yes |
-| Assets (hidden for now) | Property and what it's worth, adding and changing it, estimating a flat. On a phone it opens from the Dashboard | Yes |
+| Assets (hidden for now) | Property and what it's worth, adding and changing it, estimating a flat. Where it opens from is decided when it comes back | Yes |
 | Loans and cars | What's left to pay, refinancing, and a car's falling value | |
 
 ## Analysis (milestones 2 and 4)
@@ -49,8 +47,8 @@ Banking and Social are in the menu from the start, and say that they aren't read
 |---|---|---|
 | Performance | Growth, return, money invested, yearly comparison | Yes |
 | Allocation | By instrument, type, currency, country and account | |
-| Profit and dividends | Realised profit, dividends and fees per year | |
-| Cashflow | Income, spending and savings rate | Yes |
+| Profit and dividends | Built as "Income and tax" in Investments: dividends, sales, costs and tax of a year | Yes |
+| Cashflow | Built in Banking: income and spending on its overview, the savings rate on Budget | Yes |
 
 ## Banking (milestone 4)
 
@@ -60,7 +58,7 @@ Banking and Social are in the menu from the start, and say that they aren't read
 | Budget | Limits per category and the month or week they're for, own and household | Yes |
 | Connection status | Last sync, consent end date, renew or remove | |
 | Transactions | Search, filter, categorise, mark Personal or Household | Yes |
-| Categories and rules | Manage them, and test a rule before saving | |
+| Categories and rules | Built, in Settings: manage them, and see what a rule would change before saving | Yes |
 | Transfers to confirm | Suggested matches between own accounts | |
 
 ## Social (milestone 5)
@@ -79,8 +77,8 @@ Banking and Social are in the menu from the start, and say that they aren't read
 
 | Screen | Purpose | Phone |
 |---|---|---|
-| Preferences | Currency, language, theme | |
-| Privacy | What followers see, with a preview | |
+| Preferences | Colours, language, currency | Yes |
+| Privacy | Built on the Profile: who sees each number and account, with a preview | Yes |
 | Your data | Export and delete account (built), access log | |
 
 ## After 1.0

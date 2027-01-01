@@ -79,7 +79,7 @@ Two tracks that run side by side.
 - [x] Marcin tries the website prototype and approves it
 - [x] Final website screens in Figma, dark and light: pages, opened menus and panels, windows, hovers
 - [x] Phone screens in Figma, dark and light: pages, and opened sheets and menus
-- [x] Pictures of all boards in the repo: [boards](../design/boards/boards.md)
+- [x] Pictures of all boards in the repo (taken out on 30 December 2026, when the redesign began. They're in git history)
 - [x] Marcin checks the phone screens and approves them
 - [x] Design tokens, light and dark, in `web/src/styles/tokens.css`. Components are built in `web/` as pages need them, not in Figma
 - [ ] All web screens in the [screen list](../design/screens.md)
@@ -103,7 +103,7 @@ Two tracks that run side by side.
 - [x] Treasury bonds added by hand, with interest, tax, early redemption and their value every day (29 December 2026)
 - [ ] Treasury bonds from the order history of obligacjeskarbowe.pl, once someone has a real file
 - [x] Property: flats estimated from real sales nearby, houses and land with the user's own value, counted in net worth (29 December 2026). Hidden since 30 December 2026, with `VITE_SHOWS_ASSETS` to bring it back
-- [ ] Before loans and cars: go over what's built and what's missing, compare with other apps, and rethink how the app is laid out, because the features have grown
+- [x] Before loans and cars: go over what's built and what's missing, compare with other apps, and rethink how the app is laid out (30 December 2026), see [redesign](#redesign)
 - [ ] Loans: what's left to pay every day, and whether refinancing would pay off, against the average rate of new mortgages
 - [ ] Cars: a value typed in that falls month by month, with a yearly reminder to check it
 - [x] Addresses suggested while typing, also for numbers missing from the register, and the app's own calendar for every date (29 December 2026)
@@ -205,9 +205,45 @@ Started on 19 December 2026, before the rest of milestone 2, at Marcin's request
 
 **Done when:** invited people use it and nobody can see anything they shouldn't. This is **1.0**.
 
+## Redesign
+
+Started on 30 December 2026, before the rest of the milestones. What was agreed is in [decisions](decisions.md#redesign), and what other apps teach is in [other apps](comparison.md#what-people-say-about-their-design). Property, loans and cars stay on hold.
+
+- [x] Agree on the layout, and what to keep, move and add
+- [x] What people say about the design of other apps
+- [x] Names with a free domain
+- [x] Choose the name: TrackOwn (31 December 2026)
+- [ ] Check TrackOwn for trademarks, then buy trackown.com
+- [x] Round 1: ten themed directions. All turned down, because the app has to stay readable and look like TrackIt
+- [x] Round 2: ten designs in today's look, with the landing page, Home, Investments and Banking, on a phone and a computer. Dusk, Side by side, Morning, Night and Glass were liked, and the landing pages of Open sky and Columns
+- [x] Round 3: ten more from those, each with its own font, corners, spacing and separation, a newer landing page and a Features page (31 December 2026). 01, 03, 04 and 05 were kept
+- [x] Round 4: those four with charts like in other finance apps, eight colour palettes instead of light and dark, a page of one share and the choice of colours (31 December 2026). 01 and 03 were kept
+- [x] Round 5: 01 and 03 side by side in full: every tab of Investments and Banking, Social, Profile, Settings, the main windows, small pieces and states, on a computer and a phone, both with the circle (31 December 2026). They're in [the brief](../design/brief.md#figma-file)
+- [x] Choose between 01 and 03: 01, Fine lines (31 December 2026)
+- [x] Round 6: only Fine lines, with three kinds of corners, two backgrounds for the chart and two landing pages to choose from, and every page drawn again (31 December 2026)
+- [x] Choose the corners, the chart's background and the landing page: round, a soft light over the chart and the circle, and the app in the middle (31 December 2026)
+- [x] Round 7: Fine lines with those three on every page, on a tablet and in Polish, with every window that was missing, the demo, the privacy policy and pages that don't exist or stop working (31 December 2026)
+- [x] Choose the palettes to start with: Dusk, Night, Graphite and Day (31 December 2026)
+- [x] Round 8: every page with the name TrackOwn and those four palettes, and four logos to choose from (31 December 2026)
+- [x] Choose the logo: a line in a circle (31 December 2026)
+- [x] Round 9: that logo on every page (31 December 2026)
+- [x] Say that the design is final (31 December 2026)
+- [x] The new look and the new name in the web app, with the demo, the tour, the landing page and Features (1 January 2027)
+- [x] "Needs you", what's left this month, managing rules and "Edit Home", in the same version (1 January 2027)
+- [ ] Release it, with all three services, because the web app asks them for new things (income of a year, spending by day, what a rule would change)
+- [ ] Left out of the design so far: what's coming up for both in the household's Home, an icon for one's own categories, pictures on profiles
+- [ ] Invite 10 to 20 people from outside the family
+- [ ] A PIT-38 summary with losses from earlier years, before the end of April. Confirm the rules with an official source first
+- [ ] Analysis: comparing with an index, a share, an account or a friend's shared return
+- [ ] Settling up with a partner: how costs are split, and who owes whom
+- [ ] A target split, and how far from it the investments are
+- [ ] Trip groups
+
+**Done when:** the new look is live, and invited people find their way around without being shown.
+
 ## After 1.0
 
-- **Trip groups**: guests, several currencies, expenses picked from the bank, settling up with the fewest payments
+- **Trip groups**: guests, several currencies, expenses picked from the bank, settling up with the fewest payments. Last in the [redesign](#redesign)'s list
 - **AI-assisted import** with masked samples and confirmation
 - **More brokers**, starting with those your users ask for
 - **Mobile apps** with React Native, reusing the API client, logic and design tokens
