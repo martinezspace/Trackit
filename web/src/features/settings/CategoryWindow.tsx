@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useBankTransactions, useCategories, useCreateCategory, useDeleteCategory, useRenameCategory, type Category } from '@/api/banking'
 import { ActionRow } from '@/components/ActionRow'
 import { ChoiceTile } from '@/components/ChoiceTile'
@@ -11,14 +11,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** One of the user's own categories, a new one or the one in the address */
 export const CategoryWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { categoryId } = useParams()
   const categories = useCategories()
-  const close = () => navigate('/settings/categories', { preventScrollReset: true })
+  const { close } = useCloseWindow('/settings/categories')
 
   return (
     <Window title={t(categoryId ? 'settings.editCategory' : 'settings.newCategory')} onClose={close}>

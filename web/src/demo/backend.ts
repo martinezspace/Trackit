@@ -7,7 +7,7 @@ import { days, lastDay } from './days'
 import { goalAnswers } from './goals'
 import { investmentsOf } from './investing'
 import { kasiaLife, kasiaPlans, yourLife, yourLimits, yourPlans } from './lives'
-import { instruments } from './market'
+import { instruments, pricesOf } from './market'
 import { peopleAround } from './people'
 
 // The whole backend of the demo. It lives in this tab only, so every visit starts from the beginning.
@@ -35,6 +35,10 @@ const services: Record<string, Answers> = {
     'GET /portfolio/instruments/*': ({ path: [id], query }) => {
       if (!instruments.some((each) => each.id === id)) throw missing('Instrument')
       return investments.position(id!, idsIn(query), datesIn(query), query.get('currency'))
+    },
+    'GET /instruments/*/prices': ({ path: [id] }) => {
+      if (!instruments.some((each) => each.id === id)) throw missing('Instrument')
+      return pricesOf(id!)
     },
     'GET /user-instruments': () => instruments,
     'GET /import-batches': () => [],

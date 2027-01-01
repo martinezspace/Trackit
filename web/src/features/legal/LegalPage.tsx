@@ -13,7 +13,7 @@ type Document = 'privacy' | 'terms'
 const texts = import.meta.glob<string>('./*.md', { query: '?raw', import: 'default' })
 
 /** The day either of them last changed. Change it with the text. */
-const changedOn = '2026-12-31'
+const changedOn = '2027-01-01'
 
 /** The privacy policy or the terms, in the chosen language */
 export const LegalPage = ({ document }: { document: Document }) => {

@@ -1,22 +1,38 @@
 import { ChevronLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, type To } from 'react-router'
+import { Link, useNavigate, type To } from 'react-router'
+import { useWayBack } from '@/lib/trail'
 import { usePhoneTop } from './phoneTop'
 
-type Props = { to: To; text: string; state?: unknown; actions?: ReactNode }
+type Props = {
+  /** One step up, for who came straight to this page. Everyone else goes back to where they came from. */
+  to: To
+  text: string
+  actions?: ReactNode
+}
 
 /** The way back from a page inside a section, instead of its tabs. On a phone it's in the bar at the top. */
-export const BackBar = ({ to, text, state, actions }: Props) => {
+export const BackBar = ({ to, text, actions }: Props) => {
   const phoneTop = usePhoneTop()
+  const navigate = useNavigate()
+  const way = useWayBack()
+
+  // Really back, so that the page is as it was left. It's still a link, to open in another tab.
+  const goBack = (event: MouseEvent) => {
+    if (!way || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    void navigate(-way.steps)
+  }
+
   const link = (
     <Link
       className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-1.5 font-medium text-soft transition-colors hover:text-foreground"
-      to={to}
-      state={state}
+      to={way?.address ?? to}
+      onClick={goBack}
     >
       <ChevronLeft className="shrink-0" size={18} aria-hidden />
-      <span className="truncate">{text}</span>
+      <span className="truncate">{way?.title ?? text}</span>
     </Link>
   )
   if (phoneTop) return createPortal(link, phoneTop)

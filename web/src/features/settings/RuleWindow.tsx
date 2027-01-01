@@ -1,7 +1,7 @@
 import { Tags } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useCategories, type Category } from '@/api/banking'
 import { useDeleteRule, useRulePreview, useRules, useSaveRule, type Rule, type RuleField, type RulePreview } from '@/api/rules'
 import { ActionRow } from '@/components/ActionRow'
@@ -18,15 +18,15 @@ import { WindowActions } from '@/components/WindowActions'
 import { categoryName, transactionTitle } from '@/lib/categoryLook'
 import { useFormat } from '@/lib/format'
 import { useLater } from '@/lib/useLater'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** Adds a rule, or changes the one in the address, and says what it would do before it's saved. */
 export const RuleWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { ruleId } = useParams()
   const rules = useRules()
   const categories = useCategories()
-  const close = () => navigate('/settings/categories', { preventScrollReset: true })
+  const { close } = useCloseWindow('/settings/categories')
 
   return (
     <Window title={t(ruleId ? 'rules.edit' : 'rules.add')} onClose={close}>

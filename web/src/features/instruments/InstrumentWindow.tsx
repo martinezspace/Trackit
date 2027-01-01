@@ -4,6 +4,7 @@ import { useInstruments } from '@/api/instruments'
 import { QueryState } from '@/components/QueryState'
 import { Window } from '@/components/Window'
 import { instrumentPage } from '@/lib/choices'
+import { useCloseWindow } from '@/lib/useLeave'
 import { InstrumentForm } from './InstrumentForm'
 import type { InstrumentContext } from './TransactionPanel'
 
@@ -14,7 +15,7 @@ export const InstrumentWindow = () => {
   const instruments = useInstruments()
   const { position, linkBack } = useOutletContext<InstrumentContext>()
 
-  const close = () => navigate(linkBack, { replace: true, preventScrollReset: true })
+  const { close } = useCloseWindow(linkBack)
 
   return (
     <Window title={t('instruments.editTitle')} description={t('instruments.onlyYou')} onClose={close}>

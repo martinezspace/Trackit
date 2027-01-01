@@ -28,8 +28,8 @@ const addresses = {
 } as const
 
 /**
- * A section's accounts with what they're worth today. Choosing one shows only that account, and its checkbox adds it to
- * the others. In the menu, the checkbox takes the logo's place when pointed at.
+ * A section's accounts with what they're worth today. The ticked ones are what the page shows. Choosing one shows only
+ * that account, and its checkbox adds it to the others or takes it away. The menu has no room for logos too.
  */
 export const AccountRows = ({ section, accounts, total, onChoose }: Props) => {
   const { t } = useTranslation()
@@ -40,7 +40,6 @@ export const AccountRows = ({ section, accounts, total, onChoose }: Props) => {
   const { chosen: chosenHere, all: allHere, linkTo, linkToToggled } = useChosenAccounts(accounts.map(({ id }) => id))
   const all = onPage ? allHere : true
   const chosen = onPage ? chosenHere : accounts.map(({ id }) => id)
-  const several = !all && chosen.length > 1
   // From another page, the list leads to its own section
   const to = (ids: string[]) => (onPage ? linkTo(ids) : linkTo(ids, page))
   const inMenu = !onChoose
@@ -54,10 +53,9 @@ export const AccountRows = ({ section, accounts, total, onChoose }: Props) => {
     <div className="grid grid-cols-1 gap-0.5">
       {accounts.length > 1 && (
         <div className={row}>
-          <Link className={link} to={to([])} aria-current={onPage && all ? 'true' : undefined} onClick={onChoose}>
+          <Link className={`${link} ${inMenu ? 'pl-2' : 'pl-3.5'}`} to={to([])} aria-current={onPage && all ? 'true' : undefined} onClick={onChoose}>
             <span className="truncate">{t('accounts.all')}</span> <span className={amount}>{format.money(total, 0)}</span>
           </Link>
-          {!inMenu && <span className="w-11" />}
         </div>
       )}
       <ul className="grid grid-cols-1 gap-0.5">
@@ -65,29 +63,11 @@ export const AccountRows = ({ section, accounts, total, onChoose }: Props) => {
           const isChosen = onPage && chosen.includes(id) && (!all || accounts.length === 1)
           return (
             <li key={id} className={row}>
-              <Link className={link} to={to([id])} aria-current={isChosen ? 'true' : undefined} onClick={onChoose}>
-                {logo}
-                <span className="truncate" title={inMenu ? name : undefined}>
-                  {name}
-                </span>
-                {problem && (
-                  <span className="size-2 shrink-0 rounded-full bg-primary" title={problem}>
-                    <span className="sr-only">, {problem}</span>
-                  </span>
-                )}{' '}
-                <span className={amount}>{format.money(value, 0)}</span>
-              </Link>
               {accounts.length > 1 && (
-                <label
-                  className={
-                    inMenu
-                      ? `absolute top-1/2 left-1 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md bg-secondary transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 ${several ? '' : 'opacity-0'}`
-                      : 'grid size-11 cursor-pointer place-items-center'
-                  }
-                >
+                <label className={`grid shrink-0 cursor-pointer place-items-center self-stretch ${inMenu ? 'w-8' : 'w-11'}`}>
                   <input
                     type="checkbox"
-                    className="size-4.5 cursor-pointer accent-primary"
+                    className={`cursor-pointer accent-primary ${inMenu ? 'size-4' : 'size-4.5'}`}
                     checked={chosen.includes(id)}
                     aria-label={t('accounts.include', { account: name })}
                     onChange={() =>
@@ -98,6 +78,23 @@ export const AccountRows = ({ section, accounts, total, onChoose }: Props) => {
                   />
                 </label>
               )}
+              <Link
+                className={`${link} ${accounts.length > 1 ? 'pl-0' : ''} ${chosen.includes(id) ? '' : 'text-muted-foreground'}`}
+                to={to([id])}
+                aria-current={isChosen ? 'true' : undefined}
+                onClick={onChoose}
+              >
+                {!inMenu && logo}
+                <span className="truncate" title={inMenu ? name : undefined}>
+                  {name}
+                </span>
+                {problem && (
+                  <span className="size-2 shrink-0 rounded-full bg-primary" title={problem}>
+                    <span className="sr-only">, {problem}</span>
+                  </span>
+                )}{' '}
+                <span className={amount}>{format.money(value, 0)}</span>
+              </Link>
             </li>
           )
         })}

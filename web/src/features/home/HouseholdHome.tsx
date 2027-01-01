@@ -55,11 +55,12 @@ export const HouseholdHome = () => {
               names={{ main: t('home.netWorth'), second: t('home.withoutGains') }}
             />
           ) : (
-            <div className="px-4 pb-6 desktop:px-7">
+            <div className="grid h-50 place-items-center px-4 desktop:h-70">
               <QueryState query={money}>{() => null}</QueryState>
             </div>
           )
         }
+        loading={!money.data}
         outdated={money.isPlaceholderData}
       >
         {invested.length > 0 && (

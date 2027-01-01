@@ -1,6 +1,7 @@
-import { useNavigate, useOutletContext, useParams } from 'react-router'
+import { useOutletContext, useParams } from 'react-router'
 import type { InstrumentPosition } from '@/api/instruments'
 import { SidePanel } from '@/components/SidePanel'
+import { useCloseWindow } from '@/lib/useLeave'
 import { findMerged, type Merged } from './sameDay'
 import { TransactionDetails } from './TransactionDetails'
 
@@ -14,16 +15,16 @@ export type InstrumentContext = {
 
 /** One transaction of the instrument, over its page. */
 export const TransactionPanel = () => {
-  const navigate = useNavigate()
   const { transactionId } = useParams()
   const { position, transactions, accountName, linkBack } = useOutletContext<InstrumentContext>()
+  const { close } = useCloseWindow(linkBack)
 
   const transaction = findMerged(transactions, transactionId)
   // For example when its account was just left out
   if (!transaction) return null
 
   return (
-    <SidePanel onClose={() => navigate(linkBack, { replace: true, preventScrollReset: true })}>
+    <SidePanel onClose={close}>
       <TransactionDetails
         transaction={transaction}
         instrument={{ id: position.instrumentId, name: position.name }}

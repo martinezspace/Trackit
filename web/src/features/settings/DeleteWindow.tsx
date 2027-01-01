@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { forgetLogin, logOut, usesLogin } from '@/lib/login'
+import { useCloseWindow } from '@/lib/useLeave'
 
 const goes = ['goesAccounts', 'goesBanks', 'goesProfile', 'goesLogin'] as const
 
@@ -31,7 +32,7 @@ export const DeleteWindow = () => {
     if (confirmed) remove.mutate(undefined, { onSuccess: leave })
   }
 
-  const close = () => navigate('/settings/data', { preventScrollReset: true })
+  const { close } = useCloseWindow('/settings/data')
 
   return (
     <Window title={t('data.deleteTitle')} description={t('data.deleteText')} onClose={close}>

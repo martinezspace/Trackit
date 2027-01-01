@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useNavigate, useParams } from 'react-router'
+import { Outlet, useParams } from 'react-router'
 import { useDeletePost, useEditPost, usePost, type Post } from '@/api/social'
 import { BackBar } from '@/components/BackBar'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { postAccount, postTitle } from '@/lib/posts'
+import { useCloseWindow } from '@/lib/useLeave'
 import { Comments } from './Comments'
 import { PostEditor } from './PostEditor'
 
@@ -68,16 +69,12 @@ const AccountAfter = ({ post }: { post: Post }) => {
   )
 }
 
-const useClose = () => {
-  const navigate = useNavigate()
-  const id = useParams().id!
-  return () => navigate(`/social/posts/${id}`, { preventScrollReset: true })
-}
+const useClose = () => useCloseWindow(`/social/posts/${useParams().id!}`)
 
 export const EditPostWindow = () => {
   const { t } = useTranslation()
   const post = usePost(useParams().id!)
-  const close = useClose()
+  const { close } = useClose()
   return (
     <Window title={t('posts.editTitle')} onClose={close}>
       <QueryState query={post}>{(found) => <Edit post={found} onDone={close} />}</QueryState>
@@ -109,9 +106,8 @@ const Edit = ({ post, onDone }: { post: Post; onDone: () => void }) => {
 /** Deleting can't be undone, so it's asked first */
 export const DeletePostWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const id = useParams().id!
-  const close = useClose()
+  const { close, leaveFor } = useClose()
   const remove = useDeletePost()
   return (
     <Window title={t('posts.deleteTitle')} description={t('posts.deleteText')} onClose={close}>
@@ -121,7 +117,7 @@ export const DeletePostWindow = () => {
           variant="destructive"
           disabled={remove.isPending}
           onClick={() =>
-            remove.mutate(id, { onSuccess: () => navigate('/social', { state: { confirmation: t('posts.deleted') } }) })
+            remove.mutate(id, { onSuccess: () => leaveFor('/social', t('posts.deleted')) })
           }
         >
           {t('posts.delete')}

@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, Outlet, useNavigate, useParams } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
 import { ApiError } from '@/api/client'
 import { useInstrumentPosition, type InstrumentPosition } from '@/api/instruments'
@@ -16,7 +16,6 @@ import { PeriodPicker } from '@/components/PeriodPicker'
 import { QueryState } from '@/components/QueryState'
 import { instrumentPage, useChosenAccounts, usePeriod } from '@/lib/choices'
 import { lowerFirst, toneOf, useFormat } from '@/lib/format'
-import { openedFromOf, type BackToList } from '@/lib/listPlace'
 import { datesOf } from '@/lib/period'
 import { filterTransactions, kindColour, kindOf, type Filter } from '@/lib/transactions'
 import { usePeriodName } from '@/lib/usePeriodName'
@@ -51,20 +50,7 @@ const Instrument = ({ accounts }: { accounts: Account[] }) => {
   const position = useInstrumentPosition(instrumentId, all ? [] : chosen, datesOf(period))
   // Closed accounts are named too, because their past still counts
   const every = useEveryAccount().data ?? accounts
-  // Opened from all transactions or from Home, it leads back there. It stays while windows open and close here.
-  const location = useLocation()
-  const [openedFrom] = useState(() => openedFromOf(location.state))
-  const backToList: BackToList = { restore: true }
-
-  const back = openedFrom ? (
-    <BackBar
-      to={openedFrom.address}
-      text={openedFrom.list === 'home' ? t('nav.home') : t('transactions.title')}
-      state={openedFrom.list === 'transactions' ? backToList : undefined}
-    />
-  ) : (
-    <BackBar to={linkTo(chosen, '/investments')} text={t('nav.investments')} />
-  )
+  const back = <BackBar to={linkTo(chosen, '/investments')} text={t('nav.investments')} />
 
   if (position.error instanceof ApiError && position.error.status === 404) {
     return (

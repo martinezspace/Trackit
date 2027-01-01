@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useLocation, type To } from 'react-router'
+import { nameStop, useSaid } from '@/lib/trail'
 import { BackBar } from './BackBar'
 import { FactCells, type FactCell } from './FactCells'
 
@@ -9,7 +10,7 @@ type Props = {
   /** The section's tabs, above the title */
   tabs?: ReactNode
   /** The page one step up, instead of tabs */
-  back?: { to: To; text: string; state?: unknown }
+  back?: { to: To; text: string }
   /** Buttons next to the title */
   actions?: ReactNode
   /** A picture before the title, such as a person's */
@@ -23,11 +24,18 @@ type Props = {
 
 /** What was just done somewhere else, such as deleting an account, said once on the page it led to. */
 export const Confirmation = () => {
-  const confirmation = (useLocation().state as { confirmation?: string } | null)?.confirmation
+  const said = useSaid()
+  const { state } = useLocation()
+  const confirmation = said ?? (state as { confirmation?: string } | null)?.confirmation
   return confirmation && <output className="block border-b bg-secondary px-4 py-3 font-medium desktop:px-7">{confirmation}</output>
 }
 
-export const PageTitle = ({ children }: { children: string }) => <title>{`${children} | TrackOwn`}</title>
+/** The browser tab's title, which is also what the way back to this page is called */
+export const PageTitle = ({ children }: { children: string }) => {
+  const { key } = useLocation()
+  useEffect(() => nameStop(key, children), [key, children])
+  return <title>{`${children} | TrackOwn`}</title>
+}
 
 /** The heading and the browser tab's title. Under it, the page goes from edge to edge in rows of `cells`. */
 export const Page = ({ title, subtitle, tabs, back, actions, picture, facts, small = Boolean(tabs), children }: Props) => (

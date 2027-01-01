@@ -308,9 +308,6 @@
       "together": {
         "name": "Together",
         "line": "Share as much as you choose"
-      },
-      "more": {
-        "name": "Good to know"
       }
     },
     "feature": {
@@ -412,7 +409,8 @@
       "today": "Today",
       "before": "Share of the account before",
       "now": "And now"
-    }
+    },
+    "questionsText": "What people ask before they begin."
   },
   "login": {
     "title": "Log in to TrackOwn",
@@ -470,8 +468,6 @@
     "notFound": "This account doesn't exist.",
     "list": "Accounts",
     "all": "All accounts",
-    "some_one": "{{count}} account",
-    "some_other": "{{count}} accounts",
     "include": "Include {{account}}",
     "about": {
       "BROKERAGE": "Taxed when you sell or receive dividends",
@@ -504,7 +500,9 @@
     "delete": "Delete account",
     "closeTitle": "Not using it any more?",
     "closedTitle": "It's closed",
-    "renameIt": "Rename"
+    "renameIt": "Rename",
+    "someOf": "{{shown}} of {{all}} accounts",
+    "showAll": "Show all accounts"
   },
   "import": {
     "action": "Import",
@@ -2055,5 +2053,19 @@
     "delete": "Delete",
     "deleteTitle": "Delete the rule",
     "deleteHint": "What it sorted is sorted again without it"
+  },
+  "prices": {
+    "chart": "Price of {{name}}",
+    "open": "Open the price of {{name}}",
+    "none": "There are no prices for this one.",
+    "sinceTrade": "since the trade",
+    "since": "Since then",
+    "sinceStart": "Since the start of the chart",
+    "onDay": {
+      "BUY": "The day {{name}} bought, {{date}}",
+      "SELL": "The day {{name}} sold, {{date}}"
+    },
+    "notPaid": "The market's price at the end of that day. What the author paid isn't shown to anyone.",
+    "own": "See it in your portfolio"
   }
 }

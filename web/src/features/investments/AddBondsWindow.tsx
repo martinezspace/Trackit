@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useBondOffer, useBuyBonds, type BondOffer } from '@/api/bonds'
 import { ChoiceTile } from '@/components/ChoiceTile'
 import { DateInput } from '@/components/DateInput'
@@ -13,12 +13,12 @@ import { WindowActions } from '@/components/WindowActions'
 import { useLaterRateText, useRateText } from '@/lib/bonds'
 import { useFormat } from '@/lib/format'
 import { today } from '@/lib/netWorth'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** Adds treasury bonds to an account. The day comes first, because each month has its own series. */
 export const AddBondsWindow = () => {
   const { t } = useTranslation()
   const format = useFormat()
-  const navigate = useNavigate()
   const accountId = useParams().accountId!
   const buy = useBuyBonds()
 
@@ -29,7 +29,7 @@ export const AddBondsWindow = () => {
   const offer = useBondOffer(boughtOn)
   // The kind stays when the day changes, and its series follows
   const chosen = offer.data?.find((each) => each.kind === kind)
-  const back = () => navigate(`/investments/accounts/${accountId}`, { replace: true })
+  const { close } = useCloseWindow(`/investments/accounts/${accountId}`)
 
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -42,12 +42,12 @@ export const AddBondsWindow = () => {
         quantity: Number(quantity),
         exchanged: exchanged && chosen.exchangePrice !== null,
       },
-      { onSuccess: back },
+      { onSuccess: close },
     )
   }
 
   return (
-    <Window title={t('bonds.add')} description={t('bonds.addHint')} onClose={back}>
+    <Window title={t('bonds.add')} description={t('bonds.addHint')} onClose={close}>
       <form className="grid gap-5" onSubmit={save}>
         <Field label={t('bonds.boughtOn')} hint={t('bonds.boughtOnHint')}>
           {(ids) => (
@@ -101,7 +101,7 @@ export const AddBondsWindow = () => {
         )}
 
         <ErrorMessage error={buy.error} />
-        <WindowActions onCancel={back}>
+        <WindowActions onCancel={close}>
           <Button type="submit" disabled={!chosen || buy.isPending}>
             {t(buy.isPending ? 'accounts.saving' : 'bonds.save')}
           </Button>

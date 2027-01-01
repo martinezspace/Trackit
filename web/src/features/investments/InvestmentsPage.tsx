@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAccounts, useEveryAccount, type Account } from '@/api/accounts'
+import type { InstrumentType } from '@/api/instruments'
 import { usePortfolio, type Portfolio } from '@/api/portfolio'
 import { ButtonLink } from '@/components/ButtonLink'
 import type { FactCell } from '@/components/FactCells'
-import { Hero, HeroChange } from '@/components/Hero'
+import { AsideRoom, Hero, HeroChange } from '@/components/Hero'
 import { InvestmentTabs } from '@/components/InvestmentTabs'
 import { LazyValueChart } from '@/components/LazyChart'
 import { LogoCredit } from '@/components/LogoCredit'
@@ -23,6 +24,7 @@ import { useMainCurrency } from '@/lib/mainCurrency'
 import { datesOf } from '@/lib/period'
 import { useReturnOf } from '@/lib/returns'
 import { usePeriodName } from '@/lib/usePeriodName'
+import { useSettled } from '@/lib/useSettled'
 import { Bonds } from './Bonds'
 import { HoldingsTable } from './HoldingsTable'
 import { HouseholdInvestments } from './HouseholdInvestments'
@@ -38,6 +40,13 @@ export const InvestmentsPage = () => {
 
   return (
     <>
+      {/* The same ones from the start, so that one can be pressed while the rest loads */}
+      {!isHousehold && accounts.data?.length !== 0 && (
+        <>
+          <PageTitle>{t('nav.investments')}</PageTitle>
+          <InvestmentTabs />
+        </>
+      )}
       {isHousehold ? (
         <HouseholdInvestments />
       ) : accounts.data?.length ? (
@@ -45,11 +54,17 @@ export const InvestmentsPage = () => {
       ) : accounts.data ? (
         <NoAccounts />
       ) : (
-        <Page title={t('nav.investments')}>
-          <div className="px-4 py-5 desktop:px-7">
-            <QueryState query={accounts}>{() => null}</QueryState>
-          </div>
-        </Page>
+        <Hero
+          title={t('nav.investments')}
+          period={<PeriodPicker />}
+          chart={
+            <div className="grid h-52 place-items-center px-4 desktop:h-75">
+              <QueryState query={accounts}>{() => null}</QueryState>
+            </div>
+          }
+          aside={<AsideRoom />}
+          loading
+        />
       )}
       {/* The windows for adding an account and importing a file */}
       <Outlet />
@@ -64,10 +79,12 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const navigate = useNavigate()
   const { period } = usePeriod()
   const allIds = accounts.map(({ id }) => id)
-  const { chosen, all, linkTo } = useChosenAccounts(allIds)
-  const kind = useKind()
-  const query = usePortfolio(all ? [] : chosen, datesOf(period), kind)
+  const wanted = useChosenAccounts(allIds)
+  const { linkTo } = wanted
+  const wantedKind = useKind()
+  const query = usePortfolio(wanted.all ? [] : wanted.chosen, datesOf(period), wantedKind)
   const portfolio = query.data
+  const { chosen, all, kind } = useSettled({ chosen: wanted.chosen, all: wanted.all, kind: wantedKind }, !query.isPlaceholderData)
   const currency = useMainCurrency()
   const periodName = usePeriodName(portfolio?.days ?? [])
   const returnOf = useReturnOf()
@@ -85,7 +102,7 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
   const byInstrument = only !== undefined || split === 'instrument'
   const names = { rest: (count: number) => t('investments.others', { count }), cash: t('investments.cash') }
   const parts = byInstrument ? holdingParts(only ?? combinedContents(rows), names) : accountParts(rows, allIds)
-  const facts = useFacts(portfolio, only)
+  const facts = useFacts(portfolio, only, kind)
   // Yearly limits are about whole accounts, not one kind of what they hold
   const hasLimits = portfolio !== undefined && !kind && haveLimits(rows, portfolio)
 
@@ -97,8 +114,6 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
 
   return (
     <>
-      <PageTitle>{t('nav.investments')}</PageTitle>
-      <InvestmentTabs />
       <Confirmation />
       <Hero
         title={title.join(', ')}
@@ -119,7 +134,9 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
         }
         facts={facts}
         aside={
-          portfolio && (
+          !portfolio ? (
+            <AsideRoom />
+          ) : (
             <>
               {/* An empty account says so once, under the chart */}
               {!(only && holdsNothing) && (
@@ -163,6 +180,7 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
             </>
           )
         }
+        loading={!portfolio}
         outdated={query.isPlaceholderData}
         tour="returns"
       >
@@ -206,10 +224,9 @@ const Investments = ({ accounts }: { accounts: Account[] }) => {
 }
 
 /** The user's own money apart from what it earned, what the shares paid out, and tax. */
-const useFacts = (portfolio: Portfolio | undefined, only: AccountRow | undefined): FactCell[] | undefined => {
+const useFacts = (portfolio: Portfolio | undefined, only: AccountRow | undefined, kind: InstrumentType | undefined): FactCell[] | undefined => {
   const { t } = useTranslation()
   const format = useFormat()
-  const kind = useKind()
   if (!portfolio) return undefined
   const { performance, taxToPay, to } = portfolio
   const year = Number(to.slice(0, 4))

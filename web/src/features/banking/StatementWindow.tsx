@@ -15,6 +15,7 @@ import { WindowActions } from '@/components/WindowActions'
 import { Button } from '@/components/ui/button'
 import { backendText } from '@/i18n/backend'
 import { banks } from '@/lib/banks'
+import { useCloseWindow } from '@/lib/useLeave'
 import { MatchStatement } from './MatchStatement'
 
 /** Choosing a statement file, and what came of it. A file is read while the window waits, because they're small. */
@@ -30,10 +31,12 @@ export const StatementWindow = () => {
     setMatched(undefined)
     upload.reset()
   }
-  const close = () => navigate(accountIds.length > 0 ? `/banking?accounts=${accountIds.join(',')}` : '/banking')
+  const { close } = useCloseWindow('/banking')
+  // To what was just added, when something was
+  const finish = () => (accountIds.length > 0 ? navigate(`/banking?accounts=${accountIds.join(',')}`, { replace: true }) : close())
 
   return (
-    <Window title={t('banking.importTitle')} description={t('banking.importIntro')} onClose={close}>
+    <Window title={t('banking.importTitle')} description={t('banking.importIntro')} onClose={finish}>
       <div className="grid gap-5">
         {imports.length > 0 ? (
           <>
@@ -41,7 +44,7 @@ export const StatementWindow = () => {
               <Result key={result.id} result={result} />
             ))}
             <WindowActions onCancel={startAgain} cancel={t('import.another')}>
-              <Button onClick={close}>{t('import.finish')}</Button>
+              <Button onClick={finish}>{t('import.finish')}</Button>
             </WindowActions>
           </>
         ) : upload.data?.unknownBank && upload.variables ? (

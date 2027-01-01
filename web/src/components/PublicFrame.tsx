@@ -1,12 +1,13 @@
 import { Menu as MenuIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, ScrollRestoration, useLocation } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { setLanguage, type Language } from '@/i18n'
 import { logIn, useLoggedIn, usesLogin } from '@/lib/login'
 import { ButtonLink } from './ButtonLink'
 import { DemoLink } from './DemoLink'
 import { ErrorMessage } from './ErrorMessage'
+import { KeepPlace } from './KeepPlace'
 import { LegalLinks } from './LegalLinks'
 import { Logo } from './Logo'
 import { SegmentedControl } from './SegmentedControl'
@@ -15,8 +16,8 @@ import { Menu, MenuItem } from './ui/menu'
 
 const pages = [
   { to: '/features', name: 'features' },
-  { to: '/features#banks', name: 'banks' },
-  { to: '/features#questions', name: 'questions' },
+  { to: '/banks', name: 'banks' },
+  { to: '/questions', name: 'questions' },
 ] as const
 
 type Props = {
@@ -30,29 +31,27 @@ type Props = {
 /** Around the pages anyone can read without a login: the landing page, Features, logging in, the privacy policy and the terms */
 export const PublicFrame = ({ top, entering = false, children }: Props) => {
   const { t, i18n } = useTranslation()
-  const { pathname, hash } = useLocation()
   const [error, setError] = useState<Error | null>(null)
   // Without anything below it, the part on the light is the page
   const Top = children ? 'div' : 'main'
   const language: Language = i18n.language === 'pl' ? 'pl' : 'en'
 
   return (
-    <div className={`grid min-h-dvh ${children ? 'grid-rows-[auto_1fr_auto]' : 'grid-rows-[1fr_auto]'}`}>
-      <Top className={`overflow-hidden bg-sky ${children ? 'border-b' : ''}`}>
-        <header className="mx-auto flex h-16.5 max-w-[1304px] items-center gap-3 px-4 desktop:h-22 desktop:gap-7 desktop:px-8 wide:gap-12">
+    <div className={`grid min-h-dvh ${children ? 'grid-rows-[auto_auto_1fr_auto]' : 'grid-rows-[auto_1fr_auto]'}`}>
+      <header className="sticky top-0 z-20 border-b border-b-faint bg-sky-top">
+        <div className="mx-auto flex h-16 max-w-[1304px] items-center gap-3 px-4 desktop:h-18 desktop:gap-7 desktop:px-8 wide:gap-12">
           <div className="shrink-0">
             <Logo />
           </div>
           <nav className="hidden gap-7 text-soft beside:flex" aria-label={t('landing.nav.label')}>
             {pages.map(({ to, name }) => (
-              <Link
+              <NavLink
                 key={name}
                 className="flex min-h-11 items-center transition-colors hover:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground"
                 to={to}
-                aria-current={to === pathname + hash ? 'page' : undefined}
               >
                 {t(`landing.nav.${name}`)}
-              </Link>
+              </NavLink>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 desktop:gap-4">
@@ -90,12 +89,14 @@ export const PublicFrame = ({ top, entering = false, children }: Props) => {
               </Menu>
             </div>
           </div>
-        </header>
+        </div>
         {error && (
           <div className="mx-auto max-w-[1304px] px-4 py-3 desktop:px-8">
             <ErrorMessage error={error} />
           </div>
         )}
+      </header>
+      <Top className={`overflow-hidden bg-sky ${children ? 'border-b' : ''}`}>
         {top}
       </Top>
       {children && <main className="min-w-0">{children}</main>}
@@ -110,7 +111,7 @@ export const PublicFrame = ({ top, entering = false, children }: Props) => {
           </div>
         </div>
       </footer>
-      <ScrollRestoration />
+      <KeepPlace />
     </div>
   )
 }

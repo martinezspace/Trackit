@@ -1,6 +1,6 @@
 import { Landmark, TrendingUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { useAnswerOtherAccount, type OtherAccount } from '@/api/banking'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -9,14 +9,14 @@ import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { useFormat } from '@/lib/format'
 import { useAccountsNotHere } from '@/lib/useAccountsNotHere'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** Accounts payments name that aren't here, to add each or to say whose it is */
 export const OtherAccountsWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { search } = useLocation()
   const others = useAccountsNotHere()
-  const close = () => navigate({ pathname: '/banking', search }, { preventScrollReset: true })
+  const { close } = useCloseWindow({ pathname: '/banking', search })
 
   return (
     <Window title={t('banking.othersTitle')} description={t('banking.othersIntro')} onClose={close}>

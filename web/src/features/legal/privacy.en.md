@@ -50,7 +50,7 @@ You can see, download, correct and delete your data yourself in TrackOwn. You ca
 
 ## What's stored in your browser
 
-TrackOwn has no cookies of its own. It keeps your login in the browser tab, until you close it, and your colours, language and display choices in the browser, with a note that you've seen the introduction. All of it is needed for TrackOwn to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
+TrackOwn has no cookies of its own. It keeps your login and the way back through the pages you opened in the browser tab, until you close it, and your colours, language and display choices in the browser, with a note that you've seen the introduction. All of it is needed for TrackOwn to work, so there's nothing to accept. Amazon's login page uses cookies that logging in needs.
 
 The demo runs entirely in your browser. Nothing you do there is sent or kept.
 

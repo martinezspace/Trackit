@@ -12,7 +12,7 @@ export type Tab = {
 type Props = {
   label: string
   tabs: Tab[]
-  /** Before the tabs, on a tablet */
+  /** Before the tabs, where the bar at the top of a phone doesn't have it */
   start?: ReactNode
   /** On the right */
   actions?: ReactNode
@@ -25,7 +25,7 @@ export const Tabs = ({ label, tabs, start, actions }: Props) => {
   const current = tabs.findLast(({ path }) => pathname === path || pathname.startsWith(`${path}/`))
   return (
     <div className="flex h-12.5 items-stretch border-b border-b-faint bg-sky-top px-4 desktop:h-15 desktop:px-7">
-      {start && <div className="mr-5.5 flex items-center border-r pr-5">{start}</div>}
+      {start && <div className="mr-5.5 flex shrink-0 items-center border-r pr-5 empty:hidden max-desktop:hidden">{start}</div>}
       <nav className="flex min-w-0 flex-1 gap-5.5 overflow-x-auto [scrollbar-width:none] desktop:gap-7.5" aria-label={label}>
         {tabs.map(({ path, text, to = path, count }) => (
           <Link

@@ -28,6 +28,8 @@ type Props = {
   describe: (point: Point) => ReactNode
   /** Shades what's between the two lines, when that's an amount by itself, such as what was earned */
   shadesBetween?: boolean
+  /** How many days are named under a wide one */
+  mostDays?: number
   /** More to draw, with the hooks and components of Recharts */
   children?: ReactNode
 }
@@ -35,14 +37,14 @@ type Props = {
 const axisText = { fill: 'var(--soft)', fontSize: 13 }
 
 /** A line over time, and a thinner one to compare it with. */
-export const TimeChart = ({ label, points, className, formatAmount, describe, shadesBetween = false, children }: Props) => {
+export const TimeChart = ({ label, points, className, formatAmount, describe, shadesBetween = false, mostDays = 11, children }: Props) => {
   const format = useFormat()
   const isDesktop = useIsDesktop()
 
   const last = points.findLast(({ main }) => main !== null)
   const { ticks, monthly } = chartTicks(
     points.map(({ date }) => date),
-    isDesktop ? 11 : 4,
+    isDesktop ? mostDays : 4,
   )
 
   const amounts = points.flatMap(({ main, second }) => [main, second]).filter((each) => each !== null)
@@ -56,8 +58,9 @@ export const TimeChart = ({ label, points, className, formatAmount, describe, sh
   }
 
   return (
-    <figure className={className} aria-label={label}>
-      <ResponsiveContainer>
+    <figure className={`relative ${className}`} aria-label={label}>
+      {/* Out of the way, so that the chart follows the height of its place and never the other way round */}
+      <ResponsiveContainer className="absolute! inset-0">
         <ComposedChart data={points} margin={{ top: 10, right: 0, bottom: 4, left: 0 }}>
           <CartesianGrid vertical={false} syncWithTicks stroke="var(--foreground)" strokeOpacity={0.09} />
           <XAxis

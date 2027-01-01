@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { useInstruments, type Instrument } from '@/api/instruments'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
+import { useCloseWindow } from '@/lib/useLeave'
 import { InstrumentForm } from './InstrumentForm'
 
 /** Goes through all instruments that aren't confirmed yet, one after another. */
 export const CheckWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { search } = useLocation()
   const instruments = useInstruments()
-  const close = () => navigate(`/investments${search}`, { replace: true, preventScrollReset: true })
+  const { close } = useCloseWindow(`/investments${search}`)
 
   return (
     <Window title={t('instruments.checkTitle')} description={t('instruments.onlyYou')} onClose={close}>

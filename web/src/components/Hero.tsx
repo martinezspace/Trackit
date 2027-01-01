@@ -8,7 +8,6 @@ type Props = {
   title: ReactNode
   /** Said after the title, when that's a name. The name then stands out more. */
   about?: ReactNode
-  /** Missing while it loads */
   value?: ReactNode
   /** The change under it, and anything else to say about the number */
   children?: ReactNode
@@ -19,13 +18,22 @@ type Props = {
   facts?: FactCell[]
   /** Next to the chart when there's room, such as the circle */
   aside?: ReactNode
+  /** Keeps the room for the numbers, so that nothing moves once they're here. The aside needs an `AsideRoom`. */
+  loading?: boolean
   /** Old numbers while newer ones load */
   outdated?: boolean
   tour?: string
 }
 
+// Empty lines as high as the ones with text
+const emptyLine = '\u00a0'
+const emptyFacts = [1, 2, 3].map((width): FactCell => ({ name: emptyLine.repeat(width), value: emptyLine }))
+
+/** As high as a circle with its title, which comes here once it's loaded */
+export const AsideRoom = () => <div className="h-79 desktop:h-92" />
+
 /** The top of a section: the main number, its chart and the numbers behind it, with one soft light behind them all. */
-export const Hero = ({ title, about, value, children, period, keys, chart, facts, aside, outdated = false, tour }: Props) => (
+export const Hero = ({ title, about, value, children, period, keys, chart, facts, aside, loading = false, outdated = false, tour }: Props) => (
   <section
     className={`grid grid-cols-[minmax(0,1fr)] border-b bg-sky ${aside ? 'beside:grid-cols-[minmax(0,1fr)_25rem] wide:grid-cols-[minmax(0,1fr)_27.5rem]' : ''}`}
     data-tour={tour}
@@ -41,19 +49,30 @@ export const Hero = ({ title, about, value, children, period, keys, chart, facts
           ) : (
             <h1 className="text-soft">{title}</h1>
           )}
-          {value !== undefined && (
-            <p className="figure-big text-[min(3.1rem,13.5vw)] break-words desktop:text-[3.5rem] wide:text-[3.875rem]">{value}</p>
+          {(loading || value !== undefined) && (
+            <p className="figure-big text-[min(3.1rem,13.5vw)] break-words desktop:text-[3.5rem] wide:text-[3.875rem]">{value ?? emptyLine}</p>
           )}
-          {children && <div className="mt-1 text-lg">{children}</div>}
+          {loading ? (
+            <div className="mt-1 text-[1.2rem]">{emptyLine}</div>
+          ) : (
+            children && <div className="mt-1 text-lg">{children}</div>
+          )}
         </div>
         <div className="grid max-w-full gap-1.5 desktop:gap-2.5 @[40rem]:justify-items-end">
           {period}
           {keys && <ChartKeys keys={keys} />}
         </div>
       </div>
-      <div className={`mt-auto transition-opacity ${outdated ? 'opacity-60' : ''}`}>
-        {chart}
-        {facts && facts.length > 0 && <FactCells facts={facts} />}
+      {/* The chart grows when what's beside it is taller, so that it starts at the same place */}
+      <div className={`flex flex-1 flex-col transition-opacity ${outdated ? 'opacity-60' : ''}`}>
+        <div className="flex flex-1 flex-col *:flex-auto">{chart}</div>
+        {loading ? (
+          <div aria-hidden>
+            <FactCells facts={emptyFacts} />
+          </div>
+        ) : (
+          facts && facts.length > 0 && <FactCells facts={facts} />
+        )}
       </div>
     </div>
     {aside && (

@@ -59,6 +59,8 @@ export const useChosenAccounts = (allIds: string[]) => {
       if (value) next.set(part, value)
     }
     if (ids.length > 0 && ids.length < allIds.length) next.set('accounts', ids.join(','))
+    // Until the accounts are known, what the address says stays
+    else if (samePart && allIds.length === 0 && wanted.length > 0) next.set('accounts', wanted.join(','))
     // Home always shows every kind
     const kind = search.get('kind')
     if (kind && page !== '/' && !isBanking(page)) next.set('kind', kind)

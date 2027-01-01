@@ -1,7 +1,6 @@
 import { ArrowRight, Landmark, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
 import { ApiError } from '@/api/client'
 import { useBanks, useConnectBank, type Bank } from '@/api/banking'
 import { ButtonLink } from '@/components/ButtonLink'
@@ -13,15 +12,16 @@ import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** Choosing a bank, saying what will be read there, and going to it to approve. */
 export const ConnectWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const { close } = useCloseWindow('/banking')
   const banks = useBanks()
 
   return (
-    <Window title={t('banking.addAccount')} onClose={() => navigate('/banking')}>
+    <Window title={t('banking.addAccount')} onClose={close}>
       {isNotOpen(banks.error) ? <NotOpenYet /> : <QueryState query={banks}>{(loaded) => <ChooseBank banks={loaded} />}</QueryState>}
     </Window>
   )

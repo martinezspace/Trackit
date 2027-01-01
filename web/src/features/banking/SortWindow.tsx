@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { useBankAccounts, useUncategorisedGroups, useUpdateTransaction, type UncategorisedGroup } from '@/api/banking'
 import { Bar } from '@/components/Bar'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -12,6 +12,7 @@ import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { rememberAllText, rememberText, transactionTitle } from '@/lib/categoryLook'
 import { useChosenAccounts } from '@/lib/choices'
 import { useFormat } from '@/lib/format'
+import { useCloseWindow } from '@/lib/useLeave'
 import { CategoryPicker } from './CategoryPicker'
 import { SwitchRow } from './TransactionPanel'
 import { TransactionAmount } from './TransactionRow'
@@ -24,14 +25,13 @@ import { signedAmount } from './amounts'
  */
 export const SortWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { search } = useLocation()
   const accounts = openInOrder(useBankAccounts().data ?? [])
   const { chosen, all } = useChosenAccounts(accounts.map(({ id }) => id))
   const groups = useUncategorisedGroups(all ? [] : chosen)
   const [skipped, setSkipped] = useState<string[]>([])
   const [sorted, setSorted] = useState(0)
-  const close = () => navigate({ pathname: '/banking', search }, { preventScrollReset: true })
+  const { close } = useCloseWindow({ pathname: '/banking', search })
   const count = groups.data?.transactionCount ?? 0
 
   return (

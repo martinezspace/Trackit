@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { useAccounts } from '@/api/accounts'
 import { useBankAccounts } from '@/api/banking'
 import { useGoals, useRemoveGoal, useSaveGoal, type Goal, type GoalKind } from '@/api/goals'
@@ -20,15 +20,15 @@ import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { useMainCurrency } from '@/lib/mainCurrency'
 import { today } from '@/lib/netWorth'
 import { useGoalName } from '@/lib/goalLook'
+import { useCloseWindow } from '@/lib/useLeave'
 
 const kinds: GoalKind[] = ['NAMED', 'EMERGENCY_FUND', 'MONTHLY_SAVINGS', 'NET_WORTH']
 // There's only one answer to these
 const onlyOne: GoalKind[] = ['EMERGENCY_FUND', 'MONTHLY_SAVINGS']
 
 const useClose = () => {
-  const navigate = useNavigate()
   const { search } = useLocation()
-  return () => navigate({ pathname: '/banking/budget', search }, { replace: true, preventScrollReset: true })
+  return useCloseWindow({ pathname: '/banking/budget', search }).close
 }
 
 export const NewGoalWindow = () => {

@@ -81,15 +81,19 @@ export const SpendingHero = (props: Props) => {
       }
       facts={facts}
       aside={aside}
+      loading={spent === undefined}
       outdated={outdated}
       tour={tour}
     >
-      {change !== null && (
-        <p>
-          <span className="text-[1.2rem] font-semibold">{format.percentChange(change * 100)}</span>{' '}
-          <span className="text-base text-soft">{t('banking.vs', { period: beforeName })}</span>
-        </p>
-      )}
+      {/* The line is there from the start, because what it's compared with comes after the number itself */}
+      <p className="min-h-7.5">
+        {change !== null && (
+          <>
+            <span className="text-[1.2rem] font-semibold">{format.percentChange(change * 100)}</span>{' '}
+            <span className="text-base text-soft">{t('banking.vs', { period: beforeName })}</span>
+          </>
+        )}
+      </p>
     </Hero>
   )
 }

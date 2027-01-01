@@ -16,7 +16,7 @@ import { useFormat } from '@/lib/format'
 import { Group, SettingsTopic } from './SettingsTopic'
 
 const investmentEdit = (id: string) => `/investments/accounts/${id}/edit`
-const bankEdit = (id: string) => `/banking/accounts/${id}/edit?from=settings`
+const bankEdit = (id: string) => `/banking/accounts/${id}/edit`
 
 /** Every account the user has, each opening the window to rename, close or delete it, with closed ones last */
 export const Accounts = () => {

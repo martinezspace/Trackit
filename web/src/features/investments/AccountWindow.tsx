@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
   useCloseAccount,
   useDeleteAccount,
@@ -21,6 +21,7 @@ import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { useFormat } from '@/lib/format'
 import { datesOf } from '@/lib/period'
+import { useCloseWindow } from '@/lib/useLeave'
 
 // The button that saves the name is at the bottom of the window, outside its form
 const renameForm = 'rename-account'
@@ -28,25 +29,24 @@ const renameForm = 'rename-account'
 /** Renaming, closing or reopening, and deleting an account, over its page. */
 export const AccountWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { accountId } = useParams()
   const accounts = useEveryAccount()
-  const back = () => navigate(`/investments/accounts/${accountId}`)
+  const { close, leaveFor } = useCloseWindow(`/investments/accounts/${accountId}`)
 
   return (
-    <Window title={t('accounts.edit')} onClose={back}>
+    <Window title={t('accounts.edit')} onClose={close}>
       <QueryState query={accounts}>
         {(loaded) => {
           const account = loaded.find(({ id }) => id === accountId)
           if (!account) return <p>{t('accounts.notFound')}</p>
           return (
             <div className="grid gap-4">
-              <Rename account={account} onDone={back} />
+              <Rename account={account} onDone={close} />
               <div className="divide-y border-t">
-                {account.active ? <Close account={account} onDone={back} /> : <Reopen account={account} onDone={back} />}
-                <Delete account={account} onDone={() => navigate('/investments', { replace: true })} />
+                {account.active ? <Close account={account} onDone={close} /> : <Reopen account={account} onDone={close} />}
+                <Delete account={account} onDone={() => leaveFor('/investments')} />
               </div>
-              <WindowActions onCancel={back}>
+              <WindowActions onCancel={close}>
                 <Button type="submit" form={renameForm}>
                   {t('accounts.rename')}
                 </Button>

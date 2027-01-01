@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
   useBankAccounts,
   useCloseBankAccount,
@@ -26,6 +26,7 @@ import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { useFormat } from '@/lib/format'
+import { useCloseWindow } from '@/lib/useLeave'
 
 // The button that saves the name is at the bottom of the window, outside its form
 const renameForm = 'rename-account'
@@ -36,19 +37,15 @@ const renameForm = 'rename-account'
  */
 export const BankAccountWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { accountId } = useParams()
-  const [search] = useSearchParams()
   const accounts = useBankAccounts()
   const connections = useConnections()
   const household = useHousehold().data
-  const fromSettings = search.get('from') === 'settings'
-  const back = () => navigate(fromSettings ? '/settings/accounts' : `/banking?accounts=${accountId}`)
+  const { close, closeSaying } = useCloseWindow(`/banking?accounts=${accountId}`)
   // A closed or deleted account can't stay chosen
-  const gone = (confirmation: string) => navigate(fromSettings ? '/settings/accounts' : '/banking', { state: { confirmation } })
 
   return (
-    <Window title={t('accounts.edit')} onClose={back}>
+    <Window title={t('accounts.edit')} onClose={close}>
       <QueryState query={accounts}>
         {(loaded) => {
           const account = loaded.find(({ id }) => id === accountId)
@@ -56,20 +53,20 @@ export const BankAccountWindow = () => {
           const connection = connections.data?.find(({ id }) => id === account.connectionId)
           return (
             <div className="grid gap-4">
-              <Rename account={account} onDone={back} />
+              <Rename account={account} onDone={close} />
               <div className="divide-y border-t">
                 {account.active && household?.partner && (
                   <PartnerSees account={account} partner={household.partner} sharing={household.sharing} />
                 )}
-                {connection?.status === 'ACTIVE' && <Disconnect connection={connection} onDone={back} />}
+                {connection?.status === 'ACTIVE' && <Disconnect connection={connection} onDone={close} />}
                 {account.active ? (
-                  <Close account={account} onDone={() => gone(t('banking.closed', { name: bankAccountName(account) }))} />
+                  <Close account={account} onDone={() => closeSaying(t('banking.closed', { name: bankAccountName(account) }))} />
                 ) : (
-                  <Reopen account={account} onDone={back} />
+                  <Reopen account={account} onDone={close} />
                 )}
-                <Delete account={account} onDone={() => gone(t('banking.deleted', { name: bankAccountName(account) }))} />
+                <Delete account={account} onDone={() => closeSaying(t('banking.deleted', { name: bankAccountName(account) }))} />
               </div>
-              <WindowActions onCancel={back}>
+              <WindowActions onCancel={close}>
                 <Button type="submit" form={renameForm}>
                   {t('accounts.rename')}
                 </Button>

@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, Percent, Receipt, Repeat, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router'
+import { Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router'
 import { useAccounts, useEveryAccount } from '@/api/accounts'
 import { useInstrumentPosition } from '@/api/instruments'
 import { useTransactions, type AccountTransaction } from '@/api/transactions'
@@ -23,9 +23,9 @@ import { WindowActions } from '@/components/WindowActions'
 import { byDay } from '@/lib/byDay'
 import { instrumentPage, useChosenAccounts, usePeriod, withKind } from '@/lib/choices'
 import { useFormat } from '@/lib/format'
-import { isBackToList, rememberPlace, takePlace, type OpenedFrom } from '@/lib/listPlace'
 import { datesOf } from '@/lib/period'
 import { amountTone, filterTransactions, kindOf, signedAmount, type Filter } from '@/lib/transactions'
+import { useCloseWindow, useKept } from '@/lib/useLeave'
 import { usePeriodName } from '@/lib/usePeriodName'
 import { usePriceText } from '@/lib/usePriceText'
 import { useTransactionName } from '@/lib/useTransactionName'
@@ -64,8 +64,6 @@ type Context = {
   accountIds: string[]
   accountName: (id: string) => string
   linkToShare: (instrumentId: string) => string
-  /** How long the list is, to find the same place in it again */
-  shown: number
 }
 
 /** Everything that happened on the chosen accounts, also with shares that were sold since. */
@@ -80,19 +78,11 @@ export const TransactionsPage = () => {
   const accountIds = all ? [] : chosen
   const transactions = useTransactions(accountIds, datesOf(period))
   const { filter, text, setFilter, setText } = useFilters()
-  const { state, search } = useLocation()
-  // Coming back from a share's page, the list is as long as it was and scrolled to the same place
-  const [place] = useState(() => (isBackToList(state) ? takePlace() : undefined))
-  const [count, setCount] = useState(place?.shown ?? shownAtOnce)
-  const restored = useRef(false)
+  const { search } = useLocation()
+  // Coming back from a share's page, the list is as long as it was
+  const [count, setCount] = useKept('shown', shownAtOnce)
   const loaded = transactions.data
   const periodName = usePeriodName([])
-
-  useEffect(() => {
-    if (!place || !loaded || restored.current) return
-    restored.current = true
-    window.scrollTo(0, place.scrollY)
-  }, [place, loaded])
 
   const accountName = (id: string) => every.find((each) => each.id === id)?.displayName ?? ''
   const found = (loaded ?? []).filter((each) => !text.trim() || matches(each, text))
@@ -105,7 +95,6 @@ export const TransactionsPage = () => {
     accountIds,
     accountName,
     linkToShare: (id) => withKind(linkTo(chosen, instrumentPage(id))),
-    shown: count,
   }
 
   return (
@@ -216,27 +205,22 @@ const Row = ({ transaction, account, to }: RowProps) => {
 /** One transaction over the list, with a way to its share. */
 export const ListedTransaction = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { transactionId } = useParams()
   const { search } = useLocation()
-  const { transactions, accountIds, accountName, linkToShare, shown } = useOutletContext<Context>()
+  const { transactions, accountIds, accountName, linkToShare } = useOutletContext<Context>()
+  const { close } = useCloseWindow({ pathname: page, search })
   const listed = transactions.find(({ id }) => id === transactionId)
   if (!listed || listed.instrumentId === null) return null
 
-  const openedFrom: OpenedFrom = { list: 'transactions', address: `${page}${search}` }
   return (
-    <SidePanel onClose={() => navigate({ pathname: page, search }, { replace: true, preventScrollReset: true })}>
+    <SidePanel onClose={close}>
       <Details
         listed={{ ...listed, instrumentId: listed.instrumentId }}
         accountIds={accountIds}
         accountName={accountName(listed.accountId)}
       >
         <WindowActions>
-          <ButtonLink
-            to={linkToShare(listed.instrumentId)}
-            state={{ openedFrom }}
-            onClick={() => rememberPlace({ scrollY: window.scrollY, shown })}
-          >
+          <ButtonLink to={linkToShare(listed.instrumentId)}>
             {t('transactions.open', { name: listed.ticker ?? listed.instrumentName })}
           </ButtonLink>
         </WindowActions>

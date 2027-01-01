@@ -1,7 +1,7 @@
 import { Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useHousehold, useOfferedTrades, useProfile, usePublishPost, useUpdateSharing, type OfferedTrade } from '@/api/social'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -16,14 +16,14 @@ import { WindowActions } from '@/components/WindowActions'
 import { publicNameOf } from '@/lib/accountNames'
 import { useFormat } from '@/lib/format'
 import { shareText, tradeText } from '@/lib/trades'
+import { useCloseWindow } from '@/lib/useLeave'
 import { PostEditor } from './PostEditor'
 
 /** Pick one of the recent trades and say why */
 export const WriteWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const offered = useOfferedTrades()
-  const close = () => navigate('/social', { preventScrollReset: true })
+  const { close } = useCloseWindow('/social')
 
   return (
     <Window title={t('posts.writeTitle')} onClose={close}>

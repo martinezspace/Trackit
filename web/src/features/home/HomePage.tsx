@@ -52,10 +52,16 @@ const OwnHome = () => {
   return (
     <>
       <PageTitle>{t('nav.home')}</PageTitle>
-      <h1 className="sr-only">{t('nav.home')}</h1>
-      <div className="px-4 py-6 desktop:px-7">
-        <QueryState query={accounts}>{() => null}</QueryState>
-      </div>
+      <Hero
+        title={t('home.netWorth')}
+        period={<PeriodPicker />}
+        chart={
+          <div className="grid h-50 place-items-center px-4 desktop:h-70">
+            <QueryState query={accounts}>{() => null}</QueryState>
+          </div>
+        }
+        loading
+      />
     </>
   )
 }
@@ -115,6 +121,7 @@ const Home = () => {
           )
         }
         facts={facts}
+        loading={!shown}
         outdated={portfolio.isPlaceholderData}
         tour="netWorth"
       >

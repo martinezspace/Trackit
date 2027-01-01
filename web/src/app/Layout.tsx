@@ -13,13 +13,14 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useProfile } from '@/api/social'
 import { AccountChooser } from '@/components/AccountChooser'
 import { useListedAccounts } from '@/lib/useListedAccounts'
 import { AccountList } from '@/components/AccountList'
 import { Avatar } from '@/components/Avatar'
 import { BankAccountList } from '@/components/BankAccountList'
+import { KeepPlace } from '@/components/KeepPlace'
 import { Logo } from '@/components/Logo'
 import { NewCount } from '@/components/NewCount'
 import { Palettes } from '@/components/Palettes'
@@ -31,6 +32,8 @@ import { pageWithAccounts } from '@/lib/choices'
 import { isDemo } from '@/lib/demo'
 import { hasHouseholdView, useHouseholdView, withHousehold } from '@/lib/household'
 import { setAmountsHidden, useAmountsHidden } from '@/lib/hiddenAmounts'
+import { PriceWindow } from '@/components/PriceWindow'
+import { storedFlag } from '@/lib/storedFlag'
 import { useIsDesktop, useIsTablet } from '@/lib/useIsDesktop'
 import { Introduction } from './Introduction'
 
@@ -60,14 +63,17 @@ const iconButton = 'grid size-11 place-items-center rounded-lg text-muted-foregr
 type Section = 'investments' | 'banking'
 type SectionProps = { section: Section; to: string; Icon: typeof Landmark; isHousehold: boolean }
 
-/** A page with accounts of its own lists them under its name: open on that page, and behind an arrow elsewhere. */
+// The menu never opens or closes them by itself, or everything below would move from under the mouse
+const openSections = {
+  investments: storedFlag('menu-investments', true),
+  banking: storedFlag('menu-banking', true),
+}
+
+/** A page with accounts of its own lists them under its name. The arrow hides them, and it stays that way. */
 const MenuSection = ({ section, to, Icon, isHousehold }: SectionProps) => {
   const { t } = useTranslation()
-  // Accounts are chosen only among one's own
-  const here = useLocation().pathname.startsWith(to) && !isHousehold
-  const [opened, setOpened] = useState(false)
+  const open = openSections[section].use()
   const accounts = useListedAccounts(section)
-  const open = here || opened
   const listId = `${section}-accounts`
   const listName = t(section === 'banking' ? 'nav.bankAccounts' : 'nav.investmentAccounts')
 
@@ -78,14 +84,15 @@ const MenuSection = ({ section, to, Icon, isHousehold }: SectionProps) => {
           <Icon size={19} aria-hidden />
           {t(`nav.${section}`)}
         </NavLink>
-        {accounts.length > 0 && !here && !isHousehold && (
+        {/* Accounts are chosen only among one's own */}
+        {accounts.length > 0 && !isHousehold && (
           <button
             type="button"
             className="absolute top-0 right-0 hidden size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground wide:grid"
             aria-expanded={open}
             aria-controls={listId}
             aria-label={listName}
-            onClick={() => setOpened(!opened)}
+            onClick={() => openSections[section].set(!open)}
           >
             <ChevronDown size={17} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
           </button>
@@ -239,7 +246,7 @@ export const Layout = () => {
 
       <main id="main" className="pb-20 focus:outline-none desktop:min-h-dvh desktop:pb-0" tabIndex={-1}>
         {isDemo() ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<div className="min-h-14 border-b bg-secondary" />}>
             <DemoGuide />
           </Suspense>
         ) : (
@@ -248,6 +255,7 @@ export const Layout = () => {
         <PhoneTop value={isDesktop ? null : phoneTop}>
           <Outlet />
         </PhoneTop>
+        <PriceWindow />
       </main>
 
       {/* The space at the bottom is for the line on newer iPhones */}
@@ -264,7 +272,7 @@ export const Layout = () => {
         ))}
       </nav>
 
-      <ScrollRestoration />
+      <KeepPlace />
     </div>
   )
 }

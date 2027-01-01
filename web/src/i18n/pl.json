@@ -320,9 +320,6 @@
       "together": {
         "name": "Razem",
         "line": "Pokazuj tyle, ile chcesz"
-      },
-      "more": {
-        "name": "Warto wiedzieć"
       }
     },
     "feature": {
@@ -424,7 +421,8 @@
       "today": "Dzisiaj",
       "before": "Udział w koncie przed",
       "now": "I teraz"
-    }
+    },
+    "questionsText": "O co ludzie pytają, zanim zaczną."
   },
   "login": {
     "title": "Zaloguj się do TrackOwn",
@@ -482,10 +480,6 @@
     "notFound": "To konto nie istnieje.",
     "list": "Konta",
     "all": "Wszystkie konta",
-    "some_one": "{{count}} konto",
-    "some_few": "{{count}} konta",
-    "some_many": "{{count}} kont",
-    "some_other": "{{count}} konta",
     "include": "Uwzględnij {{account}}",
     "about": {
       "BROKERAGE": "Podatek przy sprzedaży i dywidendach",
@@ -518,7 +512,9 @@
     "delete": "Usuń konto",
     "closeTitle": "Nie używasz go już?",
     "closedTitle": "Jest zamknięte",
-    "renameIt": "Zmień nazwę"
+    "renameIt": "Zmień nazwę",
+    "someOf": "{{shown}} z {{all}} kont",
+    "showAll": "Pokaż wszystkie konta"
   },
   "import": {
     "action": "Importuj",
@@ -2209,5 +2205,19 @@
     "delete": "Usuń",
     "deleteTitle": "Usuń regułę",
     "deleteHint": "To, co przypisała, zostanie przypisane ponownie, już bez niej"
+  },
+  "prices": {
+    "chart": "Cena: {{name}}",
+    "open": "Otwórz wykres ceny: {{name}}",
+    "none": "Nie ma cen dla tej pozycji.",
+    "sinceTrade": "od transakcji",
+    "since": "Od tego dnia",
+    "sinceStart": "Od początku wykresu",
+    "onDay": {
+      "BUY": "Dzień kupna, {{date}}",
+      "SELL": "Dzień sprzedaży, {{date}}"
+    },
+    "notPaid": "Cena rynkowa na koniec tego dnia. Ceny, po której kupił lub sprzedał autor, nie widzi nikt.",
+    "own": "Zobacz w swoim portfelu"
   }
 }

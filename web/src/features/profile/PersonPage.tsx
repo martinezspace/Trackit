@@ -2,7 +2,7 @@ import { Ban, ChevronDown, Ellipsis, House, UserCheck, UserMinus, UserX } from '
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, Outlet, useParams } from 'react-router'
 import {
   useHousehold,
   usePerson,
@@ -27,6 +27,7 @@ import { Menu, MenuItem } from '@/components/ui/menu'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { publicNameOf } from '@/lib/accountNames'
+import { useCloseWindow } from '@/lib/useLeave'
 import { NumbersView, type ShownNumbers } from './NumbersView'
 
 /** Someone else's page, with what they share once they accept the user as a follower */
@@ -255,11 +256,10 @@ const shownOf = (numbers: PersonNumbers, t: TFunction): ShownNumbers => ({
 /** Blocking is easy to undo, but the other person loses their follow at once, so it's asked first */
 export const BlockWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const handle = useParams().handle!
   const person = usePerson(handle).data?.person
   const block = usePersonAction()
-  const close = () => navigate('..', { preventScrollReset: true })
+  const { close, leaveFor } = useCloseWindow('..')
   if (!person) return null
   const name = person.displayName
 
@@ -277,7 +277,7 @@ export const BlockWindow = () => {
           onClick={() =>
             block.mutate(
               { action: 'block', person },
-              { onSuccess: () => navigate('/social/people', { state: { confirmation: t('people.blocked', { name }) } }) },
+              { onSuccess: () => leaveFor('/social/people', t('people.blocked', { name })) },
             )
           }
         >

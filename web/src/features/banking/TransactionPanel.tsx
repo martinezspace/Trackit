@@ -1,7 +1,7 @@
 import { ChevronRight, HandCoins } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import {
   useBankAccounts,
   useBankTransaction,
@@ -22,6 +22,7 @@ import { WindowActions } from '@/components/WindowActions'
 import { bankAccountName } from '@/lib/bankAccounts'
 import { isForSpending, rememberText, transactionTitle } from '@/lib/categoryLook'
 import { useFormat } from '@/lib/format'
+import { useCloseWindow } from '@/lib/useLeave'
 import { CategoryPicker } from './CategoryPicker'
 import { PaysBack, YourPart } from './PaidBack'
 import { TransactionAmount } from './TransactionRow'
@@ -33,11 +34,10 @@ const page = '/banking/transactions'
 /** One transaction whole, next to the list: its category, a note, and whether it's kept from a partner. */
 export const TransactionPanel = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { search } = useLocation()
   const { transactionId = '' } = useParams()
   const transaction = useBankTransaction(transactionId)
-  const close = () => navigate({ pathname: page, search }, { replace: true, preventScrollReset: true })
+  const { close } = useCloseWindow({ pathname: page, search })
 
   return (
     <SidePanel onClose={close}>

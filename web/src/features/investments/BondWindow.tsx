@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useBonds, useRedeemBonds, useRemoveBonds, type BondPurchase } from '@/api/bonds'
 import { ActionRow } from '@/components/ActionRow'
 import { ButtonLink } from '@/components/ButtonLink'
@@ -17,20 +17,20 @@ import { useRateText } from '@/lib/bonds'
 import { instrumentPage } from '@/lib/choices'
 import { useFormat } from '@/lib/format'
 import { today } from '@/lib/netWorth'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** Bonds bought together: what they're worth, giving some back early, and removing them. */
 export const BondWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { accountId, purchaseId } = useParams()
   const bonds = useBonds(accountId!)
   const purchase = bonds.data?.find(({ id }) => id === purchaseId)
-  const back = () => navigate(`/investments/accounts/${accountId}`, { replace: true, preventScrollReset: true })
+  const { close } = useCloseWindow(`/investments/accounts/${accountId}`)
 
   return (
-    <Window title={purchase?.series ?? t('bonds.title')} onClose={back}>
+    <Window title={purchase?.series ?? t('bonds.title')} onClose={close}>
       <QueryState query={bonds}>
-        {() => (purchase ? <Details purchase={purchase} onDone={back} /> : <p>{t('bonds.notFound')}</p>)}
+        {() => (purchase ? <Details purchase={purchase} onDone={close} /> : <p>{t('bonds.notFound')}</p>)}
       </QueryState>
     </Window>
   )

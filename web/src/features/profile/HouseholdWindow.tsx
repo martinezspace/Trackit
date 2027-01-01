@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { usePerson, usePersonAction, type Person, type PersonAction } from '@/api/social'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { HouseholdChoices } from '@/components/HouseholdChoices'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Window } from '@/components/Window'
 import { WindowActions } from '@/components/WindowActions'
 import { nothingShared } from '@/lib/sharing'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /**
  * Inviting someone to share a household, answering them, withdrawing or ending it, over their page. What to share is
@@ -22,14 +23,12 @@ type Step = { action: PersonAction; text: string; done: string; variant?: 'outli
 
 const Open = ({ person }: { person: Person }) => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const act = usePersonAction()
   const [sharing, setSharing] = useState(nothingShared)
   const choosing = person.partner === 'NONE' || person.partner === 'INVITED_YOU'
   const sharesNothing = !sharing.followerView && sharing.accounts.length === 0
   const name = person.displayName
-  const close = (confirmation?: string) =>
-    navigate('..', { preventScrollReset: true, state: confirmation && { confirmation } })
+  const { close, closeSaying } = useCloseWindow('..')
 
   const { title, text, steps } = {
     NONE: {
@@ -62,7 +61,7 @@ const Open = ({ person }: { person: Person }) => {
   }[person.partner] as { title: string; text: string; steps: Step[] }
 
   return (
-    <Window title={title} description={text} onClose={() => close()}>
+    <Window title={title} description={text} onClose={close}>
       {choosing && (
         <section className="grid grid-cols-1 gap-1">
           <h3 className="text-sm font-semibold text-muted-foreground">{t('household.theySee', { name })}</h3>
@@ -73,13 +72,13 @@ const Open = ({ person }: { person: Person }) => {
         </section>
       )}
       <ErrorMessage error={act.error} />
-      <WindowActions onCancel={() => close()} cancel={t('household.notNow')}>
+      <WindowActions onCancel={close} cancel={t('household.notNow')}>
         {steps.map(({ action, text, done, variant }) => (
           <Button
             key={action}
             variant={variant}
             disabled={act.isPending}
-            onClick={() => act.mutate({ action, person, sharing: choosing ? sharing : undefined }, { onSuccess: () => close(done) })}
+            onClick={() => act.mutate({ action, person, sharing: choosing ? sharing : undefined }, { onSuccess: () => closeSaying(done) })}
           >
             {text}
           </Button>

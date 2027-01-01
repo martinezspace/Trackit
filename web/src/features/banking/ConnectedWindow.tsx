@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, Landmark, Tags } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import {
   bankingKey,
   finishConnecting,
@@ -24,11 +24,11 @@ import { backendText } from '@/i18n/backend'
 import { bankAccountName, openInOrder } from '@/lib/bankAccounts'
 import { useFormat } from '@/lib/format'
 import { today } from '@/lib/netWorth'
+import { useCloseWindow } from '@/lib/useLeave'
 
 /** Where the bank sends the user back, with a code when they approved. */
 export const ConnectedWindow = () => {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search] = useSearchParams()
   const [connection, setConnection] = useState<BankConnection>()
@@ -45,7 +45,7 @@ export const ConnectedWindow = () => {
       .catch((failed: Error) => setError(failed))
   }, [state, search, queryClient])
 
-  const close = () => navigate('/banking', { replace: true })
+  const { close } = useCloseWindow('/banking')
 
   if (connection && !connection.lastError) {
     return (

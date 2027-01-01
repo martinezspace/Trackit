@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { useBankSummary, useCategories, type Category } from '@/api/banking'
 import { useBudget, useHouseholdBudget, useSaveBudget, useSaveHouseholdBudget, type Budget, type HouseholdBudget } from '@/api/budget'
 import { useHouseholdCosts } from '@/api/household'
@@ -18,15 +18,15 @@ import { categoryName, isForSpending } from '@/lib/categoryLook'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { addMonths, firstDay, lastDay, thisMonth, useBankPeriod } from '@/lib/bankPeriod'
 import { useFormat } from '@/lib/format'
+import { useCloseWindow } from '@/lib/useLeave'
 import { usuallyOf } from './usually'
 
 /** Sets how long the budget lasts, when it starts and a limit for each category: the user's own, or the household's. */
 export const BudgetWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { search } = useLocation()
   const { isHousehold, partner } = useHouseholdView()
-  const close = () => navigate({ pathname: '/banking/budget', search }, { replace: true, preventScrollReset: true })
+  const { close } = useCloseWindow({ pathname: '/banking/budget', search })
 
   return (
     <Window

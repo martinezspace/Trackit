@@ -58,3 +58,12 @@ export const instruments: Instrument[] = listed.map(({ id, name, ticker, type, c
   keptSeparate: [],
   merged: [],
 }))
+
+/** As anyone sees them, one for each day the exchange was open */
+export const pricesOf = (id: string) => ({
+  instrumentId: id,
+  name: instrument(id).name,
+  ticker: instrument(id).ticker,
+  currency: 'PLN',
+  days: days.flatMap((date, index) => (isWeekend(index) ? [] : [{ date, price: prices[id]![index]!.toFixed(2) }])),
+})

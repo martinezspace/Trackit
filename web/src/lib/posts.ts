@@ -11,3 +11,6 @@ export const postAccount = (post: Pick<Post, 'accountType' | 'broker' | 'account
   post.accountType && post.broker
     ? publicNameOf(t, { accountType: post.accountType, broker: post.broker, accountName: post.accountName })
     : t('posts.wholePortfolio')
+
+/** What the author did, in the words of the user's own trades */
+export const sideOf = ({ side }: Pick<Post, 'side'>) => (side === 'SELL' ? 'SELL' : 'BUY')

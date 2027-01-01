@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { useBankTransaction, useRepayments, useSaveRepayments, type BankTransaction, type Repayments } from '@/api/banking'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { QueryState } from '@/components/QueryState'
@@ -11,6 +11,7 @@ import { WindowActions } from '@/components/WindowActions'
 import { categoryName, transactionTitle } from '@/lib/categoryLook'
 import { useFormat } from '@/lib/format'
 import { useMainCurrency } from '@/lib/mainCurrency'
+import { useCloseWindow } from '@/lib/useLeave'
 import { TransactionAmount } from './TransactionRow'
 
 const add = (amounts: (string | null)[]) =>
@@ -55,12 +56,11 @@ export const PaysBack = ({ expense }: { expense: NonNullable<BankTransaction['re
 /** Money received around the time of an expense, to tick who paid a part of it. */
 export const PaidBackWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { search } = useLocation()
   const { transactionId = '' } = useParams()
   const repayments = useRepayments(transactionId)
   const expense = useBankTransaction(transactionId).data
-  const close = () => navigate({ pathname: '/banking/transactions', search }, { replace: true, preventScrollReset: true })
+  const { close } = useCloseWindow({ pathname: '/banking/transactions', search })
 
   return (
     <Window title={t('banking.whoPaidYouBack')} onClose={close}>

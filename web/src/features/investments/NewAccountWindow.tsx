@@ -19,6 +19,7 @@ import { bondAccountTypes, bondsBroker } from '@/lib/bonds'
 import { brokersFor, findBroker } from '@/lib/brokers'
 import { currencies } from '@/lib/currencies'
 import { useFormat } from '@/lib/format'
+import { useCloseWindow } from '@/lib/useLeave'
 
 const other = 'other'
 
@@ -27,7 +28,7 @@ export const NewAccountWindow = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const createAccount = useCreateAccount()
-  const close = () => navigate('/investments')
+  const { close } = useCloseWindow('/investments')
 
   const [type, setType] = useState<AccountType>()
   const [choice, setChoice] = useState<string>()

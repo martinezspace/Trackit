@@ -13,14 +13,14 @@ import { Window } from '@/components/Window'
 import { holdsBonds } from '@/lib/bonds'
 import { findBroker } from '@/lib/brokers'
 import type { ColumnMatch } from '@/lib/matching'
+import { useCloseWindow } from '@/lib/useLeave'
 import { MatchFile } from './MatchFile'
 
 /** Choosing an account and its file. `?account=` in the address chooses the account in advance. */
 export const ImportWindow = () => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const accounts = useAccounts()
-  const close = () => navigate('/investments')
+  const { close } = useCloseWindow('/investments')
 
   return (
     <Window title={t('import.title')} description={t('import.intro')} onClose={close}>

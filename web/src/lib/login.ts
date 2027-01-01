@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ErrorResponse, UserManager, WebStorageStateStore, type User } from 'oidc-client-ts'
 import { isDemo } from './demo'
 import { leaveFor } from './leave'
+import { forgetTrail } from './trail'
 
 /**
  * Logging in at Cognito (OIDC with PKCE, done by oidc-client-ts). It's set up by VITE_LOGIN_ISSUER and
@@ -98,6 +99,7 @@ export const logOut = async () => {
   await login().revokeTokens(['refresh_token']).catch(() => {})
   const end = await login().metadataService.getEndSessionEndpoint()
   await forgetLogin()
+  forgetTrail()
   const query = new URLSearchParams({
     client_id: import.meta.env.VITE_LOGIN_CLIENT_ID,
     logout_uri: `${window.location.origin}/`,

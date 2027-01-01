@@ -64,12 +64,13 @@ export const HouseholdInvestments = () => {
           money.data ? (
             <LazyValueChart days={days} label={t('household.investmentsChart')} names={lines} />
           ) : (
-            <div className="px-4 pb-6 desktop:px-7">
+            <div className="grid h-50 place-items-center px-4 desktop:h-70">
               <QueryState query={money}>{() => null}</QueryState>
             </div>
           )
         }
         aside={all.length > 1 && <WhoseItIs parts={all} partner={partner} />}
+        loading={!money.data}
         outdated={money.isPlaceholderData}
       >
         {chosen.length > 0 && <HeroChange pct={null} amount={sumOf(accounts.map(({ earned }) => earned))} period={periodName} />}

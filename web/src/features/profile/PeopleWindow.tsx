@@ -7,6 +7,7 @@ import { QueryState } from '@/components/QueryState'
 import { SearchField } from '@/components/SearchField'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { Window } from '@/components/Window'
+import { useCloseWindow } from '@/lib/useLeave'
 
 export type ListName = 'followers' | 'following' | 'requests'
 
@@ -16,7 +17,7 @@ export const PeopleWindow = ({ list }: { list: ListName }) => {
   const navigate = useNavigate()
   const { search } = useLocation()
   const profile = useProfile().data
-  const close = () => navigate({ pathname: '/profile', search }, { preventScrollReset: true })
+  const { close } = useCloseWindow({ pathname: '/profile', search })
   const lists: ListName[] = ['followers', 'following', ...(profile?.requests || list === 'requests' ? ['requests' as const] : [])]
 
   return (

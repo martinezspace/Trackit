@@ -7,6 +7,7 @@ import { postAccount, postTitle } from '@/lib/posts'
 import { Avatar } from './Avatar'
 import { ButtonLink } from './ButtonLink'
 import { Markdown } from './Markdown'
+import { PostPrice } from './PostPrice'
 import { TwoRings } from './TwoRings'
 
 type Props = {
@@ -55,7 +56,12 @@ export const PostCard = ({ post, onItsPage = false }: Props) => {
       <div className="max-w-[62ch] text-soft">
         <Markdown text={post.body} />
       </div>
-      <TwoRings post={post} />
+      <div className="@container">
+        <div className="grid items-center gap-x-10 gap-y-3 @[34rem]:grid-cols-[auto_minmax(0,1fr)]">
+          <TwoRings post={post} />
+          <PostPrice post={post} />
+        </div>
+      </div>
       {!onItsPage && (
         <Link
           className="-my-1.5 inline-flex min-h-11 items-center gap-2 justify-self-start text-muted-foreground transition-colors hover:text-foreground desktop:min-h-9"

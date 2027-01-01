@@ -50,7 +50,7 @@ Swoje dane możesz sam lub sama zobaczyć, pobrać, poprawić i usunąć w Track
 
 ## Co jest zapisane w przeglądarce
 
-TrackOwn nie ma własnych plików cookie. Logowanie trzyma w karcie przeglądarki, do jej zamknięcia, a kolory, język i sposób wyświetlania w przeglądarce, razem z informacją, że wprowadzenie już było. Wszystko to jest potrzebne do działania, więc nie ma czego akceptować. Strona logowania Amazona używa plików cookie potrzebnych do zalogowania.
+TrackOwn nie ma własnych plików cookie. Logowanie i drogę powrotną przez otwarte strony trzyma w karcie przeglądarki, do jej zamknięcia, a kolory, język i sposób wyświetlania w przeglądarce, razem z informacją, że wprowadzenie już było. Wszystko to jest potrzebne do działania, więc nie ma czego akceptować. Strona logowania Amazona używa plików cookie potrzebnych do zalogowania.
 
 Demo działa w całości w Twojej przeglądarce. Nic, co tam robisz, nie jest wysyłane ani zapisywane.
 

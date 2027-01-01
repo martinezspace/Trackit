@@ -32,7 +32,9 @@ import { BondWindow } from '@/features/investments/BondWindow'
 import { IncomePage } from '@/features/investments/IncomePage'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
+import { BanksPage } from '@/features/landing/BanksPage'
 import { FeaturesPage } from '@/features/landing/FeaturesPage'
+import { QuestionsPage } from '@/features/landing/QuestionsPage'
 import { LegalPage } from '@/features/legal/LegalPage'
 import { LoginFinished } from '@/features/login/LoginFinished'
 import { HouseholdWindow } from '@/features/profile/HouseholdWindow'
@@ -64,6 +66,8 @@ export const routes: RouteObject[] = [
   { path: finishedAddress, element: <LoginFinished />, errorElement: <ErrorPage /> },
   // Anyone can read them, also without a login
   { path: '/features', element: <FeaturesPage />, errorElement: <ErrorPage /> },
+  { path: '/banks', element: <BanksPage />, errorElement: <ErrorPage /> },
+  { path: '/questions', element: <QuestionsPage />, errorElement: <ErrorPage /> },
   { path: '/privacy', element: <LegalPage document="privacy" />, errorElement: <ErrorPage /> },
   { path: '/terms', element: <LegalPage document="terms" />, errorElement: <ErrorPage /> },
   {

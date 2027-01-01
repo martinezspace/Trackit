@@ -173,6 +173,11 @@
     @apply bg-background font-sans text-base text-foreground tabular-nums;
   }
 
+  html {
+    /* Room for the scrollbar also on pages without one, so that nothing moves sideways between pages */
+    scrollbar-gutter: stable;
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }

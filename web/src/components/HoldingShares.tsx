@@ -5,6 +5,7 @@ import { useFormat } from '@/lib/format'
 import { CashTile, InstrumentTile } from './InstrumentTile'
 import { ListRow } from './ListRow'
 import { PartList, type LinkedPart } from './PartList'
+import { PriceLink } from './PriceLink'
 import { Window } from './Window'
 
 /** An instrument, or the cash when the id is null, as a share of its account from 0 to 1 */
@@ -29,7 +30,7 @@ export const HoldingShares = ({ holdings, label }: Props) => {
   const others = instruments.slice(named)
   const parts: LinkedPart[] = [
     ...instruments.slice(0, named).map(({ id, name, ticker, share }, index) => ({
-      id: id!, name, shortName: ticker ?? name, value: share, colour: circleColours[index] ?? restColour,
+      id: id!, priceOf: id!, name, shortName: ticker ?? name, value: share, colour: circleColours[index] ?? restColour,
     })),
     ...(others.length
       ? [{
@@ -45,14 +46,15 @@ export const HoldingShares = ({ holdings, label }: Props) => {
       <PartList parts={parts} total={null} middle={{ value: String(instruments.length), label: t('holdings.count', { count: instruments.length }) }} />
       {open && (
         <Window title={label} onClose={() => setOpen(false)}>
-          <AllHoldings holdings={holdings} label={label} />
+          <AllHoldings holdings={holdings} label={label} onOpen={() => setOpen(false)} />
         </Window>
       )}
     </>
   )
 }
 
-const AllHoldings = ({ holdings, label }: Props) => {
+/** Opening one's price closes the list, so that there's one window at a time */
+const AllHoldings = ({ holdings, label, onOpen }: Props & { onOpen: () => void }) => {
   const { t } = useTranslation()
   const format = useFormat()
   return (
@@ -61,7 +63,15 @@ const AllHoldings = ({ holdings, label }: Props) => {
         <ListRow
           key={id ?? 'cash'}
           icon={id === null ? <CashTile /> : <InstrumentTile id={id} name={name} />}
-          name={id === null ? t('holdings.cash') : name}
+          name={
+            id === null ? (
+              t('holdings.cash')
+            ) : (
+              <PriceLink className="hover:underline" id={id} onOpen={onOpen}>
+                {name}
+              </PriceLink>
+            )
+          }
           detail={ticker}
           value={format.share(share)}
         />

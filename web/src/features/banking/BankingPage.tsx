@@ -5,6 +5,7 @@ import { useBankAccounts, useBankSummary, useBankTransactions, useSpendingDays, 
 import { ButtonLink } from '@/components/ButtonLink'
 import { ComingUp } from '@/components/ComingUp'
 import type { FactCell } from '@/components/FactCells'
+import { AsideRoom, Hero } from '@/components/Hero'
 import { LeftThisMonth } from '@/components/LeftThisMonth'
 import { Confirmation, Page, PageTitle } from '@/components/Page'
 import { Panel } from '@/components/Panel'
@@ -18,6 +19,7 @@ import { useFormat } from '@/lib/format'
 import { useHouseholdView } from '@/lib/household'
 import { today } from '@/lib/netWorth'
 import { byCategory, totalsOf, type Totals } from '@/lib/summary'
+import { useSettled } from '@/lib/useSettled'
 import { BankingTabs } from './BankingTabs'
 import { useBankingLink } from './link'
 import { useCategoryAmounts } from './categories'
@@ -25,6 +27,7 @@ import { CategoryCircle } from './CategoryCircle'
 import { CategoryRows } from './CategoryRows'
 import { HouseholdBanking } from './HouseholdBanking'
 import { useMonthLimits } from './limits'
+import { PeriodChoice } from './PeriodChoice'
 import { SpendingHero } from './SpendingHero'
 import { Balance, ThisAccount } from './ThisAccount'
 import { TransactionRow } from './TransactionRow'
@@ -37,6 +40,13 @@ export const BankingPage = () => {
 
   return (
     <>
+      {/* The same ones from the start, so that one can be pressed while the rest loads */}
+      {!isHousehold && accounts.data?.length !== 0 && (
+        <>
+          <PageTitle>{t('nav.banking')}</PageTitle>
+          <BankingTabs />
+        </>
+      )}
       {isHousehold ? (
         <HouseholdBanking />
       ) : accounts.data?.length ? (
@@ -44,11 +54,17 @@ export const BankingPage = () => {
       ) : accounts.data ? (
         <NoBankAccounts />
       ) : (
-        <Page title={t('nav.banking')}>
-          <div className="px-4 py-5 desktop:px-7">
-            <QueryState query={accounts}>{() => null}</QueryState>
-          </div>
-        </Page>
+        <Hero
+          title={t('nav.banking')}
+          period={<PeriodChoice firstYear={Number(today().slice(0, 4))} />}
+          chart={
+            <div className="grid h-52 place-items-center px-4 desktop:h-70">
+              <QueryState query={accounts}>{() => null}</QueryState>
+            </div>
+          }
+          aside={<AsideRoom />}
+          loading
+        />
       )}
       {/* The windows for connecting a bank, importing a statement, sorting and editing an account */}
       <Outlet />
@@ -81,14 +97,15 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
   const link = useBankingLink()
   const { period } = useBankPeriod()
   const open = openInOrder(accounts)
-  const { chosen, all } = useChosenAccounts(open.map(({ id }) => id))
+  const wanted = useChosenAccounts(open.map(({ id }) => id))
   // No accounts means all of them, closed ones too, because their past still counts
-  const accountIds = all ? [] : chosen
-  const only = chosen.length === 1 ? open.find(({ id }) => id === chosen[0]) : undefined
+  const accountIds = wanted.all ? [] : wanted.chosen
   const [shown, setShown] = useState<'SPENDING' | 'INCOME'>('SPENDING')
   const [highlighted, setHighlighted] = useState<string>()
 
   const summary = useBankSummary(accountIds, period.from, period.to)
+  const { chosen, all } = useSettled({ chosen: wanted.chosen, all: wanted.all }, !summary.isPlaceholderData)
+  const only = chosen.length === 1 ? open.find(({ id }) => id === chosen[0]) : undefined
   const flows = summary.data?.flows
   const firstDate = summary.data?.firstDate ?? null
   // Nothing to compare with before the first transaction
@@ -106,8 +123,6 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
 
   return (
     <>
-      <PageTitle>{t('nav.banking')}</PageTitle>
-      <BankingTabs />
       <Confirmation />
       <SpendingHero
         period={period}
@@ -121,7 +136,9 @@ const Overview = ({ accounts }: { accounts: BankAccount[] }) => {
         outdated={summary.isPlaceholderData || days.isPlaceholderData}
         tour="spending"
         aside={
-          flows && (
+          !flows ? (
+            <AsideRoom />
+          ) : (
             <>
               <Panel
                 title={t(shown === 'SPENDING' ? 'banking.whereItWent' : 'banking.whereItCameFrom')}
@@ -224,14 +241,15 @@ const Latest = ({ accountIds, period }: { accountIds: string[]; period: BankPeri
   const { t } = useTranslation()
   const link = useBankingLink()
   const page = useBankTransactions({ accountIds, from: period.from, to: period.to }, latestShown).data?.pages[0]
-  if (!page) return null
   return (
     <Panel
       className="max-desktop:order-2"
       title={t('banking.latest')}
-      action={page.content.length > 0 && <PanelLink to={link('/banking/transactions')}>{t('banking.allOfThem')}</PanelLink>}
+      action={page && page.content.length > 0 && <PanelLink to={link('/banking/transactions')}>{t('banking.allOfThem')}</PanelLink>}
     >
-      {page.content.length > 0 ? (
+      {!page ? (
+        <div className="h-80" />
+      ) : page.content.length > 0 ? (
         <ul className="divide-y">
           {page.content.map((transaction) => (
             <TransactionRow key={transaction.id} transaction={transaction} to={link(`/banking/transactions/${transaction.id}`)} />
