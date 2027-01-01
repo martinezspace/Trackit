@@ -16,25 +16,18 @@
 }
 
 /* Turns the colours from tokens.css into Tailwind classes */
-@theme {
-  /* Draws the eye to one button a few times, then leaves it alone */
-  --animate-beckon: beckon 2.4s ease-out 1.5s 4;
-  @keyframes beckon {
-    0% {
-      box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 55%, transparent);
-    }
-    70%,
-    100% {
-      box-shadow: 0 0 0 1.25rem transparent;
-    }
-  }
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-sidebar: var(--sidebar);
   --color-card: var(--card);
+  --color-window: var(--window);
+  --color-soft: var(--soft);
+  --color-track: var(--track);
+  --color-edge: var(--edge);
+  --color-scrim: var(--scrim);
+  --color-faint: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --color-warm: color-mix(in srgb, var(--primary) 17%, transparent);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -73,22 +66,101 @@
 }
 
 @theme {
-  --font-sans: 'Albert Sans Variable', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
 
-  --text-base: 0.97rem;
+  --text-base: 0.9375rem;
   --text-base--line-height: 1.45;
-  --text-lg: 1.16rem;
-  --text-3xl: 1.94rem;
-  --text-3xl--line-height: 1.2;
+  --text-lg: 1.0625rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 1.15;
 
+  /* Lines of the page stay straight. Only what's pressed or opened is round: logos, buttons and fields, boxes, windows. */
   --radius: 12px;
   --radius-sm: 7px;
   --radius-md: 9px;
   --radius-lg: 12px;
-  --radius-xl: 18px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
 
-  /* Below this width the phone layout is used */
-  --breakpoint-desktop: 51.3125rem;
+  /* Below desktop is a phone. From there to wide is a tablet, with a menu of icons. Also in src/lib/useIsDesktop.ts.
+     From beside, there's room for a column next to the chart. */
+  --breakpoint-desktop: 46.5rem;
+  --breakpoint-beside: 62.5rem;
+  --breakpoint-wide: 75rem;
+}
+
+/* The light behind the main number, and the tabs above it in its top colour */
+@utility bg-sky {
+  background: var(--sky);
+}
+@utility bg-sky-top {
+  background: var(--sky-top);
+}
+
+/* A row of a page: its parts are kept apart by thin lines, and the row ends with one. Give it columns with grid-cols-*. */
+@utility cells {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  border-bottom: 1px solid var(--border);
+  background: var(--border);
+  & > * {
+    background-color: var(--background);
+  }
+}
+
+/* The same for panels that can be missing: as many next to each other as fit, and the last ones fill the row. */
+@utility cells-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  border-bottom: 1px solid var(--border);
+  background: var(--border);
+  & > * {
+    flex: 1 1 300px;
+    background-color: var(--background);
+  }
+}
+
+/* Under what's chosen in a row of a few */
+@utility underline-chosen {
+  &:is([aria-pressed='true'], [aria-current='page'])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0.25rem;
+    height: 2px;
+    background: var(--primary);
+  }
+}
+
+/* Keeps its width when it becomes bold, by always having room for it */
+@utility steady {
+  display: inline-grid;
+  &::after {
+    content: attr(data-text);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+  }
+}
+
+/* A big number, whose digits don't have to line up with anything */
+@utility figure-big {
+  font-variant-numeric: lining-nums proportional-nums;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.14;
+}
+
+/* The main number of a panel */
+@utility figure-mid {
+  font-size: 2.4rem;
+  font-variant-numeric: lining-nums proportional-nums;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 @layer base {
@@ -110,10 +182,9 @@
     outline-offset: 2px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      animation: none !important;
-      transition: none !important;
-    }
+  /* Set by src/lib/motion.ts, for who asked for less movement here or on their device */
+  [data-motion='less'] * {
+    animation: none !important;
+    transition: none !important;
   }
 }

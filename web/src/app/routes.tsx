@@ -5,27 +5,34 @@ import { EditPropertyWindow } from '@/features/assets/EditPropertyWindow'
 import { PropertyWindow } from '@/features/assets/PropertyWindow'
 import { BankAccountWindow } from '@/features/banking/BankAccountWindow'
 import { BankingPage } from '@/features/banking/BankingPage'
+import { BankTransactionsPage } from '@/features/banking/BankTransactionsPage'
+import { BudgetPage } from '@/features/banking/BudgetPage'
 import { BudgetWindow } from '@/features/banking/BudgetWindow'
 import { ConnectedWindow } from '@/features/banking/ConnectedWindow'
 import { ConnectWindow } from '@/features/banking/ConnectWindow'
 import { StatementWindow } from '@/features/banking/StatementWindow'
 import { PaidBackWindow } from '@/features/banking/PaidBack'
 import { OtherAccountsWindow } from '@/features/banking/OtherAccounts'
-import { RecurringWindow } from '@/features/banking/Recurring'
+import { GoalWindow, NewGoalWindow } from '@/features/banking/GoalWindow'
+import { RecurringPage } from '@/features/banking/RecurringPage'
 import { SortWindow } from '@/features/banking/SortWindow'
-import { TransactionWindow } from '@/features/banking/TransactionWindow'
+import { TransactionPanel as BankTransactionPanel } from '@/features/banking/TransactionPanel'
+import { HomePage } from '@/features/home/HomePage'
 import { ImportPage } from '@/features/imports/ImportPage'
 import { ImportWindow } from '@/features/imports/ImportWindow'
 import { CheckWindow } from '@/features/instruments/CheckWindow'
 import { InstrumentPage } from '@/features/instruments/InstrumentPage'
 import { InstrumentWindow } from '@/features/instruments/InstrumentWindow'
 import { TransactionPanel } from '@/features/instruments/TransactionPanel'
+import { ListedTransaction, TransactionsPage } from '@/features/instruments/TransactionsPage'
 import { AccountPage } from '@/features/investments/AccountPage'
 import { AccountWindow } from '@/features/investments/AccountWindow'
 import { AddBondsWindow } from '@/features/investments/AddBondsWindow'
 import { BondWindow } from '@/features/investments/BondWindow'
+import { IncomePage } from '@/features/investments/IncomePage'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { NewAccountWindow } from '@/features/investments/NewAccountWindow'
+import { FeaturesPage } from '@/features/landing/FeaturesPage'
 import { LegalPage } from '@/features/legal/LegalPage'
 import { LoginFinished } from '@/features/login/LoginFinished'
 import { HouseholdWindow } from '@/features/profile/HouseholdWindow'
@@ -35,27 +42,28 @@ import { PeopleWindow } from '@/features/profile/PeopleWindow'
 import { BlockWindow, PersonPage } from '@/features/profile/PersonPage'
 import { Accounts } from '@/features/settings/Accounts'
 import { Categories } from '@/features/settings/Categories'
+import { CategoryWindow } from '@/features/settings/CategoryWindow'
+import { Colours } from '@/features/settings/Colours'
 import { DeleteWindow } from '@/features/settings/DeleteWindow'
-import { Display } from '@/features/settings/Display'
 import { Household } from '@/features/settings/Household'
-import { LoginAndData } from '@/features/settings/LoginAndData'
-import { SettingsPage, SettingsTopic } from '@/features/settings/SettingsPage'
-import { Sharing } from '@/features/settings/Sharing'
+import { LanguageAndCurrency } from '@/features/settings/LanguageAndCurrency'
+import { RuleWindow } from '@/features/settings/RuleWindow'
+import { SettingsPage } from '@/features/settings/SettingsPage'
+import { YourData } from '@/features/settings/YourData'
 import { NotificationsPage } from '@/features/social/NotificationsPage'
+import { PeoplePage } from '@/features/social/PeoplePage'
 import { SocialPage } from '@/features/social/SocialPage'
 import { WriteWindow } from '@/features/social/WriteWindow'
 import { DeletePostWindow, EditPostWindow, PostPage } from '@/features/social/PostPage'
-import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { finishedAddress } from '@/lib/login'
 import { Layout } from './Layout'
 import { LoginGate } from './LoginGate'
-import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { GoalWindow, NewGoalWindow } from '@/features/dashboard/GoalWindow'
 import { ErrorPage, NotFoundPage } from './pages'
 
 export const routes: RouteObject[] = [
   { path: finishedAddress, element: <LoginFinished />, errorElement: <ErrorPage /> },
   // Anyone can read them, also without a login
+  { path: '/features', element: <FeaturesPage />, errorElement: <ErrorPage /> },
   { path: '/privacy', element: <LegalPage document="privacy" />, errorElement: <ErrorPage /> },
   { path: '/terms', element: <LegalPage document="terms" />, errorElement: <ErrorPage /> },
   {
@@ -70,14 +78,7 @@ export const routes: RouteObject[] = [
             // The menu stays when only the page crashes
             errorElement: <ErrorPage />,
             children: [
-              {
-                element: <DashboardPage />,
-                children: [
-                  { path: '/', element: null },
-                  { path: '/goals/new', element: <NewGoalWindow /> },
-                  { path: '/goals/:goalId', element: <GoalWindow /> },
-                ],
-              },
+              { path: '/', element: <HomePage /> },
               {
                 path: '/investments',
                 element: <InvestmentsPage />,
@@ -95,7 +96,12 @@ export const routes: RouteObject[] = [
                   { path: 'transactions/:transactionId', element: <TransactionPanel /> },
                 ],
               },
-              { path: '/investments/transactions', element: <TransactionsPage /> },
+              {
+                path: '/investments/transactions',
+                element: <TransactionsPage />,
+                children: [{ path: ':transactionId', element: <ListedTransaction /> }],
+              },
+              { path: '/investments/income', element: <IncomePage /> },
               {
                 path: '/investments/accounts/:accountId',
                 element: <AccountPage />,
@@ -115,14 +121,28 @@ export const routes: RouteObject[] = [
                   // Where the bank sends the user back. It's registered at Enable Banking, so it can't move.
                   { path: 'connected', element: <ConnectedWindow /> },
                   { path: 'accounts/:accountId/edit', element: <BankAccountWindow /> },
-                  { path: 'transactions/:transactionId', element: <TransactionWindow /> },
-                  { path: 'transactions/:transactionId/paid-back', element: <PaidBackWindow /> },
                   { path: 'sort', element: <SortWindow /> },
-                  { path: 'recurring', element: <RecurringWindow /> },
-                  { path: 'budget', element: <BudgetWindow /> },
                   { path: 'other-accounts', element: <OtherAccountsWindow /> },
                 ],
               },
+              {
+                path: '/banking/transactions',
+                element: <BankTransactionsPage />,
+                children: [
+                  { path: ':transactionId', element: <BankTransactionPanel /> },
+                  { path: ':transactionId/paid-back', element: <PaidBackWindow /> },
+                ],
+              },
+              {
+                path: '/banking/budget',
+                element: <BudgetPage />,
+                children: [
+                  { path: 'edit', element: <BudgetWindow /> },
+                  { path: 'goals/new', element: <NewGoalWindow /> },
+                  { path: 'goals/:goalId', element: <GoalWindow /> },
+                ],
+              },
+              { path: '/banking/recurring', element: <RecurringPage /> },
               {
                 path: '/assets',
                 element: <AssetsPage />,
@@ -133,6 +153,7 @@ export const routes: RouteObject[] = [
                 ],
               },
               { path: '/social', element: <SocialPage />, children: [{ path: 'write', element: <WriteWindow /> }] },
+              { path: '/social/people', element: <PeoplePage /> },
               { path: '/social/notifications', element: <NotificationsPage /> },
               {
                 path: '/social/posts/:id',
@@ -150,7 +171,6 @@ export const routes: RouteObject[] = [
                   { path: 'followers', element: <PeopleWindow list="followers" /> },
                   { path: 'following', element: <PeopleWindow list="following" /> },
                   { path: 'requests', element: <PeopleWindow list="requests" /> },
-                  { path: 'find', element: <PeopleWindow list="find" /> },
                 ],
               },
               {
@@ -162,16 +182,21 @@ export const routes: RouteObject[] = [
                 ],
               },
               { path: '/settings', element: <SettingsPage /> },
-              { path: '/settings/display', element: <SettingsTopic topic="display"><Display /></SettingsTopic> },
-              { path: '/settings/accounts', element: <SettingsTopic topic="accounts"><Accounts /></SettingsTopic> },
-              { path: '/settings/categories', element: <SettingsTopic topic="categories"><Categories /></SettingsTopic> },
-              { path: '/settings/sharing', element: <SettingsTopic topic="sharing"><Sharing /></SettingsTopic> },
-              { path: '/settings/household', element: <SettingsTopic topic="household"><Household /></SettingsTopic> },
+              { path: '/settings/colours', element: <Colours /> },
+              { path: '/settings/language', element: <LanguageAndCurrency /> },
+              { path: '/settings/accounts', element: <Accounts /> },
               {
-                path: '/settings/data',
-                element: <SettingsTopic topic="data"><LoginAndData /></SettingsTopic>,
-                children: [{ path: 'delete', element: <DeleteWindow /> }],
+                path: '/settings/categories',
+                element: <Categories />,
+                children: [
+                  { path: 'new', element: <CategoryWindow /> },
+                  { path: 'rules/new', element: <RuleWindow /> },
+                  { path: 'rules/:ruleId', element: <RuleWindow /> },
+                  { path: ':categoryId', element: <CategoryWindow /> },
+                ],
               },
+              { path: '/settings/household', element: <Household /> },
+              { path: '/settings/data', element: <YourData />, children: [{ path: 'delete', element: <DeleteWindow /> }] },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

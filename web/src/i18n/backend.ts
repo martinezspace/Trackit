@@ -66,11 +66,11 @@ const polish: Record<string, string> = {
   "Moves inside the same account don't change it": 'Przesunięcia w ramach jednego konta niczego nie zmieniają',
   "The total isn't a transaction": 'Wiersz z sumą to nie transakcja',
   "{} isn't supported yet": '{} nie jest jeszcze obsługiwane',
-  "{} is a kind of row TrackIt doesn't know": '{} to rodzaj wiersza, którego TrackIt nie zna',
-  "This is a kind of row TrackIt doesn't know": 'To rodzaj wiersza, którego TrackIt nie zna',
+  "{} is a kind of row TrackIt doesn't know": '{} to rodzaj wiersza, którego TrackOwn nie zna',
+  "This is a kind of row TrackIt doesn't know": 'To rodzaj wiersza, którego TrackOwn nie zna',
   'TrackIt holds a different number of these shares than the broker lists':
-    'TrackIt ma inną liczbę tych akcji, niż podaje broker',
-  'The broker lists shares that TrackIt has no record of': 'Broker podaje akcje, o których TrackIt nic nie wie',
+    'TrackOwn ma inną liczbę tych akcji, niż podaje broker',
+  'The broker lists shares that TrackIt has no record of': 'Broker podaje akcje, o których TrackOwn nic nie wie',
   "These have different ISINs, so they aren't the same instrument":
     'Mają różne numery ISIN, więc to nie jest ten sam instrument',
   'Merge the other way round, so that the one with an ISIN stays':
@@ -83,15 +83,15 @@ const polish: Record<string, string> = {
   'Remove the bonds instead of one of their transactions': 'Usuń obligacje zamiast jednej z ich transakcji',
   'Bonds can only be added to an account for treasury bonds': 'Obligacje można dodać tylko do konta na obligacje skarbowe',
   'This account is closed. Reopen it first.': 'To konto jest zamknięte. Najpierw otwórz je ponownie.',
-  "TrackIt doesn't know this kind of bond": 'TrackIt nie zna takich obligacji',
+  "TrackIt doesn't know this kind of bond": 'TrackOwn nie zna takich obligacji',
   "This series wasn't sold on that day": 'Tej serii nie sprzedawano tego dnia',
   "The price of an exchange isn't known for this series": 'Cena zamiany nie jest znana dla tej serii',
-  "TrackIt doesn't know which bonds were sold in that month": 'TrackIt nie wie, jakie obligacje sprzedawano w tym miesiącu',
+  "TrackIt doesn't know which bonds were sold in that month": 'TrackOwn nie wie, jakie obligacje sprzedawano w tym miesiącu',
   "The day can't be in the future": 'Ten dzień nie może być w przyszłości',
   "The day has to be after the bonds were bought and before they're due": 'Ten dzień musi być po zakupie, a przed terminem wykupu',
   'Give both the day and the price of the purchase, or neither': 'Podaj dzień i cenę zakupu albo żadne z nich',
   "Say what it's worth. TrackIt can estimate only flats, from their address and area.":
-    'Podaj, ile jest warte. TrackIt potrafi wycenić tylko mieszkania, na podstawie adresu i powierzchni.',
+    'Podaj, ile jest warte. TrackOwn potrafi wycenić tylko mieszkania, na podstawie adresu i powierzchni.',
   "Without its address and area, first type in what it's worth": 'Bez adresu i powierzchni wpisz najpierw, ile jest warte',
   'Type in your own value instead of removing an estimate': 'Zamiast usuwać wycenę, wpisz własną wartość',
   'It needs at least one value': 'Potrzebna jest co najmniej jedna wartość',
@@ -138,7 +138,7 @@ const polish: Record<string, string> = {
   "This is DEGIRO's list of transactions. Import the account statement (Account.csv) instead, which has the trades and the money too":
     'To lista transakcji z DEGIRO. Zaimportuj zamiast niej wyciąg z rachunku (Account.csv), który ma i transakcje, i pieniądze',
   'A change the company made to its shares, such as a split or a merger. TrackIt gets splits with the prices, and the others aren\'t supported yet':
-    'Zmiana, której dokonała spółka, na przykład split albo fuzja. Splity TrackIt bierze razem z cenami, a reszta nie jest jeszcze obsługiwana',
+    'Zmiana, której dokonała spółka, na przykład split albo fuzja. Splity TrackOwn bierze razem z cenami, a reszta nie jest jeszcze obsługiwana',
   'It was taken back later, or takes something back, so together they change nothing':
     'Zostało później cofnięte albo samo coś cofa, więc razem nic nie zmieniają',
   'No money moved, so it changes nothing': 'Nie ruszyły się żadne pieniądze, więc nic to nie zmienia',
@@ -185,10 +185,10 @@ const polish: Record<string, string> = {
   'The file is empty': 'Plik jest pusty',
   "The file can't be read as CSV": 'Tego pliku nie da się odczytać jako CSV',
   "TrackIt doesn't recognise this file. It reads the CSV history from Erste, mBank, PKO, ING, Millennium, Pekao, Alior and Revolut.":
-    'TrackIt nie rozpoznaje tego pliku. Czyta historię w CSV z Erste, mBanku, PKO, ING, Millennium, Pekao, Aliora i Revoluta.',
+    'TrackOwn nie rozpoznaje tego pliku. Czyta historię w CSV z Erste, mBanku, PKO, ING, Millennium, Pekao, Aliora i Revoluta.',
   'The file has no transactions': 'W pliku nie ma transakcji',
   "None of the file's rows could be read": 'Nie udało się odczytać żadnego wiersza pliku',
-  "TrackIt doesn't know this payment's state": 'TrackIt nie zna stanu tej płatności',
+  "TrackIt doesn't know this payment's state": 'TrackOwn nie zna stanu tej płatności',
   "This file doesn't fit the chosen account": 'Ten plik nie pasuje do wybranego konta',
   "Connecting a bank isn't open to everyone yet": 'Łączenie z bankiem nie jest jeszcze dostępne dla wszystkich',
   "This row doesn't have the 9 columns of an Erste statement": 'Ten wiersz nie ma 9 kolumn wyciągu z Erste',
@@ -198,7 +198,7 @@ const polish: Record<string, string> = {
   'This file is for an account in another currency than the one with its number':
     'Ten plik jest dla konta w innej walucie niż konto o tym numerze',
   "Connecting a bank isn't set up on this server": 'Łączenie z bankiem nie jest skonfigurowane na tym serwerze',
-  "TrackIt can't connect to this bank": 'TrackIt nie może połączyć się z tym bankiem',
+  "TrackIt can't connect to this bank": 'TrackOwn nie może połączyć się z tym bankiem',
   "This answer from the bank doesn't belong to a connection you started":
     'Ta odpowiedź banku nie należy do połączenia, które rozpoczęto',
   'This answer from the bank was already used': 'Ta odpowiedź banku została już użyta',
@@ -225,7 +225,8 @@ const missingTable = "Couldn't find a table with the columns "
 const quoted = /(?<!\w)'([^']*)'(?!\w)/g
 
 export const backendText = (sentence: string, language: string): string => {
-  const english = sentence.replaceAll(quoted, '“$1”')
+  // The services still call the app by its first name
+  const english = sentence.replaceAll(quoted, '“$1”').replaceAll('TrackIt', 'TrackOwn')
   if (language !== 'pl') return english
   if (sentence.startsWith(missingTable)) return `Brakuje tabeli z kolumnami ${sentence.slice(missingTable.length)}`
 

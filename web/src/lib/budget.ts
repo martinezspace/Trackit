@@ -30,6 +30,9 @@ export const statusOf = ({ limit, spent, usuallyLeft }: Pick<BudgetRow, 'limit' 
   return spent >= limit * closeAt ? 'close' : 'fine'
 }
 
+/** Passed, or likely to be */
+export const needsCare = (row: BudgetRow) => ['over', 'heading', 'close'].includes(statusOf(row))
+
 const urgency: BudgetStatus[] = ['over', 'heading', 'close', 'fine', 'unknown']
 
 /** What needs attention first, and then by how much of the limit is spent */

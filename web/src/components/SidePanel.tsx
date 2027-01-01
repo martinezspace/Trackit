@@ -10,7 +10,7 @@ type Props = {
 /** Details next to the page they belong to. On a phone they come up from the bottom. */
 export const SidePanel = ({ children, onClose }: Props) => (
   <Dialog open onOpenChange={(open) => !open && onClose()}>
-    <DialogContent className="desktop:inset-y-0 desktop:top-0 desktop:right-0 desktop:left-auto desktop:h-dvh desktop:max-h-none desktop:w-[430px] desktop:translate-x-0 desktop:translate-y-0 desktop:rounded-none desktop:data-open:slide-in-from-right-8 desktop:data-open:slide-in-from-bottom-0">
+    <DialogContent className="flex flex-col desktop:inset-y-0 desktop:top-0 desktop:right-0 desktop:left-auto desktop:h-dvh desktop:max-h-none desktop:w-[440px] desktop:translate-x-0 desktop:translate-y-0 desktop:rounded-none desktop:border-0 desktop:border-l desktop:data-open:slide-in-from-right-8 desktop:data-open:slide-in-from-bottom-0">
       {children}
     </DialogContent>
   </Dialog>

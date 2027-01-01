@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceDot,
   ResponsiveContainer,
   Tooltip,
@@ -23,29 +24,31 @@ type Props = {
   className: string
   /** An amount next to a line across the chart */
   formatAmount: (amount: number) => string
-  /** What to say about the day under the mouse: pairs of dt and dd */
+  /** Every number of the day under the mouse, as ChartFacts */
   describe: (point: Point) => ReactNode
+  /** Shades what's between the two lines, when that's an amount by itself, such as what was earned */
+  shadesBetween?: boolean
   /** More to draw, with the hooks and components of Recharts */
   children?: ReactNode
 }
 
-const axisText = { fill: 'var(--foreground)', fillOpacity: 0.75, fontSize: 12.5 }
+const axisText = { fill: 'var(--soft)', fontSize: 13 }
 
-/** A thick line over time, and a thin one to compare it with. */
-export const TimeChart = ({ label, points, className, formatAmount, describe, children }: Props) => {
+/** A line over time, and a thinner one to compare it with. */
+export const TimeChart = ({ label, points, className, formatAmount, describe, shadesBetween = false, children }: Props) => {
   const format = useFormat()
   const isDesktop = useIsDesktop()
 
   const last = points.findLast(({ main }) => main !== null)
   const { ticks, monthly } = chartTicks(
     points.map(({ date }) => date),
-    isDesktop ? 7 : 4,
+    isDesktop ? 11 : 4,
   )
 
   const amounts = points.flatMap(({ main, second }) => [main, second]).filter((each) => each !== null)
   const [lowest, highest] = [Math.min(...amounts), Math.max(...amounts)]
   // Something that never changed still needs some height
-  const space = (highest - lowest) * 0.08 || Math.abs(highest) * 0.05 || 1
+  const space = (highest - lowest) * 0.06 || Math.abs(highest) * 0.05 || 1
 
   const nameDay = (day: string) => {
     if (!monthly) return format.dayAndMonth(day)
@@ -55,8 +58,8 @@ export const TimeChart = ({ label, points, className, formatAmount, describe, ch
   return (
     <figure className={className} aria-label={label}>
       <ResponsiveContainer>
-        <LineChart data={points} margin={{ top: 16, right: 0, bottom: 4, left: 0 }}>
-          <CartesianGrid vertical={false} syncWithTicks stroke="var(--foreground)" strokeOpacity={0.11} />
+        <ComposedChart data={points} margin={{ top: 10, right: 0, bottom: 4, left: 0 }}>
+          <CartesianGrid vertical={false} syncWithTicks stroke="var(--foreground)" strokeOpacity={0.09} />
           <XAxis
             dataKey="date"
             ticks={ticks}
@@ -74,36 +77,53 @@ export const TimeChart = ({ label, points, className, formatAmount, describe, ch
             interval={0}
             tickFormatter={formatAmount}
             tick={axisText}
-            width={isDesktop ? 62 : 56}
+            tickMargin={6}
+            width={58}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
-            cursor={{ stroke: 'var(--foreground)', strokeOpacity: 0.5, strokeDasharray: '3 4' }}
+            cursor={{ stroke: 'var(--foreground)', strokeOpacity: 0.4 }}
             isAnimationActive={false}
             content={(tooltip) => <DayDetails {...tooltip} describe={describe} />}
           />
+          {shadesBetween && (
+            <Area
+              dataKey={({ main, second }: Point) => (main === null || second === null ? null : [second, main])}
+              type="linear"
+              stroke="none"
+              fill="var(--primary)"
+              fillOpacity={0.075}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+          )}
           <Line
             dataKey="second"
             type="linear"
-            stroke="var(--muted-foreground)"
-            strokeWidth={1.8}
+            stroke="var(--soft)"
+            strokeOpacity={0.8}
+            strokeWidth={1.25}
             dot={false}
-            activeDot={{ r: 4, stroke: 'var(--background)' }}
+            activeDot={{ r: 3.5, fill: 'var(--soft)', stroke: 'none' }}
             isAnimationActive={false}
           />
           <Line
             dataKey="main"
             type="linear"
             stroke="var(--primary)"
-            strokeWidth={2.8}
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
             dot={false}
-            activeDot={{ r: 5.5, stroke: 'var(--background)' }}
+            activeDot={{ r: 5, fill: 'var(--primary)', stroke: 'var(--background)', strokeWidth: 2 }}
             isAnimationActive={false}
           />
-          {last && <ReferenceDot x={last.date} y={last.main!} r={6} fill="var(--primary)" stroke="none" />}
+          {last && (
+            <ReferenceDot x={last.date} y={last.main!} r={4.5} fill="var(--primary)" stroke="var(--background)" strokeWidth={2} />
+          )}
           {children}
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </figure>
   )
@@ -117,11 +137,9 @@ const DayDetails = ({ active, payload, describe }: DayDetailsProps) => {
   if (!active || !point) return null
 
   return (
-    <div className="grid min-w-50 gap-1 rounded-lg border bg-popover px-3.5 py-2.5 text-sm text-popover-foreground shadow-2xl">
-      <p className="font-semibold">{format.date(point.date)}</p>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4.5 gap-y-1 [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-muted-foreground">
-        {describe(point)}
-      </dl>
+    <div className="grid min-w-56 gap-1.5 rounded-lg border border-edge bg-popover px-4 py-3 text-sm text-popover-foreground shadow-xl">
+      <p className="text-muted-foreground">{format.date(point.date)}</p>
+      <dl className="grid gap-1">{describe(point)}</dl>
     </div>
   )
 }

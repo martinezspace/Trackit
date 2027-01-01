@@ -25,11 +25,15 @@ const gap = 12
 /** The bar at the top of a phone, which stays while the page moves */
 const topSpace = 72
 const travel = 900
+/** As wide as the light's line */
+const edge = 2
 
 /** Where something is in the page, so that scrolling doesn't change it */
 const boxOf = (element: Element): Box => {
-  const { top, left, width, height } = element.getBoundingClientRect()
-  return { top: top + window.scrollY, left, width, height }
+  const { top, left, right, height } = element.getBoundingClientRect()
+  // A part as wide as the screen would hide the light's sides
+  const from = Math.max(left, edge)
+  return { top: top + window.scrollY, left: from, width: Math.min(right, document.documentElement.clientWidth - edge) - from, height }
 }
 
 const towards = (from: Box, to: Box, part: number): Box => ({
@@ -253,7 +257,7 @@ export const Tour = ({ steps, finish, onClose }: Props) => {
         open
         ref={card}
         // Without transition-none it's hidden for one more frame, and what's hidden can't be focused
-        className={`absolute m-0 grid transition-none w-[min(22rem,calc(100vw-1.5rem))] gap-3 rounded-xl bg-popover p-5 text-popover-foreground shadow-xl outline-none ${
+        className={`absolute m-0 grid w-[min(25rem,calc(100vw-1.5rem))] gap-2 rounded-2xl border border-edge bg-popover px-5.5 py-5 text-popover-foreground shadow-2xl outline-none transition-none ${
           arrived ? 'animate-in duration-300 fade-in-0 slide-in-from-bottom-3' : 'invisible'
         }`}
         aria-modal
@@ -261,24 +265,17 @@ export const Tour = ({ steps, finish, onClose }: Props) => {
         aria-busy={!arrived}
         tabIndex={-1}
       >
-        <div className="flex gap-1" aria-hidden>
-          {steps.map(({ name }, each) => (
-            <span key={name} className={`h-1 flex-1 rounded-full ${each <= index ? 'bg-primary' : 'bg-muted'}`} />
-          ))}
-        </div>
-        <p className="flex justify-between text-sm text-muted-foreground">
-          <span className="font-semibold text-primary">{step.place}</span>
-          {t('tour.step', { step: index + 1, count: steps.length })}
+        <p className="text-sm text-muted-foreground">
+          {t('tour.step', { step: index + 1, count: steps.length })}, {step.place}
         </p>
         <h2 className="text-lg font-semibold">{step.title}</h2>
-        <p>{step.text}</p>
-        <div className="mt-1 flex items-center gap-2">
+        <p className="text-soft">{step.text}</p>
+        <div className="mt-2 flex items-center justify-end gap-2">
           {!isLast && (
-            <Button variant="ghost" className="-ml-3 px-3 text-muted-foreground" onClick={() => onClose(false)}>
-              {t('tour.skip')}
+            <Button variant="plain" onClick={() => onClose(false)}>
+              {t('tour.stop')}
             </Button>
           )}
-          <span className="flex-1" />
           {index > 0 && (
             <Button variant="outline" onClick={() => goTo(index - 1)}>
               {t('tour.back')}

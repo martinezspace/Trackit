@@ -55,6 +55,9 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
         // Units of a fund can cost a fraction of a złoty
         maximumFractionDigits: Math.abs(Number(value)) < 1 ? 4 : 2,
       }),
+    /** The same without the currency, where the page says which one it is */
+    plainPrice: (value: string | number) =>
+      number(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(Number(value)) < 1 ? 4 : 2 }),
     /** 4.2712 */
     rate: (value: string) => number(Number(value), { maximumFractionDigits: 4 }),
     /** +5.4%, from 5.4 */
@@ -62,13 +65,25 @@ export const createFormat = (chosenLanguage: string, hidden: boolean) => {
       isUnknown(value) ? unknown : number(Number(value) / 100, { style: 'percent', ...digits(1), signDisplay: 'exceptZero' }),
     /** 5.4%, from 0.054 */
     share: (value: number) => number(value, { style: 'percent', ...digits(1) }),
+    /** 20%, from 0.2, for the side of a chart */
+    percent: (value: number) => number(value, { style: 'percent', maximumFractionDigits: 1 }),
     /** 5 Mar 2026 */
     date: (iso: string) => date(iso, { day: 'numeric', month: 'short', year: 'numeric' }),
     /** Thursday, 5 March 2026 */
     longDate: (iso: string) => date(iso, { dateStyle: 'full' }),
+    /** 17 December, and the year when it isn't this one */
+    day: (iso: string, now = new Date()) =>
+      date(iso, { day: 'numeric', month: 'long', year: iso.slice(0, 4) === String(now.getFullYear()) ? undefined : 'numeric' }),
     dayAndMonth: (iso: string) => date(iso, { day: 'numeric', month: 'short' }),
     month: (iso: string) => date(iso, { month: 'short' }),
     monthAndYear: (iso: string) => date(iso, { month: 'long', year: 'numeric' }),
+    /** 1–17 Nov, 16 Nov – 15 Dec, and the year when it isn't this one */
+    days: (from: string, to: string, now = new Date()) => {
+      const year = to.slice(0, 4) === String(now.getFullYear()) ? undefined : 'numeric'
+      const last = date(to, { day: 'numeric', month: 'short', year })
+      if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))}–${last}`
+      return `${date(from, { day: 'numeric', month: 'short', year: from.slice(0, 4) === to.slice(0, 4) ? undefined : 'numeric' })} – ${last}`
+    },
     /** XTB and Trading 212 */
     list: (names: string[]) => new Intl.ListFormat(language).format(names),
     dateTime: (iso: string) => date(iso, { dateStyle: 'medium', timeStyle: 'short' }),
@@ -93,6 +108,9 @@ export const useFormat = (): Format => {
   const hidden = useAmountsHidden()
   return useMemo(() => createFormat(language, hidden), [language, hidden])
 }
+
+/** A name in the middle of a sentence */
+export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /** Green for a gain and red for a loss. The text itself always has a sign too. */
 export const toneOf = (value: Amount) => {

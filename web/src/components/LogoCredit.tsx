@@ -3,13 +3,18 @@ import { useInstruments } from '@/api/instruments'
 
 /**
  * Elbstream's logos are free as long as every page with one links back, in text of at least 12 points (16 px).
- * `always` is for pages with other people's instruments, which the user's own list doesn't tell about.
+ * `always` is for pages with other people's instruments, which the user's own list doesn't tell about. It's the last
+ * thing on a page, with the page's own space around it.
  */
 export const LogoCredit = ({ always = false }: { always?: boolean }) => {
   const instruments = useInstruments()
   if (!always && !instruments.data?.some(({ logoUrl }) => logoUrl !== null)) return null
 
-  return <ElbstreamCredit />
+  return (
+    <div className="px-4 py-4 desktop:px-7">
+      <ElbstreamCredit />
+    </div>
+  )
 }
 
 /** The link itself, for where nobody has to be logged in */

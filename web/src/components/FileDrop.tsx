@@ -1,6 +1,7 @@
-import { Upload } from 'lucide-react'
+import { FileSpreadsheet, Info } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Hint } from '@/components/Hint'
 import { Button } from '@/components/ui/button'
 
 // The backends refuse anything larger (application.yml of investment-service and bank-account-service)
@@ -40,10 +41,9 @@ export const FileDrop = ({ hint, files, sending, onFile }: Props) => {
   }
 
   return (
-    <div className="grid gap-2.5">
-      <p className="text-muted-foreground">{hint}</p>
+    <div className="grid gap-4">
       <div
-        className={`grid justify-items-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${isOver ? 'border-primary bg-accent' : 'border-input'}`}
+        className={`grid justify-items-center gap-2 rounded-xl border-[1.5px] border-dashed p-6 text-center transition-colors ${isOver ? 'border-primary bg-accent' : 'border-muted-foreground'}`}
         onDragOver={(event) => {
           event.preventDefault()
           setIsOver(true)
@@ -53,10 +53,10 @@ export const FileDrop = ({ hint, files, sending, onFile }: Props) => {
       >
         {/* Dropping files isn't possible on a phone */}
         <div className="hidden justify-items-center gap-2 desktop:grid">
-          <Upload className="text-muted-foreground" size={24} aria-hidden />
-          <p className="font-semibold">{t('import.drop')}</p>
-          <p className="text-sm text-muted-foreground">{t('import.or')}</p>
+          <FileSpreadsheet className="text-primary" size={30} strokeWidth={1.5} aria-hidden />
+          <p className="text-lg font-semibold">{t('import.drop')}</p>
         </div>
+        <p className="mb-1.5 text-sm text-muted-foreground">{t('import.kinds', { files: endings.join(', ') })}</p>
         <Button disabled={sending} onClick={() => input.current?.click()}>
           {t(sending ? 'import.uploading' : 'import.choose')}
         </Button>
@@ -78,6 +78,7 @@ export const FileDrop = ({ hint, files, sending, onFile }: Props) => {
           {problem}
         </p>
       )}
+      <Hint icon={Info}>{hint}</Hint>
     </div>
   )
 }

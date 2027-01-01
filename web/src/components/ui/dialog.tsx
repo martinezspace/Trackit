@@ -30,7 +30,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/50 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-scrim duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -54,7 +54,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full content-start gap-4 overflow-y-auto rounded-t-3xl bg-popover p-5 pb-7 text-popover-foreground shadow-2xl duration-150 outline-none desktop:inset-auto desktop:top-1/2 desktop:left-1/2 desktop:w-[540px] desktop:-translate-x-1/2 desktop:-translate-y-1/2 desktop:rounded-3xl desktop:p-7 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-8 desktop:data-open:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0",
+          "fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto rounded-t-2xl border-t border-edge bg-window px-4.5 pt-5 pb-7 text-popover-foreground shadow-2xl duration-150 outline-none desktop:inset-auto desktop:top-1/2 desktop:left-1/2 desktop:w-[560px] desktop:-translate-x-1/2 desktop:-translate-y-1/2 desktop:rounded-2xl desktop:border desktop:border-edge desktop:px-6.5 desktop:pt-5.5 desktop:pb-6 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-8 desktop:data-open:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0",
           className
         )}
         {...props}
@@ -66,7 +66,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3 text-muted-foreground"
+                className="absolute top-3 right-2.5 text-muted-foreground desktop:top-3.5 desktop:right-4"
                 size="icon"
               />
             }
@@ -96,7 +96,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "pr-10 text-xl font-semibold",
+        "pr-10 text-[1.375rem] leading-snug font-semibold tracking-tight",
         className
       )}
       {...props}

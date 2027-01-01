@@ -14,13 +14,13 @@ export type Broker = {
   format: ImportFormat
   /** File name endings, as the browser's file chooser wants them */
   files: string
-  /** The kinds of account whose files TrackIt can read */
+  /** The kinds of account whose files TrackOwn can read */
   types: AccountType[]
   /** What a bank calls it in a payment, when that isn't its name. Without numbers, as bank-account-service cleans them. */
   payee?: string
 }
 
-/** Brokers whose files TrackIt can read. */
+/** Brokers whose files TrackOwn can read. */
 export const brokers: Broker[] = [
   { name: 'Trading 212', letters: 'T', colour: 'bg-trading212', format: 'TRADING212_STANDARD', files: '.csv', types: ['BROKERAGE'], payee: 'Trading Markets' },
   { name: 'XTB', letters: 'X', colour: 'bg-xtb', symbol: 'XTB.WA', format: 'XTB_STANDARD', files: '.xlsx,.xls', types: ['BROKERAGE', 'IKE', 'IKZE'] },

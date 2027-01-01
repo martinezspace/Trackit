@@ -18,7 +18,7 @@ export const TradePrompt = () => {
   const newest: OfferedTrade = trades[0]!
 
   return (
-    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/40 bg-card px-4 py-3.5" aria-label={t('posts.prompt')}>
+    <section className="flex flex-wrap items-center gap-3 border-b bg-secondary px-4 py-3.5 desktop:px-7" aria-label={t('posts.prompt')}>
       {trades.length === 1 ? (
         <InstrumentTile id={newest.instrumentId} name={newest.instrumentName} />
       ) : (
@@ -34,7 +34,7 @@ export const TradePrompt = () => {
           {trades.length === 1 ? `${shareText(newest, t, format)} ${t('posts.tellWhy')}` : t('posts.tellWhy')}
         </span>
       </span>
-      <Button variant="outline" disabled={dismiss.isPending} onClick={() => dismiss.mutate(trades.map(({ tradeId }) => tradeId))}>
+      <Button variant="plain" disabled={dismiss.isPending} onClick={() => dismiss.mutate(trades.map(({ tradeId }) => tradeId))}>
         {t('posts.notNow')}
       </Button>
       <ButtonLink to="/social/write">{t('posts.writePost')}</ButtonLink>

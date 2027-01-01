@@ -16,31 +16,24 @@ type Props = {
 /** Posts, the newest first, with a button for older ones */
 export const PostList = ({ posts, empty, label }: Props) => {
   const { t } = useTranslation()
+  if (!posts.data) return <div className="px-4 py-4.5 desktop:px-7 desktop:py-5"><QueryState query={posts}>{() => null}</QueryState></div>
+
+  const all = posts.data.pages.flatMap((page) => page.posts)
+  if (!all.length) return <div className="px-4 py-4.5 desktop:px-7 desktop:py-5">{empty}</div>
   return (
-    <QueryState query={posts}>
-      {(loaded) => {
-        const all = loaded.pages.flatMap((page) => page.posts)
-        if (!all.length) return <div className="rounded-2xl bg-card px-4 py-5 desktop:px-6">{empty}</div>
-        return (
-          <div className="grid gap-3.5 desktop:gap-4">
-            <div className="grid gap-3.5 desktop:gap-4" role="feed" aria-label={label} aria-busy={posts.isFetching}>
-              {all.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-            {posts.hasNextPage && (
-              <Button
-                variant="outline"
-                className="justify-self-center"
-                disabled={posts.isFetchingNextPage}
-                onClick={() => posts.fetchNextPage()}
-              >
-                {t('posts.older')}
-              </Button>
-            )}
-          </div>
-        )
-      }}
-    </QueryState>
+    <>
+      <div className="divide-y" role="feed" aria-label={label} aria-busy={posts.isFetching}>
+        {all.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
+      </div>
+      {posts.hasNextPage && (
+        <div className="border-t px-4 py-4 text-center desktop:px-7">
+          <Button variant="outline" disabled={posts.isFetchingNextPage} onClick={() => posts.fetchNextPage()}>
+            {t('posts.older')}
+          </Button>
+        </div>
+      )}
+    </>
   )
 }

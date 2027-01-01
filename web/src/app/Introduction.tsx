@@ -5,9 +5,9 @@ import { useAccounts } from '@/api/accounts'
 import { useBankAccounts } from '@/api/banking'
 import { useProfile } from '@/api/social'
 import { Tour, type TourStep } from '@/components/Tour'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Welcome } from '@/components/Welcome'
-import { demoAddress } from '@/lib/demo'
+import { WindowActions } from '@/components/WindowActions'
 import { currentTestUser } from '@/lib/devUser'
 import { hasSeenDemoTour, rememberIntroduced, wasIntroduced } from '@/lib/introduced'
 import { useLoggedIn, usesLogin } from '@/lib/login'
@@ -17,7 +17,7 @@ const places = [
   { name: 'addInvestments', page: 'investments', path: '/investments' },
   { name: 'addBank', page: 'banking', path: '/banking' },
   { name: 'makeProfile', page: 'social', path: '/social' },
-  { name: 'addFirst', page: 'dashboard', path: '/' },
+  { name: 'addFirst', page: 'home', path: '/' },
 ] as const
 
 /** Greets someone new, once, and shows them how to begin. Someone with an account or a profile is past that. */
@@ -59,16 +59,10 @@ const ForUser = ({ userId }: { userId: string }) => {
   const isNew = investments?.length === 0 && banks?.length === 0 && profile === null
   if (introduced || !isNew || pathname !== '/') return null
   return (
-    <Welcome title={t('introduction.title')} text={t(seenDemo ? 'introduction.afterDemo' : 'introduction.text')} onClose={close}>
-      <Button onClick={() => setTouring(true)}>{t(seenDemo ? 'introduction.howToBegin' : 'demo.showAround')}</Button>
-      {!seenDemo && (
-        <a className={buttonVariants({ variant: 'secondary' })} href={demoAddress}>
-          {t('demo.see')}
-        </a>
-      )}
-      <Button variant="ghost" onClick={close}>
-        {t('tour.skip')}
-      </Button>
+    <Welcome text={t(seenDemo ? 'introduction.afterDemo' : 'introduction.text')} onClose={close}>
+      <WindowActions onCancel={close} cancel={t('introduction.alone')}>
+        <Button onClick={() => setTouring(true)}>{t('introduction.show')}</Button>
+      </WindowActions>
     </Welcome>
   )
 }

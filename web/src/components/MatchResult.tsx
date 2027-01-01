@@ -23,7 +23,7 @@ export const MatchResult = ({ missing, count, rows, issueCount, issues, updating
   const { t, i18n } = useTranslation()
 
   return (
-    <section className="grid gap-3 rounded-xl bg-muted/50 p-4" aria-label={t('match.result')} aria-busy={updating}>
+    <section className="grid gap-3 rounded-xl bg-secondary p-4" aria-label={t('match.result')} aria-busy={updating}>
       <h3 className="flex items-center gap-2 font-semibold">
         {t('match.result')}
         {updating && <LoaderCircle className="animate-spin text-muted-foreground" size={16} aria-hidden />}

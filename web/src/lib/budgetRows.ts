@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useCategories } from '@/api/banking'
 import type { Budget, HouseholdBudget } from '@/api/budget'
 import { numbersOf, type BudgetRow } from './budget'
-import { categoryName } from './categories'
+import { categoryName } from '@/lib/categoryLook'
 
 /** The user's own limits, with what their categories are called */
 export const useBudgetRows = (budget: Budget | undefined): BudgetRow[] => {

@@ -12,8 +12,12 @@ export const pageWithAccounts = (pathname: string): string | undefined =>
   // Windows over a page have an address under it
   /^\/investments\/instruments\/[^/]+/.exec(pathname)?.[0] ??
   (/^\/investments(\/import|\/check)?$/.test(pathname) ? '/investments' : undefined) ??
-  (pathname === '/investments/transactions' ? pathname : undefined) ??
-  (/^\/banking(\/.*)?$/.test(pathname) ? '/banking' : undefined)
+  /^\/investments\/(transactions|income)/.exec(pathname)?.[0] ??
+  /^\/banking\/transactions/.exec(pathname)?.[0] ??
+  // The budget and subscriptions are about every account
+  (/^\/banking(?!\/(budget|recurring))/.test(pathname) ? '/banking' : undefined)
+
+const isBanking = (page: string) => page.startsWith('/banking')
 
 export const usePeriod = () => {
   const [search, setSearch] = useSearchParams()
@@ -47,17 +51,17 @@ export const useChosenAccounts = (allIds: string[]) => {
   /** The same page with these accounts, or another one. The period stays. */
   const linkTo = (ids: string[], page = here) => {
     const next = new URLSearchParams()
-    // Each part keeps its own period: Banking's months and years, and the period of the investment pages
-    const periodParts = page === '/banking' ? ['month', 'year', 'from', 'to'] : ['period']
-    const samePart = (page === '/banking') === (here === '/banking')
+    // Each part keeps its own period: Banking's months and years, and the period and the year of the investment pages
+    const periodParts = isBanking(page) ? ['month', 'year', 'from', 'to'] : ['period', 'year']
+    const samePart = isBanking(page) === isBanking(here)
     for (const part of samePart ? periodParts : []) {
       const value = search.get(part)
       if (value) next.set(part, value)
     }
     if (ids.length > 0 && ids.length < allIds.length) next.set('accounts', ids.join(','))
-    // The Dashboard always shows every kind
+    // Home always shows every kind
     const kind = search.get('kind')
-    if (kind && page !== '/' && page !== '/banking') next.set('kind', kind)
+    if (kind && page !== '/' && !isBanking(page)) next.set('kind', kind)
     const query = next.toString().replaceAll('%2C', ',')
     return query ? `${page}?${query}` : page
   }

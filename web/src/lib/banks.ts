@@ -1,6 +1,6 @@
 import { revolutMark, type Mark } from './marks'
 
-/** Banks whose statement files TrackIt can read. Which one a file is from is told by the file. */
+/** Banks whose statement files TrackOwn can read. Which one a file is from is told by the file. */
 export const banks: { name: string; letters: string; colour: string; symbol?: string; mark?: Mark }[] = [
   { name: 'Erste', letters: 'E', colour: 'bg-erste', symbol: 'EBS.VI' },
   { name: 'mBank', letters: 'm', colour: 'bg-mbank', symbol: 'MBK.WA' },

@@ -1,7 +1,7 @@
 import type { BankConnection } from '@/api/banking'
 
 const day = 24 * 60 * 60 * 1000
-/** TrackIt asks every 6 hours, so by then the bank has failed to answer many times */
+/** TrackOwn asks every 6 hours, so by then the bank has failed to answer many times */
 const staleAfter = 2 * day
 /** Enough time to renew before anything is missing */
 const remindBefore = 14 * day

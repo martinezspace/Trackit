@@ -5,6 +5,10 @@ import { useHousehold, type Person } from '@/api/social'
 
 const view = 'household'
 
+/** The pages that can show the household too. The others are only the user's own. */
+export const hasHouseholdView = (pathname: string) =>
+  pathname === '/' || pathname === '/investments' || pathname.startsWith('/banking')
+
 /** The same address showing the household, for links that keep the view */
 export const withHousehold = (path: string, household: boolean) => (household ? `${path}?view=${view}` : path)
 
@@ -21,8 +25,8 @@ export const useHouseholdView = () => {
   const show = (chosen: 'me' | 'household') =>
     setSearch(
       (current) => {
-        // Chosen accounts and kinds are the user's own
-        for (const part of ['view', 'accounts', 'kind']) current.delete(part)
+        // Chosen accounts, kinds and categories are the user's own
+        for (const part of ['view', 'accounts', 'kind', 'category']) current.delete(part)
         if (chosen === view) current.set('view', view)
         return current
       },
@@ -37,7 +41,7 @@ export const ownerName = (t: TFunction, owner: HouseholdOwner, partner: Person |
 
 // Each keeps its colour on every page
 export const ownerColours: Record<HouseholdOwner, string> = {
-  ME: 'var(--chart-1)',
-  PARTNER: 'var(--chart-2)',
+  ME: 'var(--primary)',
+  PARTNER: 'var(--blue)',
   JOINT: 'var(--chart-3)',
 }

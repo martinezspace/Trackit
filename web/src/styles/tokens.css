@@ -1,5 +1,13 @@
-/* Every colour in the app, for both themes. Most names come from shadcn, so its components pick them up.
-   Use them as Tailwind classes, for example bg-card or text-muted-foreground. */
+/* Every colour in the app, for every palette. Most names come from shadcn, so its components pick them up.
+   Use them as Tailwind classes, for example bg-background or text-muted-foreground. In each palette:
+   - background, sidebar: the page and the menu. card: a box on a page. window, popover: what opens over it
+   - foreground, soft, muted-foreground: text, from the strongest to the quietest
+   - primary: buttons, the current page and the main line of a chart. blue: the second colour beside it
+   - secondary and muted: a step above the page. accent: a row the pointer is on. track: what a bar still has to fill
+   - border: every thin line. input: around a field. edge: around a window. scrim: over the page behind it
+   - chart-1 to chart-5 and chart-rest: parts of a circle. chart-ink: a letter written on them
+   - sky: the light behind the main number and its chart. sky-top: its colour at the top, for the tabs above it
+   A new palette also goes into src/lib/colours.ts. */
 
 /* The brokers' own colours, behind white letters */
 :root {
@@ -21,92 +29,402 @@
   --other-broker: #5f6b76;
 }
 
-[data-theme='dark'] {
+/* Dusk: blue-grey with sand */
+[data-palette='dusk'] {
   color-scheme: dark;
 
   --background: #18222d;
   --sidebar: #1d2834;
   --card: #212d3a;
-  --popover: #212d3a;
+  --window: #202a34;
+  --popover: #2e3a46;
   --foreground: #f1f4f6;
   --card-foreground: #f1f4f6;
   --popover-foreground: #f1f4f6;
+  --soft: #c3ced8;
 
-  /* The main colour: buttons, the current page, focus */
   --primary: #e8b98f;
   --primary-foreground: #241810;
   --ring: #e8b98f;
+  --blue: #6fa6d3;
 
-  /* A step above cards, for hover and quieter parts */
   --secondary: #2b3948;
   --secondary-foreground: #f1f4f6;
   --muted: #2b3948;
   --muted-foreground: #a9b7c4;
-  --accent: #2b3948;
+  --accent: #252f39;
   --accent-foreground: #f1f4f6;
+  --track: #3b4855;
 
-  --border: #334352;
-  --input: #8696a5;
+  --border: #364758;
+  --input: #676d74;
+  --edge: rgb(255 255 255 / 0.2);
+  --scrim: rgb(6 10 14 / 0.52);
+
   --destructive: #f2a08c;
-
-  --blue: #6fa6d3;
-  --profit: #93d0a6;
+  --profit: #9bd8ae;
   --loss: #f2a08c;
 
-  /* Parts of a circle chart */
-  --chart-1: #e0a878;
-  --chart-2: #5f97c6;
-  --chart-3: #ddd6b8;
-  --chart-4: #4a9a84;
-  --chart-5: #a184cf;
-  --chart-6: #c98f5a;
+  --chart-1: #d08a4e;
+  --chart-2: #4f8fd0;
+  --chart-3: #29a381;
+  --chart-4: #b277c4;
+  --chart-5: #b79a2e;
+  --chart-ink: #16120c;
   --chart-property: #c77f9b;
   --chart-cash: #7d8b99;
-  --chart-rest: #56687a;
+  --chart-rest: #a9b7c4;
 
-  /* Behind the main number and chart */
-  --sky: linear-gradient(180deg, #1c2a3a 0%, #2b3c50 55%, #425468 100%);
+  --sky-top: #243346;
+  --sky: linear-gradient(180deg, #243346, #18222d);
 }
 
-[data-theme='light'] {
+/* Night: almost black with amber */
+[data-palette='night'] {
+  color-scheme: dark;
+
+  --background: #0c1117;
+  --sidebar: #0f151c;
+  --card: #151c25;
+  --window: #15191f;
+  --popover: #232a32;
+  --foreground: #f2f4f6;
+  --card-foreground: #f2f4f6;
+  --popover-foreground: #f2f4f6;
+  --soft: #bac6d0;
+
+  --primary: #f5b47c;
+  --primary-foreground: #241810;
+  --ring: #f5b47c;
+  --blue: #6fa6d3;
+
+  --secondary: #1f2934;
+  --secondary-foreground: #f2f4f6;
+  --muted: #1f2934;
+  --muted-foreground: #9dabb8;
+  --accent: #1a1f24;
+  --accent-foreground: #f2f4f6;
+  --track: #2a3541;
+
+  --border: #27323e;
+  --input: #5f6266;
+  --edge: rgb(255 255 255 / 0.2);
+  --scrim: rgb(6 10 14 / 0.52);
+
+  --destructive: #f2a08c;
+  --profit: #9bd8ae;
+  --loss: #f2a08c;
+
+  --chart-1: #d08a4e;
+  --chart-2: #4f8fd0;
+  --chart-3: #29a381;
+  --chart-4: #b277c4;
+  --chart-5: #b79a2e;
+  --chart-ink: #16120c;
+  --chart-property: #c77f9b;
+  --chart-cash: #7d8b99;
+  --chart-rest: #9dabb8;
+
+  --sky-top: #111921;
+  --sky: linear-gradient(180deg, #111921, #0c1117);
+}
+
+/* Graphite: neutral grey with blue */
+[data-palette='graphite'] {
+  color-scheme: dark;
+
+  --background: #17181b;
+  --sidebar: #1c1e21;
+  --card: #212327;
+  --window: #1f2023;
+  --popover: #2e3034;
+  --foreground: #f3f4f5;
+  --card-foreground: #f3f4f5;
+  --popover-foreground: #f3f4f5;
+  --soft: #c7cad0;
+
+  --primary: #92bbf5;
+  --primary-foreground: #0e1b2e;
+  --ring: #92bbf5;
+  --blue: #e0ac74;
+
+  --secondary: #2c2f34;
+  --secondary-foreground: #f3f4f5;
+  --muted: #2c2f34;
+  --muted-foreground: #a7abb3;
+  --accent: #242528;
+  --accent-foreground: #f3f4f5;
+  --track: #3b3f46;
+
+  --border: #34373d;
+  --input: #666769;
+  --edge: rgb(255 255 255 / 0.2);
+  --scrim: rgb(6 10 14 / 0.52);
+
+  --destructive: #f2a08c;
+  --profit: #9bd8ae;
+  --loss: #f2a08c;
+
+  --chart-1: #d08a4e;
+  --chart-2: #4f8fd0;
+  --chart-3: #29a381;
+  --chart-4: #b277c4;
+  --chart-5: #b79a2e;
+  --chart-ink: #16120c;
+  --chart-property: #c77f9b;
+  --chart-cash: #7d8b99;
+  --chart-rest: #a7abb3;
+
+  --sky-top: #202328;
+  --sky: linear-gradient(180deg, #202328, #17181b);
+}
+
+/* Day: warm paper with copper */
+[data-palette='day'] {
   color-scheme: light;
 
-  --background: #ede5d8;
-  --sidebar: #f3ece0;
-  --card: #f8f2e7;
-  --popover: #f8f2e7;
+  --background: #f2ebdf;
+  --sidebar: #f7f1e7;
+  --card: #fbf7ef;
+  --window: #fbf7ef;
+  --popover: #ffffff;
   --foreground: #2b2722;
   --card-foreground: #2b2722;
   --popover-foreground: #2b2722;
+  --soft: #544c42;
 
-  --primary: #934c21;
-  --primary-foreground: #fbf5ea;
-  --ring: #934c21;
+  --primary: #93481b;
+  --primary-foreground: #ffffff;
+  --ring: #93481b;
+  --blue: #3b7099;
 
   --secondary: #e9dfcf;
   --secondary-foreground: #2b2722;
   --muted: #e9dfcf;
-  --muted-foreground: #61584c;
-  --accent: #e9dfcf;
+  --muted-foreground: #665d51;
+  --accent: #e6dfd4;
   --accent-foreground: #2b2722;
+  --track: #e0d6c5;
 
-  --border: #dacebb;
-  --input: #8a7f70;
-  --destructive: #9c3a27;
+  --border: #dacfbd;
+  --input: #95928d;
+  --edge: rgb(20 24 28 / 0.22);
+  --scrim: rgb(30 28 24 / 0.42);
 
-  --blue: #3b7099;
-  --profit: #256341;
-  --loss: #9c3a27;
+  --destructive: #a13120;
+  --profit: #1f6640;
+  --loss: #a13120;
 
-  --chart-1: #c9824c;
-  --chart-2: #3f78a8;
-  --chart-3: #bfa54a;
-  --chart-4: #2f7d68;
-  --chart-5: #7f62b5;
-  --chart-6: #8b5528;
+  --chart-1: #b14806;
+  --chart-2: #1c579f;
+  --chart-3: #057d5b;
+  --chart-4: #85448a;
+  --chart-5: #9d7415;
+  --chart-ink: #ffffff;
   --chart-property: #a34f70;
   --chart-cash: #93a0ac;
-  --chart-rest: #b5ab9c;
+  --chart-rest: #665d51;
 
-  --sky: linear-gradient(180deg, #cfd5d3 0%, #e2dccf 55%, #f0dec6 100%);
+  --sky-top: #e6dccb;
+  --sky: linear-gradient(180deg, #e6dccb, #f2ebdf);
+}
+
+/* Dusk: blue-grey with sand */
+[data-palette='dusk'] {
+  color-scheme: dark;
+
+  --background: #18222d;
+  --sidebar: #1d2834;
+  --card: #212d3a;
+  --window: #202a34;
+  --popover: #2e3a46;
+  --foreground: #f1f4f6;
+  --card-foreground: #f1f4f6;
+  --popover-foreground: #f1f4f6;
+  --soft: #c3ced8;
+
+  --primary: #e8b98f;
+  --primary-foreground: #241810;
+  --ring: #e8b98f;
+  --blue: #6fa6d3;
+
+  --secondary: #2b3948;
+  --secondary-foreground: #f1f4f6;
+  --muted: #2b3948;
+  --muted-foreground: #a9b7c4;
+  --accent: #252f39;
+  --accent-foreground: #f1f4f6;
+  --track: #3b4855;
+
+  --border: #364758;
+  --input: #6d747b;
+  --edge: rgb(255 255 255 / 0.2);
+  --scrim: rgb(6 10 14 / 0.52);
+
+  --destructive: #f2a08c;
+  --profit: #9bd8ae;
+  --loss: #f2a08c;
+
+  --chart-1: #d08a4e;
+  --chart-2: #4f8fd0;
+  --chart-3: #29a381;
+  --chart-4: #b277c4;
+  --chart-5: #b79a2e;
+  --chart-ink: #16120c;
+  --chart-property: #c77f9b;
+  --chart-cash: #7d8b99;
+  --chart-rest: #a9b7c4;
+
+  --sky-top: #243346;
+  --sky: linear-gradient(180deg, #243346, #18222d);
+}
+
+/* Night: almost black with amber */
+[data-palette='night'] {
+  color-scheme: dark;
+
+  --background: #0c1117;
+  --sidebar: #0f151c;
+  --card: #151c25;
+  --window: #15191f;
+  --popover: #232a32;
+  --foreground: #f2f4f6;
+  --card-foreground: #f2f4f6;
+  --popover-foreground: #f2f4f6;
+  --soft: #bac6d0;
+
+  --primary: #f5b47c;
+  --primary-foreground: #241810;
+  --ring: #f5b47c;
+  --blue: #6fa6d3;
+
+  --secondary: #1f2934;
+  --secondary-foreground: #f2f4f6;
+  --muted: #1f2934;
+  --muted-foreground: #9dabb8;
+  --accent: #1a1f24;
+  --accent-foreground: #f2f4f6;
+  --track: #2a3541;
+
+  --border: #27323e;
+  --input: #66696d;
+  --edge: rgb(255 255 255 / 0.2);
+  --scrim: rgb(6 10 14 / 0.52);
+
+  --destructive: #f2a08c;
+  --profit: #9bd8ae;
+  --loss: #f2a08c;
+
+  --chart-1: #d08a4e;
+  --chart-2: #4f8fd0;
+  --chart-3: #29a381;
+  --chart-4: #b277c4;
+  --chart-5: #b79a2e;
+  --chart-ink: #16120c;
+  --chart-property: #c77f9b;
+  --chart-cash: #7d8b99;
+  --chart-rest: #9dabb8;
+
+  --sky-top: #111921;
+  --sky: linear-gradient(180deg, #111921, #0c1117);
+}
+
+/* Graphite: neutral grey with blue */
+[data-palette='graphite'] {
+  color-scheme: dark;
+
+  --background: #17181b;
+  --sidebar: #1c1e21;
+  --card: #212327;
+  --window: #1f2023;
+  --popover: #2e3034;
+  --foreground: #f3f4f5;
+  --card-foreground: #f3f4f5;
+  --popover-foreground: #f3f4f5;
+  --soft: #c7cad0;
+
+  --primary: #92bbf5;
+  --primary-foreground: #0e1b2e;
+  --ring: #92bbf5;
+  --blue: #e0ac74;
+
+  --secondary: #2c2f34;
+  --secondary-foreground: #f3f4f5;
+  --muted: #2c2f34;
+  --muted-foreground: #a7abb3;
+  --accent: #242528;
+  --accent-foreground: #f3f4f5;
+  --track: #3b3f46;
+
+  --border: #34373d;
+  --input: #6d6d6f;
+  --edge: rgb(255 255 255 / 0.2);
+  --scrim: rgb(6 10 14 / 0.52);
+
+  --destructive: #f2a08c;
+  --profit: #9bd8ae;
+  --loss: #f2a08c;
+
+  --chart-1: #d08a4e;
+  --chart-2: #4f8fd0;
+  --chart-3: #29a381;
+  --chart-4: #b277c4;
+  --chart-5: #b79a2e;
+  --chart-ink: #16120c;
+  --chart-property: #c77f9b;
+  --chart-cash: #7d8b99;
+  --chart-rest: #a7abb3;
+
+  --sky-top: #202328;
+  --sky: linear-gradient(180deg, #202328, #17181b);
+}
+
+/* Day: warm paper with copper */
+[data-palette='day'] {
+  color-scheme: light;
+
+  --background: #f2ebdf;
+  --sidebar: #f7f1e7;
+  --card: #fbf7ef;
+  --window: #fbf7ef;
+  --popover: #ffffff;
+  --foreground: #2b2722;
+  --card-foreground: #2b2722;
+  --popover-foreground: #2b2722;
+  --soft: #544c42;
+
+  --primary: #93481b;
+  --primary-foreground: #ffffff;
+  --ring: #93481b;
+  --blue: #3b7099;
+
+  --secondary: #e9dfcf;
+  --secondary-foreground: #2b2722;
+  --muted: #e9dfcf;
+  --muted-foreground: #665d51;
+  --accent: #e6dfd4;
+  --accent-foreground: #2b2722;
+  --track: #e0d6c5;
+
+  --border: #dacfbd;
+  --input: #878681;
+  --edge: rgb(20 24 28 / 0.22);
+  --scrim: rgb(30 28 24 / 0.42);
+
+  --destructive: #a13120;
+  --profit: #1f6640;
+  --loss: #a13120;
+
+  --chart-1: #b14806;
+  --chart-2: #1c579f;
+  --chart-3: #057d5b;
+  --chart-4: #85448a;
+  --chart-5: #9d7415;
+  --chart-ink: #ffffff;
+  --chart-property: #a34f70;
+  --chart-cash: #93a0ac;
+  --chart-rest: #665d51;
+
+  --sky-top: #e6dccb;
+  --sky: linear-gradient(180deg, #e6dccb, #f2ebdf);
 }

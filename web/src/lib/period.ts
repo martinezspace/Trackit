@@ -1,4 +1,4 @@
-import { formatISO, isValid, isWeekend, parseISO, startOfYear, subDays, subMonths, subYears } from 'date-fns'
+import { addDays, formatISO, isValid, isWeekend, parseISO, startOfYear, subDays, subMonths, subYears } from 'date-fns'
 
 export const presets = ['1D', '5D', '1M', '3M', 'YTD', '1Y', 'ALL'] as const
 export type Preset = (typeof presets)[number]
@@ -8,6 +8,9 @@ export type Period = Preset | Dates
 const defaultPeriod: Period = 'YTD'
 
 export const toDay = (date: Date) => formatISO(date, { representation: 'date' })
+
+/** The day that many days from today */
+export const inDays = (count: number) => toDay(addDays(new Date(), count))
 
 const isDay = (text: string | undefined): text is string =>
   text !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(text) && isValid(parseISO(text))

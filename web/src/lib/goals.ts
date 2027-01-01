@@ -94,7 +94,7 @@ type Day = { date: string; value: string | null }
 
 /**
  * How much net worth grew a month, over the days given. It starts at the first day with anything, because before that
- * TrackIt didn't know of it. Null when that's under three months.
+ * TrackOwn didn't know of it. Null when that's under three months.
  */
 export const monthlyGrowth = (days: Day[]) => {
   const first = days.find(({ value }) => value !== null && Number(value) !== 0)

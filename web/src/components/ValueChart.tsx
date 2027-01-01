@@ -2,9 +2,18 @@ import { useTranslation } from 'react-i18next'
 import type { Portfolio } from '@/api/portfolio'
 import { TimeChart, type Point } from '@/components/TimeChart'
 import { toneOf, toNumber, useFormat } from '@/lib/format'
+import { ChartFact } from './chartParts'
+
+type Props = {
+  days: Portfolio['days']
+  label: string
+  /** What the two lines are called */
+  names: { main: string; second: string }
+  className?: string
+}
 
 /** The value over time, and what it would have been without earning anything. */
-export const ValueChart = ({ days, label }: { days: Portfolio['days']; label: string }) => {
+export const ValueChart = ({ days, label, names, className = '' }: Props) => {
   const { t } = useTranslation()
   const format = useFormat()
 
@@ -12,12 +21,15 @@ export const ValueChart = ({ days, label }: { days: Portfolio['days']; label: st
     const earned = main === null || second === null ? null : main - second
     return (
       <>
-        <dt>{t('investments.value')}</dt>
-        <dd>{format.money(main, 0)}</dd>
-        <dt>{t('investments.withoutEarnings')}</dt>
-        <dd>{format.money(second, 0)}</dd>
-        <dt>{t('investments.earned')}</dt>
-        <dd className={toneOf(earned)}>{format.change(earned, 0)}</dd>
+        <ChartFact kind="main" name={names.main}>
+          {format.money(main, 0)}
+        </ChartFact>
+        <ChartFact kind="second" name={names.second}>
+          {format.money(second, 0)}
+        </ChartFact>
+        <ChartFact name={t('investments.earned')} tone={toneOf(earned)}>
+          {format.change(earned, 0)}
+        </ChartFact>
       </>
     )
   }
@@ -25,7 +37,7 @@ export const ValueChart = ({ days, label }: { days: Portfolio['days']; label: st
   return (
     <TimeChart
       label={label}
-      className="h-60 desktop:h-72.5"
+      className={className}
       points={days.map(({ date, value, withoutEarnings }) => ({
         date,
         main: toNumber(value),
@@ -33,6 +45,7 @@ export const ValueChart = ({ days, label }: { days: Portfolio['days']; label: st
       }))}
       formatAmount={format.short}
       describe={describe}
+      shadesBetween
     />
   )
 }
