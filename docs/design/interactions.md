@@ -12,14 +12,17 @@ What each page shows and what every click and hover does, since the [redesign](.
 
 **Menu**
 - Home, Investments, Banking, Social and Profile. The user's picture opens Settings, and next to it are the eye that hides amounts and the palettes.
-- On a computer the accounts are under Investments and Banking: open on that section's pages, and behind an arrow elsewhere. Clicking one shows only that account, and a checkbox adds more. "All accounts" brings them all back, and at least one is always chosen.
-- On a tablet the menu is a column of icons, and on a phone it's at the bottom. Both choose accounts from a list at the top of the page.
+- On a computer the accounts are under Investments and Banking, each with a checkbox. The ticked ones are what the page shows, and the others are quieter. Clicking a name shows only that account, a checkbox adds one or takes it away, and "All accounts" brings them all back. At least one is always chosen. The arrow hides the list until it's pressed again, and nothing else opens or closes it.
+- On a tablet the menu is a column of icons, and on a phone it's at the bottom.
 - Social shows how many notifications are new, checked every minute.
 - With a partner, one Me / Household switch is at the top of the menu ("Us" where there's little room). It works on Home, Investments and Banking, and the menu keeps the choice between them. In the household view no accounts can be chosen.
 
 **Pages of a section**
 - Investments, Banking and Social have their pages as tabs at the top. A tab shows only once there's something in it, as with Recurring.
-- A page inside a section, such as one share, has the way back in place of the tabs. Opened from a long list, it leads back to the same place in it, with the same filters and as many rows shown.
+- Before the tabs of Investments and Banking is what the page is about: "All accounts", one account's name, or "2 of 3 accounts". Pressing it opens the same list as in the menu. When it's not all of them it stands out, and a cross shows all again. On a phone it's in the bar at the top.
+- A page inside a section, such as one share, has the way back in place of the tabs. It names the page the user came from and leads to the same place on it, with the same filters and as many rows shown. Someone who came straight there goes one step up.
+- Closing a window leaves the page exactly where it was, and the browser's back button doesn't open it again.
+- Nothing moves while numbers load: their place is kept free.
 
 **Period**
 - Home, Investments and Profile: 1D, 5D, 1M, 3M, This year, 1Y, All, and a calendar for any two dates. Prices come once a day, so 1D is the change since the previous close.
@@ -142,6 +145,8 @@ Someone without accounts sees how to begin instead: add investments, or add a ba
 ## Social
 
 - **Posts** are the user's own and those of people they follow. A post has the instrument, whether it was bought or sold, and its share of the account before and after, as two rings. Never amounts. The rings show everything in the account only when the author chose that.
+- Beside the rings is the share's price, with a circle on the day of the trade and how much it changed since. Pressing it opens the whole chart in a window, for 1 month, 3 months, 1 year or everything there is, with the price at the end of that day. It's the market's price: what the author paid isn't shown. When the user has the share too, the window leads to their own page of it.
+- Pointing at a share in someone's circle, on a post or a profile, shows its price over 3 months. Pressing it opens the same window, without a circle.
 - New trades are offered above the posts and on a finished import: "Write a post", or "Not now", which stops offering them. The window says who will see the post. Only trades in accounts the user shares can be posted about.
 - A post's own page has its comments, the oldest first. Your own comment can be changed and deleted, and on your own post anyone's can be deleted. So can the post, each in a window. A changed post says "edited".
 - **People** are beside the posts on a wide screen and always have their own tab: who wants to follow you, whom you follow with their return this year, and people you may know, followed by those you already follow. Never based on what someone owns, and not sorted by return, so that it doesn't become a contest. Blocked people are there too.
@@ -176,7 +181,7 @@ Only on one's own machine, "Your data" also has "Test user", to act as one of th
 
 ## Before logging in
 
-- The landing page has the app itself in the middle, drawn with made-up numbers, and "Try the demo" always in view. **Features** explains everything the app does, the banks and brokers it reads, and questions and answers. Every other address shows the login.
+- The landing page has the app itself in the middle, drawn with made-up numbers, and the bar at the top with "Try the demo" always in view. **Features** explains everything the app does, with a list on the left that marks the part being read. **Banks and brokers** and **Questions** are pages of their own. Every other address shows the login.
 - The demo (`/demo`) is the whole app with made-up people and money. A bar at the top says so, starts the tour and leaves. Changes work until the page is loaded again. What needs a server, such as importing or connecting a bank, says that it works with an account.
 - The tour starts by itself once in a browser tab. It darkens all but one part of a real page and explains it, in seven steps. Between them a pointer travels to what has to be pressed, and only then the page changes. Esc and "Stop" end it.
 - Someone new, without accounts and a profile, is greeted after logging in and shown where to add investments and a bank, what Social is for and where it all comes together. Who finished the demo's tour in the same browser gets only the first two.

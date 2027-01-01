@@ -230,7 +230,8 @@ Started on 30 December 2026, before the rest of the milestones. What was agreed 
 - [x] Say that the design is final (31 December 2026)
 - [x] The new look and the new name in the web app, with the demo, the tour, the landing page and Features (1 January 2027)
 - [x] "Needs you", what's left this month, managing rules and "Edit Home", in the same version (1 January 2027)
-- [ ] Release it, with all three services, because the web app asks them for new things (income of a year, spending by day, what a rule would change)
+- [x] After trying it: a bar that stays and pages of their own on the website, which accounts are shown, going back, pages that don't jump, and prices on posts and profiles (1 January 2027)
+- [ ] Release it, with all three services, because the web app asks them for new things (income of a year, spending by day, what a rule would change, prices of a share)
 - [ ] Left out of the design so far: what's coming up for both in the household's Home, an icon for one's own categories, pictures on profiles
 - [ ] Invite 10 to 20 people from outside the family
 - [ ] A PIT-38 summary with losses from earlier years, before the end of April. Confirm the rules with an official source first

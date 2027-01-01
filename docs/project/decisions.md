@@ -38,14 +38,15 @@ Agreed with Marcin on 30 December 2026, before anything was drawn. The design wa
 | Banking | Overview, Transactions, Budget (with the savings rate and goals) and Recurring. Later Shared, with partner costs and trips, for those who have either. | Decided |
 | Investments | Overview, Transactions, Income and tax. Later Analysis (not built): comparing with an index, a share, an account or a friend's shared return. | Decided |
 | Social and Profile | Social is about others: feed, people, requests, notifications. Profile is the user's page as followers see it, with a sharing switch on each part, so sharing leaves Settings. | Decided |
-| Choosing accounts | In the menu under Investments and Banking, and above the page where the menu is only icons, or on a phone. | Built, as in the chosen design |
+| Choosing accounts | In the menu under Investments and Banking, with a checkbox always in view, and before the tabs on every screen, where the page says which accounts it shows. The lists in the menu open only with their arrow, so that the menu never jumps. | Decided (1 January 2027) |
+| Going back | To where the user came from, in the same place, by the page's name. Windows don't stay in the history. | Decided (1 January 2027) |
 | The circle | The circle from today's app stays: how money is split between accounts, and with one account chosen, what it holds. A switch shows holdings across all accounts. Pointing at a part shows its amount in the middle and highlights its row, and each account or share has the same colour in the table. Banking uses it for spending, Profile for each shared account, and posts for a share before and after a trade. | Decided (31 December 2026) |
 | Return | No setting. The return on money put in everywhere, the time-weighted one only in Analysis. | Decided |
 | Look | It stays recognisably today's TrackIt: a sky behind the main number and warm orange with blue. Layout, menu, mood, font, spacing, corners and how things are kept apart can change within that, with Dusk as the base. Readable and simple comes first, then calm, with details on demand. Phone and computer are designed together. The design is Fine lines (01): IBM Plex Sans and one grid of thin straight lines from edge to edge. (Changed after ten themed directions were turned down, and again when the next ten were too alike in font, spacing and corners.) | Decided (31 December 2026) |
 | Colours | Palettes instead of a light and a dark theme. Everyone picks their own in Settings, and can switch on another one for the night, or for the day when theirs is dark. Every palette works in the whole app. | Decided (31 December 2026) |
 | Which palettes | Dusk, Night, Graphite and Day at the start. Only Day is light. Lake, Snow, Mist and Rose are drawn and can follow. | Decided (31 December 2026) |
 | Charts | They look like those of any serious finance app: a thin line from real daily values, a thinner one to compare with, a quiet grid, a legend, and every number of a day when pointing at it. No bars for a value over time, no glow, no gradient behind the line and no scenery. | Decided (31 December 2026) |
-| Website | The landing page stays short and modern. A separate Features page explains everything TrackIt does. | Decided (31 December 2026) |
+| Website | The landing page stays short and modern. Features, Banks and brokers, and Questions are a page each, and the bar at the top stays in view. | Decided (1 January 2027) |
 | Corners | Page lines stay straight, and what's pressed or opened is round, because square windows and buttons felt aggressive: 12 px on buttons and fields, 14 px on boxes and menus, 20 px on windows. Close to today's app. | Decided (31 December 2026) |
 | Behind the chart | One soft light over the chart and the circle together, so that they belong to each other and to the page. It fades into the page's own colour below them. | Decided (31 December 2026) |
 | Landing page | The app itself in the middle, with the headline above it. Features is a page of its own. | Decided (31 December 2026) |
@@ -64,6 +65,7 @@ Agreed with Marcin on 30 December 2026, before anything was drawn. The design wa
 | Connections | One-way follows that the other person must approve. Mutual follows are shown as friends. | Decided |
 | Trade posts | Instrument, buy or sell, and its share of the account the trade was in, which the post names. Only trades in shared accounts. Never amounts or share counts. (Changed 20 December 2026 from share of the whole portfolio.) | Decided |
 | Post prompt | One window after an import, listing trades from about the last 14 days. Pick any or dismiss all. | Decided |
+| Prices in Social | A post shows the share's market price with a circle on the day of the trade, and a share on a profile shows its price when pointed at. Never what the author paid. It shows the same prices to more people, so it counts for the price licence below. | Decided (1 January 2027) |
 | Partner | One at a time, both confirm, either can end it instantly. Each chooses what the other sees in the window, before inviting or accepting, with everything off at the start: what followers see, each investment account, and each bank account as a balance or with its payments. | Decided (21 December 2026) |
 | Household transactions | An account shared with its payments shares all of them, earlier ones too, except those marked Personal. Later, a single payment from an account that isn't shared can be marked Household, and that remembered for its shop (off by default, new ones only unless asked). (Changed the same day from sorting every new transaction.) | Decided (21 December 2026) |
 | Shared on a profile | Percentages. Net worth and amount saved are hidden until the user turns them on. The whole portfolio in posts is also off at the start. | Decided |
@@ -241,7 +243,7 @@ None of this blocks 1.0, which is invite-only. All of it blocks opening to every
 
 - [ ] Company registered, if the contracts need one
 - [ ] Enable Banking contract, or banking limited to file import
-- [ ] Price licence that allows public display
+- [ ] Price licence that allows public display, also for the prices on posts and profiles
 - [ ] Logo licence, or another source (Elbstream's free plan is for small projects)
 - [ ] Name of who runs TrackIt and a contact address in the privacy policy and terms, which GDPR requires (left out for now, 28 December 2026). An address made for TrackIt keeps the private one out.
 - [ ] Legal check of GDPR documents and terms of service

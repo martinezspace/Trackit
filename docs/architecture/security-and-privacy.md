@@ -23,6 +23,7 @@ sequenceDiagram
 - **Invite-only:** nobody can sign up, and you add each person to the pool. That alone doesn't stop Google logins, because Cognito creates such a user the first time they sign in. So Google needs a pre sign-up Lambda that refuses addresses that weren't invited, and the first version has only email and password.
 - Local development uses a free Cognito development pool (`infra/account/login.tf`), and production gets its own. Automated tests create their own tokens.
 - The web app (`src/lib/login.ts`) uses `oidc-client-ts`. Tokens are in the browser tab's session storage, so they're gone when it's closed. The access token lasts 15 minutes and is renewed when a request needs it, for a day at most, each time with a new refresh token.
+- The tab's session storage also has the last 50 pages the user went through in it (`src/lib/trail.ts`), with their titles, for going back. It's never sent anywhere, and logging out removes it.
 - The password is typed only on Cognito's page. Logging out ends the login there too and cancels the refresh token.
 
 ## Who may see data
