@@ -225,7 +225,7 @@ test('says who holds it when the chosen account does not', async () => {
   open(`${page}?accounts=a2`)
 
   expect(await screen.findByText(/It's held at My XTB/)).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('link', { name: 'Show all accounts' }))
+  await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Show all accounts' }))
   expect(await screen.findByRole('link', { name: 'Bought 10' })).toBeInTheDocument()
 })
 

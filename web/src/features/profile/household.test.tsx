@@ -99,7 +99,8 @@ test('an invitation is answered from notifications, after choosing what to share
   await userEvent.click(within(window).getByRole('button', { name: 'Accept' }))
 
   expect(await screen.findByText('You and Ola share a household.')).toBeInTheDocument()
-  expect(await screen.findByText('Your household')).toBeInTheDocument()
+  // Back where it was answered
+  expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('aria-current', 'page')
   expect(backend.householdSharing.followerView).toBe(true)
 })
 
@@ -142,7 +143,7 @@ test('the household is on the profile and in Settings, where it is ended', async
   await userEvent.click(within(window).getByRole('button', { name: 'End household' }))
 
   expect(await screen.findByText('You and Ola no longer share a household.')).toBeInTheDocument()
-  expect(await screen.findByText('Follow Ola to see the numbers they share.')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Find people' })).toBeInTheDocument()
   expect(backend.personActions).toEqual(['end ola'])
 })
 

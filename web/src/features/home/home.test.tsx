@@ -125,15 +125,19 @@ test('what Home shows is chosen in Edit Home, and what is owned is by kind, bigg
   expect(main().getByText('1,200.00')).toBeInTheDocument()
 })
 
-test('Home counts every account, and the menu lists them behind an arrow', async () => {
+test('Home counts every account, and the menu lists them until the arrow hides them, which is remembered', async () => {
   open('/?accounts=a2')
 
   expect(await main().findByRole('heading', { name: 'Net worth, PLN' })).toBeInTheDocument()
   const arrow = await screen.findByRole('button', { name: 'Investment accounts' })
-  expect(arrow).toHaveAttribute('aria-expanded', 'false')
-  await userEvent.click(arrow)
+  expect(arrow).toHaveAttribute('aria-expanded', 'true')
   const list = screen.getByRole('region', { name: 'Investment accounts' })
   expect(within(list).getByRole('link', { name: /My XTB/ })).toHaveAttribute('href', '/investments?accounts=a1')
+
+  await userEvent.click(arrow)
+  await userEvent.click(screen.getAllByRole('link', { name: 'Investments' })[0]!)
+  expect(await main().findByRole('link', { name: 'Overview' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Investment accounts' })).not.toBeInTheDocument()
 })
 
 test("what's left this month is the income less what was spent, invested and still has to be paid", async () => {

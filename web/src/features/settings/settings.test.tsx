@@ -17,7 +17,7 @@ test('Settings lists every account, and each opens the window to edit it', async
   expect(investments.getByRole('link', { name: /My XTB.*Regular account, XTB/ })).toHaveAttribute('href', '/investments/accounts/a1/edit')
   const banks = within(await screen.findByRole('region', { name: 'Banks' }))
   expect(await banks.findByText('Access until 17 Jun 2027')).toBeInTheDocument()
-  expect(banks.getByRole('link', { name: /Erste PLN.*Updated/ })).toHaveAttribute('href', '/banking/accounts/bank-1/edit?from=settings')
+  expect(banks.getByRole('link', { name: /Erste PLN.*Updated/ })).toHaveAttribute('href', '/banking/accounts/bank-1/edit')
   await userEvent.click(banks.getByRole('link', { name: /From files.*From statement files/ }))
 
   expect(await screen.findByRole('dialog')).toBeInTheDocument()

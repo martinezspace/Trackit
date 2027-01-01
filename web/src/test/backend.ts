@@ -237,6 +237,8 @@ export const backend = {
   numbersRequests: [] as Record<string, string>[],
   /** Every post anyone can see, the newest first */
   posts: [] as Post[],
+  /** What instruments cost each day, by their ids. The others have no prices. */
+  prices: {} as Record<string, [date: string, price: string][]>,
   /** Trades waiting for a post, the newest first */
   offeredTrades: [] as OfferedTrade[],
   /** The ids of trades the user chose not to write about */
@@ -330,6 +332,7 @@ export const resetBackend = () => {
   backend.personNumbers = {}
   backend.numbersRequests = []
   backend.posts = []
+  backend.prices = {}
   backend.offeredTrades = []
   backend.dismissedTrades = []
   backend.suggestions = []
@@ -1130,6 +1133,15 @@ export const server = setupServer(
     const { values } = backend.properties.find(({ id }) => id === params.id)!
     return changeProperty(params.id, { values: values.filter(({ date }) => date !== params.date) })
   }),
+  http.get(`${api}/instruments/:id/prices`, ({ params }) =>
+    HttpResponse.json({
+      instrumentId: params.id,
+      name: 'Novo Nordisk',
+      ticker: 'NVO',
+      currency: 'USD',
+      days: (backend.prices[String(params.id)] ?? []).map(([date, price]) => ({ date, price })),
+    }),
+  ),
   http.get(`${api}/user-instruments`, () => HttpResponse.json(backend.instruments)),
   http.put(`${api}/user-instruments/:id`, async ({ params, request }) => {
     const found = backend.instruments.find(({ id }) => id === params.id)!

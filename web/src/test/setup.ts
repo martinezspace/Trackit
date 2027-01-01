@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { setLanguage } from '@/i18n'
 import { currentTestUser } from '@/lib/devUser'
 import { rememberIntroduced } from '@/lib/introduced'
+import { forgetTrail } from '@/lib/trail'
 import { resetBackend, server } from './backend'
 import { matchMedia, resetScreen } from './screen'
 
@@ -43,5 +44,6 @@ afterEach(() => {
   resetScreen()
   localStorage.clear()
   sessionStorage.clear()
+  forgetTrail()
 })
 afterAll(() => server.close())

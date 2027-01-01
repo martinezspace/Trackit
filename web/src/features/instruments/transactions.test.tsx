@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { open } from '@/test/app'
@@ -97,6 +97,7 @@ test('the stock page leads back to the same place in the list', async () => {
   await loaded()
   await userEvent.click(await main().findByRole('button', { name: 'Show 10 more' }))
   window.scrollY = 1234
+  fireEvent.scroll(window)
   await userEvent.click(main().getByRole('link', { name: /^Company 55 / }))
   await userEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: /^Open/ }))
 

@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -110,16 +110,35 @@ test('the landing page says what TrackOwn is, and leads to the demo and the logi
   expect((await leftFor()).origin).toBe(new URL(page).origin)
 })
 
-test('every feature, the banks and the questions are on one page for anyone', async () => {
+test('every feature, the banks and the questions have a page each, for anyone', async () => {
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: 'See all 12 features' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Everything TrackOwn does' })).toBeInTheDocument()
   expect(screen.getAllByRole('article')).toHaveLength(12)
-  expect(screen.getByText('Interactive Brokers')).toBeInTheDocument()
+
+  const menu = () => within(screen.getByRole('banner'))
+  expect(menu().getByRole('link', { name: 'Features' })).toHaveAttribute('aria-current', 'page')
+  await userEvent.click(menu().getByRole('link', { name: 'Questions' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument()
   expect(screen.getByText('Can TrackOwn move my money?')).toBeInTheDocument()
+
+  await userEvent.click(menu().getByRole('link', { name: 'Banks and brokers' }))
+  expect(await screen.findByText('Interactive Brokers')).toBeInTheDocument()
+  expect(screen.queryByText('Can TrackOwn move my money?')).not.toBeInTheDocument()
   // The logos are free only with this link, and asking for the user's own instruments would need a login
   expect(screen.getByRole('link', { name: 'Logos by Elbstream' })).toHaveAttribute('href', 'https://elbstream.com')
   expect(tokensSent).toEqual([])
+})
+
+test('the index of features marks the one that was pressed, also when it cannot reach the top', async () => {
+  open('/features')
+  const index = within(await screen.findByRole('navigation', { name: 'Features' }))
+  await userEvent.click(index.getByRole('link', { name: 'Show how, never how much' }))
+  fireEvent.scroll(window)
+
+  expect(index.getAllByRole('link').filter((link) => link.hasAttribute('aria-current')).map((link) => link.textContent)).toEqual([
+    'Show how, never how much',
+  ])
 })
 
 test('the login page is opened with a code challenge, without a secret', async () => {
